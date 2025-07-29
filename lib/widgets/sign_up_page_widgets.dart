@@ -1,0 +1,169 @@
+
+import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+class SignUpWithEmailButton extends StatelessWidget {
+  const SignUpWithEmailButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: () {
+        context.push('/register');
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: context.signUpWithEmailButtonColor,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        elevation: 0,
+      ),
+      child: Text(
+        'Sign up with Email',
+        style: TextStyle(
+          fontFamily: 'Lexend',
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class SignInWithEmailButton extends StatelessWidget {
+  const SignInWithEmailButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: () {
+        context.push('/sign-in-page');
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: context.signUpWithEmailButtonColor,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        elevation: 0,
+      ),
+      child: Text(
+        'Sign in with Email',
+        style: TextStyle(
+          fontFamily: 'Lexend',
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class ContinueWithFacebookButton extends StatelessWidget {
+  const ContinueWithFacebookButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: () {
+        // Handle Facebook sign up
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: context.continueWithSocialButtonColor,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        elevation: 0,
+      ),
+      child: Text(
+        'Continue with Facebook',
+        style: TextStyle(
+          fontFamily: 'Lexend',
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class ContinueWithGoogleButton extends StatelessWidget {
+  const ContinueWithGoogleButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: () {
+        context.push('/google-webview-test');
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: context.continueWithSocialButtonColor,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        elevation: 0,
+      ),
+      child: Text(
+        'Continue with Google',
+        style: TextStyle(
+          fontFamily: 'Lexend',
+          fontSize: 16,
+          color: context.continueWithSocialTextColor,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class DescriptionText extends StatelessWidget {
+  const DescriptionText({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'Sign up to start your journey towards a healthier planet and a healthier you.',
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        fontSize: 16,
+        color: context.signUpTextHeader,
+      ),
+      textAlign: TextAlign.center,
+    );
+  }
+}
+
+class JoinUsText extends StatelessWidget {
+  const JoinUsText({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'Join us',
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        fontSize: 36,
+        fontWeight: FontWeight.bold,
+        color: context.signUpTextHeader,
+      ),
+      textAlign: TextAlign.center,
+    );
+  }
+}
+
+class SignUpText extends StatelessWidget {
+  const SignUpText({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'Sign Up',
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        color: context.signUpTextHeader,
+      ),
+    );
+  }
+}

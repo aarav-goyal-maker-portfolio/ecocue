@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "10996871263",
+    "firebase_url": "https://ecohealth-9b82e-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "ecohealth-9b82e",
+    "storage_bucket": "ecohealth-9b82e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:10996871263:android:5806e64c9a91420820abea",
+        "android_client_info": {
+          "package_name": "com.example.ecohealth"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "10996871263-aehte4ljvf61cmkg2pd4gvm9e183vkdj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAF4GNLrBhdUS7ikeDWTQrQNdnPdlZMnB8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "10996871263-aehte4ljvf61cmkg2pd4gvm9e183vkdj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "10996871263-knc3h16hshrptdtvmqv7efdtma6dbihs.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.ecohealth"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

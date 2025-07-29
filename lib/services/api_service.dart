@@ -1,0 +1,211 @@
+// ignore_for_file: avoid_print
+
+import 'dart:convert';
+import 'package:ecohealth/services/token_manager.dart';
+import 'package:http/http.dart' as http;
+
+class ApiService {
+  static const String baseUrl = 'https://bckn.bytespheredigital.com';
+
+  // Make authenticated API calls - Updated to use Firebase token management
+  static Future<http.Response?> makeAuthenticatedRequest({
+    required String endpoint,
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    Map<String, String>? additionalHeaders,
+  }) async {
+    try {
+      // Use the new getValidAccessToken method which handles refresh automatically
+      String? accessToken = await TokenManager.getValidAccessToken();
+
+      if (accessToken == null) {
+        print('No valid access token found');
+        return null;
+      }
+
+      // Prepare headers
+      Map<String, String> headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $accessToken',
+        ...?additionalHeaders,
+      };
+
+      Uri uri = Uri.parse('$baseUrl$endpoint');
+      http.Response response;
+
+      // Make the request based on method
+      switch (method.toLowerCase()) {
+        case 'post':
+          response = await http.post(
+            uri,
+            headers: headers,
+            body: body != null ? json.encode(body) : null,
+          );
+          break;
+        case 'put':
+          response = await http.put(
+            uri,
+            headers: headers,
+            body: body != null ? json.encode(body) : null,
+          );
+          break;
+        case 'delete':
+          response = await http.delete(uri, headers: headers);
+          break;
+        default:
+          response = await http.get(uri, headers: headers);
+      }
+
+      // Handle token expiry (backup check in case Firebase refresh didn't work)
+      if (response.statusCode == 401) {
+        print('Token expired, attempting to refresh...');
+        bool refreshed = await TokenManager.refreshAccessToken();
+
+        if (refreshed) {
+          // Retry the request with new token
+          accessToken = await TokenManager.getAccessToken();
+          if (accessToken != null) {
+            headers['Authorization'] = 'Bearer $accessToken';
+
+            switch (method.toLowerCase()) {
+              case 'post':
+                response = await http.post(
+                  uri,
+                  headers: headers,
+                  body: body != null ? json.encode(body) : null,
+                );
+                break;
+              case 'put':
+                response = await http.put(
+                  uri,
+                  headers: headers,
+                  body: body != null ? json.encode(body) : null,
+                );
+                break;
+              case 'delete':
+                response = await http.delete(uri, headers: headers);
+                break;
+              default:
+                response = await http.get(uri, headers: headers);
+            }
+          }
+        } else {
+          // Refresh failed, user needs to login again
+          await TokenManager.clearTokens();
+          print('Token refresh failed, user needs to login again');
+        }
+      }
+
+      return response;
+    } catch (e) {
+      print('API request error: $e');
+      return null;
+    }
+  }
+
+  // Get user profile - No changes needed, works with existing structure
+  static Future<Map<String, dynamic>?> getUserProfile() async {
+    final response = await makeAuthenticatedRequest(
+      endpoint: '/api/user/profile',
+      method: 'GET',
+    );
+
+    if (response != null && response.statusCode == 200) {
+      final responseData = json.decode(response.body);
+
+      // Handle the new API response structure with 'data' wrapper
+      if (responseData['success'] == true && responseData['data'] != null) {
+        final userData = responseData['data'];
+
+        // Process the profile picture URL if it exists
+        if (userData['profilePictureUrl'] != null &&
+            userData['profilePictureUrl'].isNotEmpty) {
+          // Ensure the URL is properly formatted
+          final profilePictureUrl = userData['profilePictureUrl'] as String;
+          userData['profilePictureUrl'] = profilePictureUrl;
+
+          print('Profile picture URL found: $profilePictureUrl');
+        } else {
+          // Set to null if no profile picture exists
+          userData['profilePictureUrl'] = null;
+          print('No profile picture URL found');
+        }
+
+        // Process timestamps if they exist (convert Firestore timestamp format)
+        if (userData['createdAt'] != null &&
+            userData['createdAt']['_seconds'] != null) {
+          final createdAtSeconds = userData['createdAt']['_seconds'] as int;
+          userData['createdAt'] =
+              DateTime.fromMillisecondsSinceEpoch(
+                createdAtSeconds * 1000,
+              ).toIso8601String();
+        }
+
+        if (userData['lastUpdatedAt'] != null &&
+            userData['lastUpdatedAt']['_seconds'] != null) {
+          final lastUpdatedAtSeconds =
+              userData['lastUpdatedAt']['_seconds'] as int;
+          userData['lastUpdatedAt'] =
+              DateTime.fromMillisecondsSinceEpoch(
+                lastUpdatedAtSeconds * 1000,
+              ).toIso8601String();
+        }
+
+        // If the API returns user data in 'data.user', return that
+        if (userData['user'] != null) {
+          return userData['user'];
+        }
+
+        // Otherwise return the entire data object
+        return userData;
+      }
+
+      // Fallback for old API structure
+      return responseData;
+    }
+
+    print('Failed to fetch user profile: ${response?.statusCode}');
+    return null;
+  }
+
+  // Update user profile - No changes needed, works with existing structure
+  static Future<bool> updateUserProfile(Map<String, dynamic> userData) async {
+    final response = await makeAuthenticatedRequest(
+      endpoint: '/api/user/profile',
+      method: 'PUT',
+      body: userData,
+    );
+
+    if (response != null && response.statusCode == 200) {
+      final responseData = json.decode(response.body);
+
+      // Handle the new API response structure
+      if (responseData['success'] == true) {
+        // Update cached user data if the response includes updated user data
+        if (responseData['data'] != null &&
+            responseData['data']['user'] != null) {
+          await TokenManager.saveTokens(
+            accessToken: await TokenManager.getAccessToken() ?? '',
+            refreshToken: await TokenManager.getRefreshToken() ?? '',
+            userData: responseData['data']['user'],
+          );
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Helper method to extract user data from API responses - No changes needed
+  static Map<String, dynamic>? extractUserData(
+    Map<String, dynamic> responseData,
+  ) {
+    if (responseData['success'] == true && responseData['data'] != null) {
+      if (responseData['data']['user'] != null) {
+        return responseData['data']['user'];
+      }
+      return responseData['data'];
+    }
+    return responseData;
+  }
+}

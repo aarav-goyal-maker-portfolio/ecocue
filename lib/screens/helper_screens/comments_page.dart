@@ -1,0 +1,624 @@
+import 'dart:convert';
+import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/token_manager.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+
+// Comment model for the comments page
+class CommentDetail {
+  final String commentId;
+  final String userId;
+  final String textContent;
+  final DateTime createdAt;
+
+  CommentDetail({
+    required this.commentId,
+    required this.userId,
+    required this.textContent,
+    required this.createdAt,
+  });
+
+  factory CommentDetail.fromJson(Map<String, dynamic> json) {
+    return CommentDetail(
+      commentId: json['commentId'],
+      userId: json['userId'],
+      textContent: json['textContent'],
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        json['createdAt']['_seconds'] * 1000 +
+            (json['createdAt']['_nanoseconds'] / 1000000).round(),
+      ),
+    );
+  }
+}
+
+// Comments response model
+class CommentsResponse {
+  final List<CommentDetail> comments;
+  final bool hasMore;
+  final String? lastCommentId;
+
+  CommentsResponse({
+    required this.comments,
+    required this.hasMore,
+    this.lastCommentId,
+  });
+
+  factory CommentsResponse.fromJson(Map<String, dynamic> json) {
+    return CommentsResponse(
+      comments: (json['comments'] as List)
+          .map((comment) => CommentDetail.fromJson(comment))
+          .toList(),
+      hasMore: json['hasMore'] ?? false,
+      lastCommentId: json['lastCommentId'],
+    );
+  }
+}
+
+class CommentsPage extends StatefulWidget {
+  final String postId;
+  final String postContent;
+  final String userId;
+  final DateTime createdAt;
+  final int initialCommentsCount;
+  final String? imageUrl;
+  final String? videoUrl;
+
+
+  const CommentsPage({
+    super.key,
+    required this.postId,
+    required this.postContent,
+    required this.userId,
+    required this.createdAt,
+    required this.initialCommentsCount,
+    this.imageUrl, this.videoUrl,
+  });
+
+  @override
+  State<CommentsPage> createState() => _CommentsPageState();
+}
+
+class _CommentsPageState extends State<CommentsPage> {
+  List<CommentDetail> comments = [];
+  bool isLoading = false;
+  bool hasMore = true;
+  bool hasVideo = false;
+  String? lastCommentId;
+  int limit = 10;
+  final ScrollController _scrollController = ScrollController();
+  final TextEditingController _commentController = TextEditingController();
+  bool isSubmittingComment = false;
+  int commentsCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    commentsCount = widget.initialCommentsCount;
+    _loadComments();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (!isLoading && hasMore) {
+        _loadMoreComments();
+      }
+    }
+  }
+
+  Future<void> _loadComments() async {
+    if (isLoading) return;
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final response = await _fetchComments();
+      setState(() {
+        comments = response.comments;
+        hasMore = response.hasMore;
+        lastCommentId = response.lastCommentId;
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+      });
+      _showError('Failed to load comments: $e');
+    }
+  }
+
+  Future<void> _loadMoreComments() async {
+    if (isLoading || !hasMore) return;
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final response = await _fetchComments(lastCommentId: lastCommentId);
+      setState(() {
+        comments.addAll(response.comments);
+        hasMore = response.hasMore;
+        lastCommentId = response.lastCommentId;
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+      });
+      _showError('Failed to load more comments: $e');
+    }
+  }
+
+  Future<CommentsResponse> _fetchComments({String? lastCommentId}) async {
+    final accessToken = await TokenManager.getValidAccessToken();
+
+    if (accessToken == null) {
+      throw Exception('No valid access token available');
+    }
+
+    String url =
+        'https://bckn.bytespheredigital.com/api/feed/${widget.postId}/comments?limit=$limit';
+    if (lastCommentId != null) {
+      url += '&lastCommentId=$lastCommentId';
+    }
+
+    final response = await http.get(
+      Uri.parse(url),
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'Content-Type': 'application/json',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final jsonData = json.decode(response.body);
+      return CommentsResponse.fromJson(jsonData);
+    } else {
+      throw Exception('Failed to load comments: ${response.statusCode}');
+    }
+  }
+
+  Future<void> _submitComment() async {
+    if (_commentController.text.trim().isEmpty || isSubmittingComment) return;
+
+    setState(() {
+      isSubmittingComment = true;
+    });
+
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      final response = await http.post(
+        Uri.parse('https://bckn.bytespheredigital.com/api/feed/${widget.postId}/comment'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({
+          'textContent': _commentController.text.trim(),
+        }),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        // Clear the text field
+        _commentController.clear();
+        
+        // Increment comments count
+        setState(() {
+          commentsCount++;
+        });
+
+        // Reload comments to show the new one
+        await _loadComments();
+        
+        // Scroll to top to show the new comment
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      } else {
+        throw Exception('Failed to post comment: ${response.statusCode}');
+      }
+    } catch (e) {
+      _showError('Failed to post comment: $e');
+    } finally {
+      setState(() {
+        isSubmittingComment = false;
+      });
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _getTimeAgo(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = now.difference(dateTime);
+
+    if (difference.inDays > 0) {
+      return '${difference.inDays}d ago';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours}h ago';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes}m ago';
+    } else {
+      return 'now';
+    }
+  }
+
+  Widget _buildOriginalPost() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: context.dashboardBackground,
+        border: Border(
+          bottom: BorderSide(
+            color: Colors.grey.withAlpha(51),
+            width: 1,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: Colors.grey[300],
+                child: Icon(
+                  Icons.person,
+                  color: Colors.grey[600],
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.userId,
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: context.communityPostContent,
+                      ),
+                    ),
+                    Text(
+                      _getTimeAgo(widget.createdAt),
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 12,
+                        color: context.communityPostContent.withAlpha(153),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            widget.postContent,
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              color: context.communityPostContent,
+              height: 1.4,
+            ),
+          ),
+          // Show image if available
+          if (widget.imageUrl != null ||widget.videoUrl != null) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                widget.imageUrl!,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 200,
+                    color: Colors.grey[200],
+                    child: const Icon(Icons.error),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommentItem(CommentDetail comment) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: Colors.grey[300],
+            child: Icon(
+              Icons.person,
+              color: Colors.grey[600],
+              size: 16,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      comment.userId,
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: context.communityPostContent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _getTimeAgo(comment.createdAt),
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 11,
+                        color: context.communityPostContent.withAlpha(153),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  comment.textContent,
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 13,
+                    color: context.communityPostContent,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommentInput() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: context.dashboardBackground,
+        border: Border(
+          top: BorderSide(
+            color: Colors.grey.withAlpha(51),
+            width: 1,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: Colors.grey[300],
+              child: Icon(
+                Icons.person,
+                color: Colors.grey[600],
+                size: 16,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: context.profileTextFieldBackground,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: TextField(
+                  controller: _commentController,
+                  decoration: InputDecoration(
+                    hintText: 'Add a comment...',
+                    hintStyle: TextStyle(
+                      fontFamily: 'Lexend',
+                      color: Colors.black,
+                      fontSize: 14,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: Colors.black,
+                    fontSize: 14,
+                  ),
+                  maxLines: null,
+                  textCapitalization: TextCapitalization.sentences,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: isSubmittingComment ? null : _submitComment,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _commentController.text.trim().isNotEmpty && !isSubmittingComment
+                      ? Colors.blue
+                      : Colors.grey,
+                  shape: BoxShape.circle,
+                ),
+                child: isSubmittingComment
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.send,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.dashboardBackground,
+      appBar: AppBar(
+        backgroundColor: context.dashboardBackground,
+        elevation: 0,
+        leading: AppBarIconButton(),
+        title: AppBarHeader(),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              controller: _scrollController,
+              slivers: [
+                // Original post as a sliver
+                SliverToBoxAdapter(
+                  child: _buildOriginalPost(),
+                ),
+                
+                // Comments count header
+                if (commentsCount > 0)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '$commentsCount ${commentsCount == 1 ? 'Comment' : 'Comments'}',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            color: context.communityPostContent,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                
+                // Comments list or empty state
+                if (comments.isEmpty && isLoading)
+                  const SliverFillRemaining(
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (comments.isEmpty)
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Text(
+                        'No comments yet.\nBe the first to comment!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          color: context.communityPostContent.withAlpha(153),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        if (index == comments.length) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(16.0),
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        }
+                        return _buildCommentItem(comments[index]);
+                      },
+                      childCount: comments.length + (isLoading ? 1 : 0),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          _buildCommentInput(),
+        ],
+      ),
+    );
+  }
+}
+
+class AppBarHeader extends StatelessWidget {
+  const AppBarHeader({
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'Comments',
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        color: context.communityPostContent,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class AppBarIconButton extends StatelessWidget {
+  const AppBarIconButton({
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: Icon(
+        Icons.arrow_back,
+        color: context.communityPostContent,
+      ),
+      onPressed: () => context.pop(),
+    );
+  }
+}
