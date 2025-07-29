@@ -1,5 +1,6 @@
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/auth_provider.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/footer.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
+import 'package:provider/provider.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
@@ -276,6 +278,8 @@ class _SignInPageState extends State<SignInPage> {
               userData: data['user'],
               expiresAt: currentTimestamp + expiresIn,
             );
+            if (!mounted) return;
+            await Provider.of<AuthProvider>(context, listen: false).signIn();
 
             // Get user data from the nested structure
             final userData = data['user'];

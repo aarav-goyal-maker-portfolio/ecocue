@@ -2,6 +2,7 @@
 
 import 'package:ecohealth/core/theme/theme_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/auth_provider.dart';
 import 'package:ecohealth/widgets/settings_page_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_switch/flutter_switch.dart';
@@ -158,6 +159,9 @@ class _SettingsPageState extends State<SettingsPage> {
         if (response.statusCode == 200) {
           // Clear tokens after successful API logout
           await TokenManager.clearTokens();
+          
+          if (!mounted) return;
+          await Provider.of<AuthProvider>(context, listen: false).signOut();
 
           if (mounted) {
             // Navigate to welcome screen
@@ -178,6 +182,9 @@ class _SettingsPageState extends State<SettingsPage> {
         } else {
           // Handle API error but still clear local tokens
           await TokenManager.clearTokens();
+
+          if (!mounted) return;
+          await Provider.of<AuthProvider>(context, listen: false).signOut();
 
           if (mounted) {
             context.go('/welcome');
@@ -346,80 +353,82 @@ class _SettingsPageState extends State<SettingsPage> {
           onPressed: () => context.go('/dashboard'),
         ),
       ),
-      body: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.of(context).size.width * 0.045,
-          vertical: MediaQuery.of(context).size.height * 0.015,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Profile Section
-            UserInfoStuff(userProfile: userProfile, isLoading: isLoading),
-
-            SizedBox(height: MediaQuery.of(context).size.height * 0.0225),
-
-            EditButton(onProfileUpdated: _loadUserProfile,),
-
-            SizedBox(height: MediaQuery.of(context).size.height * 0.04),
-
-            // Account Settings
-            CustomSettingsPageSubtitleHeader(text: 'Account Settings'),
-
-            SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-
-            // Notifications Toggle
-            Container(
-              margin: EdgeInsets.only(bottom: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  NotificationsPanel(),
-                  FlutterSwitch(
-                    value: notificationsEnabled,
-                    onToggle: (value) {
-                      setState(() {
-                        notificationsEnabled = value;
-                      });
-                    },
-                    width: 50,
-                    height: 30,
-                    toggleSize: 26,
-                    activeColor: context.switchActiveColor,
-                    inactiveColor: context.switchInactiveColor,
-                    activeToggleColor: Colors.white,
-                    inactiveToggleColor: Colors.white,
-                    borderRadius: 15,
-                    padding: 2,
-                    duration: Duration(milliseconds: 200),
-                  ),
-                ],
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.of(context).size.width * 0.045,
+            vertical: MediaQuery.of(context).size.height * 0.015,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Profile Section
+              UserInfoStuff(userProfile: userProfile, isLoading: isLoading),
+        
+              SizedBox(height: MediaQuery.of(context).size.height * 0.0225),
+        
+              EditButton(onProfileUpdated: _loadUserProfile,),
+        
+              SizedBox(height: MediaQuery.of(context).size.height * 0.04),
+        
+              // Account Settings
+              CustomSettingsPageSubtitleHeader(text: 'Account Settings'),
+        
+              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
+        
+              // Notifications Toggle
+              Container(
+                margin: EdgeInsets.only(bottom: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    NotificationsPanel(),
+                    FlutterSwitch(
+                      value: notificationsEnabled,
+                      onToggle: (value) {
+                        setState(() {
+                          notificationsEnabled = value;
+                        });
+                      },
+                      width: 50,
+                      height: 30,
+                      toggleSize: 26,
+                      activeColor: context.switchActiveColor,
+                      inactiveColor: context.switchInactiveColor,
+                      activeToggleColor: Colors.white,
+                      inactiveToggleColor: Colors.white,
+                      borderRadius: 15,
+                      padding: 2,
+                      duration: Duration(milliseconds: 200),
+                    ),
+                  ],
+                ),
               ),
-            ),
-
-            // Theme Toggle
-            ThemToggleSection(),
-
-            // App Settings
-            CustomSettingsPageSubtitleHeader(text: 'App Settings'),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-
-            // Menu Items
-            _buildMenuItem('Reset Progress', () {
-              _resetProgress();
-            }),
-            _buildMenuItem('Privacy Policy', () {
-              context.push('/privacy-policy');
-            }),
-            _buildMenuItem('Help & Feedback', () {
-              context.push('/help-feedback');
-            }),
-
-            SizedBox(height: MediaQuery.of(context).size.height * 0.018),
-
-            // Log Out Button with actual functionality
-            Center(child: LogOutButton(onLogout: _logout)),
-          ],
+        
+              // Theme Toggle
+              ThemToggleSection(),
+        
+              // App Settings
+              CustomSettingsPageSubtitleHeader(text: 'App Settings'),
+              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
+        
+              // Menu Items
+              _buildMenuItem('Reset Progress', () {
+                _resetProgress();
+              }),
+              _buildMenuItem('Privacy Policy', () {
+                context.push('/privacy-policy');
+              }),
+              _buildMenuItem('Help & Feedback', () {
+                context.push('/help-feedback');
+              }),
+        
+              SizedBox(height: MediaQuery.of(context).size.height * 0.018),
+        
+              // Log Out Button with actual functionality
+              Center(child: LogOutButton(onLogout: _logout)),
+            ],
+          ),
         ),
       ),
     );
