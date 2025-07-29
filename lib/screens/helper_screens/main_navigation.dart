@@ -100,37 +100,38 @@ class _MainNavigationState extends State<MainNavigation> {
       ),
     );
   }
+Widget _buildNavItem(IconData icon, String label, int index) {
+  bool isActive = _currentIndex == index;
 
-  Widget _buildNavItem(IconData icon, String label, int index) {
-    bool isActive = _currentIndex == index;
-    
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => _onNavTap(index),
-        child: Container(
-          height: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
+  return Expanded(
+    child: InkWell(
+      onTap: () => _onNavTap(index),
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              color: isActive ? context.activeNavIconColor : Color(0xFF9EC794),
+              size: 24,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 12,
                 color: isActive ? context.activeNavIconColor : Color(0xFF9EC794),
-                size: 24,
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 12,
-                  color: isActive ? context.activeNavIconColor : Color(0xFF9EC794),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
