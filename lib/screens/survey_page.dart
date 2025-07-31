@@ -16,12 +16,12 @@ class SurveyPage extends StatefulWidget {
 class _SurveyPageState extends State<SurveyPage> {
   PageController _pageController = PageController();
   int currentQuestionIndex = 0;
-  List<int?> selectedAnswers = [];
+  List<dynamic> selectedAnswers = [];
   List<Map<String, dynamic>> questions = [];
   bool isLoading = true;
   bool isSubmitting = false;
   String? errorMessage;
-  
+
   // Progress tracking
   Map<String, dynamic>? progressData;
   bool hasExistingProgress = false;
@@ -55,7 +55,7 @@ class _SurveyPageState extends State<SurveyPage> {
         setState(() {
           progressData = data;
           hasExistingProgress = data['completedQuestions'] > 0;
-          
+
           // If user has completed all questions, redirect to dashboard
           if (data['isCompleted'] == true) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -63,7 +63,7 @@ class _SurveyPageState extends State<SurveyPage> {
             });
             return;
           }
-          
+
           // Set current question to next incomplete question
           if (data['nextQuestion'] != null) {
             currentQuestionIndex = (data['nextQuestion'] as int) - 1;
@@ -93,7 +93,9 @@ class _SurveyPageState extends State<SurveyPage> {
       }
 
       final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/questions'),
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/onboarding/questions',
+        ),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $accessToken',
@@ -102,27 +104,79 @@ class _SurveyPageState extends State<SurveyPage> {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final questionsData = data['questions'] as List;
+        final questionsData = data['questions'] as Map<String, dynamic>;
+
+        // Flatten all questions from different categories into a single list
+        List<Map<String, dynamic>> allQuestions = [];
+
+        // Process each category (transport, diet, electricity, lifestyle)
+        questionsData.forEach((category, categoryQuestions) {
+          if (categoryQuestions is List) {
+            for (var question in categoryQuestions) {
+              Map<String, dynamic> processedQuestion = {
+                'id': question['id'],
+                'question': question['question'],
+                'field': question['field'],
+                'type': question['type'],
+                'category': category, // Store the category for internal use
+              };
+
+              // Handle options if they exist
+              if (question['options'] != null) {
+                processedQuestion['options'] =
+                    (question['options'] as List)
+                        .map(
+                          (option) => {
+                            'value': option['value'],
+                            'label': option['label'],
+                            'icon': option['icon'],
+                          },
+                        )
+                        .toList();
+              }
+
+              // Handle conditional questions
+              if (question['condition'] != null) {
+                processedQuestion['condition'] = question['condition'];
+              }
+
+              // Handle slider-specific properties
+              if (question['type'] == 'slider') {
+                processedQuestion['min'] = question['min'];
+                processedQuestion['max'] = question['max'];
+                processedQuestion['step'] = question['step'];
+                processedQuestion['unit'] = question['unit'];
+                if (question['description'] != null) {
+                  processedQuestion['description'] = question['description'];
+                }
+              }
+
+              // Handle number input properties
+              if (question['type'] == 'number_input') {
+                if (question['placeholder'] != null) {
+                  processedQuestion['placeholder'] = question['placeholder'];
+                }
+                if (question['min'] != null) {
+                  processedQuestion['min'] = question['min'];
+                }
+                if (question['max'] != null) {
+                  processedQuestion['max'] = question['max'];
+                }
+              }
+
+              // Handle multi_select properties
+              if (question['type'] == 'multi_select') {
+                processedQuestion['options'] = question['options'];
+              }
+
+              allQuestions.add(processedQuestion);
+            }
+          }
+        });
 
         setState(() {
-          questions = questionsData
-              .map((q) => {
-                    'id': q['id'],
-                    'question': q['question'],
-                    'field': q['field'],
-                    'type': q['type'],
-                    'options': (q['options'] as List)
-                        .map((option) => {
-                              'value': option['value'],
-                              'label': option['label'],
-                              'icon': option['icon'],
-                            })
-                        .toList(),
-                  })
-              .toList();
-
+          questions = allQuestions;
           selectedAnswers = List.filled(questions.length, null);
-          
           isLoading = false;
         });
 
@@ -155,16 +209,92 @@ class _SurveyPageState extends State<SurveyPage> {
     }
   }
 
-  // Pre-loading removed since API doesn't provide actual selected values
-  // Users will continue from their next incomplete question
+  Future<void> _submitSurvey() async {
+    if (isSubmitting) return;
 
-  Future<String?> _getAccessToken() async {
-    return await TokenManager.getAccessToken();
+    setState(() {
+      isSubmitting = true;
+    });
+
+    try {
+      String? accessToken = await _getAccessToken();
+      if (accessToken == null) {
+        _showError('Authentication required. Please log in again.');
+        return;
+      }
+
+      // Build submission data
+      Map<String, dynamic> submissionData = {};
+      
+      for (int i = 0; i < questions.length; i++) {
+        if (selectedAnswers[i] != null) {
+          final question = questions[i];
+          final field = question['field'];
+          
+          if (question['type'] == 'single_choice') {
+            final selectedOption = question['options'][selectedAnswers[i]!];
+            submissionData[field] = selectedOption['value'];
+          } else if (question['type'] == 'slider') {
+            submissionData[field] = selectedAnswers[i];
+          } else if (question['type'] == 'number_input') {
+            submissionData[field] = selectedAnswers[i];
+          } else if (question['type'] == 'multi_select') {
+            // For multi-select, selectedAnswers[i] should be a List<String>
+            submissionData[field] = selectedAnswers[i];
+          }
+        }
+      }
+
+      final response = await http.post(
+        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/submit'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+        body: json.encode(submissionData),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+
+        // Show success message or handle carbon data
+        _showSubmissionSuccess(responseData);
+
+        // Navigate to dashboard after successful submission
+        await Future.delayed(Duration(seconds: 2));
+        if (mounted) {
+          context.go('/dashboard');
+        }
+      } else {
+        final errorData = json.decode(response.body);
+        _showError(errorData['message'] ?? 'Failed to submit survey');
+      }
+    } catch (e) {
+      _showError('Network error. Please check your connection.');
+    } finally {
+      setState(() {
+        isSubmitting = false;
+      });
+    }
   }
 
-  void _selectAnswer(int optionIndex) {
+  void _selectAnswer(dynamic value) {
     setState(() {
-      selectedAnswers[currentQuestionIndex] = optionIndex;
+      selectedAnswers[currentQuestionIndex] = value;
+    });
+  }
+
+  void _selectMultiAnswer(String value) {
+    setState(() {
+      List<String> currentSelection = List<String>.from(selectedAnswers[currentQuestionIndex] ?? []);
+      
+      if (currentSelection.contains(value)) {
+        currentSelection.remove(value);
+      } else {
+        currentSelection.add(value);
+      }
+      
+      selectedAnswers[currentQuestionIndex] = currentSelection;
     });
   }
 
@@ -192,188 +322,9 @@ class _SurveyPageState extends State<SurveyPage> {
     }
   }
 
-  void _skipQuestion() {
-    if (currentQuestionIndex < questions.length - 1) {
-      setState(() {
-        selectedAnswers[currentQuestionIndex] = null;
-        currentQuestionIndex++;
-      });
-      _pageController.nextPage(
-        duration: Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    }
+  Future<String?> _getAccessToken() async {
+    return await TokenManager.getAccessToken();
   }
-
-  Future<void> _submitSurvey() async {
-    if (isSubmitting) return;
-
-    setState(() {
-      isSubmitting = true;
-    });
-
-    try {
-      String? accessToken = await _getAccessToken();
-      if (accessToken == null) {
-        _showError('Authentication required. Please log in again.');
-        return;
-      }
-
-      // Build submission data
-      Map<String, String> submissionData = {};
-// TODO      
-      for (int i = 0; i < questions.length; i++) {
-        if (selectedAnswers[i] != null) {
-          final question = questions[i];
-          final selectedOption = question['options'][selectedAnswers[i]!];
-          submissionData[question['field']] = selectedOption['value'];
-        }
-      }
-
-      final response = await http.post(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/submit'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
-        body: json.encode(submissionData),
-      );
-
-      if (response.statusCode == 200) {
-        final responseData = json.decode(response.body);
-        
-        // Show success message or handle carbon data
-        // _showSubmissionSuccess(responseData);
-        
-        // Navigate to dashboard after successful submission
-        await Future.delayed(Duration(seconds: 2));
-        if (mounted) {
-          context.go('/dashboard');
-        }
-      } else {
-        final errorData = json.decode(response.body);
-        _showError(errorData['message'] ?? 'Failed to submit survey');
-      }
-    } catch (e) {
-      _showError('Network error. Please check your connection.');
-    } finally {
-      setState(() {
-        isSubmitting = false;
-      });
-    }
-  }
-
-  Future<void> _fetchDashboardData() async {
-    try {
-      String? accessToken = await _getAccessToken();
-      if (accessToken == null) return;
-
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/dashboard'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final dashboardData = json.decode(response.body);
-        // Handle dashboard data - you might want to pass this to the dashboard page
-        print('Dashboard data received: $dashboardData');
-      }
-    } catch (e) {
-      print('Error fetching dashboard data: $e');
-    }
-  }
-
-  // void _showSubmissionSuccess(Map<String, dynamic> responseData) {
-  //   final carbonData = responseData['carbonData'];
-  //   final gamificationBonus = responseData['gamificationBonus'];
-    
-  //   showDialog(
-  //     context: context,
-  //     barrierDismissible: false,
-  //     builder: (BuildContext context) {
-  //       return AlertDialog(
-  //         backgroundColor: context.dashboardBackground,
-  //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-  //         title: Text(
-  //           'Survey Complete! 🎉',
-  //           style: TextStyle(
-  //             color: context.signUpTextHeader,
-  //             fontSize: 24,
-  //             fontWeight: FontWeight.bold,
-  //           ),
-  //         ),
-  //         content: Column(
-  //           mainAxisSize: MainAxisSize.min,
-  //           crossAxisAlignment: CrossAxisAlignment.start,
-  //           children: [
-  //             Text(
-  //               'Your carbon footprint has been calculated!',
-  //               style: TextStyle(
-  //                 color: context.signUpTextHeader,
-  //                 fontSize: 16,
-  //               ),
-  //             ),
-  //             SizedBox(height: 16),
-  //             Container(
-  //               padding: EdgeInsets.all(16),
-  //               decoration: BoxDecoration(
-  //                 color: AppColors.startButtonChallengesPage.withOpacity(0.1),
-  //                 borderRadius: BorderRadius.circular(12),
-  //               ),
-  //               child: Column(
-  //                 children: [
-  //                   Text(
-  //                     '${carbonData['totalCarbonFootprint']} ${carbonData['unit']}',
-  //                     style: TextStyle(
-  //                       color: AppColors.startButtonChallengesPage,
-  //                       fontSize: 20,
-  //                       fontWeight: FontWeight.bold,
-  //                     ),
-  //                   ),
-  //                   Text(
-  //                     'Category: ${carbonData['category']}',
-  //                     style: TextStyle(
-  //                       color: context.signUpTextHeader,
-  //                       fontSize: 14,
-  //                     ),
-  //                   ),
-  //                   if (gamificationBonus > 0) ...[
-  //                     SizedBox(height: 12),
-  //                     Text(
-  //                       '🎁 Bonus: $gamificationBonus EcoPoints!',
-  //                       style: TextStyle(
-  //                         color: AppColors.startButtonChallengesPage,
-  //                         fontSize: 16,
-  //                         fontWeight: FontWeight.w600,
-  //                       ),
-  //                     ),
-  //                   ],
-  //                 ],
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //         actions: [
-  //           TextButton(
-  //             onPressed: () {
-  //               Navigator.of(context).pop();
-  //             },
-  //             child: Text(
-  //               'Continue',
-  //               style: TextStyle(
-  //                 color: AppColors.startButtonChallengesPage,
-  //                 fontWeight: FontWeight.w600,
-  //               ),
-  //             ),
-  //           ),
-  //         ],
-  //       );
-  //     },
-  //   );
-  // }
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -382,6 +333,399 @@ class _SurveyPageState extends State<SurveyPage> {
         backgroundColor: Colors.red,
         duration: Duration(seconds: 3),
       ),
+    );
+  }
+
+  void _showSubmissionSuccess(Map<String, dynamic> responseData) {
+    final carbonData = responseData['carbonData'];
+    final totalFootprint = carbonData['totalCarbonFootprint'];
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Survey completed! Your carbon footprint: ${totalFootprint.toStringAsFixed(2)} kg CO2e/day'),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
+  bool _shouldShowQuestion(int questionIndex) {
+    final question = questions[questionIndex];
+    
+    if (question['condition'] == null) return true;
+    
+    final condition = question['condition'];
+    final conditionField = condition['field'];
+    final conditionValues = List<String>.from(condition['values']);
+    
+    // Find the question with the matching field
+    for (int i = 0; i < questionIndex; i++) {
+      if (questions[i]['field'] == conditionField) {
+        final answer = selectedAnswers[i];
+        if (answer != null) {
+          String answerValue;
+          if (questions[i]['type'] == 'single_choice') {
+            answerValue = questions[i]['options'][answer]['value'].toString();
+          } else {
+            answerValue = answer.toString();
+          }
+          return conditionValues.contains(answerValue);
+        }
+        break;
+      }
+    }
+    
+    return false;
+  }
+
+  Widget _buildQuestionWidget(int questionIndex) {
+    final question = questions[questionIndex];
+    final questionType = question['type'];
+
+    switch (questionType) {
+      case 'single_choice':
+        return _buildSingleChoiceQuestion(question, questionIndex);
+      case 'slider':
+        return _buildSliderQuestion(question, questionIndex);
+      case 'number_input':
+        return _buildNumberInputQuestion(question, questionIndex);
+      case 'multi_select':
+        return _buildMultiSelectQuestion(question, questionIndex);
+      default:
+        return _buildSingleChoiceQuestion(question, questionIndex);
+    }
+  }
+
+  Widget _buildSingleChoiceQuestion(Map<String, dynamic> question, int questionIndex) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 40),
+        Text(
+          question['question'],
+          style: TextStyle(
+            color: context.signUpTextHeader,
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            height: 1.2,
+          ),
+        ),
+        SizedBox(height: 40),
+        Expanded(
+          child: ListView.builder(
+            itemCount: question['options'].length,
+            itemBuilder: (context, optionIndex) {
+              bool isSelected = selectedAnswers[questionIndex] == optionIndex;
+              final option = question['options'][optionIndex];
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: GestureDetector(
+                  onTap: () => _selectAnswer(optionIndex),
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.transparent,
+                      border: Border.all(
+                        color: context.unselectedOptionRingPageGraphColor,
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.transparent,
+                            border: Border.all(
+                              color: isSelected
+                                  ? context.selectedOptionRingPageGraphColor
+                                  : context.unselectedOptionRingPageGraphColor,
+                              width: 2,
+                            ),
+                          ),
+                          child: isSelected
+                              ? Icon(
+                                  Icons.circle,
+                                  color: context.selectedOptionRingPageGraphColor,
+                                  size: 12,
+                                )
+                              : null,
+                        ),
+                        SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            option['label'],
+                            style: TextStyle(
+                              color: context.signUpTextHeader,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSliderQuestion(Map<String, dynamic> question, int questionIndex) {
+    double currentValue = (selectedAnswers[questionIndex] ?? question['min']).toDouble();
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 40),
+        Text(
+          question['question'],
+          style: TextStyle(
+            color: context.signUpTextHeader,
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            height: 1.2,
+          ),
+        ),
+        if (question['description'] != null) ...[
+          SizedBox(height: 16),
+          Text(
+            question['description'],
+            style: TextStyle(
+              color: context.signUpTextHeader.withOpacity(0.7),
+              fontSize: 16,
+            ),
+          ),
+        ],
+        SizedBox(height: 40),
+        Container(
+          padding: EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            border: Border.all(
+              color: context.unselectedOptionRingPageGraphColor,
+              width: 2,
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              Text(
+                '${currentValue.toInt()}${question['unit'] ?? ''}',
+                style: TextStyle(
+                  color: context.signUpTextHeader,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SizedBox(height: 20),
+              Slider(
+                value: currentValue,
+                min: question['min'].toDouble(),
+                max: question['max'].toDouble(),
+                divisions: ((question['max'] - question['min']) / question['step']).round(),
+                activeColor: AppColors.startButtonChallengesPage,
+                inactiveColor: context.unselectedOptionRingPageGraphColor,
+                onChanged: (value) {
+                  setState(() {
+                    selectedAnswers[questionIndex] = value.round();
+                  });
+                },
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${question['min']}${question['unit'] ?? ''}',
+                    style: TextStyle(
+                      color: context.signUpTextHeader.withOpacity(0.7),
+                      fontSize: 14,
+                    ),
+                  ),
+                  Text(
+                    '${question['max']}${question['unit'] ?? ''}',
+                    style: TextStyle(
+                      color: context.signUpTextHeader.withOpacity(0.7),
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Spacer(),
+      ],
+    );
+  }
+
+  Widget _buildNumberInputQuestion(Map<String, dynamic> question, int questionIndex) {
+    TextEditingController controller = TextEditingController();
+    
+    if (selectedAnswers[questionIndex] != null) {
+      controller.text = selectedAnswers[questionIndex].toString();
+    }
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 40),
+        Text(
+          question['question'],
+          style: TextStyle(
+            color: context.signUpTextHeader,
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            height: 1.2,
+          ),
+        ),
+        SizedBox(height: 40),
+        Container(
+          padding: EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            border: Border.all(
+              color: context.unselectedOptionRingPageGraphColor,
+              width: 2,
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 18,
+            ),
+            decoration: InputDecoration(
+              hintText: question['placeholder'] ?? 'Enter number',
+              hintStyle: TextStyle(
+                color: context.signUpTextHeader.withOpacity(0.5),
+              ),
+              border: InputBorder.none,
+            ),
+            onChanged: (value) {
+              if (value.isNotEmpty) {
+                final numValue = int.tryParse(value);
+                if (numValue != null) {
+                  setState(() {
+                    selectedAnswers[questionIndex] = numValue;
+                  });
+                }
+              } else {
+                setState(() {
+                  selectedAnswers[questionIndex] = null;
+                });
+              }
+            },
+          ),
+        ),
+        Spacer(),
+      ],
+    );
+  }
+
+  Widget _buildMultiSelectQuestion(Map<String, dynamic> question, int questionIndex) {
+    List<String> currentSelection = List<String>.from(selectedAnswers[questionIndex] ?? []);
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 40),
+        Text(
+          question['question'],
+          style: TextStyle(
+            color: context.signUpTextHeader,
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            height: 1.2,
+          ),
+        ),
+        SizedBox(height: 20),
+        Text(
+          'Select all that apply',
+          style: TextStyle(
+            color: context.signUpTextHeader.withOpacity(0.7),
+            fontSize: 16,
+          ),
+        ),
+        SizedBox(height: 40),
+        Expanded(
+          child: ListView.builder(
+            itemCount: question['options'].length,
+            itemBuilder: (context, optionIndex) {
+              final option = question['options'][optionIndex];
+              bool isSelected = currentSelection.contains(option['value']);
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: GestureDetector(
+                  onTap: () => _selectMultiAnswer(option['value']),
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.transparent,
+                      border: Border.all(
+                        color: isSelected 
+                            ? context.selectedOptionRingPageGraphColor
+                            : context.unselectedOptionRingPageGraphColor,
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.rectangle,
+                            borderRadius: BorderRadius.circular(4),
+                            color: isSelected ? context.selectedOptionRingPageGraphColor : Colors.transparent,
+                            border: Border.all(
+                              color: isSelected
+                                  ? context.selectedOptionRingPageGraphColor
+                                  : context.unselectedOptionRingPageGraphColor,
+                              width: 2,
+                            ),
+                          ),
+                          child: isSelected
+                              ? Icon(
+                                  Icons.check,
+                                  color: Colors.white,
+                                  size: 16,
+                                )
+                              : null,
+                        ),
+                        SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            option['label'],
+                            style: TextStyle(
+                              color: context.signUpTextHeader,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -439,7 +783,9 @@ class _SurveyPageState extends State<SurveyPage> {
               ),
               SizedBox(height: 16),
               Text(
-                hasExistingProgress ? 'Resuming your survey...' : 'Loading questions...',
+                hasExistingProgress
+                    ? 'Resuming your survey...'
+                    : 'Loading questions...',
                 style: TextStyle(
                   color: context.signUpTextHeader,
                   fontSize: 16,
@@ -463,6 +809,20 @@ class _SurveyPageState extends State<SurveyPage> {
     );
   }
 
+  bool _isCurrentQuestionAnswered() {
+    final answer = selectedAnswers[currentQuestionIndex];
+    final question = questions[currentQuestionIndex];
+    
+    if (answer == null) return false;
+    
+    // For multi-select questions, check if at least one option is selected
+    if (question['type'] == 'multi_select') {
+      return (answer as List).isNotEmpty;
+    }
+    
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
@@ -482,7 +842,7 @@ class _SurveyPageState extends State<SurveyPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Header with skip button
+            // Header with back button
             Padding(
               padding: const EdgeInsets.all(20.0),
               child: Row(
@@ -491,52 +851,48 @@ class _SurveyPageState extends State<SurveyPage> {
                   // Back button (only show from question 2 onwards)
                   currentQuestionIndex > 0
                       ? GestureDetector(
-                          onTap: _previousQuestion,
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.arrow_back_ios_new_sharp,
+                        onTap: _previousQuestion,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.arrow_back_ios_new_sharp,
+                              color: AppColors.darkSkipButtonColor,
+                              size: 15,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'Back',
+                              style: TextStyle(
                                 color: AppColors.darkSkipButtonColor,
-                                size: 15,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
                               ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Back',
-                                style: TextStyle(
-                                  color: AppColors.darkSkipButtonColor,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
+                            ),
+                          ],
+                        ),
+                      )
                       : SizedBox(width: 48),
 
-                  ActiveQuestionNumber(
-                    currentQuestionIndex: currentQuestionIndex,
-                    questions: questions,
-                  ),
-
-                  GestureDetector(
-                    onTap: _skipQuestion,
-                    child: Text(
-                      'Skip',
-                      style: TextStyle(
-                        color: AppColors.darkSkipButtonColor,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  // Question counter
+                  Text(
+                    '${currentQuestionIndex + 1}/${questions.length}',
+                    style: TextStyle(
+                      color: context.signUpTextHeader,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
+
+                  SizedBox(width: 48), // Balance the layout
                 ],
               ),
             ),
 
             // Progress bar
-            ProgressBarTop(
-              currentQuestionIndex: currentQuestionIndex,
-              questions: questions,
+            LinearProgressIndicator(
+              value: (currentQuestionIndex + 1) / questions.length,
+              backgroundColor: context.unselectedOptionRingPageGraphColor.withOpacity(0.3),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.startButtonChallengesPage),
             ),
 
             // Question content
@@ -546,99 +902,9 @@ class _SurveyPageState extends State<SurveyPage> {
                 physics: NeverScrollableScrollPhysics(),
                 itemCount: questions.length,
                 itemBuilder: (context, index) {
-                  final questionIndex = currentQuestionIndex;
-
                   return Padding(
                     padding: const EdgeInsets.all(20.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(height: 40),
-
-                        // Question text
-                        Text(
-                          questions[questionIndex]['question'],
-                          style: TextStyle(
-                            color: context.signUpTextHeader,
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            height: 1.2,
-                          ),
-                        ),
-
-                        SizedBox(height: 40),
-
-                        // Options
-                        Expanded(
-                          child: ListView.builder(
-                            itemCount: questions[questionIndex]['options'].length,
-                            itemBuilder: (context, optionIndex) {
-                              bool isSelected =
-                                  selectedAnswers[questionIndex] == optionIndex;
-                              final option = questions[questionIndex]['options'][optionIndex];
-
-                              return SingleChildScrollView(
-                                scrollDirection: Axis.vertical,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 16.0),
-                                  child: GestureDetector(
-                                    onTap: () => _selectAnswer(optionIndex),
-                                    child: Container(
-                                      width: double.infinity,
-                                      padding: EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                        color: Colors.transparent,
-                                        border: Border.all(
-                                          color: context.unselectedOptionRingPageGraphColor,
-                                          width: 2,
-                                        ),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 24,
-                                            height: 24,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: Colors.transparent,
-                                              border: Border.all(
-                                                color: isSelected
-                                                    ? context.selectedOptionRingPageGraphColor
-                                                    : context.unselectedOptionRingPageGraphColor,
-                                                width: 2,
-                                              ),
-                                            ),
-                                            child: isSelected
-                                                ? Icon(
-                                                    Icons.circle,
-                                                    color: context.selectedOptionRingPageGraphColor,
-                                                    size: 12,
-                                                  )
-                                                : null,
-                                          ),
-                                          SizedBox(width: 16),
-                                          Expanded(
-                                            child: Text(
-                                              option['label'],
-                                              style: TextStyle(
-                                                color: context.signUpTextHeader,
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: _buildQuestionWidget(currentQuestionIndex),
                   );
                 },
               ),
@@ -651,15 +917,15 @@ class _SurveyPageState extends State<SurveyPage> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: selectedAnswers[currentQuestionIndex] != null && !isSubmitting
+                  onPressed: _isCurrentQuestionAnswered() && !isSubmitting
                       ? () {
-                          if (currentQuestionIndex == questions.length - 1) {
-                            // Submit survey on last question
-                            _submitSurvey();
-                          } else {
-                            _nextQuestion();
-                          }
+                        if (currentQuestionIndex == questions.length - 1) {
+                          // Submit survey on last question
+                          _submitSurvey();
+                        } else {
+                          _nextQuestion();
                         }
+                      }
                       : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.startButtonChallengesPage,
@@ -671,17 +937,19 @@ class _SurveyPageState extends State<SurveyPage> {
                   ),
                   child: isSubmitting
                       ? CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        )
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      )
                       : Text(
-                          currentQuestionIndex == questions.length - 1 ? 'Finish' : 'Next',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                        currentQuestionIndex == questions.length - 1
+                            ? 'Finish'
+                            : 'Next',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
+                      ),
                 ),
               ),
             ),
@@ -697,7 +965,6 @@ class _SurveyPageState extends State<SurveyPage> {
     super.dispose();
   }
 }
-
 class ActiveQuestionNumber extends StatelessWidget {
   const ActiveQuestionNumber({
     super.key,

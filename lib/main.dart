@@ -12,3 +12,34 @@ void main() async {
   );
   runApp(MyApp());
 }
+
+
+  // Future<void> _fetchDashboardData() async {
+  //   try {
+  //     String? accessToken = await _getAccessToken();
+  //     if (accessToken == null) return;
+
+  //     final response = await http.get(
+  //       Uri.parse(
+  //         'https://bckn.bytespheredigital.com/api/onboarding/dashboard',
+  //       ),
+  //       headers: {
+  //         'Content-Type': 'application/json',
+  //         'Authorization': 'Bearer $accessToken',
+  //       },
+  //     );
+
+  //     if (response.statusCode == 200) {
+  //       final dashboardData = json.decode(response.body);
+  //       // Handle dashboard data - you might want to pass this to the dashboard page
+  //       print('Dashboard data received: $dashboardData');
+  //     }
+  //   } catch (e) {
+  //     print('Error fetching dashboard data: $e');
+  //   }
+  // }
+
+  // //TODO
+  // // void _showSubmissionSuccess(Map<String, dynamic> responseData) {
+  // //   final carbonData = responseData['carbonData'];
+  // //   final gamificationBonus = responseData['gamificationBonus'];

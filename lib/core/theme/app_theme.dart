@@ -26,7 +26,7 @@ class AppTheme {
       ),
       
       // Card Theme
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         color: AppColors.lightTrackCardBackground,
         elevation: 2,
         shape: RoundedRectangleBorder(
@@ -150,7 +150,7 @@ class AppTheme {
       ),
       
       // Card Theme
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         color: AppColors.darkTrackCardBackground,
         elevation: 2,
         shape: RoundedRectangleBorder(
@@ -435,6 +435,18 @@ extension AppThemeExtension on BuildContext {
   Color get unselectedOptionRingPageGraphColor => isDarkMode 
       ? AppColors.darkOptionRingNotSelectedColor 
       : AppColors.lightOptionRingNotSelectedColor;
+
+  Color get dailyLogTextField => isDarkMode 
+      ? AppColors.darkDailyLogTextField 
+      : AppColors.lightDailyLogTextField;
+  
+  Color get tabBarColors => isDarkMode 
+      ? Color(0xFF2B3630) 
+      : Color(0xFFD6E3DE);
+  
+  Color get tabBarInactiveColor => isDarkMode 
+      ? Color(0xFFD6E3DE) 
+      : Color(0xFF2B3630);
   
   
   // Welcome Page Colors (same for both themes)

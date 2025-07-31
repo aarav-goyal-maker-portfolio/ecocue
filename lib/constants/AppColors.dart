@@ -47,6 +47,8 @@ class AppColors {
   static const Color lightOptionRingNotSelectedColor = Color(0xFF1FD48B);
   static const Color lightOptionRingSelectedColor = Color(0xFF3A886E);
   static const Color lightFieldFillColor = Color(0xFFE6ECEA);
+  static const Color lightDailyLogTextField = Color(0xFFD6E3DE);
+
 
 
 
@@ -96,6 +98,7 @@ class AppColors {
   static const Color darkOptionRingNotSelectedColor = Color(0xFFD6E3DE);
   static const Color darkOptionRingSelectedColor = Color(0xFFC4EBDE);
   static const Color darkFieldFillColor = Color(0xFFFFFFFF);
+  static const Color darkDailyLogTextField = Color(0xFF2B3630);
 
 
 

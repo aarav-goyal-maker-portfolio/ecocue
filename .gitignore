@@ -11,7 +11,8 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
-.ecohealth_frontend/
+ecohealth_frontend/
+lib/services/steps_service2.dart
 # IntelliJ related
 *.iml
 *.ipr

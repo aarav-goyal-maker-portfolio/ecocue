@@ -1,11 +1,17 @@
+import 'package:ecohealth/services/steps_service2.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -220,7 +226,7 @@ class DashboardScreen extends StatelessWidget {
         const SizedBox(height: 20),
         Row(
           children: [
-            Expanded(child: _buildHealthCard(context, 'Steps', '5,234')),
+            Expanded(child: StepsWidget()),
             const SizedBox(width: 16),
             Expanded(child: _buildHealthCard(context, 'Hydration', '1.8L')),
           ],
@@ -347,7 +353,7 @@ class DashboardScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-         Text(
+        Text(
           'Quick Access',
           style: TextStyle(
             fontFamily: 'Lexend',

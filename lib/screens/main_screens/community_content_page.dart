@@ -14,12 +14,14 @@ import 'package:video_player/video_player.dart';
 class Post {
   final String postId;
   final String userId;
+  final String userName;
   final String textContent;
   final DateTime createdAt;
   final int likesCount;
   final int commentsCount;
   final List<String> likedBy;
   final String? imageUrl;
+  final String? profilePictureUrl;
   final String? videoUrl;
   final String? mediaType;
   final bool isLikedByUser;
@@ -27,6 +29,7 @@ class Post {
   final bool hasMoreComments;
 
   Post({
+    required this.userName,
     required this.postId,
     required this.userId,
     required this.textContent,
@@ -35,6 +38,7 @@ class Post {
     required this.commentsCount,
     required this.likedBy,
     this.imageUrl,
+    this.profilePictureUrl,
     this.videoUrl,
     this.mediaType,
     required this.isLikedByUser,
@@ -44,10 +48,10 @@ class Post {
 
   // Helper getter to check if post has any media
   bool get hasMedia => imageUrl != null || videoUrl != null;
-  
+
   // Helper getter to check if post has video
   bool get hasVideo => videoUrl != null && mediaType == 'video';
-  
+
   // Helper getter to check if post has image
   bool get hasImage => imageUrl != null && mediaType != 'video';
 
@@ -55,6 +59,7 @@ class Post {
     return Post(
       postId: json['postId'],
       userId: json['userId'],
+      userName: json['userName'],
       textContent: json['textContent'],
       createdAt: DateTime.fromMillisecondsSinceEpoch(
         json['createdAt']['_seconds'] * 1000 +
@@ -64,6 +69,7 @@ class Post {
       commentsCount: json['commentsCount'] ?? 0,
       likedBy: List<String>.from(json['likedBy'] ?? []),
       imageUrl: json['imageUrl'],
+      profilePictureUrl: json['userProfilePicture'],
       videoUrl: json['videoUrl'],
       mediaType: json['mediaType'],
       isLikedByUser: json['isLikedByUser'] ?? false,
@@ -239,9 +245,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _getTimeAgo(DateTime dateTime) {
@@ -287,18 +293,22 @@ class _CommunityScreenState extends State<CommunityScreen> {
             final updatedPost = Post(
               postId: currentPost.postId,
               userId: currentPost.userId,
+              userName: currentPost.userName,
               textContent: currentPost.textContent,
               createdAt: currentPost.createdAt,
-              likesCount: currentPost.isLikedByUser
-                  ? currentPost.likesCount - 1
-                  : currentPost.likesCount + 1,
+              likesCount:
+                  currentPost.isLikedByUser
+                      ? currentPost.likesCount - 1
+                      : currentPost.likesCount + 1,
               commentsCount: currentPost.commentsCount,
-              likedBy: currentPost.isLikedByUser
-                  ? currentPost.likedBy
-                      .where((id) => id != 'currentUserId')
-                      .toList()
-                  : [...currentPost.likedBy, 'currentUserId'],
+              likedBy:
+                  currentPost.isLikedByUser
+                      ? currentPost.likedBy
+                          .where((id) => id != 'currentUserId')
+                          .toList()
+                      : [...currentPost.likedBy, 'currentUserId'],
               imageUrl: currentPost.imageUrl,
+              profilePictureUrl: currentPost.profilePictureUrl,
               videoUrl: currentPost.videoUrl,
               mediaType: currentPost.mediaType,
               isLikedByUser: !currentPost.isLikedByUser,
@@ -325,7 +335,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   VideoPlayerController? _getVideoController(Post post) {
     if (post.videoUrl == null) return null;
-    
+
     if (!_videoControllers.containsKey(post.postId)) {
       _videoControllers[post.postId] = VideoPlayerController.networkUrl(
         Uri.parse(post.videoUrl!),
@@ -334,13 +344,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
         setState(() {}); // Refresh UI when video is initialized
       });
     }
-    
+
     return _videoControllers[post.postId];
   }
 
   Widget _buildVideoPlayer(Post post) {
     final controller = _getVideoController(post);
-    
+
     if (controller == null) {
       return Container(
         height: 200,
@@ -355,9 +365,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
 
     return AspectRatio(
-      aspectRatio: controller.value.isInitialized
-          ? controller.value.aspectRatio
-          : 16 / 9,
+      aspectRatio:
+          controller.value.isInitialized
+              ? controller.value.aspectRatio
+              : 16 / 9,
       child: Stack(
         children: [
           VideoPlayer(controller),
@@ -422,28 +433,29 @@ class _CommunityScreenState extends State<CommunityScreen> {
           lastPostId = null;
           await _loadPosts();
         },
-        child: posts.isEmpty && isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView.builder(
-                controller: _scrollController,
-                itemCount: posts.length + (isLoading ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index == posts.length) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16.0),
-                        child: CircularProgressIndicator(),
-                      ),
-                    );
-                  }
+        child:
+            posts.isEmpty && isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView.builder(
+                  controller: _scrollController,
+                  itemCount: posts.length + (isLoading ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == posts.length) {
+                      return const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: CircularProgressIndicator(),
+                        ),
+                      );
+                    }
 
-                  final post = posts[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 24.0),
-                    child: _buildPost(post),
-                  );
-                },
-              ),
+                    final post = posts[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 24.0),
+                      child: _buildPost(post),
+                    );
+                  },
+                ),
       ),
     );
   }
@@ -460,15 +472,29 @@ class _CommunityScreenState extends State<CommunityScreen> {
               CircleAvatar(
                 radius: 20,
                 backgroundColor: AppColors.postButtonsColors,
-                child: const Icon(Icons.person, color: Colors.white, size: 20),
+                backgroundImage:
+                    post.profilePictureUrl != null &&
+                            post.profilePictureUrl!.isNotEmpty
+                        ? NetworkImage(post.profilePictureUrl!)
+                        : null,
+                child:
+                    (post.profilePictureUrl == null ||
+                            post.profilePictureUrl!.isEmpty)
+                        ? const Icon(
+                          Icons.person,
+                          color: Colors.white,
+                          size: 20,
+                        )
+                        : null,
               ),
+
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'User ${post.userId.substring(0, 8)}',
+                      post.userName,
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         color: context.communityPostContent,
@@ -513,30 +539,35 @@ class _CommunityScreenState extends State<CommunityScreen> {
           Container(
             margin: const EdgeInsets.all(0),
             // height: MediaQuery.of(context).size.height * 0.4,
-            child: post.hasVideo
-                ? Center(child: _buildVideoPlayer(post))
-                : Image.network(
-                    post.imageUrl!,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              AppColors.imageFallbackGradientColor2,
-                              AppColors.imageFallbackGradientColor1,
-                            ],
+            child:
+                post.hasVideo
+                    ? Center(child: _buildVideoPlayer(post))
+                    : Image.network(
+                      post.imageUrl!,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.imageFallbackGradientColor2,
+                                AppColors.imageFallbackGradientColor1,
+                              ],
+                            ),
                           ),
-                        ),
-                        child: const Center(
-                          child: Icon(Icons.eco, color: Colors.white, size: 48),
-                        ),
-                      );
-                    },
-                  ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.eco,
+                              color: Colors.white,
+                              size: 48,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
           ),
 
         const SizedBox(height: 16),
@@ -557,9 +588,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       post.isLikedByUser
                           ? Icons.favorite
                           : Icons.favorite_border,
-                      color: post.isLikedByUser
-                          ? AppColors.postLikedColor
-                          : AppColors.postButtonsColors,
+                      color:
+                          post.isLikedByUser
+                              ? AppColors.postLikedColor
+                              : AppColors.postButtonsColors,
                       size: 20,
                     ),
                     const SizedBox(width: 6),
