@@ -267,7 +267,9 @@ class _SurveyPageState extends State<SurveyPage> {
         }
       } else {
         final errorData = json.decode(response.body);
-        _showError(errorData['message'] ?? 'Failed to submit survey');
+        print(errorData);
+        print('🔥🔥🔥🔥🔥🔥🔥');
+        _showError(errorData ?? 'Failed to submit survey');
       }
     } catch (e) {
       _showError('Network error. Please check your connection.');
@@ -500,7 +502,7 @@ class _SurveyPageState extends State<SurveyPage> {
           Text(
             question['description'],
             style: TextStyle(
-              color: context.signUpTextHeader.withOpacity(0.7),
+              color: context.signUpTextHeader.withAlpha(179),
               fontSize: 16,
             ),
           ),
@@ -546,14 +548,14 @@ class _SurveyPageState extends State<SurveyPage> {
                   Text(
                     '${question['min']}${question['unit'] ?? ''}',
                     style: TextStyle(
-                      color: context.signUpTextHeader.withOpacity(0.7),
+                      color: context.signUpTextHeader.withAlpha(179),
                       fontSize: 14,
                     ),
                   ),
                   Text(
                     '${question['max']}${question['unit'] ?? ''}',
                     style: TextStyle(
-                      color: context.signUpTextHeader.withOpacity(0.7),
+                      color: context.signUpTextHeader.withAlpha(179),
                       fontSize: 14,
                     ),
                   ),
@@ -608,7 +610,7 @@ class _SurveyPageState extends State<SurveyPage> {
             decoration: InputDecoration(
               hintText: question['placeholder'] ?? 'Enter number',
               hintStyle: TextStyle(
-                color: context.signUpTextHeader.withOpacity(0.5),
+                color: context.signUpTextHeader.withAlpha(127),
               ),
               border: InputBorder.none,
             ),
@@ -653,7 +655,7 @@ class _SurveyPageState extends State<SurveyPage> {
         Text(
           'Select all that apply',
           style: TextStyle(
-            color: context.signUpTextHeader.withOpacity(0.7),
+            color: context.signUpTextHeader.withAlpha(179),
             fontSize: 16,
           ),
         ),
@@ -797,7 +799,7 @@ class _SurveyPageState extends State<SurveyPage> {
                 Text(
                   'Progress: ${progressData!['completedQuestions']}/${progressData!['totalQuestions']} questions',
                   style: TextStyle(
-                    color: context.signUpTextHeader.withOpacity(0.7),
+                    color: context.signUpTextHeader.withAlpha(179),
                     fontSize: 14,
                   ),
                 ),
@@ -891,7 +893,7 @@ class _SurveyPageState extends State<SurveyPage> {
             // Progress bar
             LinearProgressIndicator(
               value: (currentQuestionIndex + 1) / questions.length,
-              backgroundColor: context.unselectedOptionRingPageGraphColor.withOpacity(0.3),
+              backgroundColor: context.unselectedOptionRingPageGraphColor.withAlpha(77),
               valueColor: AlwaysStoppedAnimation<Color>(AppColors.startButtonChallengesPage),
             ),
 

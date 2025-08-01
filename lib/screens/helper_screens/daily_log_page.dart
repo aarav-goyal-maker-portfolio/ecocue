@@ -1,115 +1,107 @@
-import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_switch/flutter_switch.dart';
-import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+// Import your theme extension and TokenManager here
+// import 'your_theme_extension.dart';
+// import 'your_token_manager.dart';
+
+// Global variable to store carbon footprint data
+class CarbonFootprintData {
+  static double? carbonFootprint;
+  static Map<String, double>? breakdown;
+  
+  static void updateData(double footprint, Map<String, double> breakdownData) {
+    carbonFootprint = footprint;
+    breakdown = breakdownData;
+  }
+}
 
 class DailyLogPage extends StatefulWidget {
-  const DailyLogPage({super.key});
+  final int? steps; // 🔥 Pass steps from the previous screen here
+
+  const DailyLogPage({super.key, required this.steps});
 
   @override
   State<DailyLogPage> createState() => _DailyLogPageState();
 }
 
-class _DailyLogPageState extends State<DailyLogPage>
-    with TickerProviderStateMixin {
-  // Tab controllers for transport modes
-  late TabController _walkController;
-  late TabController _bikeController;
-  late TabController _publicTransportController;
-  late TabController _carController;
+class _DailyLogPageState extends State<DailyLogPage> {
+  // Form controllers and variables
+  String selectedDistance = '';
+  String selectedTransportMode = '';
+  final TextEditingController totalMealsController = TextEditingController();
+  final TextEditingController mealsWithMeatController = TextEditingController();
+  bool ateOutside = false;
+  String selectedAcUsage = '';
+  List<String> selectedAppliances = [];
+  bool workedFromHome = false;
+  String selectedScreenTime = '';
+  bool placedOrders = false;
+  bool segregatedWaste = false;
+  bool isLoading = false;
 
-  // Current selected transport mode
-  int _selectedTransportIndex = 0;
+  // Distance options
+  final List<String> distanceOptions = [
+    'less_than_5km',
+    '5_to_15km', 
+    '16_to_30km',
+    'more_than_30km'
+  ];
 
-  // Distance values for each transport mode
-  double _walkDistance = 2;
-  double _bikeDistance = 2;
-  double _publicTransportDistance = 2;
-  double _carDistance = 2;
+  final List<String> distanceLabels = [
+    'Less than 5 km',
+    '5-15 km',
+    '16-30 km', 
+    'More than 30 km'
+  ];
 
-  // Other values
-  double _waterUse = 50;
-  double _showerTime = 10;
+  // Transport modes - you can modify these
+  final List<String> transportModes = [
+    'car', 'metro', 'bus', 'bike', 'walk', 'auto', 'taxi'
+  ];
 
-  // Text controllers
-  final TextEditingController _mealsEatenController = TextEditingController();
-  final TextEditingController _dietTypeController = TextEditingController();
-  final TextEditingController _electricityController = TextEditingController();
-  final TextEditingController _distanceController = TextEditingController();
-  final TextEditingController _waterController = TextEditingController();
-  final TextEditingController _showerController = TextEditingController();
+  // AC usage options
+  final List<String> acUsageOptions = [
+    '0_hours',
+    '1_to_2_hours',
+    '2_to_4_hours', 
+    'more_than_4_hours'
+  ];
 
-  // Toggle states
-  bool _recycledToday = false;
-  bool _composted = false;
-  bool _usedRenewableEnergy = false;
+  final List<String> acUsageLabels = [
+    '0 hours',
+    '1-2 hours',
+    '2-4 hours',
+    'More than 4 hours'
+  ];
 
-  // Slider interaction states
-  bool _isDistanceSliderActive = false;
-  bool _isWaterSliderActive = false;
-  bool _isShowerSliderActive = false;
+  // Screen time options
+  final List<String> screenTimeOptions = [
+    'less_than_2_hours',
+    '2_to_4_hours',
+    '4_to_6_hours',
+    'more_than_6_hours'
+  ];
 
-  @override
-  void initState() {
-    super.initState();
-    _walkController = TabController(length: 4, vsync: this);
-    _bikeController = TabController(length: 4, vsync: this);
-    _publicTransportController = TabController(length: 4, vsync: this);
-    _carController = TabController(length: 4, vsync: this);
+  final List<String> screenTimeLabels = [
+    'Less than 2 hours',
+    '2-4 hours', 
+    '4-6 hours',
+    'More than 6 hours'
+  ];
 
-    // Initialize text controllers
-    _distanceController.text = _getCurrentDistance().toString();
-    _waterController.text = _waterUse.toString();
-    _showerController.text = _showerTime.toString();
-  }
+  // Appliances
+  final List<String> appliances = [
+    'geyser', 'microwave', 'washing_machine', 'iron', 'none'
+  ];
 
-  @override
-  void dispose() {
-    _walkController.dispose();
-    _bikeController.dispose();
-    _publicTransportController.dispose();
-    _carController.dispose();
-    _mealsEatenController.dispose();
-    _dietTypeController.dispose();
-    _electricityController.dispose();
-    _distanceController.dispose();
-    _waterController.dispose();
-    _showerController.dispose();
-    super.dispose();
-  }
-
-  double _getCurrentDistance() {
-    switch (_selectedTransportIndex) {
-      case 0:
-        return _walkDistance;
-      case 1:
-        return _bikeDistance;
-      case 2:
-        return _publicTransportDistance;
-      case 3:
-        return _carDistance;
-      default:
-        return 0;
-    }
-  }
-
-  void _setCurrentDistance(double value) {
-    switch (_selectedTransportIndex) {
-      case 0:
-        _walkDistance = value;
-        break;
-      case 1:
-        _bikeDistance = value;
-        break;
-      case 2:
-        _publicTransportDistance = value;
-        break;
-      case 3:
-        _carDistance = value;
-        break;
-    }
-  }
+  final List<String> applianceLabels = [
+    'Geyser', 'Microwave', 'Washing Machine', 'Iron', 'None'
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -117,536 +109,423 @@ class _DailyLogPageState extends State<DailyLogPage>
       backgroundColor: context.dashboardBackground,
       appBar: AppBar(
         backgroundColor: context.dashboardBackground,
-        elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: context.communityPostContent),
-          onPressed: () => context.pop(),
+          onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          'Log your daily eco-actions to earn points!',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            color: context.communityPostContent,
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+        elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Transport Section
-            CustomSubtitle(text: 'Transport'),
+            // Travel & Transport Section
+            _buildSectionTitle('Travel & Transport'),
             const SizedBox(height: 16),
+            
+            _buildIconRow(Icons.timeline, 'Distance Traveled'),
+            const SizedBox(height: 12),
+            _buildDistanceButtons(),
+            const SizedBox(height: 20),
 
-            // Transport Tab Bar
-            Container(
-              decoration: BoxDecoration(
-                color: context.tabBarColors,
-                borderRadius: BorderRadius.circular(25),
-              ),
-              child: TabBar(
-                controller: TabController(
-                  length: 4,
-                  vsync: this,
-                  initialIndex: _selectedTransportIndex,
-                ),
-                onTap: (index) {
-                  setState(() {
-                    _selectedTransportIndex = index;
-                    _distanceController.text = _getCurrentDistance().toString();
-                  });
-                },
-                indicator: BoxDecoration(
-                  color: context.dashboardBackground,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicatorPadding: const EdgeInsets.all(5.0),
-                labelColor: context.communityPostContent,
-                unselectedLabelColor: context.tabBarInactiveColor,
-                labelStyle: const TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-                isScrollable: false,
-                dividerColor: Colors.transparent,
-                tabs: const [
-                  Tab(text: 'Walk'),
-                  Tab(text: 'Bike'),
-                  Tab(text: '   Public\nTransport'),
-                  Tab(text: 'Car'),
-                ],
-              ),
+            _buildIconRow(Icons.directions_car, 'Mode of Transport'),
+            const SizedBox(height: 12),
+            _buildDropdown(
+              value: selectedTransportMode,
+              items: transportModes,
+              labels: transportModes.map((e) => e.toUpperCase()).toList(),
+              onChanged: (value) => setState(() => selectedTransportMode = value!),
+              hint: 'Select Mode',
             ),
 
-            const SizedBox(height: 24),
-
-            // Distance Traveled
-            Text(
-              'Distance Traveled (km)',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      thumbShape:
-                          _isDistanceSliderActive
-                              ? const RoundSliderThumbShape(
-                                enabledThumbRadius: 4,
-                              )
-                              : const RoundSliderThumbShape(
-                                enabledThumbRadius: 0,
-                              ),
-                      overlayShape: SliderComponentShape.noOverlay,
-                      activeTrackColor: context.communityPostContent,
-                      inactiveTrackColor: const Color(0xFF64AE50),
-                      thumbColor: context.communityPostContent,
-                    ),
-                    child: Slider(
-                      value: _getCurrentDistance(),
-                      min: 0,
-                      max: 100,
-                      divisions: 100,
-                      onChangeStart: (value) {
-                        setState(() {
-                          _isDistanceSliderActive = true;
-                        });
-                      },
-                      onChangeEnd: (value) {
-                        setState(() {
-                          _isDistanceSliderActive = false;
-                        });
-                      },
-                      onChanged: (value) {
-                        setState(() {
-                          _setCurrentDistance(value);
-                          _distanceController.text = value.round().toString();
-                        });
-                      },
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 60,
-                  child: TextField(
-                    controller: _distanceController,
-                    keyboardType: TextInputType.number,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      color: context.communityPostContent,
-                    ),
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: Colors.transparent,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 12,
-                      ),
-                    ),
-                    onChanged: (value) {
-                      final distance = double.tryParse(value) ?? 0;
-                      setState(() {
-                        _setCurrentDistance(distance);
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: 32),
 
-            // Diet Section
-            CustomSubtitle(text: 'Diet'),
+            // Meals & Food Section
+            _buildSectionTitle('Meals & Food'),
             const SizedBox(height: 16),
 
-            Text(
-              'Meals Eaten',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _mealsEatenController,
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-              ),
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
-                fillColor: context.dailyLogTextField,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
+            _buildIconRow(Icons.restaurant, 'Total Meals'),
+            const SizedBox(height: 12),
+            _buildTextField(totalMealsController, '1-6'),
 
-            Text(
-              'Diet Type',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _dietTypeController,
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-              ),
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
-                fillColor: context.dailyLogTextField,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
 
-            // Electricity Section
-            CustomSubtitle(text: 'Electricity'),
-            const SizedBox(height: 16),
+            _buildIconRow(Icons.food_bank, 'Meals with Meat'),
+            const SizedBox(height: 12),
+            _buildTextField(mealsWithMeatController, '0-Total Meals'),
 
-            Text(
-              'Water Use (liters)',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      thumbShape:
-                          _isWaterSliderActive
-                              ? const RoundSliderThumbShape(
-                                enabledThumbRadius: 4,
-                              )
-                              : const RoundSliderThumbShape(
-                                enabledThumbRadius: 0,
-                              ),
-                      overlayShape: SliderComponentShape.noOverlay,
-                      activeTrackColor: context.communityPostContent,
-                      inactiveTrackColor: AppColors.challengeCardText,
-                      thumbColor: context.communityPostContent,
-                    ),
-                    child: Slider(
-                      value: _waterUse,
-                      min: 0,
-                      max: 200,
-                      divisions: 200,
-                      onChangeStart: (value) {
-                        setState(() {
-                          _isWaterSliderActive = true;
-                        });
-                      },
-                      onChangeEnd: (value) {
-                        setState(() {
-                          _isWaterSliderActive = false;
-                        });
-                      },
-                      onChanged: (value) {
-                        setState(() {
-                          _waterUse = value;
-                          _waterController.text = value.round().toString();
-                        });
-                      },
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 60,
-                  child: TextField(
-                    controller: _waterController,
-                    keyboardType: TextInputType.number,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      color: context.communityPostContent,
-                    ),
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: Colors.transparent,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 12,
-                      ),
-                    ),
-                    onChanged: (value) {
-                      final water = double.tryParse(value) ?? 0;
-                      setState(() {
-                        _waterUse = water;
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
 
-            Text(
-              'Shower Time (minutes)',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      thumbShape:
-                          _isShowerSliderActive
-                              ? const RoundSliderThumbShape(
-                                enabledThumbRadius: 4,
-                              )
-                              : const RoundSliderThumbShape(
-                                enabledThumbRadius: 0,
-                              ),
-                      overlayShape: SliderComponentShape.noOverlay,
-                      activeTrackColor: context.communityPostContent,
-                      inactiveTrackColor: AppColors.challengeCardText,
-                      thumbColor: context.communityPostContent,
-                    ),
-                    child: Slider(
-                      value: _showerTime,
-                      min: 0,
-                      max: 60,
-                      divisions: 60,
-                      onChangeStart: (value) {
-                        setState(() {
-                          _isShowerSliderActive = true;
-                        });
-                      },
-                      onChangeEnd: (value) {
-                        setState(() {
-                          _isShowerSliderActive = false;
-                        });
-                      },
-                      onChanged: (value) {
-                        setState(() {
-                          _showerTime = value;
-                          _showerController.text = value.round().toString();
-                        });
-                      },
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 60,
-                  child: TextField(
-                    controller: _showerController,
-                    keyboardType: TextInputType.number,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      color: context.communityPostContent,
-                    ),
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: Colors.transparent,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 12,
-                      ),
-                    ),
-                    onChanged: (value) {
-                      final shower = double.tryParse(value) ?? 0;
-                      setState(() {
-                        _showerTime = shower;
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            Text(
-              'Electricity Meter (kWh)',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _electricityController,
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Optional',
-                hintStyle: TextStyle(
-                  fontFamily: 'Lexend',
-                  color: AppColors.continueWithSocialButtonColor.withAlpha(200),
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
-                fillColor: context.dailyLogTextField,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // Other Section
-            Text(
-              'Other',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.communityPostContent,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Custom Flip Switches
-            BuildFlipSwitch(context: context, title: 'Recycled Today', value: _recycledToday, onChanged: (value) {
-              setState(() {
-                _recycledToday = value;
-              });
+            _buildIconRow(Icons.shopping_basket, 'Eat Outside/Order'),
+            const SizedBox(height: 12),
+            _buildSwitchRow('Did you eat outside or order food?', ateOutside, (value) {
+              setState(() => ateOutside = value);
             }),
-            const SizedBox(height: 16),
 
-            BuildFlipSwitch(context: context, title: 'Composted', value: _composted, onChanged: (value) {
-              setState(() {
-                _composted = value;
-              });
-            }),
-            const SizedBox(height: 16),
-
-            BuildFlipSwitch(context: context, title: 'Used Renewable Energy', value: _usedRenewableEnergy, onChanged: (
-              value,
-            ) {
-              setState(() {
-                _usedRenewableEnergy = value;
-              });
-            }),
             const SizedBox(height: 32),
+
+            // Energy & Appliance Use Section
+            _buildSectionTitle('Energy & Appliance Use'),
+            const SizedBox(height: 16),
+
+            _buildIconRow(Icons.ac_unit, 'AC Usage'),
+            const SizedBox(height: 12),
+            _buildACButtons(),
+
+            const SizedBox(height: 20),
+
+            _buildIconRow(Icons.electrical_services, 'High-Power Appliances'),
+            const SizedBox(height: 12),
+            _buildApplianceCheckboxes(),
+
+            const SizedBox(height: 20),
+
+            _buildIconRow(Icons.home, 'Work from Home'),
+            const SizedBox(height: 12),
+            _buildSwitchRow('Did you work from home today?', workedFromHome, (value) {
+              setState(() => workedFromHome = value);
+            }),
+
+            const SizedBox(height: 32),
+
+            // Screen Time & Orders Section
+            _buildSectionTitle('Screen Time & Orders'),
+            const SizedBox(height: 16),
+
+            _buildIconRow(Icons.computer, 'Screen Time'),
+            const SizedBox(height: 12),
+            _buildScreenTimeButtons(),
+
+            const SizedBox(height: 20),
+
+            _buildIconRow(Icons.shopping_cart, 'Online Orders'),
+            const SizedBox(height: 12),
+            _buildSwitchRow('Did you place any online orders today?', placedOrders, (value) {
+              setState(() => placedOrders = value);
+            }),
+
+            const SizedBox(height: 32),
+
+            // Waste Management Section
+            _buildSectionTitle('Waste Management'),
+            const SizedBox(height: 16),
+
+            _buildIconRow(Icons.recycling, 'Waste Segregation'),
+            const SizedBox(height: 12),
+            _buildSwitchRow('Did you segregate your waste today?', segregatedWaste, (value) {
+              setState(() => segregatedWaste = value);
+            }),
+
+            const SizedBox(height: 40),
 
             // Submit Button
             SizedBox(
               width: double.infinity,
+              height: 50,
               child: ElevatedButton(
-                onPressed: () {
-                  // Handle submit
-                },
+                onPressed: isLoading ? null : _submitLog,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.signUpWithEmailButtonColor,
+                  backgroundColor: const Color(0xFF4CAF50), // AppColors.signUpWithEmailButtonColor
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(25),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: const Text(
-                  'Submit',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        'Submit Log',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
           ],
         ),
       ),
     );
   }
-}
 
-class BuildFlipSwitch extends StatelessWidget {
-  const BuildFlipSwitch({
-    super.key,
-    required this.context,
-    required this.title,
-    required this.value,
-    required this.onChanged,
-  });
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        color: context.communityPostContent,
+      ),
+    );
+  }
 
-  final BuildContext context;
-  final String title;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildIconRow(IconData icon, String title) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8F2EB),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, color: Colors.black, size: 20),
+        ),
+        const SizedBox(width: 12),
         Text(
           title,
           style: TextStyle(
             fontFamily: 'Lexend',
-            color: context.communityPostContent,
             fontSize: 16,
-            fontWeight: FontWeight.w500,
+            color: context.communityPostContent,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDistanceButtons() {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      children: List.generate(distanceOptions.length, (index) {
+        final isSelected = selectedDistance == distanceOptions[index];
+        return GestureDetector(
+          onTap: () => setState(() => selectedDistance = distanceOptions[index]),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected ? context.communityPostContent.withAlpha(50) : Colors.transparent,
+              border: Border.all(
+                color: context.communityPostContent.withAlpha(150),
+                width: 1,
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              distanceLabels[index],
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                color: context.communityPostContent,
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildACButtons() {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      children: List.generate(acUsageOptions.length, (index) {
+        final isSelected = selectedAcUsage == acUsageOptions[index];
+        return GestureDetector(
+          onTap: () => setState(() => selectedAcUsage = acUsageOptions[index]),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected ? context.communityPostContent.withAlpha(50) : Colors.transparent,
+              border: Border.all(
+                color: context.communityPostContent.withAlpha(150),
+                width: 1,
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              acUsageLabels[index],
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                color: context.communityPostContent,
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildScreenTimeButtons() {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      children: List.generate(screenTimeOptions.length, (index) {
+        final isSelected = selectedScreenTime == screenTimeOptions[index];
+        return GestureDetector(
+          onTap: () => setState(() => selectedScreenTime = screenTimeOptions[index]),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected ? context.communityPostContent.withAlpha(50) : Colors.transparent,
+              border: Border.all(
+                color: context.communityPostContent.withAlpha(150),
+                width: 1,
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              screenTimeLabels[index],
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                color: context.communityPostContent,
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildApplianceCheckboxes() {
+    return Column(
+      children: List.generate(appliances.length, (index) {
+        final appliance = appliances[index];
+        final isSelected = selectedAppliances.contains(appliance);
+        
+        return CheckboxListTile(
+          value: isSelected,
+          onChanged: (value) {
+            setState(() {
+              if (appliance == 'none') {
+                if (value == true) {
+                  selectedAppliances.clear();
+                  selectedAppliances.add('none');
+                } else {
+                  selectedAppliances.remove('none');
+                }
+              } else {
+                selectedAppliances.remove('none');
+                if (value == true) {
+                  selectedAppliances.add(appliance);
+                } else {
+                  selectedAppliances.remove(appliance);
+                }
+              }
+            });
+          },
+          title: Text(
+            applianceLabels[index],
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              color: context.communityPostContent,
+            ),
+          ),
+          checkColor: Colors.white,
+          activeColor: context.communityPostContent,
+          contentPadding: EdgeInsets.zero,
+        );
+      }),
+    );
+  }
+
+  Widget _buildTextField(TextEditingController controller, String placeholder) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        color: context.communityPostContent,
+      ),
+      decoration: InputDecoration(
+        hintText: placeholder,
+        hintStyle: TextStyle(
+          fontFamily: 'Lexend',
+          color: context.communityPostContent.withAlpha(150),
+        ),
+        filled: true,
+        fillColor: context.dashboardBackground,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: context.communityPostContent.withAlpha(150),
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: context.communityPostContent.withAlpha(150),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDropdown({
+    required String value,
+    required List<String> items,
+    required List<String> labels,
+    required Function(String?) onChanged,
+    required String hint,
+  }) {
+    return DropdownButtonFormField<String>(
+      value: value.isEmpty ? null : value,
+      items: List.generate(items.length, (index) {
+        return DropdownMenuItem(
+          value: items[index],
+          child: Text(
+            labels[index],
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              color: context.communityPostContent,
+            ),
+          ),
+        );
+      }),
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(
+          fontFamily: 'Lexend',
+          color: context.communityPostContent.withAlpha(150),
+        ),
+        filled: true,
+        fillColor: context.dashboardBackground,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: context.communityPostContent.withAlpha(150),
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: context.communityPostContent.withAlpha(150),
+          ),
+        ),
+      ),
+      dropdownColor: context.dashboardBackground,
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        color: context.communityPostContent,
+      ),
+    );
+  }
+
+  Widget _buildSwitchRow(String question, bool value, Function(bool) onToggle) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            question,
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              color: context.communityPostContent,
+            ),
           ),
         ),
         FlutterSwitch(
           value: value,
-          onToggle: onChanged,
+          onToggle: onToggle,
           width: 50,
           height: 30,
           toggleSize: 26,
@@ -656,27 +535,110 @@ class BuildFlipSwitch extends StatelessWidget {
           inactiveToggleColor: Colors.white,
           borderRadius: 15,
           padding: 2,
-          duration: Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 200),
         ),
       ],
     );
   }
-}
 
-class CustomSubtitle extends StatelessWidget {
-  final String text;
-  const CustomSubtitle({super.key, required this.text});
+  Future<void> _submitLog() async {
+    if (!_validateForm()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill all required fields')),
+      );
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    try {
+      final now = DateTime.now();
+      final dateString = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      
+      final calories = (widget.steps! * 0.05).round();
+      final distance = widget.steps! * 0.0008; // Approximate distance in km
+
+      final requestBody = {
+        "date": dateString,
+        "totalDistanceTraveled": selectedDistance,
+        "primaryTransportMode": selectedTransportMode,
+        "totalMealsToday": int.parse(totalMealsController.text),
+        "mealsWithMeat": int.parse(mealsWithMeatController.text),
+        "ateOutsideOrOrdered": ateOutside,
+        "acUsageHours": selectedAcUsage,
+        "highPowerAppliances": selectedAppliances,
+        "workedFromHome": workedFromHome,
+        "placedOnlineOrders": placedOrders,
+        "screenTimeHours": selectedScreenTime,
+        "segregatedWaste": segregatedWaste,
+        "steps": widget.steps,
+        "distance": distance,
+        "caloriesBurned": calories,
+        "aiTipId": "tip_123_save_energy"
+      };
+
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      final response = await http.post(
+        Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/submit'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode(requestBody),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+        debugPrint(requestBody.toString());
+        // Store carbon footprint data globally
+        CarbonFootprintData.updateData(
+          responseData['carbonFootprint'].toDouble(),
+          Map<String, double>.from(responseData['breakdown']),
+        );
+
+        if (!mounted) {
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Log submitted successfully! Carbon footprint: ${responseData['carbonFootprint']} kg CO2'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        
+        Navigator.pop(context);
+      } else {
+        throw Exception('Failed to submit log: ${response.statusCode}');
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  bool _validateForm() {
+    return selectedDistance.isNotEmpty &&
+        selectedTransportMode.isNotEmpty &&
+        totalMealsController.text.isNotEmpty &&
+        mealsWithMeatController.text.isNotEmpty &&
+        selectedAcUsage.isNotEmpty &&
+        selectedScreenTime.isNotEmpty;
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        color: context.communityPostContent,
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-      ),
-    );
+  void dispose() {
+    totalMealsController.dispose();
+    mealsWithMeatController.dispose();
+    super.dispose();
   }
 }

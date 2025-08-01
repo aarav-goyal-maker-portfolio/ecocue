@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:go_router/go_router.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -366,9 +367,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildQuickAccessButton(context, 'Challenges'),
+            GestureDetector(
+              onTap: () {
+                context.push('/daily-log');
+              },
+              child: _buildQuickAccessButton(context, 'Challenges')),
             const SizedBox(width: 16),
-            _buildQuickAccessButton(context, 'Goals'),
+            _buildQuickAccessButton(context, 'Daily Log'),
           ],
         ),
       ],

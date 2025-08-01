@@ -1,3 +1,5 @@
+import 'package:ecohealth/constants/globals.dart';
+import 'package:ecohealth/globals.dart' as globals;
 import 'package:flutter/material.dart';
 import 'package:health/health.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -258,54 +260,13 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
     }
   }
 
-  //   Future<void> _loadSteps() async {
-  //     try {
-  //       final now = DateTime.now();
-  //       final startOfDay = DateTime(now.year, now.month, now.day);
-
-  //       // Try multiple approaches to get step data
-  //       int? steps;
-
-  //       // Method 1: getTotalStepsInInterval
-  //       steps = await health.getTotalStepsInInterval(startOfDay, now);
-
-  //       // Method 2: If no steps, try getting raw data points
-  //       if (steps == null || steps == 0) {
-  //         final dataPoints = await health.getHealthDataFromTypes(
-  //  types: [HealthDataType.STEPS], startTime: startOfDay, endTime: now,
-  //         );
-
-  //         if (dataPoints.isNotEmpty) {
-  //           steps = dataPoints
-  //               .where((point) => point.type == HealthDataType.STEPS)
-  //               .map((point) => point.value as int? ?? 0)
-  //               .fold<int>(0, (sum, value) => sum + value);
-  //         }
-  //       }
-
-  //       debugPrint('Final steps count: $steps');
-
-  //       if (mounted) {
-  //         setState(() {
-  //           _steps = steps ?? 0;
-  //         });
-  //       }
-  //     } catch (e) {
-  //       debugPrint('Error loading steps: $e');
-  //       if (mounted) {
-  //         setState(() {
-  //           _steps = 0;
-  //         });
-  //       }
-  //     }
-  //   }
-
   Future<void> _loadSteps() async {
     try {
       final now = DateTime.now();
       final startOfDay = DateTime(now.year, now.month, now.day);
 
       int? steps = await health.getTotalStepsInInterval(startOfDay, now);
+      globalStepCount = steps;
       debugPrint('getTotalStepsInInterval: $steps');
 
       // Fallback: Raw data
@@ -322,24 +283,15 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
             'Step data → value: ${dp.value}, unit: ${dp.unit}, source: ${dp.sourceName}',
           );
         }
-
-        // if (raw.isNotEmpty) {
-        //   steps = raw
-        //       .where((p) => p.type == HealthDataType.STEPS)
-        //       .map((p) {
-        //         final v = p.value;
-        //         if (v is int) return v;
-        //         if (v is double) return v.round();
-        //         return 0;
-        //       })
-        //       .fold(0, (a, b) => a + b);
-        // }
       }
 
       debugPrint('Final step count: $steps');
 
       if (mounted) {
-        setState(() => _steps = steps ?? 0);
+        setState(() {
+          _steps = steps ?? 0;
+          globalStepCount = steps ?? 0;
+        });
       }
     } catch (e) {
       debugPrint('loadSteps error: $e');

@@ -1,206 +1,10 @@
-// import 'package:ecohealth/constants/AppColors.dart';
-// import 'package:flutter/material.dart';
-// import 'package:ecohealth/core/theme/app_theme.dart';
-
-// class ChallengesScreen extends StatelessWidget {
-//   const ChallengesScreen({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Padding(
-//       padding: const EdgeInsets.only(top: 20.0, left: 20, right: 20),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           // Title
-
-//           // Daily Challenges Section
-//           Expanded(
-//             child: SingleChildScrollView(
-//               child: Column(
-//                 crossAxisAlignment: CrossAxisAlignment.start,
-//                 children: [
-//                   Text(
-//                     'Daily Challenges',
-//                     style: TextStyle(
-//                       fontFamily: 'Lexend',
-//                       fontSize: 28,
-//                       fontWeight: FontWeight.bold,
-//                       color: context.signUpTextHeader,
-//                     ),
-//                   ),
-//                   SizedBox(height: MediaQuery.of(context).size.height * 0.031),
-//                   // Eco Challenge
-//                   _buildChallengeCard(
-//                     context: context,
-//                     title: 'Eco Challenge',
-//                     subtitle: 'No Plastic Today',
-//                     description: 'Avoid single-use plastics for a day.',
-//                   ),
-//                   SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-
-//                   // Health Challenge
-//                   _buildChallengeCard(
-//                     context: context,
-//                     title: 'Health Challenge',
-//                     subtitle: 'Walk 10,000 Steps',
-//                     description: 'Reach your daily step goal.',
-//                   ),
-//                   SizedBox(height: MediaQuery.of(context).size.height * 0.028),
-
-//                   // Weekly Goals Title
-//                   Text(
-//                     'My Challenges',
-//                     style: TextStyle(
-//                       fontFamily: 'Lexend',
-//                       fontSize: 28,
-//                       fontWeight: FontWeight.bold,
-//                       color: context.signUpTextHeader,
-//                     ),
-//                   ),
-//                   SizedBox(height: MediaQuery.of(context).size.height * 0.031),
-
-//                   // Eco Goal
-//                   _buildChallengeCard(
-//                     context: context,
-//                     title: 'Eco Goal',
-//                     subtitle: 'Reduce Meat Consumption',
-//                     description: 'Have at least 3 meat-free meals this week.',
-//                   ),
-//                   SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-
-//                   // Health Goal
-//                   _buildChallengeCard(
-//                     context: context,
-//                     title: 'Health Goal',
-//                     subtitle: 'Meditate 5 Times',
-//                     description:
-//                         'Practice mindfulness for 10 minutes each session.',
-//                   ),
-//                 ],
-//               ),
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   Widget _buildChallengeCard({
-//     required BuildContext context,
-//     required String title,
-//     required String subtitle,
-//     required String description,
-//   }) {
-//     return Container(
-//       decoration: BoxDecoration(
-//         color: context.challengeCardBackground,
-//         borderRadius: BorderRadius.circular(16),
-//       ),
-//       child: Row(
-//         children: [
-//           // Left side with text content
-//           Expanded(
-//             flex: 1,
-//             child: Padding(
-//               padding: const EdgeInsets.all(5.0),
-//               child: Column(
-//                 crossAxisAlignment: CrossAxisAlignment.start,
-//                 children: [
-//                   Text(
-//                     title,
-//                     style: TextStyle(
-//                       fontFamily: 'Lexend',
-//                       fontSize: 16,
-//                       color: context.dashboardEcoTipText,
-//                       fontWeight: FontWeight.w500,
-//                     ),
-//                   ),
-//                   const SizedBox(height: 8),
-//                   Text(
-//                     subtitle,
-//                     style: TextStyle(
-//                       fontFamily: 'Lexend',
-//                       fontSize: 20,
-//                       fontWeight: FontWeight.bold,
-//                       color: context.signUpTextHeader,
-//                     ),
-//                   ),
-//                   const SizedBox(height: 8),
-//                   Text(
-//                     description,
-//                     style: TextStyle(
-//                       fontFamily: 'Lexend',
-//                       fontSize: 16,
-//                       color: context.dashboardEcoTipText,
-//                     ),
-//                   ),
-//                   SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-
-//                   ElevatedButton(
-//                     onPressed: () {},
-//                     style: ElevatedButton.styleFrom(
-//                       backgroundColor: context.startButtonChallengesPage,
-//                       foregroundColor: Colors.white,
-//                       padding: const EdgeInsets.symmetric(
-//                         horizontal: 30,
-//                         vertical: 12,
-//                       ),
-//                       shape: RoundedRectangleBorder(
-//                         borderRadius: BorderRadius.circular(25),
-//                       ),
-//                       elevation: 0,
-//                     ),
-//                     child: Text(
-//                       'Start',
-//                       style: TextStyle(
-//                         fontFamily: 'Lexend',
-//                         fontSize: 14,
-//                         fontWeight: FontWeight.w600,
-//                         color: context.signUpTextHeader,
-//                       ),
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//             ),
-//           ),
-
-//           // Right side with image placeholder
-//           Expanded(
-//             flex: 1,
-//             child: Container(
-//               height: 150,
-//               margin: const EdgeInsets.all(10),
-//               decoration: BoxDecoration(
-//                 borderRadius: BorderRadius.circular(12),
-//                 color: context.imageFallbackGradientColor3,
-//               ),
-//               child: const Center(
-//                 child: Icon(
-//                   Icons.nature,
-//                   size: 60,
-//                   color: AppColors.challengeCardText,
-//                 ),
-//               ),
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
-
 import 'package:ecohealth/constants/AppColors.dart';
-import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-
-// Add this import for TokenManager
-// import 'package:ecohealth/utils/token_manager.dart'; // Adjust path as needed
+import 'package:ecohealth/services/token_manager.dart';
 
 class ChallengesScreen extends StatefulWidget {
   const ChallengesScreen({super.key});
@@ -315,6 +119,18 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
           ),
         );
         
+        // Navigate to challenge details page
+        final challenge = availableChallenges.firstWhere(
+          (c) => c['challengeId'] == challengeId,
+        );
+        
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ChallengeDetailsScreen(challenge: challenge),
+          ),
+        );
+        
         // Reload challenges to update the UI
         await _loadChallenges();
       } else {
@@ -329,6 +145,15 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         ),
       );
     }
+  }
+
+  void _navigateToDetails(Map<String, dynamic> challenge) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChallengeDetailsScreen(challenge: challenge),
+      ),
+    );
   }
 
   bool _isChallengeJoined(String challengeId) {
@@ -430,6 +255,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                         challenge: challenge,
                         isJoined: _isChallengeJoined(challenge['challengeId']),
                         onJoin: () => _joinChallenge(challenge['challengeId']),
+                        onView: () => _navigateToDetails(challenge),
                       ),
                       SizedBox(height: MediaQuery.of(context).size.height * 0.02),
                     ],
@@ -495,6 +321,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                         _buildMyChallengeCard(
                           context: context,
                           challenge: challenge,
+                          onTap: () => _navigateToDetails(challenge),
                         ),
                         SizedBox(height: MediaQuery.of(context).size.height * 0.02),
                       ],
@@ -513,6 +340,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     required Map<String, dynamic> challenge,
     required bool isJoined,
     required VoidCallback onJoin,
+    required VoidCallback onView,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -529,27 +357,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        _getChallengeTypeIcon(challenge['type'] ?? ''),
-                        style: TextStyle(fontSize: 20),
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          challenge['type']?.toString().toUpperCase() ?? 'CHALLENGE',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 14,
-                            color: context.dashboardEcoTipText,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
+
                   Text(
                     challenge['name'] ?? '',
                     style: TextStyle(
@@ -559,7 +367,6 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       color: context.signUpTextHeader,
                     ),
                   ),
-                  const SizedBox(height: 8),
                   Text(
                     challenge['description'] ?? '',
                     style: TextStyle(
@@ -591,11 +398,10 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                   SizedBox(height: MediaQuery.of(context).size.height * 0.02),
 
                   ElevatedButton(
-                    onPressed: isJoined ? null : onJoin,
+                    onPressed: isJoined ? onView : onJoin,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isJoined 
-                          ? Colors.grey 
-                          : context.startButtonChallengesPage,
+                      backgroundColor: 
+                          context.startButtonChallengesPage,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 30,
@@ -607,7 +413,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       elevation: 0,
                     ),
                     child: Text(
-                      isJoined ? 'Joined' : 'Join',
+                      isJoined ? 'View' : 'Start',
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontSize: 14,
@@ -647,135 +453,113 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   Widget _buildMyChallengeCard({
     required BuildContext context,
     required Map<String, dynamic> challenge,
+    required VoidCallback onTap,
   }) {
     final progress = (challenge['progress'] ?? 0).toDouble();
     final isCompleted = challenge['isCompleted'] ?? false;
     
-    return Container(
-      decoration: BoxDecoration(
-        color: context.challengeCardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: isCompleted 
-            ? Border.all(color: Colors.green, width: 2)
-            : null,
-      ),
-      child: Row(
-        children: [
-          // Left side with text content
-          Expanded(
-            flex: 1,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        _getChallengeTypeIcon(challenge['challengeType'] ?? ''),
-                        style: TextStyle(fontSize: 20),
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          challenge['challengeType']?.toString().toUpperCase() ?? 'MY CHALLENGE',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 14,
-                            color: context.dashboardEcoTipText,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (isCompleted)
-                        Icon(
-                          Icons.check_circle,
-                          color: Colors.green,
-                          size: 20,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    challenge['challengeName'] ?? '',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: context.signUpTextHeader,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  
-                  // Progress indicator
-                  if (!isCompleted) ...[
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.challengeCardBackground,
+          borderRadius: BorderRadius.circular(16),
+          border: isCompleted 
+              ? Border.all(color: Colors.green, width: 2)
+              : null,
+        ),
+        child: Row(
+          children: [
+            // Left side with text content
+            Expanded(
+              flex: 1,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+
                     Text(
-                      'Progress: ${(progress * 100).toInt()}%',
+                      challenge['challengeName'] ?? '',
                       style: TextStyle(
                         fontFamily: 'Lexend',
-                        fontSize: 12,
-                        color: context.dashboardEcoTipText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: context.signUpTextHeader,
                       ),
                     ),
-                    SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: progress,
-                      backgroundColor: Colors.grey.shade300,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        context.startButtonChallengesPage ?? Colors.green,
-                      ),
-                    ),
-                  ],
-                  
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.star,
-                        size: 16,
-                        color: isCompleted ? Colors.amber : Colors.grey,
-                      ),
-                      SizedBox(width: 4),
+                    const SizedBox(height: 8),
+                    
+                    // Progress indicator
+                    if (!isCompleted) ...[
                       Text(
-                        '${challenge['pointsEarned'] ?? 0}/${challenge['pointsAwarded']} points',
+                        'Progress: ${(progress * 100).toInt()}%',
                         style: TextStyle(
                           fontFamily: 'Lexend',
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
                           color: context.dashboardEcoTipText,
                         ),
                       ),
+                      SizedBox(height: 4),
+                      LinearProgressIndicator(
+                        value: progress,
+                        backgroundColor: Colors.grey.shade300,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          context.startButtonChallengesPage ?? Colors.green,
+                        ),
+                      ),
                     ],
-                  ),
-                ],
+                    
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.star,
+                          size: 16,
+                          color: isCompleted ? Colors.amber : Colors.grey,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          '${challenge['pointsEarned'] ?? 0}/${challenge['pointsAwarded']} points',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: context.dashboardEcoTipText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // Right side with icon
-          Expanded(
-            flex: 1,
-            child: Container(
-              height: 150,
-              margin: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: isCompleted 
-                    ? Colors.green.withOpacity(0.1)
-                    : context.imageFallbackGradientColor3,
-              ),
-              child: Center(
-                child: Text(
-                  _getChallengeTypeIcon(challenge['challengeType'] ?? ''),
-                  style: TextStyle(
-                    fontSize: 60,
-                    color: isCompleted ? Colors.green : null,
+            // Right side with icon
+            Expanded(
+              flex: 1,
+              child: Container(
+                height: 150,
+                margin: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: isCompleted 
+                      ? Colors.green.withAlpha(26)
+                      : context.imageFallbackGradientColor3,
+                ),
+                child: Center(
+                  child: Text(
+                    _getChallengeTypeIcon(challenge['challengeType'] ?? ''),
+                    style: TextStyle(
+                      fontSize: 60,
+                      color: isCompleted ? Colors.green : null,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
