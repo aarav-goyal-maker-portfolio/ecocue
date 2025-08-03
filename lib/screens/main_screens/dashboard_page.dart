@@ -24,12 +24,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Initialize the state variable to 0.0 directly.
   // This ensures the UI builds immediately with a zero value.
   double _carbonFootprint = 0.0;
-  
-    List<AiTip> tips = [];
-  bool isLoadingTips = true;
-  PageController _tipCarouselController = PageController();
-  Timer? _autoScrollTimer;
+
+  List<MapEntry<String, String>> tips = [];
+  bool isLoadingTips = false;
   int _currentTipIndex = 0;
+  Timer? _autoScrollTimer;
+  PageController _tipCarouselController = PageController();
 
   final TextEditingController _hydrationController = TextEditingController();
   String _hydrationValue = '1.8';
@@ -46,14 +46,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // This method runs in the background and updates the UI when it's done.
   Future<void> _loadInitialData() async {
     // Load carbon footprint data
-    final loadedFootprint = await CarbonFootprintData.getCurrentCarbonFootprint();
-    
+    final loadedFootprint =
+        await CarbonFootprintData.getCurrentCarbonFootprint();
+
     // Load hydration value
     final prefs = await SharedPreferences.getInstance();
     final loadedHydration = prefs.getString('hydration') ?? '1.8';
-    
+
     // Use setState once after all data is loaded to trigger a single UI rebuild.
-    if (mounted) { // Check if the widget is still in the widget tree
+    if (mounted) {
+      // Check if the widget is still in the widget tree
       setState(() {
         _carbonFootprint = loadedFootprint;
         _hydrationValue = loadedHydration;
@@ -93,33 +95,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
- Future<void> _loadTips() async {
+  Future<void> _loadTips() async {
     try {
       setState(() {
         isLoadingTips = true;
       });
 
-      // Simply get today's tip - the service handles generation logic internally
-      final tipResponse = await AiTipsService.getTodaysTipOnly();
-      
-      if (tipResponse != null) {
+      // Get today's tips from the service
+      final tipResponse = await AiTipsService.getTodaysTip();
+
+      if (tipResponse != null && tipResponse.success) {
+        // Convert the tips map to a list of tip entries
+        final tipEntries = tipResponse.tips.entries.toList();
+
         setState(() {
-          tips = [tipResponse.tip]; // We get one tip per day
+          tips = tipEntries; // Store as list of MapEntry<String, String>
           isLoadingTips = false;
         });
 
-        // If in future you have multiple tips, enable carousel
+        // Enable carousel if we have multiple tips
         if (tips.length > 1) {
           _startAutoScroll();
         }
       } else {
         setState(() {
+          tips = [];
           isLoadingTips = false;
         });
       }
     } catch (e) {
       print('Error loading tips: $e');
       setState(() {
+        tips = [];
         isLoadingTips = false;
       });
     }
@@ -146,6 +153,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   IconData _getCategoryIcon(String category) {
     switch (category.toLowerCase()) {
       case 'transport':
+      case 'transportation':
         return Icons.directions_car;
       case 'lifestyle':
         return Icons.eco;
@@ -153,20 +161,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return Icons.flash_on;
       case 'food':
         return Icons.restaurant;
+      case 'water':
+        return Icons.water_drop;
+      case 'waste':
+        return Icons.recycling;
       default:
         return Icons.lightbulb;
     }
   }
 
-  Color _getImpactColor(BuildContext context, String impact) {
-    switch (impact.toLowerCase()) {
-      case 'high':
-        return Colors.red;
-      case 'medium':
-        return Colors.orange;
-      case 'low':
+  Color _getImpactColor(BuildContext context, String category) {
+    // Since we don't have impact levels anymore, we'll use category-based colors
+    switch (category.toLowerCase()) {
+      case 'transport':
+      case 'transportation':
+        return Colors.red; // High impact category
+      case 'energy':
+        return Colors.orange; // Medium impact category
+      case 'food':
+      case 'water':
+      case 'waste':
+        return Colors.green; // Lower impact categories
+      case 'lifestyle':
       default:
-        return Colors.green;
+        return Colors.blue; // Default color
     }
   }
 
@@ -185,7 +203,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        
+
         if (isLoadingTips)
           _buildLoadingTipCard(context)
         else if (tips.isEmpty)
@@ -255,20 +273,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
               color: context.dashboardEcoTipIconBg,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.eco,
-              color: Colors.white,
-              size: 40,
-            ),
+            child: const Icon(Icons.eco, color: Colors.white, size: 40),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSingleTipCard(BuildContext context, AiTip tip) {
+  Widget _buildSingleTipCard(
+    BuildContext context,
+    MapEntry<String, String> tipEntry,
+  ) {
+    final category = tipEntry.key;
+    final tipMessage = tipEntry.value;
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(left: 12, right: 12, top: 16),
       decoration: BoxDecoration(
         color: context.dashboardEcoTipCard,
         borderRadius: BorderRadius.circular(12),
@@ -287,90 +307,55 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _getImpactColor(context, tip.impact).withOpacity(0.1),
+                        color: _getImpactColor(
+                          context,
+                          category,
+                        ).withAlpha(26),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _getImpactColor(context, tip.impact).withOpacity(0.3),
+                          color: _getImpactColor(
+                            context,
+                            category,
+                          ).withAlpha(80),
                         ),
                       ),
                       child: Text(
-                        '${tip.impact} Impact',
+                        category.toUpperCase(),
                         style: TextStyle(
                           fontFamily: 'Lexend',
-                          color: _getImpactColor(context, tip.impact),
+                          color: _getImpactColor(context, category),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      tip.category.toUpperCase(),
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        color: context.dashboardEcoTipText,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Text(
-                  tip.title,
+                  tipMessage,
                   style: TextStyle(
                     fontFamily: 'Lexend',
                     color: context.signUpTextHeader,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
                   ),
-                  maxLines: 2,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  tip.message,
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.dashboardEcoTipText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Row(
                   children: [
-                    Icon(
-                      Icons.eco,
-                      size: 16,
-                      color: Colors.green,
-                    ),
+                    Icon(Icons.eco, size: 16, color: Colors.green),
                     const SizedBox(width: 4),
                     Text(
-                      tip.estimatedCO2Reduction,
+                      'Eco-friendly tip',
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         color: Colors.green,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Icon(
-                      Icons.access_time,
-                      size: 16,
-                      color: context.dashboardEcoTipText,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      tip.timeRequired,
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        color: context.dashboardEcoTipText,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
@@ -387,7 +372,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              _getCategoryIcon(tip.category),
+              _getCategoryIcon(category),
               color: Colors.white,
               size: 40,
             ),
@@ -397,56 +382,111 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildCarouselTipCards(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 160,
-          child: GestureDetector(
-            onPanDown: (details) => _stopAutoScroll(),
-            onPanCancel: () => _startAutoScroll(),
-            child: PageView.builder(
-              controller: _tipCarouselController,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentTipIndex = index;
-                });
-              },
-              itemCount: tips.length,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _buildSingleTipCard(context, tips[index]),
-                );
-              },
-            ),
+
+Widget _buildCarouselTipCards(BuildContext context) {
+  return Column(
+    children: [
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: 250, // adapt this if needed
+        ),
+        child: GestureDetector(
+          onPanDown: (details) => _stopAutoScroll(),
+          onPanCancel: () => _startAutoScroll(),
+          child: PageView.builder(
+            controller: _tipCarouselController,
+            onPageChanged: (index) {
+              setState(() {
+                _currentTipIndex = index;
+              });
+            },
+            itemCount: tips.length,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: _buildSingleTipCard(context, tips[index]),
+              );
+            },
           ),
         ),
-        const SizedBox(height: 12),
-        // Page indicators
-        if (tips.length > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: tips.asMap().entries.map((entry) {
-              return Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _currentTipIndex == entry.key
-                      ? Colors.green
-                      : Colors.grey.shade300,
-                ),
-              );
-            }).toList(),
-          ),
-      ],
-    );
-  }
+      ),
+      const SizedBox(height: 12),
+      if (tips.length > 1)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: tips.asMap().entries.map((entry) {
+            return Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _currentTipIndex == entry.key
+                    ? Colors.green
+                    : Colors.grey.shade300,
+              ),
+            );
+          }).toList(),
+        ),
+    ],
+  );
+}
 
 
-  Widget _buildCarbonFootprintSection(BuildContext context, double currentFootprint) {
+  // Widget _buildCarouselTipCards(BuildContext context) {
+  //   return Column(
+  //     children: [
+  //       SizedBox(
+  //         height: 160,
+  //         child: GestureDetector(
+  //           onPanDown: (details) => _stopAutoScroll(),
+  //           onPanCancel: () => _startAutoScroll(),
+  //           child: PageView.builder(
+  //             controller: _tipCarouselController,
+  //             onPageChanged: (index) {
+  //               setState(() {
+  //                 _currentTipIndex = index;
+  //               });
+  //             },
+  //             itemCount: tips.length,
+  //             itemBuilder: (context, index) {
+  //               return Padding(
+  //                 padding: const EdgeInsets.symmetric(horizontal: 4),
+  //                 child: _buildSingleTipCard(context, tips[index]),
+  //               );
+  //             },
+  //           ),
+  //         ),
+  //       ),
+  //       const SizedBox(height: 12),
+  //       // Page indicators
+  //       if (tips.length > 1)
+  //         Row(
+  //           mainAxisAlignment: MainAxisAlignment.center,
+  //           children:
+  //               tips.asMap().entries.map((entry) {
+  //                 return Container(
+  //                   width: 8,
+  //                   height: 8,
+  //                   margin: const EdgeInsets.symmetric(horizontal: 4),
+  //                   decoration: BoxDecoration(
+  //                     shape: BoxShape.circle,
+  //                     color:
+  //                         _currentTipIndex == entry.key
+  //                             ? Colors.green
+  //                             : Colors.grey.shade300,
+  //                   ),
+  //                 );
+  //               }).toList(),
+  //         ),
+  //     ],
+  //   );
+  // }
+
+  Widget _buildCarbonFootprintSection(
+    BuildContext context,
+    double currentFootprint,
+  ) {
     // Calculate widthX here, right before you need it.
     final double widthX = (currentFootprint / 10.0).clamp(0.0, 1.0);
 
@@ -494,7 +534,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(4),
-                    color: context.dashboardProgressBarFg, // Assuming theme extension
+                    color:
+                        context
+                            .dashboardProgressBarFg, // Assuming theme extension
                   ),
                 ),
               ),
@@ -745,85 +787,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Widget _buildEcoTipsSection(BuildContext context) {
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       Text(
-  //         'Eco Tips of the Day',
-  //         style: TextStyle(
-  //           fontFamily: 'Lexend',
-  //           color: context.signUpTextHeader,
-  //           fontSize: 24,
-  //           fontWeight: FontWeight.w600,
-  //         ),
-  //       ),
-  //       const SizedBox(height: 20),
-  //       Container(
-  //         decoration: BoxDecoration(
-  //           color: context.dashboardEcoTipCard,
-  //           borderRadius: BorderRadius.circular(12),
-  //         ),
-
-  //         child: Row(
-  //           children: [
-  //             Expanded(
-  //               child: Column(
-  //                 crossAxisAlignment: CrossAxisAlignment.start,
-  //                 children: [
-  //                   Text(
-  //                     'Tip 1',
-  //                     style: TextStyle(
-  //                       fontFamily: 'Lexend',
-  //                       color: context.dashboardEcoTipText,
-  //                       fontSize: 14,
-  //                       fontWeight: FontWeight.w400,
-  //                     ),
-  //                   ),
-  //                   const SizedBox(height: 8),
-  //                   Text(
-  //                     'Reduce Meat Consumption',
-  //                     style: TextStyle(
-  //                       fontFamily: 'Lexend',
-  //                       color: context.signUpTextHeader,
-  //                       fontSize: 18,
-  //                       fontWeight: FontWeight.w600,
-  //                     ),
-  //                   ),
-  //                   const SizedBox(height: 8),
-  //                   Text(
-  //                     'Opt for plant-based meals to significantly lower your carbon footprint.',
-  //                     style: TextStyle(
-  //                       fontFamily: 'Lexend',
-  //                       color: context.dashboardEcoTipText,
-  //                       fontSize: 14,
-  //                       fontWeight: FontWeight.w400,
-  //                     ),
-  //                   ),
-  //                 ],
-  //               ),
-  //             ),
-  //             const SizedBox(width: 16),
-  //             Container(
-  //               width: 120,
-  //               height: 120,
-  //               decoration: BoxDecoration(
-  //                 color: context.dashboardEcoTipIconBg,
-  //                 borderRadius: BorderRadius.circular(12),
-  //               ),
-  //               child: const Icon(
-  //                 Icons.restaurant,
-  //                 color: Colors.white,
-  //                 size: 0,
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //       ),
-  //     ],
-  //   );
-  // }
-
   Widget _buildQuickAccessSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -887,5 +850,4 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _tipCarouselController.dispose();
     super.dispose();
   }
-
 }
