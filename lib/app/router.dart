@@ -1,6 +1,7 @@
 import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/screens/create_post.dart';
 import 'package:ecohealth/screens/edit_profile_page.dart';
+import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
 import 'package:ecohealth/screens/helper_screens/comments_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/screens/helper_screens/help_feedback_page.dart';
@@ -15,7 +16,7 @@ import 'package:ecohealth/screens/sign_in_page.dart';
 import 'package:ecohealth/screens/main_screens/settings_page.dart';
 import 'package:ecohealth/screens/survey_page.dart';
 import 'package:ecohealth/screens/main_screens/track_page.dart';
-import 'package:ecohealth/services/auth_provider.dart';
+import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/widgets/privacy_policy.dart';
 import 'package:ecohealth/widgets/terms_of_service.dart';
 import 'package:go_router/go_router.dart';
@@ -32,30 +33,30 @@ class AppRouter {
       redirect: (context, state) {
         final isSignedIn = authProvider.isSignedIn;
         final location = state.matchedLocation;
-        
+
         // Define public routes
         final publicRoutes = {
           '/welcome',
-          '/signup', 
+          '/signup',
           '/register',
           '/sign-in-page',
           '/survey',
           '/forgot-password',
           '/reset-password',
           '/privacy-policy',
-          '/terms-of-service'
+          '/terms-of-service',
         };
-        
+
         // If logged in but on welcome page, go to dashboard
         if (isSignedIn && location == '/welcome') {
           return '/dashboard';
         }
-        
+
         // If not logged in and trying to access protected route
         if (!isSignedIn && !publicRoutes.contains(location)) {
           return '/welcome';
         }
-        
+
         return null;
       },
       routes: [
@@ -85,26 +86,34 @@ class AppRouter {
             GoRoute(
               path: '/community',
               pageBuilder:
-                  (context, state) => NoTransitionPage(child: CommunityScreen()),
+                  (context, state) =>
+                      NoTransitionPage(child: CommunityScreen()),
             ),
           ],
         ),
-        
-            GoRoute(
-              path: '/settings',
-              pageBuilder: (context, state) => NoTransitionPage(child: const SettingsPage()),
-            ),
+
+        GoRoute(
+          path: '/settings',
+          pageBuilder:
+              (context, state) => NoTransitionPage(child: const SettingsPage()),
+        ),
 
         GoRoute(
           path: '/welcome',
           builder: (context, state) => const WelcomePage(),
         ),
-        GoRoute(path: '/signup', builder: (context, state) => const SignUpPage()),
+        GoRoute(
+          path: '/signup',
+          builder: (context, state) => const SignUpPage(),
+        ),
         GoRoute(
           path: '/register',
           builder: (context, state) => const RegisterPage(),
         ),
-        GoRoute(path: '/survey', builder: (context, state) => const SurveyPage()),
+        GoRoute(
+          path: '/survey',
+          builder: (context, state) => const SurveyPage(),
+        ),
         GoRoute(
           path: '/sign-in-page',
           builder: (context, state) => const SignInPage(),
@@ -139,7 +148,14 @@ class AppRouter {
         ),
         GoRoute(
           path: '/daily-log',
-          builder: (context, state) =>  DailyLogPage(steps: globalStepCount),
+          builder: (context, state) => DailyLogPage(steps: globalStepCount),
+        ),
+        GoRoute(
+          path: '/challenge-details',
+          builder:
+              (context, state) => ChallengeDetailsScreen(
+                challenge: state.extra as Map<String, dynamic>,
+              ),
         ),
         GoRoute(
           path: '/comments',

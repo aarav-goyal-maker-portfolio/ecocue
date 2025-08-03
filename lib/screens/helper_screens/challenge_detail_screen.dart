@@ -1,6 +1,9 @@
+// ignore_for_file: avoid_print
+
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:flutter/material.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/services/token_manager.dart';
@@ -8,10 +11,7 @@ import 'package:ecohealth/services/token_manager.dart';
 class ChallengeDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> challenge;
 
-  const ChallengeDetailsScreen({
-    super.key,
-    required this.challenge,
-  });
+  const ChallengeDetailsScreen({super.key, required this.challenge});
 
   @override
   State<ChallengeDetailsScreen> createState() => _ChallengeDetailsScreenState();
@@ -22,7 +22,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
   double progress = 0.0;
   bool isCompleted = false;
   int pointsEarned = 0;
+  int startDate = 0;
+  int endDate = 0;
   String timeRemaining = "4h 32m"; // Placeholder
+  String badgeAwarded = "";
+  String type = "";
+  String id = "";
+  String description = "";
 
   @override
   void initState() {
@@ -30,15 +36,72 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     _loadChallengeProgress();
   }
 
+
   Future<void> _loadChallengeProgress() async {
     // TODO: Implement API call to get challenge progress
     // This would fetch the user's progress for this specific challenge
     setState(() {
       // Placeholder values - replace with actual API response
       progress = 0.7; // 70% complete
-      pointsEarned = (widget.challenge['pointsAwarded']).round();
+      pointsEarned = (widget.challenge['pointsAwarded'] as num?)?.round() ?? 0;
       isCompleted = progress >= 1.0;
+      badgeAwarded = widget.challenge['badgeAwarded'] as String? ?? "";
+      
+      // Handle both 'id' and 'challengeId' fields
+      id = (widget.challenge['id'] ?? widget.challenge['challengeId']) as String? ?? "";
+      
+      description = widget.challenge['description'] as String? ?? "";
+      
+      // Safe access to nested timestamp objects
+      startDate = (widget.challenge['startDate'] as Map<String, dynamic>?)
+          ?['_seconds'] as int? ?? 0;
+      endDate = (widget.challenge['endDate'] as Map<String, dynamic>?)
+          ?['_seconds'] as int? ?? 0;
+          
+      type = widget.challenge['type'] as String? ?? "";
     });
+  }
+
+  Future<void> leaveChallenge(String challengeId) async {
+    try {
+      // Get the access token
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      // Make the DELETE request to leave the challenge
+      final response = await http.delete(
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/challenges/$challengeId/leave',
+        ),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      // Handle the response
+      if (response.statusCode == 200) {
+        // Successfully left the challenge
+        final responseData = json.decode(response.body);
+        print('Successfully left challenge: ${responseData['message']}');
+
+        // You can add additional success handling here
+        // For example, navigate back or show a success message
+      } else {
+        // Handle error response
+        throw Exception(
+          'Failed to leave challenge: ${response.statusCode} - ${response.body}',
+        );
+      }
+    } catch (e) {
+      // Handle any errors that occurred during the request
+      print('Error leaving challenge: $e');
+
+      // You might want to show an error dialog or snackbar here
+      throw Exception('Failed to leave challenge: $e');
+    }
   }
 
   Future<void> _markAsComplete() async {
@@ -52,8 +115,17 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         throw Exception('No valid access token available');
       }
 
+      // Use the consistent ID field
+      final challengeId = id.isNotEmpty ? id : (widget.challenge['challengeId'] as String? ?? "");
+      
+      if (challengeId.isEmpty) {
+        throw Exception('Challenge ID not found');
+      }
+
       final response = await http.post(
-        Uri.parse('https://bckn.bytespheredigital.com/api/challenges/${widget.challenge['challengeId']}/complete'),
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/challenges/$challengeId/complete',
+        ),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -64,12 +136,17 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         setState(() {
           isCompleted = true;
           progress = 1.0;
-          pointsEarned = widget.challenge['pointsAwarded'];
+          pointsEarned = (widget.challenge['pointsAwarded'] as num?)?.round() ?? 0;
         });
 
+        if (!mounted) {
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Challenge completed! You earned ${widget.challenge['pointsAwarded']} points!'),
+            content: Text(
+              'Challenge completed! You earned ${(widget.challenge['pointsAwarded'] as num?)?.round() ?? 0} points!',
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -78,16 +155,20 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         throw Exception(errorData['message'] ?? 'Failed to complete challenge');
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -129,11 +210,8 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         backgroundColor: context.dashboardBackground,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: context.signUpTextHeader,
-          ),
-          onPressed: () => Navigator.pop(context),
+          icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
+          onPressed: () => context.pop(),
         ),
       ),
       body: SingleChildScrollView(
@@ -144,7 +222,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             children: [
               // Challenge Header
               Text(
-                widget.challenge['name'] ?? 'Challenge',
+                widget.challenge['name'] as String? ?? 'Challenge',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 28,
@@ -152,12 +230,12 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   color: context.signUpTextHeader,
                 ),
               ),
-              
+
               SizedBox(height: MediaQuery.of(context).size.height * 0.03),
 
               // Challenge Description
               Text(
-                widget.challenge['description'] ?? '',
+                widget.challenge['description'] as String? ?? '',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 16,
@@ -179,7 +257,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(6),
-                      color: context.startButtonChallengesPage ?? Colors.green,
+                      color: context.startButtonChallengesPage,
                     ),
                   ),
                 ),
@@ -204,9 +282,10 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 child: ElevatedButton(
                   onPressed: isCompleted || isLoading ? null : _markAsComplete,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isCompleted 
-                        ? Colors.grey 
-                        : context.startButtonChallengesPage,
+                    backgroundColor:
+                        isCompleted
+                            ? Colors.grey
+                            : context.startButtonChallengesPage,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 40,
@@ -217,24 +296,27 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                     ),
                     elevation: 0,
                   ),
-                  child: isLoading
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  child:
+                      isLoading
+                          ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                          : Text(
+                            isCompleted ? 'Completed' : 'Mark as Complete',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
                           ),
-                        )
-                      : Text(
-                          isCompleted ? 'Completed' : 'Mark as Complete',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
                 ),
               ),
 
@@ -393,7 +475,67 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   ),
                 ),
               ),
+
+              SizedBox(height: MediaQuery.of(context).size.height * 0.05),
+
+              Center(
+                child: LeaveChallengeButton(
+                  onLeave: () async {
+                    try {
+                      if (id.isNotEmpty) {
+                        await leaveChallenge(id);
+                        if (!mounted) return;
+                        context.pop(true);
+                      } else {
+                        throw Exception('Challenge ID not found');
+                      }
+                    } catch (e) {
+                      debugPrint('$e');
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Error leaving challenge'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LeaveChallengeButton extends StatelessWidget {
+  final VoidCallback onLeave;
+
+  const LeaveChallengeButton({super.key, required this.onLeave});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: MediaQuery.of(context).size.width / 2,
+      child: ElevatedButton(
+        onPressed: onLeave,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.postLikedColor,
+          foregroundColor: Colors.white,
+          padding: EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+        ),
+        child: Text(
+          'Leave Challenge',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'Lexend',
           ),
         ),
       ),

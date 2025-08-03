@@ -1,6 +1,6 @@
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
-import 'package:ecohealth/services/auth_provider.dart';
+import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/footer.dart';
 import 'package:flutter/material.dart';

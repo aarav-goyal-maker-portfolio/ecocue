@@ -37,13 +37,15 @@ dependencies:
   go_router: ^16.0.0
   flutter_switch: ^0.3.2
   sign_in_with_apple: ^7.0.1
+  intl: ^0.20.2
   http: ^1.4.0
   webview_flutter: ^4.13.0
   pedometer: ^4.1.1
   shared_preferences: ^2.5.3
   fl_chart: ^1.0.0
-  firebase_auth: ^5.7.0
-  firebase_core: ^3.15.2
+  firebase_auth: ^6.0.0
+  firebase_core: ^4.0.0
+  firebase_messaging: ^16.0.0
   health: ^13.1.1
   image_picker: ^1.1.2
   provider: ^6.1.5
@@ -54,7 +56,8 @@ dependencies:
   url_launcher: ^6.3.2
   permission_handler: ^12.0.1  
   path: ^1.9.1
-
+  google_sign_in: ^7.1.1
+  timezone: ^0.10.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

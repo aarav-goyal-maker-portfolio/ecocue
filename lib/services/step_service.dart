@@ -1,5 +1,4 @@
 import 'package:ecohealth/constants/globals.dart';
-import 'package:ecohealth/globals.dart' as globals;
 import 'package:flutter/material.dart';
 import 'package:health/health.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -338,7 +337,7 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
                     size: 16,
                     color: Theme.of(
                       context,
-                    ).textTheme.headlineSmall?.color?.withOpacity(0.6),
+                    ).textTheme.headlineSmall?.color?.withAlpha(153),
                   ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_switch/flutter_switch.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 // Import your theme extension and TokenManager here
@@ -10,14 +11,107 @@ import 'dart:convert';
 // import 'your_token_manager.dart';
 
 // Global variable to store carbon footprint data
+// class CarbonFootprintData {
+//   static double? carbonFootprint;
+//   static Map<String, double>? breakdown;
+
+//   static void updateData(double footprint, Map<String, double> breakdownData) {
+//     carbonFootprint = footprint;
+//     breakdown = breakdownData;
+//   }
+// }
+
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
+
 class CarbonFootprintData {
-  static double? carbonFootprint;
-  static Map<String, double>? breakdown;
-  
-  static void updateData(double footprint, Map<String, double> breakdownData) {
-    carbonFootprint = footprint;
-    breakdown = breakdownData;
+  static const String _carbonFootprintKey = 'daily_carbon_footprint';
+  static const String _breakdownKey = 'daily_breakdown';
+  static const String _lastStoredDateKey = 'last_stored_date';
+
+  static double? _carbonFootprint;
+  static Map<String, double>? _breakdown;
+
+  static String _getCurrentDateIndia() {
+    final now = DateTime.now().toUtc().add(Duration(hours: 5, minutes: 30));
+    return "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
   }
+
+  static Future<void> _loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final currentDate = _getCurrentDateIndia();
+    final lastStoredDate = prefs.getString(_lastStoredDateKey) ?? '';
+
+    if (lastStoredDate != currentDate) {
+      _carbonFootprint = 0.0;
+      _breakdown = <String, double>{};
+      await prefs.remove(_carbonFootprintKey);
+      await prefs.remove(_breakdownKey);
+      await prefs.setString(_lastStoredDateKey, currentDate);
+      return;
+    }
+
+    _carbonFootprint = prefs.getDouble(_carbonFootprintKey) ?? 0.0;
+    final breakdownJson = prefs.getString(_breakdownKey);
+    if (breakdownJson != null && breakdownJson.isNotEmpty) {
+      try {
+        final Map<String, dynamic> decodedMap = json.decode(breakdownJson);
+        _breakdown = decodedMap.map(
+          (key, value) => MapEntry(key, value.toDouble()),
+        );
+      } catch (e) {
+        _breakdown = <String, double>{};
+      }
+    } else {
+      _breakdown = <String, double>{};
+    }
+
+    
+  }
+
+  static Future<void> clearDataOnSignOut() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Remove all related keys from persistent storage
+    await prefs.remove(_carbonFootprintKey);
+    await prefs.remove(_breakdownKey);
+    await prefs.remove(_lastStoredDateKey);
+
+    // Reset the static variables in memory to their initial state
+    _carbonFootprint = null;
+    _breakdown = null;
+    
+    debugPrint('Carbon footprint data cleared on sign-out.');
+  }
+
+  static Future<void> updateData(
+    double footprint,
+    Map<String, double> breakdownData,
+  ) async {
+    _carbonFootprint = footprint;
+    _breakdown = breakdownData;
+
+    final prefs = await SharedPreferences.getInstance();
+    final currentDate = _getCurrentDateIndia();
+
+    await prefs.setDouble(_carbonFootprintKey, footprint);
+    await prefs.setString(_breakdownKey, json.encode(breakdownData));
+    await prefs.setString(_lastStoredDateKey, currentDate);
+  }
+
+  static Future<double> getCurrentCarbonFootprint() async {
+    await _loadData();
+    return _carbonFootprint ?? 0.0;
+  }
+
+  static Future<Map<String, double>> getCurrentBreakdown() async {
+    await _loadData();
+    return _breakdown ?? <String, double>{};
+  }
+
+  // Getters for immediate access
+  static double? get carbonFootprint => _carbonFootprint;
+  static Map<String, double>? get breakdown => _breakdown;
 }
 
 class DailyLogPage extends StatefulWidget {
@@ -47,36 +141,42 @@ class _DailyLogPageState extends State<DailyLogPage> {
   // Distance options
   final List<String> distanceOptions = [
     'less_than_5km',
-    '5_to_15km', 
+    '5_to_15km',
     '16_to_30km',
-    'more_than_30km'
+    'more_than_30km',
   ];
 
   final List<String> distanceLabels = [
     'Less than 5 km',
     '5-15 km',
-    '16-30 km', 
-    'More than 30 km'
+    '16-30 km',
+    'More than 30 km',
   ];
 
   // Transport modes - you can modify these
   final List<String> transportModes = [
-    'car', 'metro', 'bus', 'bike', 'walk', 'auto', 'taxi'
+    'car',
+    'metro',
+    'bus',
+    'bike',
+    'walk',
+    'auto',
+    'taxi',
   ];
 
   // AC usage options
   final List<String> acUsageOptions = [
     '0_hours',
     '1_to_2_hours',
-    '2_to_4_hours', 
-    'more_than_4_hours'
+    '2_to_4_hours',
+    'more_than_4_hours',
   ];
 
   final List<String> acUsageLabels = [
     '0 hours',
     '1-2 hours',
     '2-4 hours',
-    'More than 4 hours'
+    'More than 4 hours',
   ];
 
   // Screen time options
@@ -84,23 +184,31 @@ class _DailyLogPageState extends State<DailyLogPage> {
     'less_than_2_hours',
     '2_to_4_hours',
     '4_to_6_hours',
-    'more_than_6_hours'
+    'more_than_6_hours',
   ];
 
   final List<String> screenTimeLabels = [
     'Less than 2 hours',
-    '2-4 hours', 
+    '2-4 hours',
     '4-6 hours',
-    'More than 6 hours'
+    'More than 6 hours',
   ];
 
   // Appliances
   final List<String> appliances = [
-    'geyser', 'microwave', 'washing_machine', 'iron', 'none'
+    'geyser',
+    'microwave',
+    'washing_machine',
+    'iron',
+    'none',
   ];
 
   final List<String> applianceLabels = [
-    'Geyser', 'Microwave', 'Washing Machine', 'Iron', 'None'
+    'Geyser',
+    'Microwave',
+    'Washing Machine',
+    'Iron',
+    'None',
   ];
 
   @override
@@ -123,7 +231,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
             // Travel & Transport Section
             _buildSectionTitle('Travel & Transport'),
             const SizedBox(height: 16),
-            
+
             _buildIconRow(Icons.timeline, 'Distance Traveled'),
             const SizedBox(height: 12),
             _buildDistanceButtons(),
@@ -135,7 +243,8 @@ class _DailyLogPageState extends State<DailyLogPage> {
               value: selectedTransportMode,
               items: transportModes,
               labels: transportModes.map((e) => e.toUpperCase()).toList(),
-              onChanged: (value) => setState(() => selectedTransportMode = value!),
+              onChanged:
+                  (value) => setState(() => selectedTransportMode = value!),
               hint: 'Select Mode',
             ),
 
@@ -159,7 +268,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
             _buildIconRow(Icons.shopping_basket, 'Eat Outside/Order'),
             const SizedBox(height: 12),
-            _buildSwitchRow('Did you eat outside or order food?', ateOutside, (value) {
+            _buildSwitchRow('Did you eat outside or order food?', ateOutside, (
+              value,
+            ) {
               setState(() => ateOutside = value);
             }),
 
@@ -183,7 +294,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
             _buildIconRow(Icons.home, 'Work from Home'),
             const SizedBox(height: 12),
-            _buildSwitchRow('Did you work from home today?', workedFromHome, (value) {
+            _buildSwitchRow('Did you work from home today?', workedFromHome, (
+              value,
+            ) {
               setState(() => workedFromHome = value);
             }),
 
@@ -201,9 +314,13 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
             _buildIconRow(Icons.shopping_cart, 'Online Orders'),
             const SizedBox(height: 12),
-            _buildSwitchRow('Did you place any online orders today?', placedOrders, (value) {
-              setState(() => placedOrders = value);
-            }),
+            _buildSwitchRow(
+              'Did you place any online orders today?',
+              placedOrders,
+              (value) {
+                setState(() => placedOrders = value);
+              },
+            ),
 
             const SizedBox(height: 32),
 
@@ -213,9 +330,13 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
             _buildIconRow(Icons.recycling, 'Waste Segregation'),
             const SizedBox(height: 12),
-            _buildSwitchRow('Did you segregate your waste today?', segregatedWaste, (value) {
-              setState(() => segregatedWaste = value);
-            }),
+            _buildSwitchRow(
+              'Did you segregate your waste today?',
+              segregatedWaste,
+              (value) {
+                setState(() => segregatedWaste = value);
+              },
+            ),
 
             const SizedBox(height: 40),
 
@@ -226,22 +347,25 @@ class _DailyLogPageState extends State<DailyLogPage> {
               child: ElevatedButton(
                 onPressed: isLoading ? null : _submitLog,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4CAF50), // AppColors.signUpWithEmailButtonColor
+                  backgroundColor: const Color(
+                    0xFF4CAF50,
+                  ), // AppColors.signUpWithEmailButtonColor
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(25),
                   ),
                 ),
-                child: isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text(
-                        'Submit Log',
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
+                child:
+                    isLoading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Text(
+                          'Submit Log',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
               ),
             ),
             const SizedBox(height: 20),
@@ -250,6 +374,177 @@ class _DailyLogPageState extends State<DailyLogPage> {
       ),
     );
   }
+
+  Future<void> _submitLog() async {
+    if (!_validateForm()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill all required fields')),
+      );
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    try {
+      final now = DateTime.now();
+      final dateString =
+          "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+
+      final calories = (widget.steps! * 0.05).round();
+      final distance = widget.steps! * 0.0008; // Approximate distance in km
+
+      final requestBody = {
+        "date": dateString,
+        "totalDistanceTraveled": selectedDistance,
+        "primaryTransportMode": selectedTransportMode,
+        "totalMealsToday": int.parse(totalMealsController.text),
+        "mealsWithMeat": int.parse(mealsWithMeatController.text),
+        "ateOutsideOrOrdered": ateOutside,
+        "acUsageHours": selectedAcUsage,
+        "highPowerAppliances": selectedAppliances,
+        "workedFromHome": workedFromHome,
+        "placedOnlineOrders": placedOrders,
+        "screenTimeHours": selectedScreenTime,
+        "segregatedWaste": segregatedWaste,
+        "steps": widget.steps,
+        "distance": distance,
+        "caloriesBurned": calories,
+        "aiTipId": "tip_123_save_energy",
+      };
+
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      final response = await http.post(
+        Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/submit'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode(requestBody),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+        debugPrint(requestBody.toString());
+        // Store carbon footprint data globally
+        // Store carbon footprint data in SharedPreferences
+        await CarbonFootprintData.updateData(
+          responseData['carbonFootprint'].toDouble(),
+          Map<String, double>.from(responseData['breakdown']),
+        );
+
+        if (!mounted) {
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Log submitted successfully! Carbon footprint: ${responseData['carbonFootprint']} kg CO2',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        context.pop();
+      } else {
+        throw Exception('Failed to submit log: ${response.statusCode}');
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  // Future<void> _submitLog() async {
+  //   if (!_validateForm()) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(content: Text('Please fill all required fields')),
+  //     );
+  //     return;
+  //   }
+
+  //   setState(() => isLoading = true);
+
+  //   try {
+  //     final now = DateTime.now();
+  //     final dateString = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+
+  //     final calories = (widget.steps! * 0.05).round();
+  //     final distance = widget.steps! * 0.0008; // Approximate distance in km
+
+  //     final requestBody = {
+  //       "date": dateString,
+  //       "totalDistanceTraveled": selectedDistance,
+  //       "primaryTransportMode": selectedTransportMode,
+  //       "totalMealsToday": int.parse(totalMealsController.text),
+  //       "mealsWithMeat": int.parse(mealsWithMeatController.text),
+  //       "ateOutsideOrOrdered": ateOutside,
+  //       "acUsageHours": selectedAcUsage,
+  //       "highPowerAppliances": selectedAppliances,
+  //       "workedFromHome": workedFromHome,
+  //       "placedOnlineOrders": placedOrders,
+  //       "screenTimeHours": selectedScreenTime,
+  //       "segregatedWaste": segregatedWaste,
+  //       "steps": widget.steps,
+  //       "distance": distance,
+  //       "caloriesBurned": calories,
+  //       "aiTipId": "tip_123_save_energy"
+  //     };
+
+  //     final accessToken = await TokenManager.getValidAccessToken();
+  //     if (accessToken == null) {
+  //       throw Exception('No valid access token available');
+  //     }
+
+  //     final response = await http.post(
+  //       Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/submit'),
+  //       headers: {
+  //         'Authorization': 'Bearer $accessToken',
+  //         'Content-Type': 'application/json',
+  //       },
+  //       body: json.encode(requestBody),
+  //     );
+
+  //     if (response.statusCode == 200) {
+  //       final responseData = json.decode(response.body);
+  //       debugPrint(requestBody.toString());
+  //       // Store carbon footprint data globally
+  //       CarbonFootprintData.updateData(
+  //         responseData['carbonFootprint'].toDouble(),
+  //         Map<String, double>.from(responseData['breakdown']),
+  //       );
+
+  //       if (!mounted) {
+  //         return;
+  //       }
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(
+  //           content: Text('Log submitted successfully! Carbon footprint: ${responseData['carbonFootprint']} kg CO2'),
+  //           backgroundColor: Colors.green,
+  //         ),
+  //       );
+
+  //       context.pop();
+  //     } else {
+  //       throw Exception('Failed to submit log: ${response.statusCode}');
+  //     }
+  //   } catch (e) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(
+  //         content: Text('Error: $e'),
+  //         backgroundColor: Colors.red,
+  //       ),
+  //     );
+  //   } finally {
+  //     setState(() => isLoading = false);
+  //   }
+  // }
 
   Widget _buildSectionTitle(String title) {
     return Text(
@@ -295,11 +590,15 @@ class _DailyLogPageState extends State<DailyLogPage> {
       children: List.generate(distanceOptions.length, (index) {
         final isSelected = selectedDistance == distanceOptions[index];
         return GestureDetector(
-          onTap: () => setState(() => selectedDistance = distanceOptions[index]),
+          onTap:
+              () => setState(() => selectedDistance = distanceOptions[index]),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: isSelected ? context.communityPostContent.withAlpha(50) : Colors.transparent,
+              color:
+                  isSelected
+                      ? context.communityPostContent.withAlpha(50)
+                      : Colors.transparent,
               border: Border.all(
                 color: context.communityPostContent.withAlpha(150),
                 width: 1,
@@ -331,7 +630,10 @@ class _DailyLogPageState extends State<DailyLogPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: isSelected ? context.communityPostContent.withAlpha(50) : Colors.transparent,
+              color:
+                  isSelected
+                      ? context.communityPostContent.withAlpha(50)
+                      : Colors.transparent,
               border: Border.all(
                 color: context.communityPostContent.withAlpha(150),
                 width: 1,
@@ -359,11 +661,16 @@ class _DailyLogPageState extends State<DailyLogPage> {
       children: List.generate(screenTimeOptions.length, (index) {
         final isSelected = selectedScreenTime == screenTimeOptions[index];
         return GestureDetector(
-          onTap: () => setState(() => selectedScreenTime = screenTimeOptions[index]),
+          onTap:
+              () =>
+                  setState(() => selectedScreenTime = screenTimeOptions[index]),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: isSelected ? context.communityPostContent.withAlpha(50) : Colors.transparent,
+              color:
+                  isSelected
+                      ? context.communityPostContent.withAlpha(50)
+                      : Colors.transparent,
               border: Border.all(
                 color: context.communityPostContent.withAlpha(150),
                 width: 1,
@@ -389,7 +696,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
       children: List.generate(appliances.length, (index) {
         final appliance = appliances[index];
         final isSelected = selectedAppliances.contains(appliance);
-        
+
         return CheckboxListTile(
           value: isSelected,
           onChanged: (value) {
@@ -539,91 +846,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
         ),
       ],
     );
-  }
-
-  Future<void> _submitLog() async {
-    if (!_validateForm()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all required fields')),
-      );
-      return;
-    }
-
-    setState(() => isLoading = true);
-
-    try {
-      final now = DateTime.now();
-      final dateString = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-      
-      final calories = (widget.steps! * 0.05).round();
-      final distance = widget.steps! * 0.0008; // Approximate distance in km
-
-      final requestBody = {
-        "date": dateString,
-        "totalDistanceTraveled": selectedDistance,
-        "primaryTransportMode": selectedTransportMode,
-        "totalMealsToday": int.parse(totalMealsController.text),
-        "mealsWithMeat": int.parse(mealsWithMeatController.text),
-        "ateOutsideOrOrdered": ateOutside,
-        "acUsageHours": selectedAcUsage,
-        "highPowerAppliances": selectedAppliances,
-        "workedFromHome": workedFromHome,
-        "placedOnlineOrders": placedOrders,
-        "screenTimeHours": selectedScreenTime,
-        "segregatedWaste": segregatedWaste,
-        "steps": widget.steps,
-        "distance": distance,
-        "caloriesBurned": calories,
-        "aiTipId": "tip_123_save_energy"
-      };
-
-      final accessToken = await TokenManager.getValidAccessToken();
-      if (accessToken == null) {
-        throw Exception('No valid access token available');
-      }
-
-      final response = await http.post(
-        Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/submit'),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-        body: json.encode(requestBody),
-      );
-
-      if (response.statusCode == 200) {
-        final responseData = json.decode(response.body);
-        debugPrint(requestBody.toString());
-        // Store carbon footprint data globally
-        CarbonFootprintData.updateData(
-          responseData['carbonFootprint'].toDouble(),
-          Map<String, double>.from(responseData['breakdown']),
-        );
-
-        if (!mounted) {
-          return;
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Log submitted successfully! Carbon footprint: ${responseData['carbonFootprint']} kg CO2'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        
-        Navigator.pop(context);
-      } else {
-        throw Exception('Failed to submit log: ${response.statusCode}');
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
-      setState(() => isLoading = false);
-    }
   }
 
   bool _validateForm() {

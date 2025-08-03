@@ -1,7 +1,7 @@
-
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class SignUpWithEmailButton extends StatelessWidget {
   const SignUpWithEmailButton({super.key});
@@ -93,8 +93,21 @@ class ContinueWithGoogleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ElevatedButton(
-      onPressed: () {
-        context.push('/google-webview-test');
+      onPressed: () async {
+        try {
+          await GoogleSignIn.instance.initialize();
+          final account = await GoogleSignIn.instance.authenticate();
+          print('✅ Google Sign-In works: ${account.email}');
+
+          final auth = account.authentication;
+          print('✅ ID Token: ${auth.idToken != null}');
+
+          final clientAuth = await account.authorizationClient
+              .authorizationForScopes(['email', 'profile']);
+          print('✅ Access Token: ${clientAuth?.accessToken != null}');
+        } catch (e) {
+          print('❌ Error: $e');
+        }
       },
       style: ElevatedButton.styleFrom(
         backgroundColor: context.continueWithSocialButtonColor,

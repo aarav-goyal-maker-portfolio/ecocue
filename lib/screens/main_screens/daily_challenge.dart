@@ -2,6 +2,7 @@ import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/services/token_manager.dart';
@@ -32,10 +33,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         error = null;
       });
 
-      await Future.wait([
-        _fetchAvailableChallenges(),
-        _fetchMyChallenges(),
-      ]);
+      await Future.wait([_fetchAvailableChallenges(), _fetchMyChallenges()]);
     } catch (e) {
       setState(() {
         error = e.toString();
@@ -64,7 +62,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
       setState(() {
-        availableChallenges = List<Map<String, dynamic>>.from(data['challenges']);
+        availableChallenges = List<Map<String, dynamic>>.from(
+          data['challenges'],
+        );
       });
     } else {
       throw Exception('Failed to load available challenges');
@@ -78,7 +78,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     }
 
     final response = await http.get(
-      Uri.parse('https://bckn.bytespheredigital.com/api/challenges/my-challenges'),
+      Uri.parse(
+        'https://bckn.bytespheredigital.com/api/challenges/my-challenges',
+      ),
       headers: {
         'Authorization': 'Bearer $accessToken',
         'Content-Type': 'application/json',
@@ -88,7 +90,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
       setState(() {
-        myChallenges = List<Map<String, dynamic>>.from(data['activeChallenges']);
+        myChallenges = List<Map<String, dynamic>>.from(
+          data['activeChallenges'],
+        );
       });
     } else {
       throw Exception('Failed to load my challenges');
@@ -103,7 +107,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
       }
 
       final response = await http.post(
-        Uri.parse('https://bckn.bytespheredigital.com/api/challenges/$challengeId/join'),
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/challenges/$challengeId/join',
+        ),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -112,25 +118,20 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
 
       if (response.statusCode == 200) {
         // Show success message
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Successfully joined challenge!'),
             backgroundColor: Colors.green,
           ),
         );
-        
+
         // Navigate to challenge details page
         final challenge = availableChallenges.firstWhere(
           (c) => c['challengeId'] == challengeId,
         );
-        
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ChallengeDetailsScreen(challenge: challenge),
-          ),
-        );
-        
+        context.push('/challenge-details', extra: challenge);
+
         // Reload challenges to update the UI
         await _loadChallenges();
       } else {
@@ -138,6 +139,8 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         throw Exception(errorData['message'] ?? 'Failed to join challenge');
       }
     } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: ${e.toString()}'),
@@ -147,17 +150,17 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     }
   }
 
-  void _navigateToDetails(Map<String, dynamic> challenge) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ChallengeDetailsScreen(challenge: challenge),
-      ),
-    );
+  void  _navigateToDetails(Map<String, dynamic> challenge) async {
+    await context.push('/challenge-details', extra: challenge);
+    setState(() {
+      _fetchMyChallenges();
+    });
   }
 
   bool _isChallengeJoined(String challengeId) {
-    return myChallenges.any((challenge) => challenge['challengeId'] == challengeId);
+    return myChallenges.any(
+      (challenge) => challenge['challengeId'] == challengeId,
+    );
   }
 
   String _getChallengeTypeIcon(String type) {
@@ -179,9 +182,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   Widget build(BuildContext context) {
     if (isLoading) {
       return Center(
-        child: CircularProgressIndicator(
-          color: context.signUpTextHeader,
-        ),
+        child: CircularProgressIndicator(color: context.signUpTextHeader),
       );
     }
 
@@ -190,11 +191,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red,
-            ),
+            Icon(Icons.error_outline, size: 64, color: Colors.red),
             SizedBox(height: 16),
             Text(
               'Error loading challenges',
@@ -216,10 +213,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               ),
             ),
             SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _loadChallenges,
-              child: Text('Retry'),
-            ),
+            ElevatedButton(onPressed: _loadChallenges, child: Text('Retry')),
           ],
         ),
       );
@@ -246,20 +240,30 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     ),
                   ),
                   SizedBox(height: MediaQuery.of(context).size.height * 0.031),
-                  
+
                   // Display available challenges
-                  ...availableChallenges.map((challenge) => Column(
-                    children: [
-                      _buildChallengeCard(
-                        context: context,
-                        challenge: challenge,
-                        isJoined: _isChallengeJoined(challenge['challengeId']),
-                        onJoin: () => _joinChallenge(challenge['challengeId']),
-                        onView: () => _navigateToDetails(challenge),
-                      ),
-                      SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-                    ],
-                  )).toList(),
+                  ...availableChallenges
+                      .map(
+                        (challenge) => Column(
+                          children: [
+                            _buildChallengeCard(
+                              context: context,
+                              challenge: challenge,
+                              isJoined: _isChallengeJoined(
+                                challenge['challengeId'],
+                              ),
+                              onJoin:
+                                  () =>
+                                      _joinChallenge(challenge['challengeId']),
+                              onView: () => _navigateToDetails(challenge),
+                            ),
+                            SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.02,
+                            ),
+                          ],
+                        ),
+                      )
+                      .toList(),
 
                   SizedBox(height: MediaQuery.of(context).size.height * 0.028),
 
@@ -316,16 +320,23 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       ),
                     )
                   else
-                    ...myChallenges.map((challenge) => Column(
-                      children: [
-                        _buildMyChallengeCard(
-                          context: context,
-                          challenge: challenge,
-                          onTap: () => _navigateToDetails(challenge),
-                        ),
-                        SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-                      ],
-                    )).toList(),
+                    ...myChallenges
+                        .map(
+                          (challenge) => Column(
+                            children: [
+                              _buildMyChallengeCard(
+                                context: context,
+                                challenge: challenge,
+                                onTap: () => _navigateToDetails(challenge),
+                              ),
+                              SizedBox(
+                                height:
+                                    MediaQuery.of(context).size.height * 0.02,
+                              ),
+                            ],
+                          ),
+                        )
+                        .toList(),
                 ],
               ),
             ),
@@ -357,7 +368,6 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
                   Text(
                     challenge['name'] ?? '',
                     style: TextStyle(
@@ -378,11 +388,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Icon(
-                        Icons.star,
-                        size: 16,
-                        color: Colors.amber,
-                      ),
+                      Icon(Icons.star, size: 16, color: Colors.amber),
                       SizedBox(width: 4),
                       Text(
                         '${challenge['pointsAwarded']} points',
@@ -400,8 +406,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                   ElevatedButton(
                     onPressed: isJoined ? onView : onJoin,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: 
-                          context.startButtonChallengesPage,
+                      backgroundColor: context.startButtonChallengesPage,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 30,
@@ -418,7 +423,8 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                         fontFamily: 'Lexend',
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: isJoined ? Colors.white : context.signUpTextHeader,
+                        color:
+                            isJoined ? Colors.white : context.signUpTextHeader,
                       ),
                     ),
                   ),
@@ -457,16 +463,15 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   }) {
     final progress = (challenge['progress'] ?? 0).toDouble();
     final isCompleted = challenge['isCompleted'] ?? false;
-    
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
           color: context.challengeCardBackground,
           borderRadius: BorderRadius.circular(16),
-          border: isCompleted 
-              ? Border.all(color: Colors.green, width: 2)
-              : null,
+          border:
+              isCompleted ? Border.all(color: Colors.green, width: 2) : null,
         ),
         child: Row(
           children: [
@@ -478,7 +483,6 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
                     Text(
                       challenge['challengeName'] ?? '',
                       style: TextStyle(
@@ -489,7 +493,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    
+
                     // Progress indicator
                     if (!isCompleted) ...[
                       Text(
@@ -509,7 +513,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                         ),
                       ),
                     ],
-                    
+
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -543,9 +547,10 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                 margin: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  color: isCompleted 
-                      ? Colors.green.withAlpha(26)
-                      : context.imageFallbackGradientColor3,
+                  color:
+                      isCompleted
+                          ? Colors.green.withAlpha(26)
+                          : context.imageFallbackGradientColor3,
                 ),
                 child: Center(
                   child: Text(

@@ -185,11 +185,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
         isLoading = false;
       });
     } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
       _showError('Failed to load posts: $e');
     }
+
+
+
   }
 
   Future<void> _loadMorePosts() async {

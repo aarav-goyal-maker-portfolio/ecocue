@@ -2,7 +2,7 @@
 
 import 'package:ecohealth/core/theme/theme_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
-import 'package:ecohealth/services/auth_provider.dart';
+import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/widgets/settings_page_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_switch/flutter_switch.dart';

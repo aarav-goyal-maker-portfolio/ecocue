@@ -6,6 +6,66 @@ import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+class _DelayedAnimationWidget extends StatefulWidget {
+  final Duration delay;
+  final Widget child;
+
+  const _DelayedAnimationWidget({required this.delay, required this.child});
+
+  @override
+  _DelayedAnimationWidgetState createState() => _DelayedAnimationWidgetState();
+}
+
+class _DelayedAnimationWidgetState extends State<_DelayedAnimationWidget>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: Duration(milliseconds: 720), // Increased by 20%
+      vsync: this,
+    );
+
+    _animation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
+
+    // Start animation after delay with null safety check
+    Future.delayed(widget.delay, () {
+      if (mounted && _controller.isAnimating == false) {
+        _controller.forward();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        final animationValue = _animation.value.clamp(0.0, 1.0);
+        return Transform.translate(
+          offset: Offset(
+            (1 - animationValue) * 150,
+            0,
+          ), // Increased distance for off-screen start
+          child: Opacity(opacity: animationValue, child: widget.child),
+        );
+      },
+    );
+  }
+}
+
 class SurveyPage extends StatefulWidget {
   const SurveyPage({super.key});
 
@@ -13,7 +73,7 @@ class SurveyPage extends StatefulWidget {
   State<SurveyPage> createState() => _SurveyPageState();
 }
 
-class _SurveyPageState extends State<SurveyPage> {
+class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   PageController _pageController = PageController();
   int currentQuestionIndex = 0;
   List<dynamic> selectedAnswers = [];
@@ -21,6 +81,10 @@ class _SurveyPageState extends State<SurveyPage> {
   bool isLoading = true;
   bool isSubmitting = false;
   String? errorMessage;
+
+  late AnimationController _animationController;
+  late Animation<Offset> _questionSlideAnimation;
+  late Animation<Offset> _contentSlideAnimation;
 
   // Progress tracking
   Map<String, dynamic>? progressData;
@@ -30,6 +94,39 @@ class _SurveyPageState extends State<SurveyPage> {
   void initState() {
     super.initState();
     _initializeSurvey();
+    _animationController = AnimationController(
+      duration: Duration(milliseconds: 960), // Increased by 20%
+      vsync: this,
+    );
+
+    _questionSlideAnimation = Tween<Offset>(
+      begin: Offset(-1.5, 0.0), // Start further left, completely off screen
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.elasticOut),
+    );
+
+    _contentSlideAnimation = Tween<Offset>(
+      begin: Offset(1.5, 0.0), // Start further right, completely off screen
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.elasticOut),
+    );
+
+    // Start animation after a small delay to ensure widget is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _animationController.forward();
+      }
+    });
+  }
+
+  void _onQuestionChanged() {
+    if (_animationController.isAnimating) {
+      _animationController.stop();
+    }
+    _animationController.reset();
+    _animationController.forward();
   }
 
   Future<void> _initializeSurvey() async {
@@ -225,12 +322,12 @@ class _SurveyPageState extends State<SurveyPage> {
 
       // Build submission data
       Map<String, dynamic> submissionData = {};
-      
+
       for (int i = 0; i < questions.length; i++) {
         if (selectedAnswers[i] != null) {
           final question = questions[i];
           final field = question['field'];
-          
+
           if (question['type'] == 'single_choice') {
             final selectedOption = question['options'][selectedAnswers[i]!];
             submissionData[field] = selectedOption['value'];
@@ -288,14 +385,16 @@ class _SurveyPageState extends State<SurveyPage> {
 
   void _selectMultiAnswer(String value) {
     setState(() {
-      List<String> currentSelection = List<String>.from(selectedAnswers[currentQuestionIndex] ?? []);
-      
+      List<String> currentSelection = List<String>.from(
+        selectedAnswers[currentQuestionIndex] ?? [],
+      );
+
       if (currentSelection.contains(value)) {
         currentSelection.remove(value);
       } else {
         currentSelection.add(value);
       }
-      
+
       selectedAnswers[currentQuestionIndex] = currentSelection;
     });
   }
@@ -341,10 +440,12 @@ class _SurveyPageState extends State<SurveyPage> {
   void _showSubmissionSuccess(Map<String, dynamic> responseData) {
     final carbonData = responseData['carbonData'];
     final totalFootprint = carbonData['totalCarbonFootprint'];
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Survey completed! Your carbon footprint: ${totalFootprint.toStringAsFixed(2)} kg CO2e/day'),
+        content: Text(
+          'Survey completed! Your carbon footprint: ${totalFootprint.toStringAsFixed(2)} kg CO2e/day',
+        ),
         backgroundColor: Colors.green,
         duration: Duration(seconds: 3),
       ),
@@ -353,13 +454,13 @@ class _SurveyPageState extends State<SurveyPage> {
 
   bool _shouldShowQuestion(int questionIndex) {
     final question = questions[questionIndex];
-    
+
     if (question['condition'] == null) return true;
-    
+
     final condition = question['condition'];
     final conditionField = condition['field'];
     final conditionValues = List<String>.from(condition['values']);
-    
+
     // Find the question with the matching field
     for (int i = 0; i < questionIndex; i++) {
       if (questions[i]['field'] == conditionField) {
@@ -376,7 +477,7 @@ class _SurveyPageState extends State<SurveyPage> {
         break;
       }
     }
-    
+
     return false;
   }
 
@@ -386,350 +487,778 @@ class _SurveyPageState extends State<SurveyPage> {
 
     switch (questionType) {
       case 'single_choice':
-        return _buildSingleChoiceQuestion(question, questionIndex);
+        return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
       case 'slider':
-        return _buildSliderQuestion(question, questionIndex);
+        return _buildAnimatedSliderQuestion(question, questionIndex);
       case 'number_input':
-        return _buildNumberInputQuestion(question, questionIndex);
+        return _buildAnimatedNumberInputQuestion(question, questionIndex);
       case 'multi_select':
-        return _buildMultiSelectQuestion(question, questionIndex);
+        return _buildAnimatedMultiSelectQuestion(question, questionIndex);
       default:
-        return _buildSingleChoiceQuestion(question, questionIndex);
+        return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
     }
   }
 
-  Widget _buildSingleChoiceQuestion(Map<String, dynamic> question, int questionIndex) {
+  Widget _buildAnimatedSingleChoiceQuestion(
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: 40),
-        Text(
-          question['question'],
-          style: TextStyle(
-            color: context.signUpTextHeader,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
+        SlideTransition(
+          position: _questionSlideAnimation,
+          child: Text(
+            question['question'],
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              height: 1.2,
+            ),
           ),
         ),
         SizedBox(height: 40),
         Expanded(
-          child: ListView.builder(
-            itemCount: question['options'].length,
-            itemBuilder: (context, optionIndex) {
-              bool isSelected = selectedAnswers[questionIndex] == optionIndex;
-              final option = question['options'][optionIndex];
+          child: SlideTransition(
+            position: _contentSlideAnimation,
+            child: ListView.builder(
+              itemCount: question['options'].length,
+              itemBuilder: (context, optionIndex) {
+                bool isSelected = selectedAnswers[questionIndex] == optionIndex;
+                final option = question['options'][optionIndex];
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16.0),
-                child: GestureDetector(
-                  onTap: () => _selectAnswer(optionIndex),
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      border: Border.all(
-                        color: context.unselectedOptionRingPageGraphColor,
-                        width: 2,
+                return _DelayedAnimationWidget(
+                  delay: Duration(milliseconds: optionIndex * 100),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: GestureDetector(
+                      onTap: () => _selectAnswer(optionIndex),
+                      child: Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.transparent,
+                          border: Border.all(
+                            color: context.unselectedOptionRingPageGraphColor,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.transparent,
+                                border: Border.all(
+                                  color:
+                                      isSelected
+                                          ? context
+                                              .selectedOptionRingPageGraphColor
+                                          : context
+                                              .unselectedOptionRingPageGraphColor,
+                                  width: 2,
+                                ),
+                              ),
+                              child:
+                                  isSelected
+                                      ? Icon(
+                                        Icons.circle,
+                                        color:
+                                            context
+                                                .selectedOptionRingPageGraphColor,
+                                        size: 12,
+                                      )
+                                      : null,
+                            ),
+                            SizedBox(width: 16),
+                            Expanded(
+                              child: Text(
+                                option['label'],
+                                style: TextStyle(
+                                  color: context.signUpTextHeader,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.transparent,
-                            border: Border.all(
-                              color: isSelected
-                                  ? context.selectedOptionRingPageGraphColor
-                                  : context.unselectedOptionRingPageGraphColor,
-                              width: 2,
-                            ),
-                          ),
-                          child: isSelected
-                              ? Icon(
-                                  Icons.circle,
-                                  color: context.selectedOptionRingPageGraphColor,
-                                  size: 12,
-                                )
-                              : null,
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            option['label'],
-                            style: TextStyle(
-                              color: context.signUpTextHeader,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSliderQuestion(Map<String, dynamic> question, int questionIndex) {
-    double currentValue = (selectedAnswers[questionIndex] ?? question['min']).toDouble();
-    
+  Widget _buildAnimatedSliderQuestion(
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
+    double currentValue =
+        (selectedAnswers[questionIndex] ?? question['min']).toDouble();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: 40),
-        Text(
-          question['question'],
-          style: TextStyle(
-            color: context.signUpTextHeader,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-          ),
-        ),
-        if (question['description'] != null) ...[
-          SizedBox(height: 16),
-          Text(
-            question['description'],
-            style: TextStyle(
-              color: context.signUpTextHeader.withAlpha(179),
-              fontSize: 16,
-            ),
-          ),
-        ],
-        SizedBox(height: 40),
-        Container(
-          padding: EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            border: Border.all(
-              color: context.unselectedOptionRingPageGraphColor,
-              width: 2,
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
+        SlideTransition(
+          position: _questionSlideAnimation,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${currentValue.toInt()}${question['unit'] ?? ''}',
+                question['question'],
                 style: TextStyle(
                   color: context.signUpTextHeader,
-                  fontSize: 32,
+                  fontSize: 28,
                   fontWeight: FontWeight.bold,
+                  height: 1.2,
+                ),
+              ),
+              if (question['description'] != null) ...[
+                SizedBox(height: 16),
+                Text(
+                  question['description'],
+                  style: TextStyle(
+                    color: context.signUpTextHeader.withAlpha(179),
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(height: 40),
+        Expanded(
+          child: SlideTransition(
+            position: _contentSlideAnimation,
+            child: Column(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    border: Border.all(
+                      color: context.unselectedOptionRingPageGraphColor,
+                      width: 2,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${currentValue.toInt()}${question['unit'] ?? ''}',
+                        style: TextStyle(
+                          color: context.signUpTextHeader,
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 20),
+                      Slider(
+                        value: currentValue,
+                        min: question['min'].toDouble(),
+                        max: question['max'].toDouble(),
+                        divisions:
+                            ((question['max'] - question['min']) /
+                                    question['step'])
+                                .round(),
+                        activeColor: AppColors.startButtonChallengesPage,
+                        inactiveColor:
+                            context.unselectedOptionRingPageGraphColor,
+                        onChanged: (value) {
+                          setState(() {
+                            selectedAnswers[questionIndex] = value.round();
+                          });
+                        },
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${question['min']}${question['unit'] ?? ''}',
+                            style: TextStyle(
+                              color: context.signUpTextHeader.withAlpha(179),
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            '${question['max']}${question['unit'] ?? ''}',
+                            style: TextStyle(
+                              color: context.signUpTextHeader.withAlpha(179),
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnimatedNumberInputQuestion(
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
+    TextEditingController controller = TextEditingController();
+
+    if (selectedAnswers[questionIndex] != null) {
+      controller.text = selectedAnswers[questionIndex].toString();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 40),
+        SlideTransition(
+          position: _questionSlideAnimation,
+          child: Text(
+            question['question'],
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              height: 1.2,
+            ),
+          ),
+        ),
+        SizedBox(height: 40),
+        SlideTransition(
+          position: _contentSlideAnimation,
+          child: Container(
+            padding: EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              border: Border.all(
+                color: context.unselectedOptionRingPageGraphColor,
+                width: 2,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              style: TextStyle(color: context.signUpTextHeader, fontSize: 18),
+              decoration: InputDecoration(
+                hintText: question['placeholder'] ?? 'Enter number',
+                hintStyle: TextStyle(
+                  color: context.signUpTextHeader.withAlpha(127),
+                ),
+                border: InputBorder.none,
+              ),
+              onChanged: (value) {
+                if (value.isNotEmpty) {
+                  final numValue = int.tryParse(value);
+                  if (numValue != null) {
+                    setState(() {
+                      selectedAnswers[questionIndex] = numValue;
+                    });
+                  }
+                } else {
+                  setState(() {
+                    selectedAnswers[questionIndex] = null;
+                  });
+                }
+              },
+            ),
+          ),
+        ),
+        Spacer(),
+      ],
+    );
+  }
+
+  Widget _buildAnimatedMultiSelectQuestion(
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
+    List<String> currentSelection = List<String>.from(
+      selectedAnswers[questionIndex] ?? [],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 40),
+        SlideTransition(
+          position: _questionSlideAnimation,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                question['question'],
+                style: TextStyle(
+                  color: context.signUpTextHeader,
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  height: 1.2,
                 ),
               ),
               SizedBox(height: 20),
-              Slider(
-                value: currentValue,
-                min: question['min'].toDouble(),
-                max: question['max'].toDouble(),
-                divisions: ((question['max'] - question['min']) / question['step']).round(),
-                activeColor: AppColors.startButtonChallengesPage,
-                inactiveColor: context.unselectedOptionRingPageGraphColor,
-                onChanged: (value) {
-                  setState(() {
-                    selectedAnswers[questionIndex] = value.round();
-                  });
-                },
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${question['min']}${question['unit'] ?? ''}',
-                    style: TextStyle(
-                      color: context.signUpTextHeader.withAlpha(179),
-                      fontSize: 14,
-                    ),
-                  ),
-                  Text(
-                    '${question['max']}${question['unit'] ?? ''}',
-                    style: TextStyle(
-                      color: context.signUpTextHeader.withAlpha(179),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+              Text(
+                'Select all that apply',
+                style: TextStyle(
+                  color: context.signUpTextHeader.withAlpha(179),
+                  fontSize: 16,
+                ),
               ),
             ],
           ),
         ),
-        Spacer(),
-      ],
-    );
-  }
-
-  Widget _buildNumberInputQuestion(Map<String, dynamic> question, int questionIndex) {
-    TextEditingController controller = TextEditingController();
-    
-    if (selectedAnswers[questionIndex] != null) {
-      controller.text = selectedAnswers[questionIndex].toString();
-    }
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 40),
-        Text(
-          question['question'],
-          style: TextStyle(
-            color: context.signUpTextHeader,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-          ),
-        ),
-        SizedBox(height: 40),
-        Container(
-          padding: EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            border: Border.all(
-              color: context.unselectedOptionRingPageGraphColor,
-              width: 2,
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            style: TextStyle(
-              color: context.signUpTextHeader,
-              fontSize: 18,
-            ),
-            decoration: InputDecoration(
-              hintText: question['placeholder'] ?? 'Enter number',
-              hintStyle: TextStyle(
-                color: context.signUpTextHeader.withAlpha(127),
-              ),
-              border: InputBorder.none,
-            ),
-            onChanged: (value) {
-              if (value.isNotEmpty) {
-                final numValue = int.tryParse(value);
-                if (numValue != null) {
-                  setState(() {
-                    selectedAnswers[questionIndex] = numValue;
-                  });
-                }
-              } else {
-                setState(() {
-                  selectedAnswers[questionIndex] = null;
-                });
-              }
-            },
-          ),
-        ),
-        Spacer(),
-      ],
-    );
-  }
-
-  Widget _buildMultiSelectQuestion(Map<String, dynamic> question, int questionIndex) {
-    List<String> currentSelection = List<String>.from(selectedAnswers[questionIndex] ?? []);
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 40),
-        Text(
-          question['question'],
-          style: TextStyle(
-            color: context.signUpTextHeader,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-          ),
-        ),
-        SizedBox(height: 20),
-        Text(
-          'Select all that apply',
-          style: TextStyle(
-            color: context.signUpTextHeader.withAlpha(179),
-            fontSize: 16,
-          ),
-        ),
         SizedBox(height: 40),
         Expanded(
-          child: ListView.builder(
-            itemCount: question['options'].length,
-            itemBuilder: (context, optionIndex) {
-              final option = question['options'][optionIndex];
-              bool isSelected = currentSelection.contains(option['value']);
+          child: SlideTransition(
+            position: _contentSlideAnimation,
+            child: ListView.builder(
+              itemCount: question['options'].length,
+              itemBuilder: (context, optionIndex) {
+                final option = question['options'][optionIndex];
+                bool isSelected = currentSelection.contains(option['value']);
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16.0),
-                child: GestureDetector(
-                  onTap: () => _selectMultiAnswer(option['value']),
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      border: Border.all(
-                        color: isSelected 
-                            ? context.selectedOptionRingPageGraphColor
-                            : context.unselectedOptionRingPageGraphColor,
-                        width: 2,
+                return _DelayedAnimationWidget(
+                  delay: Duration(milliseconds: optionIndex * 100),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: GestureDetector(
+                      onTap: () => _selectMultiAnswer(option['value']),
+                      child: Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.transparent,
+                          border: Border.all(
+                            color:
+                                isSelected
+                                    ? context.selectedOptionRingPageGraphColor
+                                    : context
+                                        .unselectedOptionRingPageGraphColor,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.rectangle,
+                                borderRadius: BorderRadius.circular(4),
+                                color:
+                                    isSelected
+                                        ? context
+                                            .selectedOptionRingPageGraphColor
+                                        : Colors.transparent,
+                                border: Border.all(
+                                  color:
+                                      isSelected
+                                          ? context
+                                              .selectedOptionRingPageGraphColor
+                                          : context
+                                              .unselectedOptionRingPageGraphColor,
+                                  width: 2,
+                                ),
+                              ),
+                              child:
+                                  isSelected
+                                      ? Icon(
+                                        Icons.check,
+                                        color: Colors.white,
+                                        size: 16,
+                                      )
+                                      : null,
+                            ),
+                            SizedBox(width: 16),
+                            Expanded(
+                              child: Text(
+                                option['label'],
+                                style: TextStyle(
+                                  color: context.signUpTextHeader,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.rectangle,
-                            borderRadius: BorderRadius.circular(4),
-                            color: isSelected ? context.selectedOptionRingPageGraphColor : Colors.transparent,
-                            border: Border.all(
-                              color: isSelected
-                                  ? context.selectedOptionRingPageGraphColor
-                                  : context.unselectedOptionRingPageGraphColor,
-                              width: 2,
-                            ),
-                          ),
-                          child: isSelected
-                              ? Icon(
-                                  Icons.check,
-                                  color: Colors.white,
-                                  size: 16,
-                                )
-                              : null,
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            option['label'],
-                            style: TextStyle(
-                              color: context.signUpTextHeader,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ],
     );
   }
+
+  // Widget _buildQuestionWidget(int questionIndex) {
+  //   final question = questions[questionIndex];
+  //   final questionType = question['type'];
+
+  //   switch (questionType) {
+  //     case 'single_choice':
+  //       return _buildSingleChoiceQuestion(question, questionIndex);
+  //     case 'slider':
+  //       return _buildSliderQuestion(question, questionIndex);
+  //     case 'number_input':
+  //       return _buildNumberInputQuestion(question, questionIndex);
+  //     case 'multi_select':
+  //       return _buildMultiSelectQuestion(question, questionIndex);
+  //     default:
+  //       return _buildSingleChoiceQuestion(question, questionIndex);
+  //   }
+  // }
+
+  // Widget _buildSingleChoiceQuestion(Map<String, dynamic> question, int questionIndex) {
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       SizedBox(height: 40),
+  //       Text(
+  //         question['question'],
+  //         style: TextStyle(
+  //           color: context.signUpTextHeader,
+  //           fontSize: 28,
+  //           fontWeight: FontWeight.bold,
+  //           height: 1.2,
+  //         ),
+  //       ),
+  //       SizedBox(height: 40),
+  //       Expanded(
+  //         child: ListView.builder(
+  //           itemCount: question['options'].length,
+  //           itemBuilder: (context, optionIndex) {
+  //             bool isSelected = selectedAnswers[questionIndex] == optionIndex;
+  //             final option = question['options'][optionIndex];
+
+  //             return Padding(
+  //               padding: const EdgeInsets.only(bottom: 16.0),
+  //               child: GestureDetector(
+  //                 onTap: () => _selectAnswer(optionIndex),
+  //                 child: Container(
+  //                   width: double.infinity,
+  //                   padding: EdgeInsets.all(20),
+  //                   decoration: BoxDecoration(
+  //                     color: Colors.transparent,
+  //                     border: Border.all(
+  //                       color: context.unselectedOptionRingPageGraphColor,
+  //                       width: 2,
+  //                     ),
+  //                     borderRadius: BorderRadius.circular(12),
+  //                   ),
+  //                   child: Row(
+  //                     children: [
+  //                       Container(
+  //                         width: 24,
+  //                         height: 24,
+  //                         decoration: BoxDecoration(
+  //                           shape: BoxShape.circle,
+  //                           color: Colors.transparent,
+  //                           border: Border.all(
+  //                             color: isSelected
+  //                                 ? context.selectedOptionRingPageGraphColor
+  //                                 : context.unselectedOptionRingPageGraphColor,
+  //                             width: 2,
+  //                           ),
+  //                         ),
+  //                         child: isSelected
+  //                             ? Icon(
+  //                                 Icons.circle,
+  //                                 color: context.selectedOptionRingPageGraphColor,
+  //                                 size: 12,
+  //                               )
+  //                             : null,
+  //                       ),
+  //                       SizedBox(width: 16),
+  //                       Expanded(
+  //                         child: Text(
+  //                           option['label'],
+  //                           style: TextStyle(
+  //                             color: context.signUpTextHeader,
+  //                             fontSize: 18,
+  //                             fontWeight: FontWeight.w500,
+  //                           ),
+  //                         ),
+  //                       ),
+  //                     ],
+  //                   ),
+  //                 ),
+  //               ),
+  //             );
+  //           },
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  // }
+
+  // Widget _buildSliderQuestion(Map<String, dynamic> question, int questionIndex) {
+  //   double currentValue = (selectedAnswers[questionIndex] ?? question['min']).toDouble();
+
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       SizedBox(height: 40),
+  //       Text(
+  //         question['question'],
+  //         style: TextStyle(
+  //           color: context.signUpTextHeader,
+  //           fontSize: 28,
+  //           fontWeight: FontWeight.bold,
+  //           height: 1.2,
+  //         ),
+  //       ),
+  //       if (question['description'] != null) ...[
+  //         SizedBox(height: 16),
+  //         Text(
+  //           question['description'],
+  //           style: TextStyle(
+  //             color: context.signUpTextHeader.withAlpha(179),
+  //             fontSize: 16,
+  //           ),
+  //         ),
+  //       ],
+  //       SizedBox(height: 40),
+  //       Container(
+  //         padding: EdgeInsets.all(20),
+  //         decoration: BoxDecoration(
+  //           color: Colors.transparent,
+  //           border: Border.all(
+  //             color: context.unselectedOptionRingPageGraphColor,
+  //             width: 2,
+  //           ),
+  //           borderRadius: BorderRadius.circular(12),
+  //         ),
+  //         child: Column(
+  //           children: [
+  //             Text(
+  //               '${currentValue.toInt()}${question['unit'] ?? ''}',
+  //               style: TextStyle(
+  //                 color: context.signUpTextHeader,
+  //                 fontSize: 32,
+  //                 fontWeight: FontWeight.bold,
+  //               ),
+  //             ),
+  //             SizedBox(height: 20),
+  //             Slider(
+  //               value: currentValue,
+  //               min: question['min'].toDouble(),
+  //               max: question['max'].toDouble(),
+  //               divisions: ((question['max'] - question['min']) / question['step']).round(),
+  //               activeColor: AppColors.startButtonChallengesPage,
+  //               inactiveColor: context.unselectedOptionRingPageGraphColor,
+  //               onChanged: (value) {
+  //                 setState(() {
+  //                   selectedAnswers[questionIndex] = value.round();
+  //                 });
+  //               },
+  //             ),
+  //             Row(
+  //               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //               children: [
+  //                 Text(
+  //                   '${question['min']}${question['unit'] ?? ''}',
+  //                   style: TextStyle(
+  //                     color: context.signUpTextHeader.withAlpha(179),
+  //                     fontSize: 14,
+  //                   ),
+  //                 ),
+  //                 Text(
+  //                   '${question['max']}${question['unit'] ?? ''}',
+  //                   style: TextStyle(
+  //                     color: context.signUpTextHeader.withAlpha(179),
+  //                     fontSize: 14,
+  //                   ),
+  //                 ),
+  //               ],
+  //             ),
+  //           ],
+  //         ),
+  //       ),
+  //       Spacer(),
+  //     ],
+  //   );
+  // }
+
+  // Widget _buildNumberInputQuestion(Map<String, dynamic> question, int questionIndex) {
+  //   TextEditingController controller = TextEditingController();
+
+  //   if (selectedAnswers[questionIndex] != null) {
+  //     controller.text = selectedAnswers[questionIndex].toString();
+  //   }
+
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       SizedBox(height: 40),
+  //       Text(
+  //         question['question'],
+  //         style: TextStyle(
+  //           color: context.signUpTextHeader,
+  //           fontSize: 28,
+  //           fontWeight: FontWeight.bold,
+  //           height: 1.2,
+  //         ),
+  //       ),
+  //       SizedBox(height: 40),
+  //       Container(
+  //         padding: EdgeInsets.all(20),
+  //         decoration: BoxDecoration(
+  //           color: Colors.transparent,
+  //           border: Border.all(
+  //             color: context.unselectedOptionRingPageGraphColor,
+  //             width: 2,
+  //           ),
+  //           borderRadius: BorderRadius.circular(12),
+  //         ),
+  //         child: TextField(
+  //           controller: controller,
+  //           keyboardType: TextInputType.number,
+  //           style: TextStyle(
+  //             color: context.signUpTextHeader,
+  //             fontSize: 18,
+  //           ),
+  //           decoration: InputDecoration(
+  //             hintText: question['placeholder'] ?? 'Enter number',
+  //             hintStyle: TextStyle(
+  //               color: context.signUpTextHeader.withAlpha(127),
+  //             ),
+  //             border: InputBorder.none,
+  //           ),
+  //           onChanged: (value) {
+  //             if (value.isNotEmpty) {
+  //               final numValue = int.tryParse(value);
+  //               if (numValue != null) {
+  //                 setState(() {
+  //                   selectedAnswers[questionIndex] = numValue;
+  //                 });
+  //               }
+  //             } else {
+  //               setState(() {
+  //                 selectedAnswers[questionIndex] = null;
+  //               });
+  //             }
+  //           },
+  //         ),
+  //       ),
+  //       Spacer(),
+  //     ],
+  //   );
+  // }
+
+  // Widget _buildMultiSelectQuestion(Map<String, dynamic> question, int questionIndex) {
+  //   List<String> currentSelection = List<String>.from(selectedAnswers[questionIndex] ?? []);
+
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       SizedBox(height: 40),
+  //       Text(
+  //         question['question'],
+  //         style: TextStyle(
+  //           color: context.signUpTextHeader,
+  //           fontSize: 28,
+  //           fontWeight: FontWeight.bold,
+  //           height: 1.2,
+  //         ),
+  //       ),
+  //       SizedBox(height: 20),
+  //       Text(
+  //         'Select all that apply',
+  //         style: TextStyle(
+  //           color: context.signUpTextHeader.withAlpha(179),
+  //           fontSize: 16,
+  //         ),
+  //       ),
+  //       SizedBox(height: 40),
+  //       Expanded(
+  //         child: ListView.builder(
+  //           itemCount: question['options'].length,
+  //           itemBuilder: (context, optionIndex) {
+  //             final option = question['options'][optionIndex];
+  //             bool isSelected = currentSelection.contains(option['value']);
+
+  //             return Padding(
+  //               padding: const EdgeInsets.only(bottom: 16.0),
+  //               child: GestureDetector(
+  //                 onTap: () => _selectMultiAnswer(option['value']),
+  //                 child: Container(
+  //                   width: double.infinity,
+  //                   padding: EdgeInsets.all(20),
+  //                   decoration: BoxDecoration(
+  //                     color: Colors.transparent,
+  //                     border: Border.all(
+  //                       color: isSelected
+  //                           ? context.selectedOptionRingPageGraphColor
+  //                           : context.unselectedOptionRingPageGraphColor,
+  //                       width: 2,
+  //                     ),
+  //                     borderRadius: BorderRadius.circular(12),
+  //                   ),
+  //                   child: Row(
+  //                     children: [
+  //                       Container(
+  //                         width: 24,
+  //                         height: 24,
+  //                         decoration: BoxDecoration(
+  //                           shape: BoxShape.rectangle,
+  //                           borderRadius: BorderRadius.circular(4),
+  //                           color: isSelected ? context.selectedOptionRingPageGraphColor : Colors.transparent,
+  //                           border: Border.all(
+  //                             color: isSelected
+  //                                 ? context.selectedOptionRingPageGraphColor
+  //                                 : context.unselectedOptionRingPageGraphColor,
+  //                             width: 2,
+  //                           ),
+  //                         ),
+  //                         child: isSelected
+  //                             ? Icon(
+  //                                 Icons.check,
+  //                                 color: Colors.white,
+  //                                 size: 16,
+  //                               )
+  //                             : null,
+  //                       ),
+  //                       SizedBox(width: 16),
+  //                       Expanded(
+  //                         child: Text(
+  //                           option['label'],
+  //                           style: TextStyle(
+  //                             color: context.signUpTextHeader,
+  //                             fontSize: 18,
+  //                             fontWeight: FontWeight.w500,
+  //                           ),
+  //                         ),
+  //                       ),
+  //                     ],
+  //                   ),
+  //                 ),
+  //               ),
+  //             );
+  //           },
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  // }
 
   Widget _buildErrorState() {
     return Scaffold(
@@ -814,14 +1343,14 @@ class _SurveyPageState extends State<SurveyPage> {
   bool _isCurrentQuestionAnswered() {
     final answer = selectedAnswers[currentQuestionIndex];
     final question = questions[currentQuestionIndex];
-    
+
     if (answer == null) return false;
-    
+
     // For multi-select questions, check if at least one option is selected
     if (question['type'] == 'multi_select') {
       return (answer as List).isNotEmpty;
     }
-    
+
     return true;
   }
 
@@ -893,8 +1422,11 @@ class _SurveyPageState extends State<SurveyPage> {
             // Progress bar
             LinearProgressIndicator(
               value: (currentQuestionIndex + 1) / questions.length,
-              backgroundColor: context.unselectedOptionRingPageGraphColor.withAlpha(77),
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.startButtonChallengesPage),
+              backgroundColor: context.unselectedOptionRingPageGraphColor
+                  .withAlpha(77),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                AppColors.startButtonChallengesPage,
+              ),
             ),
 
             // Question content
@@ -919,16 +1451,17 @@ class _SurveyPageState extends State<SurveyPage> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _isCurrentQuestionAnswered() && !isSubmitting
-                      ? () {
-                        if (currentQuestionIndex == questions.length - 1) {
-                          // Submit survey on last question
-                          _submitSurvey();
-                        } else {
-                          _nextQuestion();
-                        }
-                      }
-                      : null,
+                  onPressed:
+                      _isCurrentQuestionAnswered() && !isSubmitting
+                          ? () {
+                            if (currentQuestionIndex == questions.length - 1) {
+                              // Submit survey on last question
+                              _submitSurvey();
+                            } else {
+                              _nextQuestion();
+                            }
+                          }
+                          : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.startButtonChallengesPage,
                     foregroundColor: Colors.black,
@@ -937,21 +1470,22 @@ class _SurveyPageState extends State<SurveyPage> {
                     ),
                     elevation: 0,
                   ),
-                  child: isSubmitting
-                      ? CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      )
-                      : Text(
-                        currentQuestionIndex == questions.length - 1
-                            ? 'Finish'
-                            : 'Next',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
+                  child:
+                      isSubmitting
+                          ? CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          )
+                          : Text(
+                            currentQuestionIndex == questions.length - 1
+                                ? 'Finish'
+                                : 'Next',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
                 ),
               ),
             ),
@@ -964,9 +1498,12 @@ class _SurveyPageState extends State<SurveyPage> {
   @override
   void dispose() {
     _pageController.dispose();
+    _animationController.dispose();
+
     super.dispose();
   }
 }
+
 class ActiveQuestionNumber extends StatelessWidget {
   const ActiveQuestionNumber({
     super.key,

@@ -11,12 +11,16 @@ class CommentDetail {
   final String userId;
   final String textContent;
   final DateTime createdAt;
+  final String userName;
+  final String? userProfilePicture;
 
   CommentDetail({
     required this.commentId,
     required this.userId,
     required this.textContent,
     required this.createdAt,
+    required this.userName,
+    this.userProfilePicture,
   });
 
   factory CommentDetail.fromJson(Map<String, dynamic> json) {
@@ -28,6 +32,8 @@ class CommentDetail {
         json['createdAt']['_seconds'] * 1000 +
             (json['createdAt']['_nanoseconds'] / 1000000).round(),
       ),
+      userName: json['userName'] ?? json['userId'], // Fallback to userId if userName is null
+      userProfilePicture: json['userProfilePicture'],
     );
   }
 }
@@ -64,7 +70,6 @@ class CommentsPage extends StatefulWidget {
   final String? imageUrl;
   final String? videoUrl;
 
-
   const CommentsPage({
     super.key,
     required this.postId,
@@ -72,7 +77,8 @@ class CommentsPage extends StatefulWidget {
     required this.userId,
     required this.createdAt,
     required this.initialCommentsCount,
-    this.imageUrl, this.videoUrl,
+    this.imageUrl, 
+    this.videoUrl,
   });
 
   @override
@@ -264,6 +270,29 @@ class _CommentsPageState extends State<CommentsPage> {
     }
   }
 
+  Widget _buildProfileAvatar({String? profilePictureUrl, double radius = 20}) {
+    if (profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundImage: NetworkImage(profilePictureUrl),
+        onBackgroundImageError: (exception, stackTrace) {
+          // This will fall back to the default avatar if image fails to load
+        },
+        child: null,
+      );
+    } else {
+      return CircleAvatar(
+        radius: radius,
+        backgroundColor: Colors.grey[300],
+        child: Icon(
+          Icons.person,
+          color: Colors.grey[600],
+          size: radius,
+        ),
+      );
+    }
+  }
+
   Widget _buildOriginalPost() {
     return Container(
       padding: const EdgeInsets.all(16.0),
@@ -281,22 +310,14 @@ class _CommentsPageState extends State<CommentsPage> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.grey[300],
-                child: Icon(
-                  Icons.person,
-                  color: Colors.grey[600],
-                  size: 20,
-                ),
-              ),
+              _buildProfileAvatar(radius: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.userId,
+                      widget.userId, // You might want to pass userName for the original post as well
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontWeight: FontWeight.w600,
@@ -328,7 +349,7 @@ class _CommentsPageState extends State<CommentsPage> {
             ),
           ),
           // Show image if available
-          if (widget.imageUrl != null ||widget.videoUrl != null) ...[
+          if (widget.imageUrl != null || widget.videoUrl != null) ...[
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
@@ -357,14 +378,9 @@ class _CommentsPageState extends State<CommentsPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
+          _buildProfileAvatar(
+            profilePictureUrl: comment.userProfilePicture,
             radius: 16,
-            backgroundColor: Colors.grey[300],
-            child: Icon(
-              Icons.person,
-              color: Colors.grey[600],
-              size: 16,
-            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -374,7 +390,7 @@ class _CommentsPageState extends State<CommentsPage> {
                 Row(
                   children: [
                     Text(
-                      comment.userId,
+                      comment.userName,
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontWeight: FontWeight.w600,
@@ -407,95 +423,6 @@ class _CommentsPageState extends State<CommentsPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCommentInput() {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: context.dashboardBackground,
-        border: Border(
-          top: BorderSide(
-            color: Colors.grey.withAlpha(51),
-            width: 1,
-          ),
-        ),
-      ),
-      child: SafeArea(
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: Colors.grey[300],
-              child: Icon(
-                Icons.person,
-                color: Colors.grey[600],
-                size: 16,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.profileTextFieldBackground,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: TextField(
-                  controller: _commentController,
-                  decoration: InputDecoration(
-                    hintText: 'Add a comment...',
-                    hintStyle: TextStyle(
-                      fontFamily: 'Lexend',
-                      color: Colors.black,
-                      fontSize: 14,
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                  ),
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: Colors.black,
-                    fontSize: 14,
-                  ),
-                  maxLines: null,
-                  textCapitalization: TextCapitalization.sentences,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: isSubmittingComment ? null : _submitComment,
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: _commentController.text.trim().isNotEmpty && !isSubmittingComment
-                      ? Colors.blue
-                      : Colors.grey,
-                  shape: BoxShape.circle,
-                ),
-                child: isSubmittingComment
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.send,
-                        color: Colors.white,
-                        size: 16,
-                      ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -585,7 +512,89 @@ class _CommentsPageState extends State<CommentsPage> {
       ),
     );
   }
+
+  Widget _buildCommentInput() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: context.dashboardBackground,
+        border: Border(
+          top: BorderSide(
+            color: Colors.grey.withAlpha(51),
+            width: 1,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        child: Row(
+          children: [
+            _buildProfileAvatar(radius: 16),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: context.profileTextFieldBackground,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: TextField(
+                  controller: _commentController,
+                  decoration: InputDecoration(
+                    hintText: 'Add a comment...',
+                    hintStyle: TextStyle(
+                      fontFamily: 'Lexend',
+                      color: Colors.black,
+                      fontSize: 14,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: Colors.black,
+                    fontSize: 14,
+                  ),
+                  maxLines: null,
+                  textCapitalization: TextCapitalization.sentences,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: isSubmittingComment ? null : _submitComment,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _commentController.text.trim().isNotEmpty && !isSubmittingComment
+                      ? Colors.blue
+                      : Colors.grey,
+                  shape: BoxShape.circle,
+                ),
+                child: isSubmittingComment
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.send,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
+
 
 class AppBarHeader extends StatelessWidget {
   const AppBarHeader({

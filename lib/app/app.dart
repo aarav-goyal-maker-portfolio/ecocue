@@ -144,7 +144,7 @@
 
 import 'package:ecohealth/core/provider/connectivity_provider.dart';
 import 'package:ecohealth/screens/helper_screens/no_connection_screen.dart';
-import 'package:ecohealth/services/auth_provider.dart';
+import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'router.dart';
