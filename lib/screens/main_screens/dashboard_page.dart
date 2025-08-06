@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/models/ai_tip_models.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/services/ai_tips_service.dart';
@@ -307,10 +308,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _getImpactColor(
-                          context,
-                          category,
-                        ).withAlpha(26),
+                        color: _getImpactColor(context, category).withAlpha(26),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: _getImpactColor(
@@ -382,56 +380,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-
-Widget _buildCarouselTipCards(BuildContext context) {
-  return Column(
-    children: [
-      ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: 250, // adapt this if needed
-        ),
-        child: GestureDetector(
-          onPanDown: (details) => _stopAutoScroll(),
-          onPanCancel: () => _startAutoScroll(),
-          child: PageView.builder(
-            controller: _tipCarouselController,
-            onPageChanged: (index) {
-              setState(() {
-                _currentTipIndex = index;
-              });
-            },
-            itemCount: tips.length,
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: _buildSingleTipCard(context, tips[index]),
-              );
-            },
+  Widget _buildCarouselTipCards(BuildContext context) {
+    return Column(
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: 250, // adapt this if needed
+          ),
+          child: GestureDetector(
+            onPanDown: (details) => _stopAutoScroll(),
+            onPanCancel: () => _startAutoScroll(),
+            child: PageView.builder(
+              controller: _tipCarouselController,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentTipIndex = index;
+                });
+              },
+              itemCount: tips.length,
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _buildSingleTipCard(context, tips[index]),
+                );
+              },
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: 12),
-      if (tips.length > 1)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: tips.asMap().entries.map((entry) {
-            return Container(
-              width: 8,
-              height: 8,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _currentTipIndex == entry.key
-                    ? Colors.green
-                    : Colors.grey.shade300,
-              ),
-            );
-          }).toList(),
-        ),
-    ],
-  );
-}
-
+        const SizedBox(height: 12),
+        if (tips.length > 1)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children:
+                tips.asMap().entries.map((entry) {
+                  return Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color:
+                          _currentTipIndex == entry.key
+                              ? Colors.green
+                              : Colors.grey.shade300,
+                    ),
+                  );
+                }).toList(),
+          ),
+      ],
+    );
+  }
 
   // Widget _buildCarouselTipCards(BuildContext context) {
   //   return Column(
@@ -804,9 +802,20 @@ Widget _buildCarouselTipCards(BuildContext context) {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            // GestureDetector(
+            //   onTap: () {
+            //     context.push('/daily-log', extra: globalStepCount);
+            //   },
+
+            //   child: _buildQuickAccessButton(context, 'Daily Log'),
+            // ),
             GestureDetector(
-              onTap: () {
-                context.push('/daily-log');
+              onTap: () async {
+                
+                debugPrint(
+                  'Navigating to daily log with steps: $globalStepCount',
+                );
+                context.push('/daily-log', extra: globalStepCount ?? 0);
               },
               child: _buildQuickAccessButton(context, 'Daily Log'),
             ),

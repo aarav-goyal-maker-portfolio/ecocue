@@ -1,136 +1,48 @@
-// ignore_for_file: avoid_print
-
-import 'dart:convert';
-import 'package:ecohealth/services/token_manager.dart';
-import 'package:http/http.dart' as http;
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
-  static const String baseUrl = 'https://bckn.bytespheredigital.com';
+  static final FirebaseAuth _auth = FirebaseAuth.instance;
+  static final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  static bool _isInitialized = false;
 
-  // Google login - calls one API that handles both signup and signin
-  static Future<Map<String, dynamic>> googleLogin() async {
-    try {
-      print('Starting Google login...');
-      
-      // Use TokenManager's Google sign-in method
-      final result = await TokenManager.signInWithGoogle();
-      
-      if (result == null || result['success'] != true) {
-        return {
-          'success': false,
-          'message': result?['error'] ?? 'Google login failed',
-        };
-      }
-
-      print('Google authentication successful, calling backend...');
-
-      // Call your single backend API that handles both cases
-      final backendResult = await _handleGoogleAuth(result['user']);
-      
-      if (!backendResult['success']) {
-        print('Backend API failed: ${backendResult['message']}');
-        // Still return success from Google side, but log the backend issue
-        return {
-          'success': true,
-          'user': result['user'],
-          'message': 'Google login successful (backend sync warning)',
-          'backendWarning': backendResult['message'],
-        };
-      }
-
-      // Update stored user data with backend response
-      if (backendResult['user'] != null) {
-        await TokenManager.saveTokens(
-          accessToken: await TokenManager.getAccessToken() ?? '',
-          refreshToken: await TokenManager.getRefreshToken() ?? '',
-          userData: backendResult['user'],
-          loginMethod: 'google',
-        );
-      }
-
-      return {
-        'success': true,
-        'user': backendResult['user'] ?? result['user'],
-        'message': 'Google login successful',
-        'isNewUser': result['isNewUser'],
-      };
-
-    } catch (e) {
-      print('Google login error: $e');
-      return {
-        'success': false,
-        'message': 'Google login error: $e',
-      };
+  static Future<void> _init() async {
+    if (!_isInitialized) {
+      await _googleSignIn.initialize(
+        serverClientId: '10996871263-aehte4ljvf61cmkg2pd4gvm9e183vkdj.apps.googleusercontent.com', // ⬅️ Replace this
+      );
+      _isInitialized = true;
     }
   }
 
-  // Single API call that handles both signup and signin
-  static Future<Map<String, dynamic>> _handleGoogleAuth(Map<String, dynamic> userData) async {
+  static Future<Map<String, dynamic>> signInWithGoogle() async {
+    await _init();
     try {
-      // Single API endpoint that handles both new and existing users
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/auth/google'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${await TokenManager.getAccessToken()}',
-        },
-        body: json.encode({
-          'uid': userData['uid'],
-          'email': userData['email'],
-          'displayName': userData['displayName'],
-          'firstName': userData['displayName']?.split(' ').first ?? '',
-          'lastName': userData['displayName']?.split(' ').skip(1).join(' ') ?? '',
-          'profilePictureUrl': userData['photoURL'],
-          'emailVerified': userData['emailVerified'],
-          'provider': 'google',
-        }),
+      final account = await _googleSignIn.authenticate(scopeHint: ['email']);
+      final auth = account.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        accessToken: auth.idToken,
+        idToken: auth.idToken,
       );
 
-      final responseData = json.decode(response.body);
+      final userCred = await _auth.signInWithCredential(credential);
+      final idToken = await userCred.user?.getIdToken();
 
-      if (response.statusCode == 200 && responseData['success'] == true) {
-        return {
-          'success': true,
-          'user': responseData['data']?['user'],
-          'message': responseData['message'] ?? 'Google auth successful',
-        };
-      } else {
-        return {
-          'success': false,
-          'message': responseData['message'] ?? 'Backend auth failed',
-        };
-      }
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Backend error: $e',
-      };
-    }
-  }
-
-  // Sign out method
-  static Future<Map<String, dynamic>> signOut() async {
-    try {
-      await TokenManager.signOut();
       return {
         'success': true,
-        'message': 'Signed out successfully',
+        'uid': userCred.user?.uid,
+        'email': userCred.user?.email,
+        'name': userCred.user?.displayName,
+        'idToken': idToken,
       };
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Sign out error: $e',
-      };
+      return {'success': false, 'message': 'Google sign-in failed: $e'};
     }
   }
 
-  // Check if user is logged in
-  static Future<bool> isLoggedIn() async {
-    return await TokenManager.isLoggedIn();
-  }
-
-  // Get current user data
-  static Future<Map<String, dynamic>?> getCurrentUser() async {
-    return await TokenManager.getUserData();
+  static Future<void> signOut() async {
+    await _googleSignIn.signOut();
+    await _auth.signOut();
   }
 }

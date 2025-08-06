@@ -1,4 +1,3 @@
-
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/core/theme/theme_provider.dart';
@@ -119,16 +118,15 @@ class UserInfoStuff extends StatelessWidget {
             child:
                 (profilePictureUrl != null && profilePictureUrl.isNotEmpty)
                     ? Image.network(
-                      profilePictureUrl,
+                      '$profilePictureUrl?v=${DateTime.now().millisecondsSinceEpoch}',
                       fit: BoxFit.cover,
-                      width: MediaQuery.of(context).size.width * 0.24,
-                      height: MediaQuery.of(context).size.width * 0.24,
+                      width: 100,
+                      height: 100,
+                      key: ValueKey(profilePictureUrl),
                       loadingBuilder: (context, child, loadingProgress) {
                         if (loadingProgress == null) return child;
                         return Center(
                           child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
                             value:
                                 loadingProgress.expectedTotalBytes != null
                                     ? loadingProgress.cumulativeBytesLoaded /

@@ -1,8 +1,381 @@
+// import 'package:ecohealth/constants/globals.dart';
+// import 'package:flutter/material.dart';
+// import 'package:health/health.dart';
+// import 'package:url_launcher/url_launcher.dart';
+// import 'package:device_info_plus/device_info_plus.dart';
+// import 'dart:io';
+// import 'dart:async';
+
+// class StepsWidget extends StatefulWidget {
+//   const StepsWidget({super.key});
+
+//   @override
+//   State<StepsWidget> createState() => _StepsWidgetState();
+// }
+
+// class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
+//   final health = Health();
+//   int _steps = 0;
+//   bool _isLoading = true;
+//   bool _hasPermission = false;
+//   Timer? _updateTimer;
+
+//   @override
+//   void initState() {
+//     super.initState();
+//     WidgetsBinding.instance.addObserver(this);
+//     _initializeSteps();
+//     health.configure();
+//   }
+
+//   @override
+//   void dispose() {
+//     _updateTimer?.cancel();
+//     WidgetsBinding.instance.removeObserver(this);
+//     super.dispose();
+//   }
+
+//   @override
+//   void didChangeAppLifecycleState(AppLifecycleState state) {
+//     if (state == AppLifecycleState.resumed && _hasPermission) {
+//       // Immediately update steps when app comes to foreground
+//       loadSteps();
+//     } else if (state == AppLifecycleState.paused) {
+//       // Optional: You could pause the timer here to save battery
+//       // _updateTimer?.cancel();
+//     }
+//   }
+
+//   Future<void> _initializeSteps() async {
+//     try {
+//       // Check if Health Connect is available on Android
+//       if (Platform.isAndroid) {
+//         final isAvailable = await _checkHealthConnectAvailability();
+//         if (!isAvailable) {
+//           await _showHealthConnectDialog();
+//           setState(() => _isLoading = false);
+//           return;
+//         }
+//       }
+
+//       // Request permission
+//       _hasPermission = await health.requestAuthorization([
+//         HealthDataType.STEPS,
+//       ]);
+
+//       debugPrint('Permission granted: $_hasPermission');
+
+//       if (_hasPermission) {
+//         await loadSteps();
+
+//         // If no steps found, guide user to connect data sources
+//         if (_steps == 0) {
+//           await _checkAndPromptDataSources();
+//         } else {
+//           _startPeriodicUpdates();
+//         }
+//       } else {
+//         // Show a user-friendly message about enabling permissions
+//         await _showPermissionDialog();
+//       }
+//     } catch (e) {
+//       debugPrint('Error initializing steps: $e');
+//       await _showGenericErrorDialog();
+//     }
+
+//     if (mounted) {
+//       setState(() => _isLoading = false);
+//     }
+//   }
+
+//   void _startPeriodicUpdates() {
+//     // Update steps every 60 seconds when app is active
+//     _updateTimer = Timer.periodic(const Duration(seconds: 60), (timer) {
+//       if (_hasPermission && mounted) {
+//         loadSteps();
+//       }
+//     });
+//   }
+
+//   Future<bool> _checkHealthConnectAvailability() async {
+//     try {
+//       final deviceInfo = DeviceInfoPlugin();
+//       final androidInfo = await deviceInfo.androidInfo;
+
+//       // Health Connect is built-in on Android 14+ (API 34+)
+//       if (androidInfo.version.sdkInt >= 34) {
+//         return true;
+//       }
+
+//       // For older versions, we'll just try to request permissions
+//       // and handle the error if Health Connect is not available
+//       return true;
+//     } catch (e) {
+//       return false;
+//     }
+//   }
+
+//   Future<void> _showHealthConnectDialog() async {
+//     if (!mounted) return;
+
+//     showDialog<void>(
+//       context: context,
+//       barrierDismissible: false,
+//       builder: (BuildContext context) {
+//         return AlertDialog(
+//           title: const Text('Health Connect Required'),
+//           content: const Text(
+//             'To track steps, please install Health Connect from the Play Store.',
+//           ),
+//           actions: [
+//             TextButton(
+//               onPressed: () => Navigator.pop(context),
+//               child: const Text('Cancel'),
+//             ),
+//             ElevatedButton(
+//               onPressed: () {
+//                 Navigator.pop(context);
+//                 _openPlayStore();
+//               },
+//               child: const Text('Install'),
+//             ),
+//           ],
+//         );
+//       },
+//     );
+//   }
+
+//   Future<void> _checkAndPromptDataSources() async {
+//     if (!mounted) return;
+
+//     showDialog<void>(
+//       context: context,
+//       builder: (BuildContext context) {
+//         return AlertDialog(
+//           title: const Text('Connect Your Step Data'),
+//           content: const Text(
+//             'No step data found. Please open Health Connect and connect your fitness app (like Google Fit, Samsung Health, or Fitbit) to start tracking steps.',
+//           ),
+//           actions: [
+//             TextButton(
+//               onPressed: () => Navigator.pop(context),
+//               child: const Text('Skip'),
+//             ),
+//             ElevatedButton(
+//               onPressed: () {
+//                 Navigator.pop(context);
+//                 _openHealthConnect();
+//               },
+//               child: const Text('Open Health Connect'),
+//             ),
+//           ],
+//         );
+//       },
+//     );
+//   }
+
+//   Future<void> _showPermissionDialog() async {
+//     if (!mounted) return;
+
+//     showDialog<void>(
+//       context: context,
+//       builder: (BuildContext context) {
+//         return AlertDialog(
+//           title: const Text('Permission Required'),
+//           content: const Text(
+//             'This app needs permission to read your step data. Please allow access in the next screen.',
+//           ),
+//           actions: [
+//             TextButton(
+//               onPressed: () => Navigator.pop(context),
+//               child: const Text('Cancel'),
+//             ),
+//             ElevatedButton(
+//               onPressed: () {
+//                 Navigator.pop(context);
+//                 _initializeSteps(); // Try again
+//               },
+//               child: const Text('Grant Permission'),
+//             ),
+//           ],
+//         );
+//       },
+//     );
+//   }
+
+//   Future<void> _showGenericErrorDialog() async {
+//     if (!mounted) return;
+
+//     showDialog<void>(
+//       context: context,
+//       builder: (BuildContext context) {
+//         return AlertDialog(
+//           title: const Text('Step Tracking Unavailable'),
+//           content: const Text(
+//             'Unable to access step data. Make sure you have a fitness app like Google Fit installed and Health Connect is set up.\n\n'
+//             'In Google Fit, go to the Journal tab → enable "Sync with Health Connect".',
+//           ),
+//           actions: [
+//             TextButton(
+//               onPressed: () => Navigator.pop(context),
+//               child: const Text('OK'),
+//             ),
+//           ],
+//         );
+//       },
+//     );
+//   }
+
+//   Future<void> _openHealthConnect() async {
+//     const packageName = 'com.google.android.apps.healthdata';
+//     const url = 'package:$packageName';
+
+//     try {
+//       if (await canLaunchUrl(Uri.parse(url))) {
+//         await launchUrl(Uri.parse(url));
+//       } else {
+//         // Fallback to Health Connect in Play Store
+//         await _openPlayStore();
+//       }
+//     } catch (e) {
+//       debugPrint('Error opening Health Connect: $e');
+//       await _openPlayStore();
+//     }
+//   }
+
+//   Future<void> _openPlayStore() async {
+//     const url = 'market://details?id=com.google.android.apps.healthdata';
+//     const webUrl =
+//         'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata';
+
+//     try {
+//       if (await canLaunchUrl(Uri.parse(url))) {
+//         await launchUrl(Uri.parse(url));
+//       } else {
+//         await launchUrl(Uri.parse(webUrl));
+//       }
+//     } catch (e) {
+//       debugPrint('Error opening Play Store: $e');
+//     }
+//   }
+
+//   Future<void> loadSteps() async {
+//     try {
+//       final now = DateTime.now();
+//       final startOfDay = DateTime(now.year, now.month, now.day);
+
+//       int? steps = await health.getTotalStepsInInterval(startOfDay, now);
+//       globalStepCount = steps;
+//       debugPrint('getTotalStepsInInterval: $steps');
+
+//       // Fallback: Raw data
+//       if (steps == null || steps == 0) {
+//         final raw = await health.getHealthDataFromTypes(
+//           startTime: startOfDay,
+//           endTime: now,
+//           types: [HealthDataType.STEPS],
+//         );
+
+//         debugPrint('Raw data points: ${raw.length}');
+//         for (var dp in raw) {
+//           print(
+//             'Step data → value: ${dp.value}, unit: ${dp.unit}, source: ${dp.sourceName}',
+//           );
+//         }
+//       }
+
+//       debugPrint('Final step count: $steps');
+
+//       if (mounted) {
+//         setState(() {
+//           _steps = steps ?? 0;
+//           globalStepCount = steps ?? 0;
+//         });
+//       }
+//     } catch (e) {
+//       debugPrint('loadSteps error: $e');
+//       if (mounted) setState(() => _steps = 0);
+//     }
+//   }
+
+//   String _formatSteps(int steps) {
+//     if (steps >= 1000) {
+//       return '${(steps / 1000).toStringAsFixed(1)}k';
+//     }
+//     return steps.toString();
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return GestureDetector(
+//       onTap: _hasPermission ? loadSteps : _initializeSteps,
+//       child: Container(
+//         padding: const EdgeInsets.all(20),
+//         decoration: BoxDecoration(
+//           color: Colors.transparent,
+//           borderRadius: BorderRadius.circular(12),
+//           border: Border.all(color: const Color(0xFF406633), width: 1),
+//         ),
+//         child: Column(
+//           crossAxisAlignment: CrossAxisAlignment.start,
+//           children: [
+//             Row(
+//               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+//               children: [
+//                 Text(
+//                   'Steps',
+//                   style: TextStyle(
+//                     fontFamily: 'Lexend',
+//                     color: Theme.of(context).textTheme.headlineSmall?.color,
+//                     fontSize: 16,
+//                     fontWeight: FontWeight.w400,
+//                   ),
+//                 ),
+//                 if (_hasPermission && !_isLoading)
+//                   Icon(
+//                     Icons.refresh,
+//                     size: 16,
+//                     color: Theme.of(
+//                       context,
+//                     ).textTheme.headlineSmall?.color?.withAlpha(153),
+//                   ),
+//               ],
+//             ),
+//             const SizedBox(height: 8),
+//             _isLoading
+//                 ? const SizedBox(
+//                   height: 32,
+//                   child: Center(
+//                     child: SizedBox(
+//                       height: 20,
+//                       width: 20,
+//                       child: CircularProgressIndicator(strokeWidth: 2),
+//                     ),
+//                   ),
+//                 )
+//                 : Text(
+//                   _hasPermission ? _formatSteps(_steps) : 'Tap to enable',
+//                   style: TextStyle(
+//                     fontFamily: 'Lexend',
+//                     color: Theme.of(context).textTheme.headlineSmall?.color,
+//                     fontSize: 32,
+//                     fontWeight: FontWeight.w600,
+//                   ),
+//                 ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }
+
+
 import 'package:ecohealth/constants/globals.dart';
 import 'package:flutter/material.dart';
 import 'package:health/health.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'dart:io';
 import 'dart:async';
 
@@ -19,6 +392,7 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
   bool _isLoading = true;
   bool _hasPermission = false;
   Timer? _updateTimer;
+  bool _isHealthConnectInstalled = false;
 
   @override
   void initState() {
@@ -39,10 +413,7 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _hasPermission) {
       // Immediately update steps when app comes to foreground
-      _loadSteps();
-    } else if (state == AppLifecycleState.paused) {
-      // Optional: You could pause the timer here to save battery
-      // _updateTimer?.cancel();
+      loadSteps();
     }
   }
 
@@ -50,27 +421,25 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
     try {
       // Check if Health Connect is available on Android
       if (Platform.isAndroid) {
-        final isAvailable = await _checkHealthConnectAvailability();
-        if (!isAvailable) {
-          await _showHealthConnectDialog();
+        _isHealthConnectInstalled = await _checkHealthConnectAvailability();
+        if (!_isHealthConnectInstalled) {
+          await _showNoStepDataDialog();
           setState(() => _isLoading = false);
           return;
         }
       }
 
-      // Request permission
-      _hasPermission = await health.requestAuthorization([
-        HealthDataType.STEPS,
-      ]);
+      // Request permission with extended timeout
+      _hasPermission = await _requestHealthPermissions();
 
       debugPrint('Permission granted: $_hasPermission');
 
       if (_hasPermission) {
-        await _loadSteps();
+        await loadStepsWithRetry();
 
-        // If no steps found, guide user to connect data sources
+        // If no steps found after multiple attempts, guide user
         if (_steps == 0) {
-          await _checkAndPromptDataSources();
+          await _showNoStepDataDialog();
         } else {
           _startPeriodicUpdates();
         }
@@ -80,7 +449,7 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
       }
     } catch (e) {
       debugPrint('Error initializing steps: $e');
-      await _showGenericErrorDialog();
+      await _showNoStepDataDialog();
     }
 
     if (mounted) {
@@ -88,11 +457,38 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
     }
   }
 
+  Future<bool> _requestHealthPermissions() async {
+    try {
+      // Request both Health Connect and device sensor permissions
+      List<HealthDataType> types = [
+        HealthDataType.STEPS,
+      ];
+
+      // Also request activity recognition permission for fallback
+      if (Platform.isAndroid) {
+        await Permission.activityRecognition.request();
+      }
+
+      // Give more time for permission dialog
+      bool granted = await health.requestAuthorization(types);
+      
+      // Wait a bit for Health Connect to sync
+      if (granted) {
+        await Future.delayed(const Duration(seconds: 2));
+      }
+      
+      return granted;
+    } catch (e) {
+      debugPrint('Error requesting permissions: $e');
+      return false;
+    }
+  }
+
   void _startPeriodicUpdates() {
     // Update steps every 60 seconds when app is active
     _updateTimer = Timer.periodic(const Duration(seconds: 60), (timer) {
       if (_hasPermission && mounted) {
-        _loadSteps();
+        loadSteps();
       }
     });
   }
@@ -107,15 +503,19 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
         return true;
       }
 
-      // For older versions, we'll just try to request permissions
-      // and handle the error if Health Connect is not available
-      return true;
+      // For older versions, check if Health Connect app is installed
+      try {
+        final result = await health.requestAuthorization([HealthDataType.STEPS]);
+        return true; // If no exception, Health Connect is available
+      } catch (e) {
+        return false;
+      }
     } catch (e) {
       return false;
     }
   }
 
-  Future<void> _showHealthConnectDialog() async {
+  Future<void> _showNoStepDataDialog() async {
     if (!mounted) return;
 
     showDialog<void>(
@@ -123,50 +523,63 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
       barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Health Connect Required'),
-          content: const Text(
-            'To track steps, please install Health Connect from the Play Store.',
+          backgroundColor: Colors.grey[900],
+          title: Text(
+            'No Step Data',
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Lexend',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'To track steps, please:\n\n'
+            '1. Install Health Connect from Play Store\n'
+            '2. Open Google Fit → Settings → Enable "Sync with Health Connect"\n'
+            '3. Grant permissions when prompted',
+            style: TextStyle(
+              color: Colors.white70,
+              fontFamily: 'Lexend',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(
+                'Skip',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontFamily: 'Lexend',
+                ),
+              ),
             ),
-            ElevatedButton(
+            TextButton(
               onPressed: () {
                 Navigator.pop(context);
-                _openPlayStore();
+                _openGoogleFit();
               },
-              child: const Text('Install'),
+              child: Text(
+                'Open Google Fit',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _checkAndPromptDataSources() async {
-    if (!mounted) return;
-
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Connect Your Step Data'),
-          content: const Text(
-            'No step data found. Please open Health Connect and connect your fitness app (like Google Fit, Samsung Health, or Fitbit) to start tracking steps.',
-          ),
-          actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Skip'),
-            ),
-            ElevatedButton(
               onPressed: () {
                 Navigator.pop(context);
                 _openHealthConnect();
               },
-              child: const Text('Open Health Connect'),
+              child: Text(
+                'Open Health Connect',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ],
         );
@@ -181,44 +594,46 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Permission Required'),
-          content: const Text(
+          backgroundColor: Colors.grey[900],
+          title: Text(
+            'Permission Required',
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Lexend',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
             'This app needs permission to read your step data. Please allow access in the next screen.',
+            style: TextStyle(
+              color: Colors.white70,
+              fontFamily: 'Lexend',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontFamily: 'Lexend',
+                ),
+              ),
             ),
-            ElevatedButton(
+            TextButton(
               onPressed: () {
                 Navigator.pop(context);
                 _initializeSteps(); // Try again
               },
-              child: const Text('Grant Permission'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _showGenericErrorDialog() async {
-    if (!mounted) return;
-
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Step Tracking Unavailable'),
-          content: const Text(
-            'Unable to access step data. Make sure you have a fitness app like Google Fit installed and Health Connect is set up.\n\n'
-            'In Google Fit, go to the Journal tab → enable "Sync with Health Connect".',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
+              child: Text(
+                'Grant Permission',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ],
         );
@@ -235,18 +650,34 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
         await launchUrl(Uri.parse(url));
       } else {
         // Fallback to Health Connect in Play Store
-        await _openPlayStore();
+        await _openHealthConnectPlayStore();
       }
     } catch (e) {
       debugPrint('Error opening Health Connect: $e');
-      await _openPlayStore();
+      await _openHealthConnectPlayStore();
     }
   }
 
-  Future<void> _openPlayStore() async {
+  Future<void> _openGoogleFit() async {
+    const packageName = 'com.google.android.apps.fitness';
+    const url = 'package:$packageName';
+
+    try {
+      if (await canLaunchUrl(Uri.parse(url))) {
+        await launchUrl(Uri.parse(url));
+      } else {
+        // Fallback to Google Fit in Play Store
+        await _openGoogleFitPlayStore();
+      }
+    } catch (e) {
+      debugPrint('Error opening Google Fit: $e');
+      await _openGoogleFitPlayStore();
+    }
+  }
+
+  Future<void> _openHealthConnectPlayStore() async {
     const url = 'market://details?id=com.google.android.apps.healthdata';
-    const webUrl =
-        'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata';
+    const webUrl = 'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata';
 
     try {
       if (await canLaunchUrl(Uri.parse(url))) {
@@ -255,46 +686,204 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
         await launchUrl(Uri.parse(webUrl));
       }
     } catch (e) {
-      debugPrint('Error opening Play Store: $e');
+      debugPrint('Error opening Health Connect Play Store: $e');
     }
   }
 
-  Future<void> _loadSteps() async {
+  Future<void> _openGoogleFitPlayStore() async {
+    const url = 'market://details?id=com.google.android.apps.fitness';
+    const webUrl = 'https://play.google.com/store/apps/details?id=com.google.android.apps.fitness';
+
     try {
-      final now = DateTime.now();
-      final startOfDay = DateTime(now.year, now.month, now.day);
+      if (await canLaunchUrl(Uri.parse(url))) {
+        await launchUrl(Uri.parse(url));
+      } else {
+        await launchUrl(Uri.parse(webUrl));
+      }
+    } catch (e) {
+      debugPrint('Error opening Google Fit Play Store: $e');
+    }
+  }
 
-      int? steps = await health.getTotalStepsInInterval(startOfDay, now);
-      globalStepCount = steps;
-      debugPrint('getTotalStepsInInterval: $steps');
+  Future<void> loadStepsWithRetry() async {
+    // Try multiple times with increasing delays to ensure data is fetched
+    for (int attempt = 1; attempt <= 3; attempt++) {
+      await loadSteps();
+      
+      if (_steps > 0) {
+        break; // Success, stop retrying
+      }
+      
+      if (attempt < 3) {
+        debugPrint('Attempt $attempt failed, retrying in ${attempt * 2} seconds...');
+        await Future.delayed(Duration(seconds: attempt * 2));
+      }
+    }
+    
+    // If still no steps, try fallback methods
+    if (_steps == 0) {
+      await loadStepsFromDeviceSensors();
+    }
+  }
 
-      // Fallback: Raw data
-      if (steps == null || steps == 0) {
-        final raw = await health.getHealthDataFromTypes(
-          startTime: startOfDay,
+//debug loadsteps 
+Future<void> loadSteps() async {
+  try {
+    debugPrint('Starting step loading process...');
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+
+    // Method 1: Try getTotalStepsInInterval
+    int? steps = await health.getTotalStepsInInterval(startOfDay, now);
+    steps = globalStepCount;
+    debugPrint('getTotalStepsInInterval: $steps');
+
+    // Method 2: Raw data approach
+    if (steps == null || steps == 0) {
+      final raw = await health.getHealthDataFromTypes(
+        startTime: startOfDay,
+        endTime: now,
+        types: [HealthDataType.STEPS],
+      );
+
+      debugPrint('Raw data points: ${raw.length}');
+      
+      int totalSteps = 0;
+      for (var dp in raw) {
+        if (dp.value is NumericHealthValue) {
+          totalSteps += (dp.value as NumericHealthValue).numericValue.toInt();
+        }
+      }
+      
+      if (totalSteps > 0) {
+        steps = totalSteps;
+      }
+    }
+
+    // Method 3: Fallback
+    if (steps == null || steps == 0) {
+      await loadStepsFromDeviceSensors();
+    }
+
+    final finalSteps = steps ?? 0;
+    debugPrint('Final step count: $finalSteps');
+
+    if (mounted) {
+      setState(() {
+        _steps = finalSteps;
+      });
+      
+      // CRITICAL: Update global step count
+      globalStepCount = finalSteps;
+      debugPrint('✅ Global step count updated: $globalStepCount');
+    }
+  } catch (e) {
+    debugPrint('loadSteps error: $e');
+    if (mounted) {
+      setState(() => _steps = 0);
+    }
+    globalStepCount = 0;
+  }
+}
+
+  // Future<void> loadSteps() async {
+  //   try {
+  //     final now = DateTime.now();
+  //     final startOfDay = DateTime(now.year, now.month, now.day);
+
+  //     // Method 1: Try getTotalStepsInInterval with longer timeout
+  //     int? steps = await health.getTotalStepsInInterval(startOfDay, now);
+  //     debugPrint('getTotalStepsInInterval: $steps');
+
+  //     // Method 2: Raw data approach with more comprehensive fetching
+  //     if (steps == null || steps == 0) {
+  //       final raw = await health.getHealthDataFromTypes(
+  //         startTime: startOfDay,
+  //         endTime: now,
+  //         types: [HealthDataType.STEPS],
+  //       );
+
+  //       debugPrint('Raw data points: ${raw.length}');
+        
+  //       int totalSteps = 0;
+  //       for (var dp in raw) {
+  //         if (dp.value is NumericHealthValue) {
+  //           totalSteps += (dp.value as NumericHealthValue).numericValue.toInt();
+  //         }
+  //         debugPrint('Step data → value: ${dp.value}, unit: ${dp.unit}, source: ${dp.sourceName}');
+  //       }
+        
+  //       if (totalSteps > 0) {
+  //         steps = totalSteps;
+  //       }
+  //     }
+
+  //     debugPrint('Final step count: $steps');
+
+  //     if (mounted && steps != null) {
+  //       setState(() {
+  //         _steps = steps!;
+  //       globalStepCount = steps;
+  //       debugPrint('Global step count updated: $globalStepCount');
+  //       });
+  //       // Update global step count whenever steps are updated
+  //     }
+  //   } catch (e) {
+  //     debugPrint('loadSteps error: $e');
+  //     if (mounted) {
+  //       setState(() => _steps = 0);
+  //     }
+  //     globalStepCount = 0;
+  //   }
+  // }
+
+  Future<void> loadStepsFromDeviceSensors() async {
+    try {
+      debugPrint('Attempting to load steps from device sensors...');
+      
+      // Try to get step count from device sensors as fallback
+      if (Platform.isAndroid) {
+        // Check if activity recognition permission is granted
+        final status = await Permission.activityRecognition.status;
+        if (!status.isGranted) {
+          await Permission.activityRecognition.request();
+        }
+        
+        // Try to get steps from various sources
+        final now = DateTime.now();
+        final startOfDay = DateTime(now.year, now.month, now.day);
+        
+        // Try with a broader time range to catch any available data
+        final yesterday = startOfDay.subtract(const Duration(days: 1));
+        
+        final rawData = await health.getHealthDataFromTypes(
+          startTime: yesterday,
           endTime: now,
           types: [HealthDataType.STEPS],
         );
-
-        debugPrint('Raw data points: ${raw.length}');
-        for (var dp in raw) {
-          print(
-            'Step data → value: ${dp.value}, unit: ${dp.unit}, source: ${dp.sourceName}',
-          );
+        
+        if (rawData.isNotEmpty) {
+          // Filter for today's data
+          int todaySteps = 0;
+          for (var dp in rawData) {
+            if (dp.dateFrom.isAfter(startOfDay) || dp.dateFrom.isAtSameMomentAs(startOfDay)) {
+              if (dp.value is NumericHealthValue) {
+                todaySteps += (dp.value as NumericHealthValue).numericValue.toInt();
+              }
+            }
+          }
+          
+          if (todaySteps > 0 && mounted) {
+            setState(() {
+              _steps = todaySteps;
+            });
+            globalStepCount = todaySteps;
+            debugPrint('Fallback step count from device sensors: $todaySteps');
+          }
         }
       }
-
-      debugPrint('Final step count: $steps');
-
-      if (mounted) {
-        setState(() {
-          _steps = steps ?? 0;
-          globalStepCount = steps ?? 0;
-        });
-      }
     } catch (e) {
-      debugPrint('loadSteps error: $e');
-      if (mounted) setState(() => _steps = 0);
+      debugPrint('Error loading steps from device sensors: $e');
     }
   }
 
@@ -308,7 +897,7 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: _hasPermission ? _loadSteps : _initializeSteps,
+      onTap: _hasPermission ? () => loadStepsWithRetry() : _initializeSteps,
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
@@ -335,33 +924,31 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
                   Icon(
                     Icons.refresh,
                     size: 16,
-                    color: Theme.of(
-                      context,
-                    ).textTheme.headlineSmall?.color?.withAlpha(153),
+                    color: Theme.of(context).textTheme.headlineSmall?.color?.withAlpha(153),
                   ),
               ],
             ),
             const SizedBox(height: 8),
             _isLoading
                 ? const SizedBox(
-                  height: 32,
-                  child: Center(
-                    child: SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                    height: 32,
+                    child: Center(
+                      child: SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                : Text(
+                    _hasPermission ? _formatSteps(_steps) : 'Tap to enable',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      color: Theme.of(context).textTheme.headlineSmall?.color,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                )
-                : Text(
-                  _hasPermission ? _formatSteps(_steps) : 'Tap to enable',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: Theme.of(context).textTheme.headlineSmall?.color,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
           ],
         ),
       ),

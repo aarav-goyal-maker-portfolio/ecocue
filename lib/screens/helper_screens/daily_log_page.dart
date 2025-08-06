@@ -1,26 +1,12 @@
+import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:go_router/go_router.dart';
+import 'package:health/health.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-// Import your theme extension and TokenManager here
-// import 'your_theme_extension.dart';
-// import 'your_token_manager.dart';
-
-// Global variable to store carbon footprint data
-// class CarbonFootprintData {
-//   static double? carbonFootprint;
-//   static Map<String, double>? breakdown;
-
-//   static void updateData(double footprint, Map<String, double> breakdownData) {
-//     carbonFootprint = footprint;
-//     breakdown = breakdownData;
-//   }
-// }
-
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 
@@ -65,8 +51,6 @@ class CarbonFootprintData {
     } else {
       _breakdown = <String, double>{};
     }
-
-    
   }
 
   static Future<void> clearDataOnSignOut() async {
@@ -80,7 +64,7 @@ class CarbonFootprintData {
     // Reset the static variables in memory to their initial state
     _carbonFootprint = null;
     _breakdown = null;
-    
+
     debugPrint('Carbon footprint data cleared on sign-out.');
   }
 
@@ -124,7 +108,10 @@ class DailyLogPage extends StatefulWidget {
 }
 
 class _DailyLogPageState extends State<DailyLogPage> {
-  // Form controllers and variables
+  late int currentSteps; // ADD THIS LINE
+  final health = Health();
+  int _steps = 0;
+
   String selectedDistance = '';
   String selectedTransportMode = '';
   final TextEditingController totalMealsController = TextEditingController();
@@ -137,6 +124,74 @@ class _DailyLogPageState extends State<DailyLogPage> {
   bool placedOrders = false;
   bool segregatedWaste = false;
   bool isLoading = false;
+
+
+Future<void> loadSteps() async {
+  try {
+    debugPrint('Starting step loading process...');
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+
+    // Method 1: Try getTotalStepsInInterval
+    int? steps = await health.getTotalStepsInInterval(startOfDay, now);
+    steps = globalStepCount;
+    debugPrint('getTotalStepsInInterval: $steps');
+
+    // Method 2: Raw data approach
+    if (steps == null || steps == 0) {
+      final raw = await health.getHealthDataFromTypes(
+        startTime: startOfDay,
+        endTime: now,
+        types: [HealthDataType.STEPS],
+      );
+
+      debugPrint('Raw data points: ${raw.length}');
+      
+      int totalSteps = 0;
+      for (var dp in raw) {
+        if (dp.value is NumericHealthValue) {
+          totalSteps += (dp.value as NumericHealthValue).numericValue.toInt();
+        }
+      }
+      
+      if (totalSteps > 0) {
+        steps = totalSteps;
+      }
+    }
+
+    final finalSteps = steps ?? 0;
+    debugPrint('Final step count: $finalSteps');
+
+    if (mounted) {
+      setState(() {
+        _steps = finalSteps;
+      });
+      
+      // CRITICAL: Update global step count
+      globalStepCount = finalSteps;
+      debugPrint('✅ Global step count updated: $globalStepCount');
+    }
+  } catch (e) {
+    debugPrint('loadSteps error: $e');
+    if (mounted) {
+      setState(() => _steps = 0);
+    }
+    globalStepCount = 0;
+  }
+}
+
+  @override
+  void initState() {
+    super.initState();
+    // ADD THESE LINES
+    loadSteps();
+    currentSteps = widget.steps ?? globalStepCount ?? 0;
+
+    debugPrint('DailyLogPage initialized with steps: $currentSteps');
+    debugPrint(
+      'Widget.steps: ${widget.steps}, globalStepCount: $globalStepCount',
+    );
+  }
 
   // Distance options
   final List<String> distanceOptions = [
@@ -390,8 +445,12 @@ class _DailyLogPageState extends State<DailyLogPage> {
       final dateString =
           "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
 
-      final calories = (widget.steps! * 0.05).round();
-      final distance = widget.steps! * 0.0008; // Approximate distance in km
+      final calories = (globalStepCount! * 0.05).round();
+      final distance = globalStepCount! * 0.0008; // Approximate distance in km
+
+      debugPrint('Submitting with steps: $globalStepCount');
+      debugPrint('Calculated calories: $calories');
+      debugPrint('Calculated distance: $distance');
 
       final requestBody = {
         "date": dateString,
@@ -406,7 +465,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
         "placedOnlineOrders": placedOrders,
         "screenTimeHours": selectedScreenTime,
         "segregatedWaste": segregatedWaste,
-        "steps": widget.steps,
+        "steps": globalStepCount,
         "distance": distance,
         "caloriesBurned": calories,
         "aiTipId": "tip_123_save_energy",
@@ -429,8 +488,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
         debugPrint(requestBody.toString());
-        // Store carbon footprint data globally
-        // Store carbon footprint data in SharedPreferences
         await CarbonFootprintData.updateData(
           responseData['carbonFootprint'].toDouble(),
           Map<String, double>.from(responseData['breakdown']),

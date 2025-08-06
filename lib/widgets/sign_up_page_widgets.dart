@@ -1,4 +1,5 @@
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -93,20 +94,29 @@ class ContinueWithGoogleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ElevatedButton(
+      // onPressed: () async {
+      //   try {
+      //     await GoogleSignIn.instance.initialize();
+      //     final account = await GoogleSignIn.instance.authenticate();
+      //     print('✅ Google Sign-In works: ${account.email}');
+
+      //     final auth = account.authentication;
+      //     print('✅ ID Token: ${auth.idToken}');
+
+      //     final clientAuth = await account.authorizationClient
+      //         .authorizationForScopes(['email', 'profile']);
+      //     print('✅ Access Token: ${clientAuth?.accessToken != null}');
+      //   } catch (e) {
+      //     print('❌ Error: $e');
       onPressed: () async {
-        try {
-          await GoogleSignIn.instance.initialize();
-          final account = await GoogleSignIn.instance.authenticate();
-          print('✅ Google Sign-In works: ${account.email}');
-
-          final auth = account.authentication;
-          print('✅ ID Token: ${auth.idToken != null}');
-
-          final clientAuth = await account.authorizationClient
-              .authorizationForScopes(['email', 'profile']);
-          print('✅ Access Token: ${clientAuth?.accessToken != null}');
-        } catch (e) {
-          print('❌ Error: $e');
+        final result = await AuthService.signInWithGoogle();
+        if (result['success'] == true) {
+          print(result['idToken']);
+          context.go('/dashboard');
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
+          );
         }
       },
       style: ElevatedButton.styleFrom(

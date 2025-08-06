@@ -146,10 +146,18 @@ class AppRouter {
           path: '/help-feedback',
           builder: (context, state) => const HelpFeedbackScreen(),
         ),
+        // GoRoute(
+        //   path: '/daily-log',
+        //   builder: (context, state) => DailyLogPage(steps: globalStepCount),
+        // ),
         GoRoute(
           path: '/daily-log',
-          builder: (context, state) => DailyLogPage(steps: globalStepCount),
+          builder: (context, state) {
+            final steps = state.extra as int? ?? 0; // fallback just in case
+            return DailyLogPage(steps: steps);
+          },
         ),
+
         GoRoute(
           path: '/challenge-details',
           builder:
