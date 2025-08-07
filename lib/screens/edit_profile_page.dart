@@ -1,13 +1,18 @@
+// ignore_for_file: avoid_print
+
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ecohealth/constants/AppColors.dart';
+import 'package:path/path.dart' as path;
 import '../services/api_service.dart';
 import '../services/token_manager.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:http_parser/http_parser.dart';
+
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -137,169 +142,369 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
-  Future<void> _uploadProfilePicture() async {
-    print('=== Starting profile picture upload ===');
 
-    if (_selectedImage == null) {
-      print('ERROR: No image selected');
-      _showErrorSnackBar('No image selected.');
-      return;
-    }
 
-    print('Selected image path: ${_selectedImage!.path}');
+Future<void> _uploadProfilePicture() async {
+  print('=== Starting profile picture upload ===');
 
-    if (!await _selectedImage!.exists()) {
-      print('ERROR: Selected image file does not exist');
-      _showErrorSnackBar('Selected image file not found.');
+  if (_selectedImage == null) {
+    print('ERROR: No image selected');
+    _showErrorSnackBar('No image selected.');
+    return;
+  }
+
+  print('Selected image path: ${_selectedImage!.path}');
+
+  if (!await _selectedImage!.exists()) {
+    print('ERROR: Selected image file does not exist');
+    _showErrorSnackBar('Selected image file not found.');
+    setState(() {
+      _selectedImage = null;
+    });
+    return;
+  }
+
+  // Check file size
+  final fileSize = await _selectedImage!.length();
+  print(
+    'File size: ${fileSize} bytes (${(fileSize / 1024 / 1024).toStringAsFixed(2)} MB)',
+  );
+
+  setState(() {
+    isSaving = true;
+  });
+
+  try {
+    final token = await TokenManager.getValidAccessToken();
+    if (token == null) {
+      print('ERROR: No valid access token');
+      _showErrorSnackBar('Authentication failed. Please login again.');
       setState(() {
-        _selectedImage = null;
+        isSaving = false;
       });
       return;
     }
 
-    // Check file size
-    final fileSize = await _selectedImage!.length();
-    print(
-      'File size: ${fileSize} bytes (${(fileSize / 1024 / 1024).toStringAsFixed(2)} MB)',
+    print('Token obtained: ${token.substring(0, 20)}...');
+
+    final uri = Uri.parse(
+      'https://bckn.bytespheredigital.com/api/user/profile-picture',
     );
+    print('Request URL: $uri');
 
-    setState(() {
-      isSaving = true;
-    });
+    final request = http.MultipartRequest('POST', uri);
 
+    // Add headers
+    request.headers['Authorization'] = 'Bearer $token';
+    request.headers['Accept'] = 'application/json';
+    // Don't set Content-Type manually for multipart requests - http package handles it
+
+    print('Request headers: ${request.headers}');
+
+    // Create multipart file with proper filename
     try {
-      final token = await TokenManager.getValidAccessToken();
-      if (token == null) {
-        print('ERROR: No valid access token');
-        _showErrorSnackBar('Authentication failed. Please login again.');
-        setState(() {
-          isSaving = false;
-        });
-        return;
-      }
-
-      print('Token obtained: ${token.substring(0, 20)}...');
-
-      final uri = Uri.parse(
-        'https://bckn.bytespheredigital.com/api/user/profile-picture',
+      // Debug the file before creating multipart
+      print('File exists: ${await _selectedImage!.exists()}');
+      print('File path: ${_selectedImage!.path}');
+      print('File basename: ${path.basename(_selectedImage!.path)}');
+      print('File extension: ${path.extension(_selectedImage!.path)}');
+      
+      // Force PNG content type as required by API
+      final contentType = 'image/png';
+      
+      print('Using content type: $contentType');
+      
+      final multipartFile = await http.MultipartFile.fromPath(
+        'profilePicture', // Field name as expected by API
+        _selectedImage!.path,
+        filename: path.basename(_selectedImage!.path), // Use actual filename with extension
+        contentType: MediaType.parse(contentType), // Force PNG content type
       );
-      print('Request URL: $uri');
-
-      final request = http.MultipartRequest('POST', uri);
-
-      // Add headers
-      request.headers['Authorization'] = 'Bearer $token';
-      request.headers['Accept'] = 'application/json';
-
-      print('Request headers: ${request.headers}');
-
-      // Try different field names the API might expect
-      try {
-        final multipartFile = await http.MultipartFile.fromPath(
-          'profilePicture', // Try this first
-          _selectedImage!.path,
-          filename: 'profile_picture.jpg',
-        );
-        request.files.add(multipartFile);
-        print('Added file with field name: profilePicture');
-        print('File name: ${multipartFile.filename}');
-        print('Content type: ${multipartFile.contentType}');
-      } catch (e) {
-        print('ERROR creating multipart file: $e');
-        _showErrorSnackBar('Failed to prepare image for upload.');
-        setState(() {
-          isSaving = false;
-        });
-        return;
-      }
-
-      print('Sending request...');
-      final response = await request.send();
-      final responseBody = await response.stream.bytesToString();
-
-      print('Response status code: ${response.statusCode}');
-      print('Response headers: ${response.headers}');
-      print('Response body: $responseBody');
-
-      if (response.statusCode == 200) {
-        try {
-          final responseData = json.decode(responseBody);
-          print('Parsed response data: $responseData');
-
-          final profilePictureUrl =
-              responseData['profilePictureUrl'] ??
-              responseData['data']?['profilePictureUrl'] ??
-              responseData['url'];
-
-          if (profilePictureUrl != null) {
-            _showSuccessSnackBar('Profile picture uploaded successfully');
-
-            // Generate cache-busted URL
-            final bustedUrl =
-                '$profilePictureUrl?t=${DateTime.now().millisecondsSinceEpoch}';
-
-            // Update cached user data with the clean URL (optional)
-            final currentUserData = await TokenManager.getUserData();
-            if (currentUserData != null) {
-              currentUserData['profilePictureUrl'] = profilePictureUrl;
-              final refreshToken = await TokenManager.getRefreshToken();
-              if (refreshToken != null) {
-                await TokenManager.saveTokens(
-                  accessToken: token,
-                  refreshToken: refreshToken,
-                  userData: currentUserData,
-                );
-              }
-            }
-
-            setState(() {
-              userProfile?['profilePictureUrl'] = bustedUrl;
-              _selectedImage = null;
-            });
-          } else {
-            print('ERROR: No profile picture URL in response');
-            _showErrorSnackBar('Upload successful but no URL returned');
-          }
-        } catch (e) {
-          print('ERROR parsing response: $e');
-          _showErrorSnackBar(
-            'Upload may have succeeded but response parsing failed',
-          );
-        }
-      } else if (response.statusCode == 400) {
-        print('Bad Request - possibly wrong field name or file format');
-        _showErrorSnackBar('Invalid image file or request format');
-      } else if (response.statusCode == 401) {
-        print('Unauthorized - token issue');
-        _showErrorSnackBar('Authentication failed');
-      } else if (response.statusCode == 413) {
-        print('File too large');
-        _showErrorSnackBar('Image file too large');
-      } else if (response.statusCode == 422) {
-        print('Unprocessable Entity - validation error');
-        _showErrorSnackBar('Image validation failed');
-      } else {
-        print('Unexpected status code: ${response.statusCode}');
-        _showErrorSnackBar('Upload failed (${response.statusCode})');
-      }
+      request.files.add(multipartFile);
+      print('Added file with field name: profilePicture');
+      print('File name: ${multipartFile.filename}');
+      print('Content type: ${multipartFile.contentType}');
+      print('File length: ${multipartFile.length}');
+      
+      // Debug the complete request
+      print('Request files count: ${request.files.length}');
+      print('Request fields: ${request.fields}');
+      print('Complete request headers: ${request.headers}');
     } catch (e) {
-      print('EXCEPTION during upload: $e');
-      print('Exception type: ${e.runtimeType}');
-      if (e is SocketException) {
-        _showErrorSnackBar('Network connection failed');
-      } else {
-        _showErrorSnackBar('Upload failed: ${e.toString()}');
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          isSaving = false;
-        });
-      }
+      print('ERROR creating multipart file: $e');
+      _showErrorSnackBar('Failed to prepare image for upload.');
+      setState(() {
+        isSaving = false;
+      });
+      return;
     }
 
-    print('=== Upload attempt completed ===');
+    print('Sending request...');
+    final response = await request.send();
+    final responseBody = await response.stream.bytesToString();
+
+    print('Response status code: ${response.statusCode}');
+    print('Response headers: ${response.headers}');
+    print('Response body: $responseBody');
+
+    if (response.statusCode == 200) {
+      try {
+        final responseData = json.decode(responseBody);
+        print('Parsed response data: $responseData');
+
+        // Debug the response structure
+        print('Full response keys: ${responseData.keys.toList()}');
+        print('profilePictureUrl value: ${responseData['profilePictureUrl']}');
+        
+        final profilePictureUrl = responseData['profilePictureUrl'];
+
+        if (profilePictureUrl != null) {
+          _showSuccessSnackBar('Profile picture uploaded successfully');
+
+          // Generate cache-busted URL
+          final bustedUrl =
+              '$profilePictureUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+
+          // Update cached user data with the clean URL
+          final currentUserData = await TokenManager.getUserData();
+          if (currentUserData != null) {
+            currentUserData['profilePictureUrl'] = profilePictureUrl;
+            final refreshToken = await TokenManager.getRefreshToken();
+            if (refreshToken != null) {
+              await TokenManager.saveTokens(
+                accessToken: token,
+                refreshToken: refreshToken,
+                userData: currentUserData,
+              );
+            }
+          }
+
+          setState(() {
+            userProfile?['profilePictureUrl'] = bustedUrl;
+            _selectedImage = null;
+          });
+        } else {
+          print('ERROR: No profile picture URL in response');
+          _showErrorSnackBar('Upload successful but no URL returned');
+        }
+      } catch (e) {
+        print('ERROR parsing response: $e');
+        _showErrorSnackBar(
+          'Upload may have succeeded but response parsing failed',
+        );
+      }
+    } else if (response.statusCode == 400) {
+      
+      try {
+        final errorData = json.decode(responseBody);
+        print('Parsed error details: $errorData');
+        _showErrorSnackBar('Upload failed: ${errorData['message'] ?? 'Invalid request'}');
+      } catch (e) {
+        print('Could not parse error response as JSON');
+        _showErrorSnackBar('Invalid request - check image format');
+      }
+      print('=== END 400 DEBUG ===');
+    } else if (response.statusCode == 401) {
+      print('Unauthorized - token issue');
+      _showErrorSnackBar('Authentication failed');
+    } else if (response.statusCode == 413) {
+      print('File too large');
+      _showErrorSnackBar('Image file too large');
+    } else if (response.statusCode == 422) {
+      print('Unprocessable Entity - validation error');
+      try {
+        final errorData = json.decode(responseBody);
+        print('Validation error details: $errorData');
+        _showErrorSnackBar('Image validation failed');
+      } catch (e) {
+        _showErrorSnackBar('Image validation failed');
+      }
+    } else {
+      print('Unexpected status code: ${response.statusCode}');
+      _showErrorSnackBar('Upload failed (${response.statusCode})');
+    }
+  } catch (e) {
+    print('EXCEPTION during upload: $e');
+    print('Exception type: ${e.runtimeType}');
+    if (e is SocketException) {
+      _showErrorSnackBar('Network connection failed');
+    } else if (e is FormatException) {
+      _showErrorSnackBar('Invalid server response format');
+    } else {
+      _showErrorSnackBar('Upload failed: ${e.toString()}');
+    }
+  } finally {
+    if (mounted) {
+      setState(() {
+        isSaving = false;
+      });
+    }
   }
+
+  print('=== Upload attempt completed ===');
+} 
+  //   print('=== Starting profile picture upload ===');
+
+  //   if (_selectedImage == null) {
+  //     print('ERROR: No image selected');
+  //     _showErrorSnackBar('No image selected.');
+  //     return;
+  //   }
+
+  //   print('Selected image path: ${_selectedImage!.path}');
+
+  //   if (!await _selectedImage!.exists()) {
+  //     print('ERROR: Selected image file does not exist');
+  //     _showErrorSnackBar('Selected image file not found.');
+  //     setState(() {
+  //       _selectedImage = null;
+  //     });
+  //     return;
+  //   }
+
+  //   // Check file size
+  //   final fileSize = await _selectedImage!.length();
+  //   print(
+  //     'File size: ${fileSize} bytes (${(fileSize / 1024 / 1024).toStringAsFixed(2)} MB)',
+  //   );
+
+  //   setState(() {
+  //     isSaving = true;
+  //   });
+
+  //   try {
+  //     final token = await TokenManager.getValidAccessToken();
+  //     if (token == null) {
+  //       print('ERROR: No valid access token');
+  //       _showErrorSnackBar('Authentication failed. Please login again.');
+  //       setState(() {
+  //         isSaving = false;
+  //       });
+  //       return;
+  //     }
+
+  //     print('Token obtained: ${token.substring(0, 20)}...');
+
+  //     final uri = Uri.parse(
+  //       'https://bckn.bytespheredigital.com/api/user/profile-picture',
+  //     );
+  //     print('Request URL: $uri');
+
+  //     final request = http.MultipartRequest('POST', uri);
+
+  //     // Add headers
+  //     request.headers['Authorization'] = 'Bearer $token';
+  //     request.headers['Accept'] = 'application/json';
+
+  //     print('Request headers: ${request.headers}');
+
+  //     // Try different field names the API might expect
+  //     try {
+  //       final multipartFile = await http.MultipartFile.fromPath(
+  //         'profilePicture', // Try this first
+  //         _selectedImage!.path,
+  //         filename: 'profile_picture.jpg',
+  //       );
+  //       request.files.add(multipartFile);
+  //       print('Added file with field name: profilePicture');
+  //       print('File name: ${multipartFile.filename}');
+  //       print('Content type: ${multipartFile.contentType}');
+  //     } catch (e) {
+  //       print('ERROR creating multipart file: $e');
+  //       _showErrorSnackBar('Failed to prepare image for upload.');
+  //       setState(() {
+  //         isSaving = false;
+  //       });
+  //       return;
+  //     }
+
+  //     print('Sending request...');
+  //     final response = await request.send();
+  //     final responseBody = await response.stream.bytesToString();
+
+  //     print('Response status code: ${response.statusCode}');
+  //     print('Response headers: ${response.headers}');
+  //     print('Response body: $responseBody');
+
+  //     if (response.statusCode == 200) {
+  //       try {
+  //         final responseData = json.decode(responseBody);
+  //         print('Parsed response data: $responseData');
+
+  //         final profilePictureUrl =
+  //             responseData['profilePictureUrl'] ??
+  //             responseData['data']?['profilePictureUrl'] ??
+  //             responseData['url'];
+
+  //         if (profilePictureUrl != null) {
+  //           _showSuccessSnackBar('Profile picture uploaded successfully');
+
+  //           // Generate cache-busted URL
+  //           final bustedUrl =
+  //               '$profilePictureUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+
+  //           // Update cached user data with the clean URL (optional)
+  //           final currentUserData = await TokenManager.getUserData();
+  //           if (currentUserData != null) {
+  //             currentUserData['profilePictureUrl'] = profilePictureUrl;
+  //             final refreshToken = await TokenManager.getRefreshToken();
+  //             if (refreshToken != null) {
+  //               await TokenManager.saveTokens(
+  //                 accessToken: token,
+  //                 refreshToken: refreshToken,
+  //                 userData: currentUserData,
+  //               );
+  //             }
+  //           }
+
+  //           setState(() {
+  //             userProfile?['profilePictureUrl'] = bustedUrl;
+  //             _selectedImage = null;
+  //           });
+  //         } else {
+  //           print('ERROR: No profile picture URL in response');
+  //           _showErrorSnackBar('Upload successful but no URL returned');
+  //         }
+  //       } catch (e) {
+  //         print('ERROR parsing response: $e');
+  //         _showErrorSnackBar(
+  //           'Upload may have succeeded but response parsing failed',
+  //         );
+  //       }
+  //     } else if (response.statusCode == 400) {
+  //       print('Bad Request - possibly wrong field name or file format');
+  //       _showErrorSnackBar('Invalid image file or request format');
+  //     } else if (response.statusCode == 401) {
+  //       print('Unauthorized - token issue');
+  //       _showErrorSnackBar('Authentication failed');
+  //     } else if (response.statusCode == 413) {
+  //       print('File too large');
+  //       _showErrorSnackBar('Image file too large');
+  //     } else if (response.statusCode == 422) {
+  //       print('Unprocessable Entity - validation error');
+  //       _showErrorSnackBar('Image validation failed');
+  //     } else {
+  //       print('Unexpected status code: ${response.statusCode}');
+  //       _showErrorSnackBar('Upload failed (${response.statusCode})');
+  //     }
+  //   } catch (e) {
+  //     print('EXCEPTION during upload: $e');
+  //     print('Exception type: ${e.runtimeType}');
+  //     if (e is SocketException) {
+  //       _showErrorSnackBar('Network connection failed');
+  //     } else {
+  //       _showErrorSnackBar('Upload failed: ${e.toString()}');
+  //     }
+  //   } finally {
+  //     if (mounted) {
+  //       setState(() {
+  //         isSaving = false;
+  //       });
+  //     }
+  //   }
+
+  //   print('=== Upload attempt completed ===');
+  // }
 
   // Simplified method to show profile picture options (no remove option)
   void _showProfilePictureOptions() {

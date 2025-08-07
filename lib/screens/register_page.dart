@@ -1,11 +1,14 @@
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/auth_provider_for_screen.dart';
+import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/footer.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
+import 'package:provider/provider.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -305,8 +308,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // Add this to your existing _register method (replace the current one)
-void _register() async {
+  void _register() async {
     if (_formKey.currentState!.validate()) {
       // Validate required fields
       if (_nameController.text.isEmpty ||
@@ -347,7 +349,7 @@ void _register() async {
       }
 
       try {
-        // Prepare the request body
+        // Prepare the registration request body
         final Map<String, dynamic> requestBody = {
           "email": _emailController.text.trim(),
           "password": _passwordController.text,
@@ -357,7 +359,7 @@ void _register() async {
           "bloodGroup": _selectedBloodType,
         };
 
-        // Make the API call
+        // Make the registration API call
         final response = await http.post(
           Uri.parse(GlobalSecrets.backendUrlSignUp.toString()),
           headers: {'Content-Type': 'application/json'},
@@ -372,10 +374,10 @@ void _register() async {
         if (response.statusCode == 201 || response.statusCode == 200) {
           // Check if registration was successful
           if (responseData['success'] == true) {
-            // Show success message
+            // Show registration success message
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                duration: const Duration(seconds: 2),
+                duration: const Duration(seconds: 1),
                 content: Text(
                   responseData['message'] ?? 'Registration successful!',
                   style: const TextStyle(fontFamily: 'Lexend'),
@@ -384,15 +386,19 @@ void _register() async {
               ),
             );
 
-            // Navigate to survey page
-            context.go('/sign-in-page');
+            // Now automatically sign in the user
+            await _autoSignIn(
+              _emailController.text.trim(),
+              _passwordController.text,
+            );
           } else {
             // API returned success: false
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 duration: const Duration(seconds: 3),
                 content: Text(
-                  responseData['message'] ?? 'Registration failed. Please try again.',
+                  responseData['message'] ??
+                      'Registration failed. Please try again.',
                   style: const TextStyle(fontFamily: 'Lexend'),
                 ),
                 backgroundColor: Colors.red,
@@ -405,7 +411,8 @@ void _register() async {
             SnackBar(
               duration: const Duration(seconds: 3),
               content: Text(
-                responseData['message'] ?? 'Registration failed. Please try again.',
+                responseData['message'] ??
+                    'Registration failed. Please try again.',
                 style: const TextStyle(fontFamily: 'Lexend'),
               ),
               backgroundColor: Colors.red,
@@ -414,7 +421,6 @@ void _register() async {
         }
       } on FormatException {
         if (!mounted) return;
-        // Handle JSON parsing errors
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             duration: Duration(seconds: 3),
@@ -427,7 +433,6 @@ void _register() async {
         );
       } on http.ClientException {
         if (!mounted) return;
-        // Handle network errors
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             duration: Duration(seconds: 3),
@@ -440,7 +445,6 @@ void _register() async {
         );
       } catch (e) {
         if (!mounted) return;
-        // Handle any other errors
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             duration: Duration(seconds: 3),
@@ -453,8 +457,268 @@ void _register() async {
         );
       }
     }
-  }  
-  
+  }
+
+  // New function to handle automatic sign-in after registration
+  Future<void> _autoSignIn(String email, String password) async {
+    try {
+      // Prepare the sign-in request body
+      final Map<String, dynamic> requestBody = {
+        "email": email,
+        "password": password,
+      };
+
+      // Make the sign-in API call
+      final response = await http.post(
+        Uri.parse(GlobalSecrets.backendUrlLogin),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(requestBody),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        // Parse the response
+        final responseData = json.decode(response.body);
+
+        // Check if the response has success field and is successful
+        if (responseData['success'] == true && responseData['data'] != null) {
+          final data = responseData['data'];
+
+          // Store tokens and user data using TokenManager
+          final currentTimestamp =
+              DateTime.now().millisecondsSinceEpoch ~/ 1000;
+          final expiresIn = data['expiresIn'] as int? ?? 3600;
+
+          await TokenManager.saveTokens(
+            accessToken: data['accessToken'],
+            refreshToken: data['refreshToken'],
+            userData: data['user'],
+            expiresAt: currentTimestamp + expiresIn,
+          );
+
+          if (!mounted) return;
+          await Provider.of<AuthProvider>(context, listen: false).signIn();
+
+          // Get user data from the nested structure
+          final userData = data['user'];
+
+          if (!mounted) return;
+
+          // Show welcome message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              duration: const Duration(seconds: 2),
+              content: Text(
+                'Welcome to EcoHealth, ${userData['name']}!',
+                style: const TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: const Color(0xFF8BC34A),
+            ),
+          );
+
+          // Navigate to survey page after successful auto sign-in
+          if (mounted) {
+            context.go('/survey');
+          }
+        } else {
+          // Handle case where auto sign-in failed
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              duration: Duration(seconds: 2),
+              content: Text(
+                'Registration successful! Please sign in manually.',
+                style: TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: Color(0xFF8BC34A),
+            ),
+          );
+          // Navigate to sign-in page
+          context.go('/sign-in-page');
+        }
+      } else {
+        // Handle auto sign-in failure - still navigate to sign-in page
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            duration: Duration(seconds: 2),
+            content: Text(
+              'Registration successful! Please sign in manually.',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Color(0xFF8BC34A),
+          ),
+        );
+        context.go('/sign-in-page');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      // If auto sign-in fails, still show success and navigate to sign-in
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text(
+            'Registration successful! Please sign in manually.',
+            style: TextStyle(fontFamily: 'Lexend'),
+          ),
+          backgroundColor: Color(0xFF8BC34A),
+        ),
+      );
+      context.go('/sign-in-page');
+    }
+  }
+
+  // Add this to your existing _register method (replace the current one)
+  // void _register() async {
+  //     if (_formKey.currentState!.validate()) {
+  //       // Validate required fields
+  //       if (_nameController.text.isEmpty ||
+  //           _emailController.text.isEmpty ||
+  //           _passwordController.text.isEmpty ||
+  //           _confirmPasswordController.text.isEmpty ||
+  //           _ageController.text.isEmpty ||
+  //           _selectedGender == null ||
+  //           _selectedBloodType == null) {
+  //         if (!mounted) return;
+  //         ScaffoldMessenger.of(context).showSnackBar(
+  //           const SnackBar(
+  //             duration: Duration(seconds: 2),
+  //             content: Text(
+  //               'Please fill in all fields',
+  //               style: TextStyle(fontFamily: 'Lexend'),
+  //             ),
+  //             backgroundColor: Colors.red,
+  //           ),
+  //         );
+  //         return;
+  //       }
+
+  //       // Check if passwords match
+  //       if (_passwordController.text != _confirmPasswordController.text) {
+  //         if (!mounted) return;
+  //         ScaffoldMessenger.of(context).showSnackBar(
+  //           const SnackBar(
+  //             duration: Duration(seconds: 2),
+  //             content: Text(
+  //               'Passwords do not match',
+  //               style: TextStyle(fontFamily: 'Lexend'),
+  //             ),
+  //             backgroundColor: Colors.red,
+  //           ),
+  //         );
+  //         return;
+  //       }
+
+  //       try {
+  //         // Prepare the request body
+  //         final Map<String, dynamic> requestBody = {
+  //           "email": _emailController.text.trim(),
+  //           "password": _passwordController.text,
+  //           "name": _nameController.text.trim(),
+  //           "age": int.parse(_ageController.text),
+  //           "gender": _selectedGender,
+  //           "bloodGroup": _selectedBloodType,
+  //         };
+
+  //         // Make the API call
+  //         final response = await http.post(
+  //           Uri.parse(GlobalSecrets.backendUrlSignUp.toString()),
+  //           headers: {'Content-Type': 'application/json'},
+  //           body: json.encode(requestBody),
+  //         );
+
+  //         if (!mounted) return;
+
+  //         // Parse the response
+  //         final responseData = json.decode(response.body);
+
+  //         if (response.statusCode == 201 || response.statusCode == 200) {
+  //           // Check if registration was successful
+  //           if (responseData['success'] == true) {
+  //             // Show success message
+  //             ScaffoldMessenger.of(context).showSnackBar(
+  //               SnackBar(
+  //                 duration: const Duration(seconds: 2),
+  //                 content: Text(
+  //                   responseData['message'] ?? 'Registration successful!',
+  //                   style: const TextStyle(fontFamily: 'Lexend'),
+  //                 ),
+  //                 backgroundColor: const Color(0xFF8BC34A),
+  //               ),
+  //             );
+
+  //             // Navigate to survey page
+  //             context.go('/sign-in-page');
+  //           } else {
+  //             // API returned success: false
+  //             ScaffoldMessenger.of(context).showSnackBar(
+  //               SnackBar(
+  //                 duration: const Duration(seconds: 3),
+  //                 content: Text(
+  //                   responseData['message'] ?? 'Registration failed. Please try again.',
+  //                   style: const TextStyle(fontFamily: 'Lexend'),
+  //                 ),
+  //                 backgroundColor: Colors.red,
+  //               ),
+  //             );
+  //           }
+  //         } else {
+  //           // Handle HTTP error status codes
+  //           ScaffoldMessenger.of(context).showSnackBar(
+  //             SnackBar(
+  //               duration: const Duration(seconds: 3),
+  //               content: Text(
+  //                 responseData['message'] ?? 'Registration failed. Please try again.',
+  //                 style: const TextStyle(fontFamily: 'Lexend'),
+  //               ),
+  //               backgroundColor: Colors.red,
+  //             ),
+  //           );
+  //         }
+  //       } on FormatException {
+  //         if (!mounted) return;
+  //         // Handle JSON parsing errors
+  //         ScaffoldMessenger.of(context).showSnackBar(
+  //           const SnackBar(
+  //             duration: Duration(seconds: 3),
+  //             content: Text(
+  //               'Invalid response from server. Please try again.',
+  //               style: TextStyle(fontFamily: 'Lexend'),
+  //             ),
+  //             backgroundColor: Colors.red,
+  //           ),
+  //         );
+  //       } on http.ClientException {
+  //         if (!mounted) return;
+  //         // Handle network errors
+  //         ScaffoldMessenger.of(context).showSnackBar(
+  //           const SnackBar(
+  //             duration: Duration(seconds: 3),
+  //             content: Text(
+  //               'Network error. Please check your connection and try again.',
+  //               style: TextStyle(fontFamily: 'Lexend'),
+  //             ),
+  //             backgroundColor: Colors.red,
+  //           ),
+  //         );
+  //       } catch (e) {
+  //         if (!mounted) return;
+  //         // Handle any other errors
+  //         ScaffoldMessenger.of(context).showSnackBar(
+  //           const SnackBar(
+  //             duration: Duration(seconds: 3),
+  //             content: Text(
+  //               'An unexpected error occurred. Please try again.',
+  //               style: TextStyle(fontFamily: 'Lexend'),
+  //             ),
+  //             backgroundColor: Colors.red,
+  //           ),
+  //         );
+  //       }
+  //     }
+  //   }
+
   @override
   void dispose() {
     _nameController.dispose();

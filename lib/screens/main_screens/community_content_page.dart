@@ -187,9 +187,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
     } catch (e) {
       _showError('Failed to load posts: $e');
     }
-
-
-
   }
 
   Future<void> _loadMorePosts() async {
@@ -616,12 +613,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       context.push(
                         '/comments',
                         extra: {
+                          'userName': post.userName,
                           'postId': post.postId,
                           'postContent': post.textContent,
                           'userId': post.userId,
                           'createdAt': post.createdAt,
                           'commentsCount': post.commentsCount,
                           'imageUrl': post.imageUrl,
+                          'profilePictureUrl': post.profilePictureUrl,
                           'hasVideo': post.hasVideo,
                           'videoUrl': post.videoUrl,
                         },

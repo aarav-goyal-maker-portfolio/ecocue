@@ -170,12 +170,13 @@ class AppRouter {
           builder: (context, state) {
             final extra = state.extra as Map<String, dynamic>;
             return CommentsPage(
+              profilePictureUrl: extra['profilePictureUrl'],
               postId: extra['postId'],
               postContent: extra['postContent'],
               userId: extra['userId'],
               createdAt: extra['createdAt'],
               initialCommentsCount: extra['commentsCount'],
-              imageUrl: extra['imageUrl'],
+              imageUrl: extra['imageUrl'], userName: extra['userName'],
             );
           },
         ),

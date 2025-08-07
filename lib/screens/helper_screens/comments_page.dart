@@ -65,20 +65,23 @@ class CommentsPage extends StatefulWidget {
   final String postId;
   final String postContent;
   final String userId;
+  final String userName;
   final DateTime createdAt;
   final int initialCommentsCount;
   final String? imageUrl;
+  final String? profilePictureUrl;
   final String? videoUrl;
 
   const CommentsPage({
     super.key,
     required this.postId,
     required this.postContent,
+    required this.userName,
     required this.userId,
     required this.createdAt,
     required this.initialCommentsCount,
     this.imageUrl, 
-    this.videoUrl,
+    this.videoUrl, this.profilePictureUrl, 
   });
 
   @override
@@ -276,7 +279,6 @@ class _CommentsPageState extends State<CommentsPage> {
         radius: radius,
         backgroundImage: NetworkImage(profilePictureUrl),
         onBackgroundImageError: (exception, stackTrace) {
-          // This will fall back to the default avatar if image fails to load
         },
         child: null,
       );
@@ -310,14 +312,14 @@ class _CommentsPageState extends State<CommentsPage> {
         children: [
           Row(
             children: [
-              _buildProfileAvatar(radius: 20),
+              _buildProfileAvatar(radius: 20, profilePictureUrl: widget.profilePictureUrl),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.userId, // You might want to pass userName for the original post as well
+                      widget.userName, // You might want to pass userName for the original post as well
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontWeight: FontWeight.w600,
@@ -528,7 +530,7 @@ class _CommentsPageState extends State<CommentsPage> {
       child: SafeArea(
         child: Row(
           children: [
-            _buildProfileAvatar(radius: 16),
+            _buildProfileAvatar(radius: 16, profilePictureUrl: widget.profilePictureUrl),
             const SizedBox(width: 12),
             Expanded(
               child: Container(
