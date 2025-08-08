@@ -1,10 +1,13 @@
 // ignore_for_file: avoid_print
 
+import 'dart:ui';
+
 import 'package:ecohealth/core/theme/theme_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/widgets/settings_page_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:go_router/go_router.dart';
@@ -159,7 +162,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (response.statusCode == 200) {
           // Clear tokens after successful API logout
           await TokenManager.clearTokens();
-          
+
           if (!mounted) return;
           await Provider.of<AuthProvider>(context, listen: false).signOut();
 
@@ -364,18 +367,18 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               // Profile Section
               UserInfoStuff(userProfile: userProfile, isLoading: isLoading),
-        
+
               SizedBox(height: MediaQuery.of(context).size.height * 0.0225),
-        
-              EditButton(onProfileUpdated: _loadUserProfile,),
-        
+
+              EditButton(onProfileUpdated: _loadUserProfile),
+
               SizedBox(height: MediaQuery.of(context).size.height * 0.04),
-        
+
               // Account Settings
               CustomSettingsPageSubtitleHeader(text: 'Account Settings'),
-        
+
               SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-        
+
               // Notifications Toggle
               Container(
                 margin: EdgeInsets.only(bottom: 20),
@@ -404,14 +407,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
               ),
-        
+
               // Theme Toggle
               ThemToggleSection(),
-        
+
               // App Settings
               CustomSettingsPageSubtitleHeader(text: 'App Settings'),
               SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-        
+
               // Menu Items
               _buildMenuItem('Reset Progress', () {
                 _resetProgress();
@@ -422,11 +425,20 @@ class _SettingsPageState extends State<SettingsPage> {
               _buildMenuItem('Help & Feedback', () {
                 context.push('/help-feedback');
               }),
-        
+
+              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
+              CustomSettingsPageSubtitleHeader(text: 'Your Referral Code'),
+              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
+              ReferralCodeBox(
+                referralCode: userProfile?['referralCode'] ?? 'Unknown',
+              ),
+              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
+
               SizedBox(height: MediaQuery.of(context).size.height * 0.018),
-        
+
               // Log Out Button with actual functionality
               Center(child: LogOutButton(onLogout: _logout)),
+              SizedBox(height: MediaQuery.of(context).size.height * 0.018),
             ],
           ),
         ),
@@ -521,6 +533,68 @@ class CustomSettingsPageSubtitleHeader extends StatelessWidget {
         fontSize: 28,
         fontWeight: FontWeight.bold,
         fontFamily: 'Lexend',
+      ),
+    );
+  }
+}
+
+class ReferralCodeBox extends StatelessWidget {
+  final String referralCode;
+
+  const ReferralCodeBox({super.key, required this.referralCode});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), // glass blur
+        child: Container(
+          margin: const EdgeInsets.all(8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white.withAlpha(200), // translucent beige-white
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withOpacity(0.4), width: 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text(
+                  referralCode.isNotEmpty ? referralCode : 'Unknown',
+                  style: const TextStyle(
+                    color: Colors.black87,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Lexend',
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: referralCode));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Referral code copied')),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.copy,
+                    size: 18,
+                    color: Colors.black54,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -24,6 +24,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _ageController = TextEditingController();
+  final _referredByController = TextEditingController();
 
   String? _selectedGender;
   String? _selectedBloodType;
@@ -135,6 +136,11 @@ class _RegisterPageState extends State<RegisterPage> {
                               _selectedBloodType = value;
                             });
                           },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTextFieldDarker(
+                          controller: _referredByController,
+                          hintText: 'Referred By (Optional)',
                         ),
                         const SizedBox(height: 30),
 
@@ -357,6 +363,11 @@ class _RegisterPageState extends State<RegisterPage> {
           "age": int.parse(_ageController.text),
           "gender": _selectedGender,
           "bloodGroup": _selectedBloodType,
+          "role": "user",
+          'referredBy':
+              _referredByController.text.trim().isEmpty
+                  ? null
+                  : _referredByController.text.trim(),
         };
 
         // Make the registration API call
@@ -569,162 +580,14 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  // Add this to your existing _register method (replace the current one)
-  // void _register() async {
-  //     if (_formKey.currentState!.validate()) {
-  //       // Validate required fields
-  //       if (_nameController.text.isEmpty ||
-  //           _emailController.text.isEmpty ||
-  //           _passwordController.text.isEmpty ||
-  //           _confirmPasswordController.text.isEmpty ||
-  //           _ageController.text.isEmpty ||
-  //           _selectedGender == null ||
-  //           _selectedBloodType == null) {
-  //         if (!mounted) return;
-  //         ScaffoldMessenger.of(context).showSnackBar(
-  //           const SnackBar(
-  //             duration: Duration(seconds: 2),
-  //             content: Text(
-  //               'Please fill in all fields',
-  //               style: TextStyle(fontFamily: 'Lexend'),
-  //             ),
-  //             backgroundColor: Colors.red,
-  //           ),
-  //         );
-  //         return;
-  //       }
-
-  //       // Check if passwords match
-  //       if (_passwordController.text != _confirmPasswordController.text) {
-  //         if (!mounted) return;
-  //         ScaffoldMessenger.of(context).showSnackBar(
-  //           const SnackBar(
-  //             duration: Duration(seconds: 2),
-  //             content: Text(
-  //               'Passwords do not match',
-  //               style: TextStyle(fontFamily: 'Lexend'),
-  //             ),
-  //             backgroundColor: Colors.red,
-  //           ),
-  //         );
-  //         return;
-  //       }
-
-  //       try {
-  //         // Prepare the request body
-  //         final Map<String, dynamic> requestBody = {
-  //           "email": _emailController.text.trim(),
-  //           "password": _passwordController.text,
-  //           "name": _nameController.text.trim(),
-  //           "age": int.parse(_ageController.text),
-  //           "gender": _selectedGender,
-  //           "bloodGroup": _selectedBloodType,
-  //         };
-
-  //         // Make the API call
-  //         final response = await http.post(
-  //           Uri.parse(GlobalSecrets.backendUrlSignUp.toString()),
-  //           headers: {'Content-Type': 'application/json'},
-  //           body: json.encode(requestBody),
-  //         );
-
-  //         if (!mounted) return;
-
-  //         // Parse the response
-  //         final responseData = json.decode(response.body);
-
-  //         if (response.statusCode == 201 || response.statusCode == 200) {
-  //           // Check if registration was successful
-  //           if (responseData['success'] == true) {
-  //             // Show success message
-  //             ScaffoldMessenger.of(context).showSnackBar(
-  //               SnackBar(
-  //                 duration: const Duration(seconds: 2),
-  //                 content: Text(
-  //                   responseData['message'] ?? 'Registration successful!',
-  //                   style: const TextStyle(fontFamily: 'Lexend'),
-  //                 ),
-  //                 backgroundColor: const Color(0xFF8BC34A),
-  //               ),
-  //             );
-
-  //             // Navigate to survey page
-  //             context.go('/sign-in-page');
-  //           } else {
-  //             // API returned success: false
-  //             ScaffoldMessenger.of(context).showSnackBar(
-  //               SnackBar(
-  //                 duration: const Duration(seconds: 3),
-  //                 content: Text(
-  //                   responseData['message'] ?? 'Registration failed. Please try again.',
-  //                   style: const TextStyle(fontFamily: 'Lexend'),
-  //                 ),
-  //                 backgroundColor: Colors.red,
-  //               ),
-  //             );
-  //           }
-  //         } else {
-  //           // Handle HTTP error status codes
-  //           ScaffoldMessenger.of(context).showSnackBar(
-  //             SnackBar(
-  //               duration: const Duration(seconds: 3),
-  //               content: Text(
-  //                 responseData['message'] ?? 'Registration failed. Please try again.',
-  //                 style: const TextStyle(fontFamily: 'Lexend'),
-  //               ),
-  //               backgroundColor: Colors.red,
-  //             ),
-  //           );
-  //         }
-  //       } on FormatException {
-  //         if (!mounted) return;
-  //         // Handle JSON parsing errors
-  //         ScaffoldMessenger.of(context).showSnackBar(
-  //           const SnackBar(
-  //             duration: Duration(seconds: 3),
-  //             content: Text(
-  //               'Invalid response from server. Please try again.',
-  //               style: TextStyle(fontFamily: 'Lexend'),
-  //             ),
-  //             backgroundColor: Colors.red,
-  //           ),
-  //         );
-  //       } on http.ClientException {
-  //         if (!mounted) return;
-  //         // Handle network errors
-  //         ScaffoldMessenger.of(context).showSnackBar(
-  //           const SnackBar(
-  //             duration: Duration(seconds: 3),
-  //             content: Text(
-  //               'Network error. Please check your connection and try again.',
-  //               style: TextStyle(fontFamily: 'Lexend'),
-  //             ),
-  //             backgroundColor: Colors.red,
-  //           ),
-  //         );
-  //       } catch (e) {
-  //         if (!mounted) return;
-  //         // Handle any other errors
-  //         ScaffoldMessenger.of(context).showSnackBar(
-  //           const SnackBar(
-  //             duration: Duration(seconds: 3),
-  //             content: Text(
-  //               'An unexpected error occurred. Please try again.',
-  //               style: TextStyle(fontFamily: 'Lexend'),
-  //             ),
-  //             backgroundColor: Colors.red,
-  //           ),
-  //         );
-  //       }
-  //     }
-  //   }
-
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _referredByController.dispose();
+
     _ageController.dispose();
     super.dispose();
   }

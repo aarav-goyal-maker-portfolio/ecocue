@@ -342,7 +342,7 @@ extension AppThemeExtension on BuildContext {
   
   Color get imageFallbackGradientColor3 => isDarkMode 
       ? AppColors.darkImageFallbackGradientColor3 
-      : AppColors.lightImageFallbackGradientColor3;
+      : const Color.fromARGB(255, 74, 124, 62);
   
   Color get logOutButtonTextColor => isDarkMode 
       ? AppColors.darkLogOutButtonTextColor 

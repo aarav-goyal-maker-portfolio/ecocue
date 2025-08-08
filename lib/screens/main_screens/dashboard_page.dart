@@ -1,7 +1,9 @@
 // ignore_for_file: avoid_print
 
 import 'dart:async';
-
+import 'dart:convert';
+import 'package:ecohealth/services/token_manager.dart';
+import 'package:http/http.dart' as http;
 import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/models/ai_tip_models.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
@@ -25,7 +27,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Initialize the state variable to 0.0 directly.
   // This ensures the UI builds immediately with a zero value.
   double _carbonFootprint = 0.0;
-
+  List<Map<String, dynamic>> myChallenges = [];
+  List<Map<String, dynamic>> availableChallenges = [];
+  bool isChallengesLoading = false;
   List<MapEntry<String, String>> tips = [];
   bool isLoadingTips = false;
   int _currentTipIndex = 0;
@@ -41,7 +45,122 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Load the data in the background.
     // The UI will already be visible with '0.0'.
     _loadTips();
+    _loadDashboardChallenges();
     _loadInitialData();
+  }
+
+  Future<void> _fetchMyChallenges() async {
+    final accessToken = await TokenManager.getValidAccessToken();
+    if (accessToken == null) return;
+
+    try {
+      final response = await http.get(
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/challenges/my-challenges',
+        ),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        setState(() {
+          myChallenges = List<Map<String, dynamic>>.from(
+            data['activeChallenges'] ?? data['challenges'] ?? [],
+          );
+        });
+      }
+    } catch (e) {
+      // Handle error silently for dashboard
+    }
+  }
+
+  Future<void> _fetchAvailableChallenges() async {
+    final accessToken = await TokenManager.getValidAccessToken();
+    if (accessToken == null) return;
+
+    try {
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/challenges'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        setState(() {
+          availableChallenges = List<Map<String, dynamic>>.from(
+            data['challenges'] ?? [],
+          );
+        });
+      }
+    } catch (e) {
+      // Handle error silently for dashboard
+    }
+  }
+
+  Future<void> _loadDashboardChallenges() async {
+    setState(() {
+      isChallengesLoading = true;
+    });
+
+    await Future.wait([_fetchMyChallenges(), _fetchAvailableChallenges()]);
+
+    setState(() {
+      isChallengesLoading = false;
+    });
+  }
+
+  String _getChallengeTypeIcon(String type) {
+    switch (type.toLowerCase()) {
+      case 'electricity':
+        return '⚡';
+      case 'digital':
+        return '📱';
+      case 'transport':
+        return '🚲';
+      case 'diet':
+        return '🥗';
+      case 'lifestyle':
+        return '🌱';
+      default:
+        return '🌱';
+    }
+  }
+
+  bool _isChallengeJoined(String challengeId) {
+    return myChallenges.any(
+      (challenge) =>
+          challenge['challengeId'] == challengeId ||
+          challenge['id'] == challengeId,
+    );
+  }
+
+  List<Map<String, dynamic>> _getDisplayChallenges() {
+    List<Map<String, dynamic>> displayChallenges = [];
+
+    // Add active challenges first
+    displayChallenges.addAll(myChallenges);
+
+    // Fill remaining slots with available challenges (not joined)
+    final availableNotJoined =
+        availableChallenges.where((challenge) {
+          final challengeId = challenge['challengeId'] ?? challenge['id'];
+          return !_isChallengeJoined(challengeId.toString());
+        }).toList();
+
+    // Shuffle and take up to 4 total challenges
+    final remainingSlots = 4 - displayChallenges.length;
+    if (remainingSlots > 0 && availableNotJoined.isNotEmpty) {
+      availableNotJoined.shuffle(); // This randomizes the list
+      displayChallenges.addAll(availableNotJoined.take(remainingSlots));
+    }
+
+    return displayChallenges;
   }
 
   // This method runs in the background and updates the UI when it's done.
@@ -89,6 +208,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 30),
 
               _buildQuickAccessSection(context),
+              const SizedBox(height: 30),
+
+              _buildChallengesSection(),
+              const SizedBox(height: 30),
             ],
           ),
         ),
@@ -811,7 +934,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // ),
             GestureDetector(
               onTap: () async {
-                
                 debugPrint(
                   'Navigating to daily log with steps: $globalStepCount',
                 );
@@ -819,13 +941,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
               child: _buildQuickAccessButton(context, 'Daily Log'),
             ),
-            const SizedBox(width: 16),
-            GestureDetector(
-              onTap: () {
-                context.go('/challenges');
-              },
-              child: _buildQuickAccessButton(context, 'Challenges'),
-            ),
+            // const SizedBox(width: 16),
+            // GestureDetector(
+            //   onTap: () {
+            //     context.go('/challenges');
+            //   },
+            //   child: _buildQuickAccessButton(context, 'Challenges'),
+            // ),
           ],
         ),
       ],
@@ -848,6 +970,184 @@ class _DashboardScreenState extends State<DashboardScreen> {
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChallengesSection() {
+    if (isChallengesLoading) {
+      return Container(
+        height: 200,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final displayChallenges = _getDisplayChallenges();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              myChallenges.isNotEmpty
+                  ? 'Your Challenges'
+                  : 'Available Challenges',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: context.signUpTextHeader,
+              ),
+            ),
+            InkWell(
+              onTap: () {
+                context.go('/challenges');
+              },
+              child: Text(
+                'View More...',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 14,
+                  color: context.dashboardEcoTipText,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (displayChallenges.isEmpty)
+          Container(
+            height: 100,
+            child: Center(
+              child: Text(
+                'No challenges available',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+            ),
+          )
+        else
+          ...displayChallenges.map((challenge) {
+            final isJoined = _isChallengeJoined(
+              (challenge['challengeId'] ?? challenge['id']).toString(),
+            );
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildDashboardChallengeCard(
+                context: context,
+                challenge: challenge,
+                isJoined: isJoined,
+              ),
+            );
+          }).toList(),
+      ],
+    );
+  }
+
+  Widget _buildDashboardChallengeCard({
+    required BuildContext context,
+    required Map<String, dynamic> challenge,
+    required bool isJoined,
+  }) {
+    return GestureDetector(
+      onTap: () {
+        if (isJoined) {
+          context.push('/challenge-details', extra: challenge);
+        } else {
+          context.go('/challenges');
+        }
+      },
+      child: Container(
+        height: 100,
+        decoration: BoxDecoration(
+          color: context.challengeCardBackground,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            // Icon section
+            Container(
+              width: 80,
+              height: 80,
+              margin: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: context.imageFallbackGradientColor3,
+              ),
+              child: Center(
+                child: Text(
+                  _getChallengeTypeIcon(
+                    challenge['challengeType'] ?? challenge['type'] ?? '',
+                  ),
+                  style: TextStyle(fontSize: 30),
+                ),
+              ),
+            ),
+
+            // Content section
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      challenge['challengeName'] ?? challenge['name'] ?? '',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: context.signUpTextHeader,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    if (isJoined) ...[
+                      Text(
+                        'Progress: ${((challenge['progress'] ?? 0) * 100).toInt()}%',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 12,
+                          color: context.dashboardEcoTipText,
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        '${challenge['pointsAwarded'] ?? 0} points • ${challenge['duration'] ?? 0} days',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 12,
+                          color: context.dashboardEcoTipText,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+            // Arrow icon
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: context.dashboardEcoTipText,
+              ),
+            ),
+          ],
         ),
       ),
     );

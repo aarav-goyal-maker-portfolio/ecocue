@@ -8,17 +8,23 @@ class WelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
           // Background image
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               image: DecorationImage(
                 image: AssetImage('assets/images/forest_path.jpeg'),
                 fit: BoxFit.cover,
+                colorFilter: ColorFilter.mode(
+                  Colors.transparent.withAlpha(153), // 40% opacity
+                  BlendMode.dstATop,
+                ),
               ),
             ),
           ),
+
           // Gradient overlay
           Container(
             decoration: BoxDecoration(
@@ -35,7 +41,7 @@ class WelcomePage extends StatelessWidget {
           // Foreground content
           Column(
             children: [
-              const SizedBox(height: 170,),
+              const SizedBox(height: 170),
               // Title + Subtitle
               Column(
                 children: [

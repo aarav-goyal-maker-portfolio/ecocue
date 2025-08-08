@@ -29,7 +29,7 @@ class AppColors {
   static const Color lightDashboardProgressBarBg = Color(0xFFE8F5E8);
   static const Color lightDashboardProgressBarFg = Color(0xFF4CAF50);
   static const Color lightDashboardChartLine = Color(0xFF4F967A);
-  static const Color lightDashboardEcoTipText = Color(0xFF9EC794);
+  static const Color lightDashboardEcoTipText = Color(0xFF154008); // Dark green for contrast
   static const Color lightDashboardEcoTipCard = Color(0xFFFFFFFF);
   static const Color lightDashboardEcoTipIconBg = Color(0xFF4F967A);
   static const Color lightDashboardQuickAccessButton = Color(0xFF4CAF50);

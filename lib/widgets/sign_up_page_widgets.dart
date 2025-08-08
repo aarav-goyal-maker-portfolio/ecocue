@@ -93,34 +93,16 @@ class ContinueWithGoogleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Cache required values early
+    final backgroundColor = context.continueWithSocialButtonColor;
+    final textColor = context.continueWithSocialTextColor;
+
     return ElevatedButton(
-      // onPressed: () async {
-      //   try {
-      //     await GoogleSignIn.instance.initialize();
-      //     final account = await GoogleSignIn.instance.authenticate();
-      //     print('✅ Google Sign-In works: ${account.email}');
-
-      //     final auth = account.authentication;
-      //     print('✅ ID Token: ${auth.idToken}');
-
-      //     final clientAuth = await account.authorizationClient
-      //         .authorizationForScopes(['email', 'profile']);
-      //     print('✅ Access Token: ${clientAuth?.accessToken != null}');
-      //   } catch (e) {
-      //     print('❌ Error: $e');
-      onPressed: () async {
-        final result = await AuthService.signInWithGoogle();
-        if (result['success'] == true) {
-          print(result['idToken']);
-          context.go('/dashboard');
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
-          );
-        }
+      onPressed: () {
+        _handleSignIn(context);
       },
       style: ElevatedButton.styleFrom(
-        backgroundColor: context.continueWithSocialButtonColor,
+        backgroundColor: backgroundColor,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
@@ -131,13 +113,68 @@ class ContinueWithGoogleButton extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'Lexend',
           fontSize: 16,
-          color: context.continueWithSocialTextColor,
+          color: textColor,
           fontWeight: FontWeight.w500,
         ),
       ),
     );
   }
+
+  Future<void> _handleSignIn(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+    final result = await AuthService.signInWithGoogle();
+
+    if (result['success'] == true) {
+      print(result['idToken']);
+      navigator.pushReplacementNamed('/dashboard');
+    } else {
+      scaffoldMessenger.showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
+      );
+    }
+  }
 }
+
+
+
+// class ContinueWithGoogleButton extends StatelessWidget {
+//   const ContinueWithGoogleButton({super.key});
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return ElevatedButton(
+//       onPressed: () async {
+//         final result = await AuthService.signInWithGoogle();
+//         if (result['success'] == true) {
+//           print(result['idToken']);
+//           context.go('/dashboard');
+//         } else {
+//           ScaffoldMessenger.of(context).showSnackBar(
+//             SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
+//           );
+//         }
+//       },
+//       style: ElevatedButton.styleFrom(
+//         backgroundColor: context.continueWithSocialButtonColor,
+//         foregroundColor: Colors.white,
+//         padding: const EdgeInsets.symmetric(vertical: 16),
+//         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+//         elevation: 0,
+//       ),
+//       child: Text(
+//         'Continue with Google',
+//         style: TextStyle(
+//           fontFamily: 'Lexend',
+//           fontSize: 16,
+//           color: context.continueWithSocialTextColor,
+//           fontWeight: FontWeight.w500,
+//         ),
+//       ),
+//     );
+//   }
+// }
 
 class DescriptionText extends StatelessWidget {
   const DescriptionText({super.key});
