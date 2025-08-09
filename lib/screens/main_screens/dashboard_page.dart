@@ -859,7 +859,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildQuickAccessSection(BuildContext context) {
+Widget _buildQuickAccessSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -876,74 +876,208 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // GestureDetector(
-            //   onTap: () {
-            //     context.push('/daily-log', extra: globalStepCount);
-            //   },
-
-            //   child: _buildQuickAccessButton(context, 'Daily Log'),
-            // ),
             GestureDetector(
-              onTap: () async {
-                debugPrint(
-                  'Navigating to daily log with steps: $globalStepCount',
-                );
-                context.push('/daily-log', extra: globalStepCount ?? 0);
-              },
+              onTap: () => _showDailyLogDialog(context),
               child: _buildQuickAccessButton(context, 'Daily Log'),
             ),
-            // const SizedBox(width: 16),
-            // GestureDetector(
-            //   onTap: () {
-            //     context.go('/challenges');
-            //   },
-            //   child: _buildQuickAccessButton(context, 'Challenges'),
-            // ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildQuickAccessButton(BuildContext context, String title) {
-    return Container(
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-    decoration: BoxDecoration(
-      color: context.bgColor,
-      borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: context.borderColor, width: 1.5),
-      boxShadow: [
-        BoxShadow(
-          color: context.shadowColor,
-          blurRadius: 10,
-          offset: Offset(0, 4),
-        ),
-      ],
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(30),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.eco, color: context.iconColor, size: 22),
-            const SizedBox(width: 8),
-            Text(
-              title,
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.textColor,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+  void _showDailyLogDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Colors.grey[900],
+          title: Text(
+            'Daily Log Reminder',
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Lexend',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'We recommend filling out your daily log at the end of the day for the most accurate tracking.',
+            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+          ),
+          actions: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'I will fill it later',
+                    style: TextStyle(
+                      color: Colors.white70, 
+                      fontFamily: 'Lexend'
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    debugPrint(
+                      'Navigating to daily log with steps: $globalStepCount',
+                    );
+                    context.push('/daily-log', extra: globalStepCount ?? 0);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Fill it now',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Lexend',
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _buildQuickAccessButton(BuildContext context, String title) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+      decoration: BoxDecoration(
+        color: context.bgColor,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: context.borderColor, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: context.shadowColor,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.eco, color: context.iconColor, size: 22),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  color: context.textColor,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
   }
+
+  // Widget _buildQuickAccessSection(BuildContext context) {
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       Text(
+  //         'Quick Access',
+  //         style: TextStyle(
+  //           fontFamily: 'Lexend',
+  //           color: context.signUpTextHeader,
+  //           fontSize: 24,
+  //           fontWeight: FontWeight.w600,
+  //         ),
+  //       ),
+  //       const SizedBox(height: 20),
+  //       Row(
+  //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //         children: [
+  //           // GestureDetector(
+  //           //   onTap: () {
+  //           //     context.push('/daily-log', extra: globalStepCount);
+  //           //   },
+
+  //           //   child: _buildQuickAccessButton(context, 'Daily Log'),
+  //           // ),
+  //           GestureDetector(
+  //             onTap: () async {
+  //               debugPrint(
+  //                 'Navigating to daily log with steps: $globalStepCount',
+  //               );
+  //               context.push('/daily-log', extra: globalStepCount ?? 0);
+  //             },
+  //             child: _buildQuickAccessButton(context, 'Daily Log'),
+  //           ),
+  //           // const SizedBox(width: 16),
+  //           // GestureDetector(
+  //           //   onTap: () {
+  //           //     context.go('/challenges');
+  //           //   },
+  //           //   child: _buildQuickAccessButton(context, 'Challenges'),
+  //           // ),
+  //         ],
+  //       ),
+  //     ],
+  //   );
+  // }
+
+  // Widget _buildQuickAccessButton(BuildContext context, String title) {
+  //   return Container(
+  //   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+  //   decoration: BoxDecoration(
+  //     color: context.bgColor,
+  //     borderRadius: BorderRadius.circular(30),
+  //     border: Border.all(color: context.borderColor, width: 1.5),
+  //     boxShadow: [
+  //       BoxShadow(
+  //         color: context.shadowColor,
+  //         blurRadius: 10,
+  //         offset: Offset(0, 4),
+  //       ),
+  //     ],
+  //   ),
+  //   child: ClipRRect(
+  //     borderRadius: BorderRadius.circular(30),
+  //     child: BackdropFilter(
+  //       filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+  //       child: Row(
+  //         mainAxisSize: MainAxisSize.min,
+  //         children: [
+  //           Icon(Icons.eco, color: context.iconColor, size: 22),
+  //           const SizedBox(width: 8),
+  //           Text(
+  //             title,
+  //             style: TextStyle(
+  //               fontFamily: 'Lexend',
+  //               color: context.textColor,
+  //               fontSize: 18,
+  //               fontWeight: FontWeight.bold,
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   ),
+  // );
+  // }
 
   Widget _buildChallengesSection() {
     if (isChallengesLoading) {
