@@ -100,8 +100,6 @@ class UserInfoStuff extends StatelessWidget {
     int age = userProfile?['age'] ?? 'Age';
     String gender = userProfile?['gender'] ?? 'Unknown';
     String bloodGroup = userProfile?['bloodGroup'] ?? 'Unknown';
-    String referralCode = userProfile?['referralCode'] ?? 'Unknown';
-    String referralCount = userProfile?['referralCount'] ?? 'Unknown';
     String? profilePictureUrl = userProfile?['profilePictureUrl'];
 
     return Row(

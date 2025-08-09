@@ -1,6 +1,6 @@
-
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
+import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
@@ -160,9 +160,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
 
   bool _isChallengeJoined(String challengeId) {
     return myChallenges.any(
-      (challenge) => 
-        challenge['challengeId'] == challengeId || 
-        challenge['id'] == challengeId,
+      (challenge) =>
+          challenge['challengeId'] == challengeId ||
+          challenge['id'] == challengeId,
     );
   }
 
@@ -186,7 +186,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   // Helper method to format Firestore timestamp
   String _formatDate(Map<String, dynamic>? timestamp) {
     if (timestamp == null) return '';
-    
+
     try {
       final seconds = timestamp['_seconds'] ?? 0;
       final date = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
@@ -248,15 +248,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Daily Challenges Section
-                  Text(
-                    'Daily Challenges',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: context.signUpTextHeader,
-                    ),
-                  ),
+                  PointsWidget(),
                   SizedBox(height: MediaQuery.of(context).size.height * 0.031),
 
                   // Display available challenges
@@ -268,11 +260,16 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                               context: context,
                               challenge: challenge,
                               isJoined: _isChallengeJoined(
-                                challenge['challengeId'] ?? challenge['id'] ?? '',
+                                challenge['challengeId'] ??
+                                    challenge['id'] ??
+                                    '',
                               ),
-                              onJoin: () => _joinChallenge(
-                                challenge['challengeId'] ?? challenge['id'] ?? '',
-                              ),
+                              onJoin:
+                                  () => _joinChallenge(
+                                    challenge['challengeId'] ??
+                                        challenge['id'] ??
+                                        '',
+                                  ),
                               onView: () => _navigateToDetails(challenge),
                             ),
                             SizedBox(
@@ -404,11 +401,15 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  
+
                   // Duration and difficulty info
                   Row(
                     children: [
-                      Icon(Icons.access_time, size: 14, color: context.dashboardEcoTipText),
+                      Icon(
+                        Icons.access_time,
+                        size: 14,
+                        color: context.dashboardEcoTipText,
+                      ),
                       SizedBox(width: 4),
                       Text(
                         '${challenge['duration'] ?? 0} days',
@@ -420,13 +421,19 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       ),
                       SizedBox(width: 12),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: _getDifficultyColor(challenge['difficulty'] ?? ''),
+                          color: _getDifficultyColor(
+                            challenge['difficulty'] ?? '',
+                          ),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          challenge['difficulty']?.toString().toUpperCase() ?? '',
+                          challenge['difficulty']?.toString().toUpperCase() ??
+                              '',
                           style: TextStyle(
                             fontFamily: 'Lexend',
                             fontSize: 10,
@@ -437,7 +444,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       ),
                     ],
                   ),
-                  
+
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -550,7 +557,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      challenge['challengeName'] ?? challenge['name'] ?? '',
+                      challenge['name'] ?? challenge['challengeName'] ?? '',
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontSize: 18,
@@ -563,7 +570,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     // Progress indicator
                     if (!isCompleted) ...[
                       Text(
-                        'Progress: ${(progress * 100).toInt()}%',
+                        'Progress: ${(progress).toInt()}%',
                         style: TextStyle(
                           fontFamily: 'Lexend',
                           fontSize: 12,
@@ -572,10 +579,10 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       ),
                       SizedBox(height: 4),
                       LinearProgressIndicator(
-                        value: progress,
+                        value: progress/100,
                         backgroundColor: Colors.grey.shade300,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          context.startButtonChallengesPage ?? Colors.green,
+                          context.startButtonChallengesPage,
                         ),
                       ),
                     ],
@@ -620,7 +627,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                 ),
                 child: Center(
                   child: Text(
-                    _getChallengeTypeIcon(challenge['challengeType'] ?? challenge['type'] ?? ''),
+                    _getChallengeTypeIcon(
+                      challenge['challengeType'] ?? challenge['type'] ?? '',
+                    ),
                     style: TextStyle(
                       fontSize: 60,
                       color: isCompleted ? Colors.green : null,

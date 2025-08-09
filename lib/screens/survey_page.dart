@@ -501,12 +501,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             fontWeight: FontWeight.bold,
             height: 1.2,
           ),
-        )
-        .animate()
-        .slideY(
+        ).animate().slideY(
           begin: 3.0, // Start from bottom
-          end: 0.0,   // Move to original position
-          duration: 900.ms,
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 900ms
         ),
         SizedBox(height: 40),
         // Options - animate from right after question animation
@@ -514,12 +512,13 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           child: ListView.builder(
             itemCount: question['options'].length,
             itemBuilder: (context, optionIndex) {
-              bool isSelected =
-                  selectedAnswers[questionIndex] == optionIndex;
+              bool isSelected = selectedAnswers[questionIndex] == optionIndex;
               final option = question['options'][optionIndex];
 
               return _DelayedAnimationWidget(
-                delay: Duration(milliseconds: 700 + (optionIndex * 100)), // Start after question animation
+                delay: Duration(
+                  milliseconds: 200 + (optionIndex * 25),
+                ), // Tighter staggered delays
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 16.0),
                   child: GestureDetector(
@@ -530,8 +529,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         color: Colors.transparent,
                         border: Border.all(
-                          color:
-                              context.unselectedOptionRingPageGraphColor,
+                          color: context.unselectedOptionRingPageGraphColor,
                           width: 2,
                         ),
                         borderRadius: BorderRadius.circular(12),
@@ -584,13 +582,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               );
             },
           ),
-        )
-        .animate()
-        .slideX(
+        ).animate().slideX(
           begin: 1.0, // Start from right
-          end: 0.0,   // Move to original position
-          duration: 500.ms,
-          delay: 600.ms, // Start after question animation
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 500ms
+          delay: 150.ms, // Reduced from 600ms to start sooner
         ),
       ],
     );
@@ -618,12 +614,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             fontWeight: FontWeight.bold,
             height: 1.2,
           ),
-        )
-        .animate()
-        .slideY(
+        ).animate().slideY(
           begin: 3.0, // Start from bottom
-          end: 0.0,   // Move to original position
-          duration: 900.ms,
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 900ms
         ),
         SizedBox(height: 40),
         // Input field - animates from right after question animation
@@ -641,38 +635,33 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             controller: controller,
             keyboardType: TextInputType.number,
             style: TextStyle(
-              color: context.signUpTextHeader,
+              color: Colors.black, // Always dark text
               fontSize: 18,
             ),
             decoration: InputDecoration(
               hintText: question['placeholder'] ?? 'Enter number',
               hintStyle: TextStyle(
-                color: context.signUpTextHeader.withAlpha(127),
+                color: Colors.grey[600], // Dark hint text
               ),
               border: InputBorder.none,
             ),
             onChanged: (value) {
+              // Remove setState to prevent rebuilds and focus loss
               if (value.isNotEmpty) {
                 final numValue = int.tryParse(value);
                 if (numValue != null) {
-                  setState(() {
-                    selectedAnswers[questionIndex] = numValue;
-                  });
+                  selectedAnswers[questionIndex] = numValue;
                 }
               } else {
-                setState(() {
-                  selectedAnswers[questionIndex] = null;
-                });
+                selectedAnswers[questionIndex] = null;
               }
             },
           ),
-        )
-        .animate()
-        .slideX(
+        ).animate().slideX(
           begin: 1.0, // Start from right
-          end: 0.0,   // Move to original position
-          duration: 500.ms,
-          delay: 600.ms, // Start after question animation
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 500ms
+          delay: 150.ms, // Reduced from 600ms to start sooner
         ),
         Spacer(),
       ],
@@ -713,12 +702,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               ),
             ),
           ],
-        )
-        .animate()
-        .slideY(
+        ).animate().slideY(
           begin: 3.0, // Start from bottom
-          end: 0.0,   // Move to original position
-          duration: 900.ms,
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 900ms
         ),
         SizedBox(height: 40),
         // Options - animate from right after question animation
@@ -727,12 +714,12 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             itemCount: question['options'].length,
             itemBuilder: (context, optionIndex) {
               final option = question['options'][optionIndex];
-              bool isSelected = currentSelection.contains(
-                option['value'],
-              );
+              bool isSelected = currentSelection.contains(option['value']);
 
               return _DelayedAnimationWidget(
-                delay: Duration(milliseconds: 700 + (optionIndex * 100)), // Start after question animation
+                delay: Duration(
+                  milliseconds: 200 + (optionIndex * 25),
+                ), // Tighter staggered delays
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 16.0),
                   child: GestureDetector(
@@ -745,10 +732,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                         border: Border.all(
                           color:
                               isSelected
-                                  ? context
-                                      .selectedOptionRingPageGraphColor
-                                  : context
-                                      .unselectedOptionRingPageGraphColor,
+                                  ? context.selectedOptionRingPageGraphColor
+                                  : context.unselectedOptionRingPageGraphColor,
                           width: 2,
                         ),
                         borderRadius: BorderRadius.circular(12),
@@ -763,8 +748,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                               borderRadius: BorderRadius.circular(4),
                               color:
                                   isSelected
-                                      ? context
-                                          .selectedOptionRingPageGraphColor
+                                      ? context.selectedOptionRingPageGraphColor
                                       : Colors.transparent,
                               border: Border.all(
                                 color:
@@ -804,13 +788,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               );
             },
           ),
-        )
-        .animate()
-        .slideX(
+        ).animate().slideX(
           begin: 1.0, // Start from right
-          end: 0.0,   // Move to original position
-          duration: 500.ms,
-          delay: 600.ms, // Start after question animation
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 500ms
+          delay: 150.ms, // Reduced from 600ms to start sooner
         ),
       ],
     );
@@ -851,12 +833,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               ),
             ],
           ],
-        )
-        .animate()
-        .slideY(
+        ).animate().slideY(
           begin: 3.0, // Start from bottom
-          end: 0.0,   // Move to original position
-          duration: 900.ms,
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 900ms
         ),
         SizedBox(height: 40),
         // Slider section - animates from right after question animation
@@ -886,12 +866,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 min: question['min'].toDouble(),
                 max: question['max'].toDouble(),
                 divisions:
-                    ((question['max'] - question['min']) /
-                            question['step'])
+                    ((question['max'] - question['min']) / question['step'])
                         .round(),
                 activeColor: AppColors.startButtonChallengesPage,
-                inactiveColor:
-                    context.unselectedOptionRingPageGraphColor,
+                inactiveColor: context.unselectedOptionRingPageGraphColor,
                 onChanged: (value) {
                   setState(() {
                     selectedAnswers[questionIndex] = value.round();
@@ -919,507 +897,15 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               ),
             ],
           ),
-        )
-        .animate()
-        .slideX(
+        ).animate().slideX(
           begin: 1.0, // Start from right
-          end: 0.0,   // Move to original position
-          duration: 500.ms,
-          delay: 600.ms, // Start after question animation
+          end: 0.0, // Move to original position
+          duration: 250.ms, // Reduced from 500ms
+          delay: 150.ms, // Reduced from 600ms to start sooner
         ),
       ],
     );
   }
-
-  // Widget _buildQuestionWidget(int questionIndex) {
-  //   final question = questions[questionIndex];
-  //   final questionType = question['type'];
-
-  //   switch (questionType) {
-  //     case 'single_choice':
-  //       return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
-  //     case 'slider':
-  //       return _buildAnimatedSliderQuestion(question, questionIndex);
-  //     case 'number_input':
-  //       return _buildAnimatedNumberInputQuestion(question, questionIndex);
-  //     case 'multi_select':
-  //       return _buildAnimatedMultiSelectQuestion(question, questionIndex);
-  //     default:
-  //       return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
-  //   }
-  // }
-
-  // Widget _buildAnimatedSingleChoiceQuestion(
-  //   Map<String, dynamic> question,
-  //   int questionIndex,
-  // ) {
-  //   return Container(
-  //         child: Column(
-  //           crossAxisAlignment: CrossAxisAlignment.start,
-  //           children: [
-  //             SizedBox(height: 40),
-  //             Text(
-  //               question['question'],
-  //               style: TextStyle(
-  //                 color: context.signUpTextHeader,
-  //                 fontSize: 28,
-  //                 fontWeight: FontWeight.bold,
-  //                 height: 1.2,
-  //               ),
-  //             ),
-  //             SizedBox(height: 40),
-  //             Expanded(
-  //               child: ListView.builder(
-  //                 itemCount: question['options'].length,
-  //                 itemBuilder: (context, optionIndex) {
-  //                   bool isSelected =
-  //                       selectedAnswers[questionIndex] == optionIndex;
-  //                   final option = question['options'][optionIndex];
-
-  //                   return _DelayedAnimationWidget(
-  //                     delay: Duration(milliseconds: optionIndex * 100),
-  //                     child: Padding(
-  //                       padding: const EdgeInsets.only(bottom: 16.0),
-  //                       child: GestureDetector(
-  //                         onTap: () => _selectAnswer(optionIndex),
-  //                         child: Container(
-  //                           width: double.infinity,
-  //                           padding: EdgeInsets.all(20),
-  //                           decoration: BoxDecoration(
-  //                             color: Colors.transparent,
-  //                             border: Border.all(
-  //                               color:
-  //                                   context.unselectedOptionRingPageGraphColor,
-  //                               width: 2,
-  //                             ),
-  //                             borderRadius: BorderRadius.circular(12),
-  //                           ),
-  //                           child: Row(
-  //                             children: [
-  //                               Container(
-  //                                 width: 24,
-  //                                 height: 24,
-  //                                 decoration: BoxDecoration(
-  //                                   shape: BoxShape.circle,
-  //                                   color: Colors.transparent,
-  //                                   border: Border.all(
-  //                                     color:
-  //                                         isSelected
-  //                                             ? context
-  //                                                 .selectedOptionRingPageGraphColor
-  //                                             : context
-  //                                                 .unselectedOptionRingPageGraphColor,
-  //                                     width: 2,
-  //                                   ),
-  //                                 ),
-  //                                 child:
-  //                                     isSelected
-  //                                         ? Icon(
-  //                                           Icons.circle,
-  //                                           color:
-  //                                               context
-  //                                                   .selectedOptionRingPageGraphColor,
-  //                                           size: 12,
-  //                                         )
-  //                                         : null,
-  //                               ),
-  //                               SizedBox(width: 16),
-  //                               Expanded(
-  //                                 child: Text(
-  //                                   option['label'],
-  //                                   style: TextStyle(
-  //                                     color: context.signUpTextHeader,
-  //                                     fontSize: 18,
-  //                                     fontWeight: FontWeight.w500,
-  //                                   ),
-  //                                 ),
-  //                               ),
-  //                             ],
-  //                           ),
-  //                         ),
-  //                       ),
-  //                     ),
-  //                   );
-  //                 },
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //       )
-  //       .animate()
-  //       .slide(
-  //         begin: Offset(
-  //           -0.2,
-  //           0,
-  //         ), // Start slightly off-screen left, within frame
-  //         end: Offset(0, 0), // Move to original position
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .move(
-  //         begin: Offset(0, 0.5), // Move slightly down, then up
-  //         end: Offset(0, 0),
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .slide(
-  //         begin: Offset(0.2, 0), // Float in slightly from right
-  //         end: Offset(0, 0), // Settle in place
-  //         duration: 500.ms,
-  //       );
-  // }
-
-  // Widget _buildAnimatedNumberInputQuestion(
-  //   Map<String, dynamic> question,
-  //   int questionIndex,
-  // ) {
-  //   TextEditingController controller = TextEditingController();
-  //   if (selectedAnswers[questionIndex] != null) {
-  //     controller.text = selectedAnswers[questionIndex].toString();
-  //   }
-
-  //   return Container(
-  //         child: Column(
-  //           crossAxisAlignment: CrossAxisAlignment.start,
-  //           children: [
-  //             SizedBox(height: 40),
-  //             Text(
-  //               question['question'],
-  //               style: TextStyle(
-  //                 color: context.signUpTextHeader,
-  //                 fontSize: 28,
-  //                 fontWeight: FontWeight.bold,
-  //                 height: 1.2,
-  //               ),
-  //             ),
-  //             SizedBox(height: 40),
-  //             Container(
-  //               padding: EdgeInsets.all(20),
-  //               decoration: BoxDecoration(
-  //                 color: Colors.transparent,
-  //                 border: Border.all(
-  //                   color: context.unselectedOptionRingPageGraphColor,
-  //                   width: 2,
-  //                 ),
-  //                 borderRadius: BorderRadius.circular(12),
-  //               ),
-  //               child: TextField(
-  //                 controller: controller,
-  //                 keyboardType: TextInputType.number,
-  //                 style: TextStyle(
-  //                   color: context.signUpTextHeader,
-  //                   fontSize: 18,
-  //                 ),
-  //                 decoration: InputDecoration(
-  //                   hintText: question['placeholder'] ?? 'Enter number',
-  //                   hintStyle: TextStyle(
-  //                     color: context.signUpTextHeader.withAlpha(127),
-  //                   ),
-  //                   border: InputBorder.none,
-  //                 ),
-  //                 onChanged: (value) {
-  //                   if (value.isNotEmpty) {
-  //                     final numValue = int.tryParse(value);
-  //                     if (numValue != null) {
-  //                       setState(() {
-  //                         selectedAnswers[questionIndex] = numValue;
-  //                       });
-  //                     }
-  //                   } else {
-  //                     setState(() {
-  //                       selectedAnswers[questionIndex] = null;
-  //                     });
-  //                   }
-  //                 },
-  //               ),
-  //             ),
-  //             Spacer(),
-  //           ],
-  //         ),
-  //       )
-  //       .animate()
-  //       .slide(
-  //         begin: Offset(-0.2, 0), // Start slightly off-screen left
-  //         end: Offset(0, 0), // Move to original position
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .move(
-  //         begin: Offset(0, 0.5), // Move slightly down, then up
-  //         end: Offset(0, 0),
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .slide(
-  //         begin: Offset(0.2, 0), // Float in slightly from right
-  //         end: Offset(0, 0), // Settle in place
-  //         duration: 500.ms,
-  //       );
-  // }
-
-  // Widget _buildAnimatedMultiSelectQuestion(
-  //   Map<String, dynamic> question,
-  //   int questionIndex,
-  // ) {
-  //   List<String> currentSelection = List<String>.from(
-  //     selectedAnswers[questionIndex] ?? [],
-  //   );
-
-  //   return Container(
-  //         child: Column(
-  //           crossAxisAlignment: CrossAxisAlignment.start,
-  //           children: [
-  //             SizedBox(height: 40),
-  //             Column(
-  //               crossAxisAlignment: CrossAxisAlignment.start,
-  //               children: [
-  //                 Text(
-  //                   question['question'],
-  //                   style: TextStyle(
-  //                     color: context.signUpTextHeader,
-  //                     fontSize: 28,
-  //                     fontWeight: FontWeight.bold,
-  //                     height: 1.2,
-  //                   ),
-  //                 ),
-  //                 SizedBox(height: 20),
-  //                 Text(
-  //                   'Select all that apply',
-  //                   style: TextStyle(
-  //                     color: context.signUpTextHeader.withAlpha(179),
-  //                     fontSize: 16,
-  //                   ),
-  //                 ),
-  //               ],
-  //             ),
-  //             SizedBox(height: 40),
-  //             Expanded(
-  //               child: ListView.builder(
-  //                 itemCount: question['options'].length,
-  //                 itemBuilder: (context, optionIndex) {
-  //                   final option = question['options'][optionIndex];
-  //                   bool isSelected = currentSelection.contains(
-  //                     option['value'],
-  //                   );
-
-  //                   return _DelayedAnimationWidget(
-  //                     delay: Duration(milliseconds: optionIndex * 100),
-  //                     child: Padding(
-  //                       padding: const EdgeInsets.only(bottom: 16.0),
-  //                       child: GestureDetector(
-  //                         onTap: () => _selectMultiAnswer(option['value']),
-  //                         child: Container(
-  //                           width: double.infinity,
-  //                           padding: EdgeInsets.all(20),
-  //                           decoration: BoxDecoration(
-  //                             color: Colors.transparent,
-  //                             border: Border.all(
-  //                               color:
-  //                                   isSelected
-  //                                       ? context
-  //                                           .selectedOptionRingPageGraphColor
-  //                                       : context
-  //                                           .unselectedOptionRingPageGraphColor,
-  //                               width: 2,
-  //                             ),
-  //                             borderRadius: BorderRadius.circular(12),
-  //                           ),
-  //                           child: Row(
-  //                             children: [
-  //                               Container(
-  //                                 width: 24,
-  //                                 height: 24,
-  //                                 decoration: BoxDecoration(
-  //                                   shape: BoxShape.rectangle,
-  //                                   borderRadius: BorderRadius.circular(4),
-  //                                   color:
-  //                                       isSelected
-  //                                           ? context
-  //                                               .selectedOptionRingPageGraphColor
-  //                                           : Colors.transparent,
-  //                                   border: Border.all(
-  //                                     color:
-  //                                         isSelected
-  //                                             ? context
-  //                                                 .selectedOptionRingPageGraphColor
-  //                                             : context
-  //                                                 .unselectedOptionRingPageGraphColor,
-  //                                     width: 2,
-  //                                   ),
-  //                                 ),
-  //                                 child:
-  //                                     isSelected
-  //                                         ? Icon(
-  //                                           Icons.check,
-  //                                           color: Colors.white,
-  //                                           size: 16,
-  //                                         )
-  //                                         : null,
-  //                               ),
-  //                               SizedBox(width: 16),
-  //                               Expanded(
-  //                                 child: Text(
-  //                                   option['label'],
-  //                                   style: TextStyle(
-  //                                     color: context.signUpTextHeader,
-  //                                     fontSize: 18,
-  //                                     fontWeight: FontWeight.w500,
-  //                                   ),
-  //                                 ),
-  //                               ),
-  //                             ],
-  //                           ),
-  //                         ),
-  //                       ),
-  //                     ),
-  //                   );
-  //                 },
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //       )
-  //       .animate()
-  //       .slide(
-  //         begin: Offset(-0.2, 0), // Start slightly off-screen left
-  //         end: Offset(0, 0), // Move to original position
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .move(
-  //         begin: Offset(0, 0.5), // Move slightly down, then up
-  //         end: Offset(0, 0),
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .slide(
-  //         begin: Offset(0.2, 0), // Float in slightly from right
-  //         end: Offset(0, 0), // Settle in place
-  //         duration: 500.ms,
-  //       );
-  // }
-
-  // Widget _buildAnimatedSliderQuestion(
-  //   Map<String, dynamic> question,
-  //   int questionIndex,
-  // ) {
-  //   double currentValue =
-  //       (selectedAnswers[questionIndex] ?? question['min']).toDouble();
-
-  //   return Container(
-  //         child: Column(
-  //           crossAxisAlignment: CrossAxisAlignment.start,
-  //           children: [
-  //             SizedBox(height: 40),
-  //             Column(
-  //               crossAxisAlignment: CrossAxisAlignment.start,
-  //               children: [
-  //                 Text(
-  //                   question['question'],
-  //                   style: TextStyle(
-  //                     color: context.signUpTextHeader,
-  //                     fontSize: 28,
-  //                     fontWeight: FontWeight.bold,
-  //                     height: 1.2,
-  //                   ),
-  //                 ),
-  //                 if (question['description'] != null) ...[
-  //                   SizedBox(height: 16),
-  //                   Text(
-  //                     question['description'],
-  //                     style: TextStyle(
-  //                       color: context.signUpTextHeader.withAlpha(179),
-  //                       fontSize: 16,
-  //                     ),
-  //                   ),
-  //                 ],
-  //               ],
-  //             ),
-  //             SizedBox(height: 40),
-  //             Expanded(
-  //               child: Container(
-  //                 padding: EdgeInsets.all(20),
-  //                 decoration: BoxDecoration(
-  //                   color: Colors.transparent,
-  //                   border: Border.all(
-  //                     color: context.unselectedOptionRingPageGraphColor,
-  //                     width: 2,
-  //                   ),
-  //                   borderRadius: BorderRadius.circular(12),
-  //                 ),
-  //                 child: Column(
-  //                   children: [
-  //                     Text(
-  //                       '${currentValue.toInt()}${question['unit'] ?? ''}',
-  //                       style: TextStyle(
-  //                         color: context.signUpTextHeader,
-  //                         fontSize: 32,
-  //                         fontWeight: FontWeight.bold,
-  //                       ),
-  //                     ),
-  //                     SizedBox(height: 20),
-  //                     Slider(
-  //                       value: currentValue,
-  //                       min: question['min'].toDouble(),
-  //                       max: question['max'].toDouble(),
-  //                       divisions:
-  //                           ((question['max'] - question['min']) /
-  //                                   question['step'])
-  //                               .round(),
-  //                       activeColor: AppColors.startButtonChallengesPage,
-  //                       inactiveColor:
-  //                           context.unselectedOptionRingPageGraphColor,
-  //                       onChanged: (value) {
-  //                         setState(() {
-  //                           selectedAnswers[questionIndex] = value.round();
-  //                         });
-  //                       },
-  //                     ),
-  //                     Row(
-  //                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //                       children: [
-  //                         Text(
-  //                           '${question['min']}${question['unit'] ?? ''}',
-  //                           style: TextStyle(
-  //                             color: context.signUpTextHeader.withAlpha(179),
-  //                             fontSize: 14,
-  //                           ),
-  //                         ),
-  //                         Text(
-  //                           '${question['max']}${question['unit'] ?? ''}',
-  //                           style: TextStyle(
-  //                             color: context.signUpTextHeader.withAlpha(179),
-  //                             fontSize: 14,
-  //                           ),
-  //                         ),
-  //                       ],
-  //                     ),
-  //                   ],
-  //                 ),
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //       )
-  //       .animate()
-  //       .slide(
-  //         begin: Offset(-0.2, 0), // Start slightly off-screen left
-  //         end: Offset(0, 0), // Move to original position
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .move(
-  //         begin: Offset(0, 0.5), // Move slightly down, then up
-  //         end: Offset(0, 0),
-  //         duration: 500.ms,
-  //       )
-  //       .then()
-  //       .slide(
-  //         begin: Offset(0.2, 0), // Float in slightly from right
-  //         end: Offset(0, 0), // Settle in place
-  //         duration: 500.ms,
-  //       );
-  // }
 
   Widget _buildErrorState() {
     return Scaffold(

@@ -447,8 +447,28 @@ extension AppThemeExtension on BuildContext {
   Color get tabBarInactiveColor => isDarkMode 
       ? Color(0xFFD6E3DE) 
       : Color(0xFF2B3630);
+
   
-  
+  Color get bgColor => isDarkMode
+      ? Colors.green.withAlpha(51)                // DARK
+      : Colors.green.withAlpha(38);              // LIGHT
+
+  Color get borderColor => isDarkMode
+      ? Colors.white.withAlpha(76)                // DARK
+      : Colors.black.withAlpha(20);              // LIGHT
+
+  Color get shadowColor => isDarkMode
+      ? Colors.greenAccent.withAlpha(51)          // DARK
+      : Colors.green.withAlpha(38);              // LIGHT
+
+  Color get iconColor => isDarkMode
+      ? Colors.white                                 // DARK
+      : Colors.green.shade700;                       // LIGHT
+
+  Color get textColor => isDarkMode
+      ? Colors.white                                 // DARK
+      : Colors.green.shade800;                       // LIGHT
+
   // Welcome Page Colors (same for both themes)
   Color get welcomeGradientStart => AppColors.welcomeGradientStart;
   Color get welcomeGradientEnd => AppColors.welcomeGradientEnd;

@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/constants/globals.dart';
@@ -554,56 +555,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Widget _buildCarouselTipCards(BuildContext context) {
-  //   return Column(
-  //     children: [
-  //       SizedBox(
-  //         height: 160,
-  //         child: GestureDetector(
-  //           onPanDown: (details) => _stopAutoScroll(),
-  //           onPanCancel: () => _startAutoScroll(),
-  //           child: PageView.builder(
-  //             controller: _tipCarouselController,
-  //             onPageChanged: (index) {
-  //               setState(() {
-  //                 _currentTipIndex = index;
-  //               });
-  //             },
-  //             itemCount: tips.length,
-  //             itemBuilder: (context, index) {
-  //               return Padding(
-  //                 padding: const EdgeInsets.symmetric(horizontal: 4),
-  //                 child: _buildSingleTipCard(context, tips[index]),
-  //               );
-  //             },
-  //           ),
-  //         ),
-  //       ),
-  //       const SizedBox(height: 12),
-  //       // Page indicators
-  //       if (tips.length > 1)
-  //         Row(
-  //           mainAxisAlignment: MainAxisAlignment.center,
-  //           children:
-  //               tips.asMap().entries.map((entry) {
-  //                 return Container(
-  //                   width: 8,
-  //                   height: 8,
-  //                   margin: const EdgeInsets.symmetric(horizontal: 4),
-  //                   decoration: BoxDecoration(
-  //                     shape: BoxShape.circle,
-  //                     color:
-  //                         _currentTipIndex == entry.key
-  //                             ? Colors.green
-  //                             : Colors.grey.shade300,
-  //                   ),
-  //                 );
-  //               }).toList(),
-  //         ),
-  //     ],
-  //   );
-  // }
-
   Widget _buildCarbonFootprintSection(
     BuildContext context,
     double currentFootprint,
@@ -956,23 +907,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildQuickAccessButton(BuildContext context, String title) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-      decoration: BoxDecoration(
-        color: context.dashboardQuickAccessButton,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Center(
-        child: Text(
-          title,
-          style: const TextStyle(
-            fontFamily: 'Lexend',
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+    decoration: BoxDecoration(
+      color: context.bgColor,
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: context.borderColor, width: 1.5),
+      boxShadow: [
+        BoxShadow(
+          color: context.shadowColor,
+          blurRadius: 10,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(30),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.eco, color: context.iconColor, size: 22),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                color: context.textColor,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildChallengesSection() {
@@ -997,7 +967,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   : 'Available Challenges',
               style: TextStyle(
                 fontFamily: 'Lexend',
-                fontSize: 18,
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
               ),
@@ -1116,7 +1086,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 4),
                     if (isJoined) ...[
                       Text(
-                        'Progress: ${((challenge['progress'] ?? 0) * 100).toInt()}%',
+                        'Progress: ${((challenge['progress'] ?? 0)).toInt()}%',
                         style: TextStyle(
                           fontFamily: 'Lexend',
                           fontSize: 12,

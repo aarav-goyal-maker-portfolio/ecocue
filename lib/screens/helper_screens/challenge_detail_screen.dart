@@ -8,6 +8,100 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/services/token_manager.dart';
 
+class Badge {
+  final String name;
+  final String challengeName;
+  final String challengeType;
+  final String difficulty;
+  final int pointsRequired;
+
+  Badge({
+    required this.name,
+    required this.challengeName,
+    required this.challengeType,
+    required this.difficulty,
+    required this.pointsRequired,
+  });
+
+  factory Badge.fromJson(Map<String, dynamic> json) {
+    return Badge(
+      name: json['name'] ?? '',
+      challengeName: json['challengeName'] ?? '',
+      challengeType: json['challengeType'] ?? '',
+      difficulty: json['difficulty'] ?? '',
+      pointsRequired: json['pointsRequired'] ?? 0,
+    );
+  }
+}
+
+// Model for Achievements Response
+class AchievementsResponse {
+  final String message;
+  final int totalAvailableBadges;
+  final int earnedBadges;
+  final String completionRate;
+  final List<Badge> earnedBadgesList;
+
+  AchievementsResponse({
+    required this.message,
+    required this.totalAvailableBadges,
+    required this.earnedBadges,
+    required this.completionRate,
+    required this.earnedBadgesList,
+  });
+
+  factory AchievementsResponse.fromJson(Map<String, dynamic> json) {
+    var earnedBadgesJson = json['earnedBadges'] as List<dynamic>? ?? [];
+    List<Badge> earnedBadges =
+        earnedBadgesJson
+            .map(
+              (badgeJson) => Badge.fromJson(badgeJson as Map<String, dynamic>),
+            )
+            .toList();
+
+    return AchievementsResponse(
+      message: json['message'] ?? '',
+      totalAvailableBadges: json['summary']?['totalAvailableBadges'] ?? 0,
+      earnedBadges: json['summary']?['earnedBadges'] ?? 0,
+      completionRate: json['summary']?['completionRate'] ?? '0.0%',
+      earnedBadgesList: earnedBadges,
+    );
+  }
+}
+
+// Achievements Service
+class AchievementsService {
+  static const String baseUrl = 'https://bckn.bytespheredigital.com/api';
+
+  static Future<AchievementsResponse?> loadAchievements() async {
+    try {
+      // Get the access token
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/challenges/badges'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> jsonData = json.decode(response.body);
+        return AchievementsResponse.fromJson(jsonData);
+      } else {
+        throw Exception('Failed to load achievements: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error loading achievements: $e');
+      return null;
+    }
+  }
+}
+
 class ChallengeDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> challenge;
 
@@ -29,6 +123,9 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
   String type = "";
   String id = "";
   String description = "";
+  List<Badge> earnedBadges = [];
+  String? errorMessage;
+  String challengeId = "";
 
   @override
   void initState() {
@@ -36,30 +133,102 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     _loadChallengeProgress();
   }
 
-
   Future<void> _loadChallengeProgress() async {
-    // TODO: Implement API call to get challenge progress
-    // This would fetch the user's progress for this specific challenge
-    setState(() {
-      // Placeholder values - replace with actual API response
-      progress = 0.7; // 70% complete
-      pointsEarned = (widget.challenge['pointsAwarded'] as num?)?.round() ?? 0;
-      isCompleted = progress >= 1.0;
-      badgeAwarded = widget.challenge['badgeAwarded'] as String? ?? "";
-      
-      // Handle both 'id' and 'challengeId' fields
-      id = (widget.challenge['id'] ?? widget.challenge['challengeId']) as String? ?? "";
-      
-      description = widget.challenge['description'] as String? ?? "";
-      
-      // Safe access to nested timestamp objects
-      startDate = (widget.challenge['startDate'] as Map<String, dynamic>?)
-          ?['_seconds'] as int? ?? 0;
-      endDate = (widget.challenge['endDate'] as Map<String, dynamic>?)
-          ?['_seconds'] as int? ?? 0;
-          
-      type = widget.challenge['type'] as String? ?? "";
-    });
+    try {
+      // Get the access token
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      // Get challengeId from widget
+      final challengeId =
+          widget.challenge['id'] as String? ??
+          widget.challenge['challengeId'] as String? ??
+          "";
+
+      if (challengeId.isEmpty) {
+        throw Exception('Challenge ID not found');
+      }
+
+      // Make API call to get challenge progress
+      final response = await http.get(
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/challenges/$challengeId/progress',
+        ),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        setState(() {
+          // Set data from API response
+          this.challengeId = data['challenge']['id'] as String? ?? "";
+
+          // Get progress as number (current value)
+          progress = (data['progress']['current'] as num?)?.toDouble() ?? 0.0;
+          // progress = 10.0;
+
+          // Points that will be awarded upon completion
+          pointsEarned = data['rewards']['pointsAwarded'] as int? ?? 0;
+
+          // Check if challenge is completed
+          isCompleted = data['challenge']['isCompleted'] as bool? ?? false;
+
+          // Badge information
+          badgeAwarded = data['rewards']['badgeAwarded'] as String? ?? "";
+
+          // Challenge details
+          id = data['challenge']['id'] as String? ?? "";
+          description = widget.challenge['description'] as String? ?? "";
+          type = data['challenge']['type'] as String? ?? "";
+
+          // Handle timestamp objects for dates
+          final joinedAtData =
+              data['challenge']['joinedAt'] as Map<String, dynamic>?;
+          startDate = joinedAtData?['_seconds'] as int? ?? 0;
+
+          final endDateData =
+              data['challenge']['endDate'] as Map<String, dynamic>?;
+          endDate = endDateData?['_seconds'] as int? ?? 0;
+        });
+      } else {
+        throw Exception(
+          'Failed to load challenge progress: ${response.statusCode}',
+        );
+      }
+    } catch (e) {
+      print('Error loading challenge progress: $e');
+      // Fallback to widget data if API call fails
+      setState(() {
+        challengeId = widget.challenge['id'] as String? ?? "";
+        progress = widget.challenge['progress'] as double? ?? 0.0;
+        // progress = 10.0;
+        pointsEarned =
+            (widget.challenge['pointsAwarded'] as num?)?.round() ?? 0;
+        isCompleted = progress >= 100.0;
+        badgeAwarded = widget.challenge['badgeAwarded'] as String? ?? "";
+        id =
+            (widget.challenge['id'] ?? widget.challenge['challengeId'])
+                as String? ??
+            "";
+        description = widget.challenge['description'] as String? ?? "";
+        startDate =
+            (widget.challenge['startDate']
+                    as Map<String, dynamic>?)?['_seconds']
+                as int? ??
+            0;
+        endDate =
+            (widget.challenge['endDate'] as Map<String, dynamic>?)?['_seconds']
+                as int? ??
+            0;
+        type = widget.challenge['type'] as String? ?? "";
+      });
+    }
   }
 
   Future<void> leaveChallenge(String challengeId) async {
@@ -104,87 +273,32 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     }
   }
 
-  Future<void> _markAsComplete() async {
+  Future<void> _loadAchievements() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
     try {
-      setState(() {
-        isLoading = true;
-      });
+      final achievementsResponse = await AchievementsService.loadAchievements();
 
-      final accessToken = await TokenManager.getValidAccessToken();
-      if (accessToken == null) {
-        throw Exception('No valid access token available');
-      }
-
-      // Use the consistent ID field
-      final challengeId = id.isNotEmpty ? id : (widget.challenge['challengeId'] as String? ?? "");
-      
-      if (challengeId.isEmpty) {
-        throw Exception('Challenge ID not found');
-      }
-
-      final response = await http.post(
-        Uri.parse(
-          'https://bckn.bytespheredigital.com/api/challenges/$challengeId/complete',
-        ),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
+      if (achievementsResponse != null) {
         setState(() {
-          isCompleted = true;
-          progress = 1.0;
-          pointsEarned = (widget.challenge['pointsAwarded'] as num?)?.round() ?? 0;
+          earnedBadges = achievementsResponse.earnedBadgesList;
+          isLoading = false;
         });
-
-        if (!mounted) {
-          return;
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Challenge completed! You earned ${(widget.challenge['pointsAwarded'] as num?)?.round() ?? 0} points!',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
       } else {
-        final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to complete challenge');
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
         setState(() {
+          errorMessage = 'Failed to load achievements';
           isLoading = false;
         });
       }
+    } catch (e) {
+      setState(() {
+        errorMessage = 'Error: $e';
+        isLoading = false;
+      });
     }
-  }
-
-  // TODO: Implement level system with API
-  Future<void> _loadUserLevel() async {
-    // This would fetch user's current level and XP from API
-    // For now using placeholder values
-  }
-
-  // TODO: Implement achievements system with API
-  Future<void> _loadAchievements() async {
-    // This would fetch user's achievements from API
-    // final response = await http.get(
-    //   Uri.parse('https://bckn.bytespheredigital.com/api/user/achievements'),
-    //   headers: {'Authorization': 'Bearer $accessToken'},
-    // );
   }
 
   String _getChallengeTypeIcon(String type) {
@@ -222,7 +336,9 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             children: [
               // Challenge Header
               Text(
-                widget.challenge['name'] as String? ?? 'Challenge',
+                widget.challenge['name'] as String? ??
+                    widget.challenge['challengeName'] as String? ??
+                    'Challenge',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 28,
@@ -248,18 +364,24 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               // Progress Bar
               Container(
                 height: 12,
+                width: double.infinity,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(6),
-                  color: Colors.grey,
+                  color: Color(0xFF455C3D),
                 ),
-                child: FractionallySizedBox(
-                  widthFactor: progress,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(6),
-                      color: context.startButtonChallengesPage,
+                child: Stack(
+                  children: [
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: progress / 100,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          color: context.startButtonChallengesPage,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
 
@@ -278,48 +400,47 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               SizedBox(height: MediaQuery.of(context).size.height * 0.03),
 
               // Mark as Complete Button
-              Center(
-                child: ElevatedButton(
-                  onPressed: isCompleted || isLoading ? null : _markAsComplete,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isCompleted
-                            ? Colors.grey
-                            : context.startButtonChallengesPage,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 40,
-                      vertical: 16,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                    elevation: 0,
-                  ),
-                  child:
-                      isLoading
-                          ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                          : Text(
-                            isCompleted ? 'Completed' : 'Mark as Complete',
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                ),
-              ),
-
+              // Center(
+              //   child: ElevatedButton(
+              //     onPressed: isCompleted || isLoading ? null : _markAsComplete,
+              //     style: ElevatedButton.styleFrom(
+              //       backgroundColor:
+              //           isCompleted
+              //               ? Colors.grey
+              //               : context.startButtonChallengesPage,
+              //       foregroundColor: Colors.white,
+              //       padding: const EdgeInsets.symmetric(
+              //         horizontal: 40,
+              //         vertical: 16,
+              //       ),
+              //       shape: RoundedRectangleBorder(
+              //         borderRadius: BorderRadius.circular(25),
+              //       ),
+              //       elevation: 0,
+              //     ),
+              //     child:
+              //         isLoading
+              //             ? SizedBox(
+              //               width: 20,
+              //               height: 20,
+              //               child: CircularProgressIndicator(
+              //                 strokeWidth: 2,
+              //                 valueColor: AlwaysStoppedAnimation<Color>(
+              //                   Colors.white,
+              //                 ),
+              //               ),
+              //             )
+              //             : Text(
+              //               isCompleted ? 'Completed' : 'Mark as Complete',
+              //               style: TextStyle(
+              //                 fontFamily: 'Lexend',
+              //                 fontSize: 16,
+              //                 fontWeight: FontWeight.w600,
+              //                 color: Colors.white,
+              //               ),
+              //             ),
+              //   ),
+              // ),
               SizedBox(height: MediaQuery.of(context).size.height * 0.02),
 
               // Encouragement Text
@@ -378,50 +499,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               ),
 
               SizedBox(height: MediaQuery.of(context).size.height * 0.04),
-
-              // Level Section (Placeholder)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Level 1 → 2',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
-                    ),
-                  ),
-                  Text(
-                    '80/100 XP',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 16,
-                      color: context.dashboardEcoTipText,
-                    ),
-                  ),
-                ],
-              ),
-
-              SizedBox(height: MediaQuery.of(context).size.height * 0.01),
-
-              // Level Progress Bar
-              Container(
-                height: 8,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  color: Colors.grey,
-                ),
-                child: FractionallySizedBox(
-                  widthFactor: 0.8, // 80/100
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      color: context.startButtonChallengesPage,
-                    ),
-                  ),
-                ),
-              ),
 
               SizedBox(height: MediaQuery.of(context).size.height * 0.08),
 

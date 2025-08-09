@@ -1,8 +1,13 @@
+// ignore_for_file: avoid_print
+
+import 'dart:convert';
+
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
 
 class SignUpWithEmailButton extends StatelessWidget {
   const SignUpWithEmailButton({super.key});
@@ -127,17 +132,81 @@ class ContinueWithGoogleButton extends StatelessWidget {
     final result = await AuthService.signInWithGoogle();
 
     if (result['success'] == true) {
-      print(result['idToken']);
-      navigator.pushReplacementNamed('/dashboard');
+      final idToken = result['idToken'] as String?;
+
+      if (idToken != null) {
+        print('Firebase ID Token: $idToken');
+
+        // Call your backend API with the original Firebase ID token
+        // This token will include the picture field, which your backend will now accept
+        final backendResponse = await _callBackendSocialLogin(idToken);
+
+        if (backendResponse['success'] == true) {
+          print('Backend login successful');
+          navigator.pushReplacementNamed('/dashboard');
+        } else {
+          scaffoldMessenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                backendResponse['message'] ?? 'Backend authentication failed',
+              ),
+            ),
+          );
+        }
+      }
     } else {
       scaffoldMessenger.showSnackBar(
         SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
       );
     }
   }
+
+  Future<Map<String, dynamic>> _callBackendSocialLogin(String idToken) async {
+    try {
+      final response = await http.post(
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/auth/social-login',
+        ), // Replace with your actual backend URL
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'provider': 'google',
+          'idToken':
+              idToken, // Original Firebase ID token with picture field included
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+        return {'success': true, 'data': responseData};
+      } else {
+        print('Backend error: ${response.body}');
+        return {
+          'success': false,
+          'message': 'Server error: ${response.statusCode}',
+        };
+      }
+    } catch (e) {
+      print('Network error: $e');
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  // Future<void> _handleSignIn(BuildContext context) async {
+  //   final navigator = Navigator.of(context);
+  //   final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+  //   final result = await AuthService.signInWithGoogle();
+
+  //   if (result['success'] == true) {
+  //     print(result['idToken']);
+  //     navigator.pushReplacementNamed('/dashboard');
+  //   } else {
+  //     scaffoldMessenger.showSnackBar(
+  //       SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
+  //     );
+  //   }
+  // }
 }
-
-
 
 // class ContinueWithGoogleButton extends StatelessWidget {
 //   const ContinueWithGoogleButton({super.key});
