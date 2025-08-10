@@ -28,6 +28,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   String? _selectedGender;
   String? _selectedBloodType;
+  String? _selectedCountry;
 
   final List<String> _genders = ['Male', 'Female', 'Other'];
   final List<String> _bloodTypes = [
@@ -39,6 +40,18 @@ class _RegisterPageState extends State<RegisterPage> {
     'AB-',
     'O+',
     'O-',
+  ];
+  final List<String> _countries = [
+    'India',
+    'United States',
+    'United Kingdom',
+    'United Arab Emirates',
+    'Canada',
+    'Australia',
+    'Germany',
+    'France',
+    'Netherlands',
+    'Singapore',
   ];
 
   @override
@@ -134,6 +147,17 @@ class _RegisterPageState extends State<RegisterPage> {
                           onChanged: (value) {
                             setState(() {
                               _selectedBloodType = value;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildDropdownField(
+                          value: _selectedCountry,
+                          hintText: 'Country',
+                          items: _countries,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedCountry = value;
                             });
                           },
                         ),
@@ -323,7 +347,8 @@ class _RegisterPageState extends State<RegisterPage> {
           _confirmPasswordController.text.isEmpty ||
           _ageController.text.isEmpty ||
           _selectedGender == null ||
-          _selectedBloodType == null) {
+          _selectedBloodType == null ||
+          _selectedCountry == null) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -363,12 +388,14 @@ class _RegisterPageState extends State<RegisterPage> {
           "age": int.parse(_ageController.text),
           "gender": _selectedGender,
           "bloodGroup": _selectedBloodType,
+          "country": _selectedCountry,
           "role": "user",
-          'referredBy':
-              _referredByController.text.trim().isEmpty
-                  ? null
-                  : _referredByController.text.trim(),
         };
+
+        // Only add referredBy field if it has a value
+        if (_referredByController.text.trim().isNotEmpty) {
+          requestBody['referredBy'] = _referredByController.text.trim();
+        }
 
         // Make the registration API call
         final response = await http.post(
@@ -418,6 +445,7 @@ class _RegisterPageState extends State<RegisterPage> {
           }
         } else {
           // Handle HTTP error status codes
+          print('🤣');
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               duration: const Duration(seconds: 3),
@@ -468,9 +496,8 @@ class _RegisterPageState extends State<RegisterPage> {
         );
       }
     }
-  }
+  } // New function to handle automatic sign-in after registration
 
-  // New function to handle automatic sign-in after registration
   Future<void> _autoSignIn(String email, String password) async {
     try {
       // Prepare the sign-in request body
@@ -587,7 +614,6 @@ class _RegisterPageState extends State<RegisterPage> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _referredByController.dispose();
-
     _ageController.dispose();
     super.dispose();
   }

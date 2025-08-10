@@ -203,11 +203,6 @@ Future<void> _uploadProfilePicture() async {
 
     // Create multipart file with proper filename
     try {
-      // Debug the file before creating multipart
-      print('File exists: ${await _selectedImage!.exists()}');
-      print('File path: ${_selectedImage!.path}');
-      print('File basename: ${path.basename(_selectedImage!.path)}');
-      print('File extension: ${path.extension(_selectedImage!.path)}');
       
       // Force PNG content type as required by API
       final contentType = 'image/png';
@@ -221,17 +216,7 @@ Future<void> _uploadProfilePicture() async {
         contentType: MediaType.parse(contentType), // Force PNG content type
       );
       request.files.add(multipartFile);
-      print('Added file with field name: profilePicture');
-      print('File name: ${multipartFile.filename}');
-      print('Content type: ${multipartFile.contentType}');
-      print('File length: ${multipartFile.length}');
-      
-      // Debug the complete request
-      print('Request files count: ${request.files.length}');
-      print('Request fields: ${request.fields}');
-      print('Complete request headers: ${request.headers}');
     } catch (e) {
-      print('ERROR creating multipart file: $e');
       _showErrorSnackBar('Failed to prepare image for upload.');
       setState(() {
         isSaving = false;
@@ -1080,4 +1065,5 @@ Future<void> _uploadProfilePicture() async {
       },
     );
   }
+
 }

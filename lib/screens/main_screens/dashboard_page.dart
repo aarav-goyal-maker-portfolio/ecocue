@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
+import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/constants/globals.dart';
@@ -35,6 +36,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool isLoadingTips = false;
   int _currentTipIndex = 0;
   Timer? _autoScrollTimer;
+  Map<String, dynamic>? userProfile;
+  bool isLoading = false;
+
+  static const Map<String, int> countryTimezoneOffsets = {
+    'India': 330, // UTC+5:30 (in minutes)
+    'United States': -300, // UTC-5 (EST, in minutes)
+    'United Kingdom': 0, // UTC+0 (GMT, in minutes)
+    'United Arab Emirates': 240, // UTC+4 (in minutes)
+    'Canada': -300, // UTC-5 (EST, in minutes)
+    'Australia': 600, // UTC+10 (AEST, in minutes)
+    'Germany': 60, // UTC+1 (CET, in minutes)
+    'France': 60, // UTC+1 (CET, in minutes)
+    'Netherlands': 60, // UTC+1 (CET, in minutes)
+    'Singapore': 480, // UTC+8 (in minutes)
+  };
+
   PageController _tipCarouselController = PageController();
 
   final TextEditingController _hydrationController = TextEditingController();
@@ -859,7 +876,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-Widget _buildQuickAccessSection(BuildContext context) {
+  Widget _buildQuickAccessSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -877,7 +894,7 @@ Widget _buildQuickAccessSection(BuildContext context) {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             GestureDetector(
-              onTap: () => _showDailyLogDialog(context),
+              onTap: () => _handleDailyLogTap(context),
               child: _buildQuickAccessButton(context, 'Daily Log'),
             ),
           ],
@@ -886,66 +903,69 @@ Widget _buildQuickAccessSection(BuildContext context) {
     );
   }
 
-  void _showDailyLogDialog(BuildContext context) {
+  void _handleDailyLogTap(BuildContext context) {
+    // Get user's country
+    final userCountry = userProfile?['country'] ?? "India";
+
+    // Get the timezone offset for the user's country
+    final timezoneOffsetMinutes =
+        countryTimezoneOffsets[userCountry] ??
+        330; // Default to India if country not found
+
+    // Get current time in user's timezone
+    final now = DateTime.now().toUtc().add(
+      Duration(minutes: timezoneOffsetMinutes),
+    );
+    final currentHour = now.hour;
+
+    debugPrint('User country: $userCountry');
+    debugPrint('Timezone offset: $timezoneOffsetMinutes minutes');
+    debugPrint('Current local time: $now');
+    debugPrint('Current hour: $currentHour');
+
+    if (currentHour >= 21) {
+      // 9 PM or later in user's local time
+      // Direct navigation without popup
+      debugPrint('Navigating to daily log with steps: $globalStepCount');
+      context.push('/daily-log', extra: globalStepCount ?? 0);
+    } else {
+      // Show restriction dialog
+      _showTimeRestrictionDialog(context, userCountry);
+    }
+  }
+
+  // Updated restriction dialog to show user's local time
+  void _showTimeRestrictionDialog(BuildContext context, String userCountry) {
+    final timezoneOffsetMinutes = countryTimezoneOffsets[userCountry] ?? 330;
+    final localTime = DateTime.now().toUtc().add(
+      Duration(minutes: timezoneOffsetMinutes),
+    );
+    final localTimeString =
+        "${localTime.hour.toString().padLeft(2, '0')}:${localTime.minute.toString().padLeft(2, '0')}";
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Daily Log Reminder',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Lexend',
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            'We recommend filling out your daily log at the end of the day for the most accurate tracking.',
-            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+          title: Text('Daily Log Restricted'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Daily log is only available from 9:00 PM onwards in your local time.',
+              ),
+              SizedBox(height: 8),
+              Text('Your current local time: $localTimeString'),
+              Text('Country: $userCountry'),
+            ],
           ),
           actions: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    'I will fill it later',
-                    style: TextStyle(
-                      color: Colors.white70, 
-                      fontFamily: 'Lexend'
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    debugPrint(
-                      'Navigating to daily log with steps: $globalStepCount',
-                    );
-                    context.push('/daily-log', extra: globalStepCount ?? 0);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.green,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'Fill it now',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'Lexend',
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ],
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text('OK'),
             ),
           ],
         );
@@ -992,92 +1012,6 @@ Widget _buildQuickAccessSection(BuildContext context) {
       ),
     );
   }
-
-  // Widget _buildQuickAccessSection(BuildContext context) {
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       Text(
-  //         'Quick Access',
-  //         style: TextStyle(
-  //           fontFamily: 'Lexend',
-  //           color: context.signUpTextHeader,
-  //           fontSize: 24,
-  //           fontWeight: FontWeight.w600,
-  //         ),
-  //       ),
-  //       const SizedBox(height: 20),
-  //       Row(
-  //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //         children: [
-  //           // GestureDetector(
-  //           //   onTap: () {
-  //           //     context.push('/daily-log', extra: globalStepCount);
-  //           //   },
-
-  //           //   child: _buildQuickAccessButton(context, 'Daily Log'),
-  //           // ),
-  //           GestureDetector(
-  //             onTap: () async {
-  //               debugPrint(
-  //                 'Navigating to daily log with steps: $globalStepCount',
-  //               );
-  //               context.push('/daily-log', extra: globalStepCount ?? 0);
-  //             },
-  //             child: _buildQuickAccessButton(context, 'Daily Log'),
-  //           ),
-  //           // const SizedBox(width: 16),
-  //           // GestureDetector(
-  //           //   onTap: () {
-  //           //     context.go('/challenges');
-  //           //   },
-  //           //   child: _buildQuickAccessButton(context, 'Challenges'),
-  //           // ),
-  //         ],
-  //       ),
-  //     ],
-  //   );
-  // }
-
-  // Widget _buildQuickAccessButton(BuildContext context, String title) {
-  //   return Container(
-  //   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-  //   decoration: BoxDecoration(
-  //     color: context.bgColor,
-  //     borderRadius: BorderRadius.circular(30),
-  //     border: Border.all(color: context.borderColor, width: 1.5),
-  //     boxShadow: [
-  //       BoxShadow(
-  //         color: context.shadowColor,
-  //         blurRadius: 10,
-  //         offset: Offset(0, 4),
-  //       ),
-  //     ],
-  //   ),
-  //   child: ClipRRect(
-  //     borderRadius: BorderRadius.circular(30),
-  //     child: BackdropFilter(
-  //       filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-  //       child: Row(
-  //         mainAxisSize: MainAxisSize.min,
-  //         children: [
-  //           Icon(Icons.eco, color: context.iconColor, size: 22),
-  //           const SizedBox(width: 8),
-  //           Text(
-  //             title,
-  //             style: TextStyle(
-  //               fontFamily: 'Lexend',
-  //               color: context.textColor,
-  //               fontSize: 18,
-  //               fontWeight: FontWeight.bold,
-  //             ),
-  //           ),
-  //         ],
-  //       ),
-  //     ),
-  //   ),
-  // );
-  // }
 
   Widget _buildChallengesSection() {
     if (isChallengesLoading) {
@@ -1257,10 +1191,74 @@ Widget _buildQuickAccessSection(BuildContext context) {
     );
   }
 
+  Future<void> _loadUserProfile() async {
+    try {
+      // Set loading state
+      setState(() {
+        isLoading = true;
+      });
+
+      // First try to get cached user data
+      final cachedUserData = await TokenManager.getUserData();
+      if (cachedUserData != null) {
+        setState(() {
+          userProfile = cachedUserData;
+          isLoading = false;
+        });
+      }
+
+      // Then fetch fresh data from API
+      final freshProfile = await ApiService.getUserProfile();
+      if (freshProfile != null) {
+        setState(() {
+          userProfile = freshProfile;
+          isLoading = false;
+        });
+
+        // Update cached data
+        await TokenManager.saveTokens(
+          accessToken: await TokenManager.getAccessToken() ?? '',
+          refreshToken: await TokenManager.getRefreshToken() ?? '',
+          userData: freshProfile,
+        );
+      } else {
+        // If API call fails but we have cached data, that's ok
+        if (cachedUserData == null) {
+          setState(() {
+            isLoading = false;
+          });
+
+          // Check mounted before using context
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Failed to load profile data'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      print('Error loading profile: $e');
+
+      // Check mounted before using context
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error loading profile: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _autoScrollTimer?.cancel();
     _tipCarouselController.dispose();
     super.dispose();
+    _loadUserProfile();
   }
 }

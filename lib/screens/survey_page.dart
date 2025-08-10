@@ -1,3 +1,5 @@
+
+
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -104,14 +106,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         _animationController.forward();
       }
     });
-  }
-
-  void _onQuestionChanged() {
-    if (_animationController.isAnimating) {
-      _animationController.stop();
-    }
-    _animationController.reset();
-    _animationController.forward();
   }
 
   Future<void> _initializeSurvey() async {
@@ -285,7 +279,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
     } catch (e) {
       setState(() {
-        errorMessage = 'Network error. Please check your connection.';
+        errorMessage = 'Make sure the food percentages add up to 100% and please try again.';
         isLoading = false;
       });
     }
@@ -365,6 +359,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   void _selectAnswer(dynamic value) {
     setState(() {
       selectedAnswers[currentQuestionIndex] = value;
+
+      // Clear answers for questions that become invalid
+      String changedField = questions[currentQuestionIndex]['field'];
+      for (int i = currentQuestionIndex + 1; i < questions.length; i++) {
+        final question = questions[i];
+        if (question['condition'] != null &&
+            question['condition']['field'] == changedField &&
+            !_shouldShowQuestion(i)) {
+          selectedAnswers[i] = null;
+        }
+      }
     });
   }
 
@@ -388,8 +393,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     if (currentQuestionIndex < questions.length - 1) {
       setState(() {
         currentQuestionIndex++;
+
+        // Skip questions that shouldn't be shown
+        while (currentQuestionIndex < questions.length - 1 &&
+            !_shouldShowQuestion(currentQuestionIndex)) {
+          selectedAnswers[currentQuestionIndex] = null;
+          currentQuestionIndex++;
+        }
       });
-      _pageController.nextPage(
+
+      _pageController.animateToPage(
+        currentQuestionIndex,
         duration: Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
@@ -447,7 +461,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     final conditionValues = List<String>.from(condition['values']);
 
     // Find the question with the matching field
-    for (int i = 0; i < questionIndex; i++) {
+    for (int i = 0; i < questions.length; i++) {
       if (questions[i]['field'] == conditionField) {
         final answer = selectedAnswers[i];
         if (answer != null) {
@@ -597,74 +611,99 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     int questionIndex,
   ) {
     TextEditingController controller = TextEditingController();
+
     if (selectedAnswers[questionIndex] != null) {
       controller.text = selectedAnswers[questionIndex].toString();
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 40),
-        // Question text - animates from bottom to top first
-        Text(
-          question['question'],
-          style: TextStyle(
-            color: context.signUpTextHeader,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-          ),
-        ).animate().slideY(
-          begin: 3.0, // Start from bottom
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 900ms
-        ),
-        SizedBox(height: 40),
-        // Input field - animates from right after question animation
-        Container(
-          padding: EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            border: Border.all(
-              color: context.unselectedOptionRingPageGraphColor,
-              width: 2,
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
+    return GestureDetector(
+      onTap: () {
+        // This will unfocus any currently focused widget
+        FocusScope.of(context).unfocus();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 40),
+          // Question text - animates from bottom to top first
+          Text(
+            question['question'],
             style: TextStyle(
-              color: Colors.black, // Always dark text
-              fontSize: 18,
+              color: context.signUpTextHeader,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              height: 1.2,
             ),
-            decoration: InputDecoration(
-              hintText: question['placeholder'] ?? 'Enter number',
-              hintStyle: TextStyle(
-                color: Colors.grey[600], // Dark hint text
-              ),
-              border: InputBorder.none,
-            ),
-            onChanged: (value) {
-              // Remove setState to prevent rebuilds and focus loss
-              if (value.isNotEmpty) {
-                final numValue = int.tryParse(value);
-                if (numValue != null) {
-                  selectedAnswers[questionIndex] = numValue;
-                }
-              } else {
-                selectedAnswers[questionIndex] = null;
-              }
-            },
+          ).animate().slideY(
+            begin: 3.0, // Start from bottom
+            end: 0.0, // Move to original position
+            duration: 250.ms,
           ),
-        ).animate().slideX(
-          begin: 1.0, // Start from right
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 500ms
-          delay: 150.ms, // Reduced from 600ms to start sooner
-        ),
-        Spacer(),
-      ],
+          SizedBox(height: 40),
+          // Input field - animates from right after question animation
+          GestureDetector(
+            onTap: () {
+              // Prevent the outer GestureDetector from unfocusing when tapping the input
+            },
+            child: Container(
+              padding: EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                border: Border.all(
+                  color: context.unselectedOptionRingPageGraphColor,
+                  width: 2,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                style: TextStyle(color: Colors.black, fontSize: 18),
+                decoration: InputDecoration(
+                  hintText: question['placeholder'] ?? 'Enter number',
+                  hintStyle: TextStyle(color: Colors.grey[600]),
+                  border: InputBorder.none,
+                ),
+                onChanged: (value) {
+                  setState(() {
+                    if (value.isNotEmpty) {
+                      final numValue = int.tryParse(value);
+                      if (numValue != null) {
+                        selectedAnswers[questionIndex] = numValue;
+                      }
+                    } else {
+                      selectedAnswers[questionIndex] = null;
+                    }
+                  });
+                },
+                onSubmitted: (value) {
+                  // This will be called when user presses "Done" on keyboard
+                  final trimmedValue = value.trim();
+                  setState(() {
+                    if (trimmedValue.isNotEmpty) {
+                      final numValue = int.tryParse(trimmedValue);
+                      if (numValue != null) {
+                        selectedAnswers[questionIndex] = numValue;
+                      }
+                    } else {
+                      selectedAnswers[questionIndex] = null;
+                    }
+                  });
+                  // TextField will automatically lose focus after onSubmitted
+                  FocusScope.of(context).unfocus();
+                },
+              ),
+            ),
+          ).animate().slideX(
+            begin: 1.0,
+            end: 0.0,
+            duration: 250.ms,
+            delay: 150.ms,
+          ),
+          Spacer(),
+        ],
+      ),
     );
   }
 
@@ -1146,7 +1185,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   void dispose() {
     _pageController.dispose();
     _animationController.dispose();
-
     super.dispose();
   }
 }
