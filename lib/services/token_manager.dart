@@ -11,7 +11,7 @@
 //   static const String _refreshTokenKey = 'refresh_token'; // Updated to match TokenStorage
 //   static const String _userDataKey = 'user_data';
 //   static const String _expiresAtKey = 'expires_at'; // New key for expiration
-  
+
 //   // Add your Firebase API key here
 //   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
 
@@ -24,11 +24,11 @@
 //     final prefs = await SharedPreferences.getInstance();
 //     await prefs.setString(_accessTokenKey, accessToken);
 //     await prefs.setString(_refreshTokenKey, refreshToken);
-    
+
 //     if (userData != null) {
 //       await prefs.setString(_userDataKey, json.encode(userData));
 //     }
-    
+
 //     if (expiresAt != null) {
 //       await prefs.setInt(_expiresAtKey, expiresAt);
 //     }
@@ -78,7 +78,7 @@
 //     try {
 //       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 //       final refreshToken = await getRefreshToken();
-      
+
 //       if (refreshToken == null) {
 //         print('No refresh token found');
 //         return false;
@@ -110,7 +110,7 @@
 //           userData: existingUserData,
 //           expiresAt: newExpiresAt,
 //         );
-        
+
 //         print('Token refreshed successfully');
 //         return true;
 //       } else {
@@ -150,6 +150,7 @@
 import 'dart:convert';
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
+import 'package:ecohealth/services/footprint_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
@@ -161,7 +162,7 @@ class TokenManager {
   static const String _userDataKey = 'user_data';
   static const String _expiresAtKey = 'expires_at';
   static const String _loginMethodKey = 'login_method';
-  
+
   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
 
   static Future<void> saveTokens({
@@ -174,15 +175,15 @@ class TokenManager {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_accessTokenKey, accessToken);
     await prefs.setString(_refreshTokenKey, refreshToken);
-    
+
     if (userData != null) {
       await prefs.setString(_userDataKey, json.encode(userData));
     }
-    
+
     if (expiresAt != null) {
       await prefs.setInt(_expiresAtKey, expiresAt);
     }
-    
+
     if (loginMethod != null) {
       await prefs.setString(_loginMethodKey, loginMethod);
     }
@@ -236,27 +237,29 @@ class TokenManager {
   static Future<Map<String, dynamic>?> signInWithGoogle() async {
     try {
       print('Starting Google Sign-In...');
-      
+
       // Initialize GoogleSignIn instance
       await GoogleSignIn.instance.initialize();
-      
+
       // Authenticate the user
-      final GoogleSignInAccount googleUser = await GoogleSignIn.instance.authenticate();
-      
+      final GoogleSignInAccount googleUser =
+          await GoogleSignIn.instance.authenticate();
+
       print('Google user authenticated: ${googleUser.email}');
 
       // Get the ID token for Firebase
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      
+
       if (googleAuth.idToken == null) {
         print('Failed to get Google ID token');
         return null;
       }
 
       // Get access token using authorizationClient
-      final GoogleSignInClientAuthorization? clientAuth = 
-          await googleUser.authorizationClient.authorizationForScopes(['email', 'profile']);
-      
+      final GoogleSignInClientAuthorization? clientAuth = await googleUser
+          .authorizationClient
+          .authorizationForScopes(['email', 'profile']);
+
       if (clientAuth?.accessToken == null) {
         print('Failed to get Google access token');
         return null;
@@ -273,7 +276,8 @@ class TokenManager {
       print('Attempting Firebase authentication...');
 
       // Sign in to Firebase with the Google credential
-      final UserCredential userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+      final UserCredential userCredential = await FirebaseAuth.instance
+          .signInWithCredential(credential);
       final User? user = userCredential.user;
 
       if (user == null) {
@@ -327,10 +331,9 @@ class TokenManager {
         'accessToken': idToken,
         'isNewUser': userCredential.additionalUserInfo?.isNewUser ?? false,
       };
-
     } catch (e) {
       print('Google Sign-In error: $e');
-      
+
       // Sign out from Google and Firebase on error
       try {
         await GoogleSignIn.instance.signOut();
@@ -338,11 +341,8 @@ class TokenManager {
       } catch (signOutError) {
         print('Error during cleanup: $signOutError');
       }
-      
-      return {
-        'success': false,
-        'error': e.toString(),
-      };
+
+      return {'success': false, 'error': e.toString()};
     }
   }
 
@@ -350,19 +350,20 @@ class TokenManager {
   static Future<void> signOut() async {
     try {
       final loginMethod = await getLoginMethod();
-      
+
       // Sign out from Firebase
       await FirebaseAuth.instance.signOut();
-      
+
       // If user signed in with Google, also sign out from Google
       if (loginMethod == 'google') {
         await GoogleSignIn.instance.signOut();
         print('Signed out from Google');
       }
-      
+
       // Clear local tokens
       await clearTokens();
-      
+      WeeklySummaryService.onUserSignOut();
+
       print('Sign out completed');
     } catch (e) {
       print('Error during sign out: $e');
@@ -377,7 +378,7 @@ class TokenManager {
       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final refreshToken = await getRefreshToken();
       final loginMethod = await getLoginMethod();
-      
+
       if (refreshToken == null) {
         print('No refresh token found');
         return false;
@@ -391,7 +392,7 @@ class TokenManager {
             // Force refresh the token
             final newIdToken = await currentUser.getIdToken(true);
             final newRefreshToken = currentUser.refreshToken;
-            
+
             if (newIdToken != null && newRefreshToken != null) {
               final newExpiresAt = currentTimestamp + 3600; // 1 hour
               final existingUserData = await getUserData();
@@ -403,7 +404,7 @@ class TokenManager {
                 expiresAt: newExpiresAt,
                 loginMethod: loginMethod,
               );
-              
+
               print('Firebase token refreshed successfully');
               return true;
             }
@@ -415,14 +416,12 @@ class TokenManager {
       }
 
       // Fallback to REST API method (works for both email and Google)
-      final url = 'https://securetoken.googleapis.com/v1/token?key=$firebaseApiKey';
+      final url =
+          'https://securetoken.googleapis.com/v1/token?key=$firebaseApiKey';
       final response = await http.post(
         Uri.parse(url),
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        body: {
-          'grant_type': 'refresh_token',
-          'refresh_token': refreshToken,
-        },
+        body: {'grant_type': 'refresh_token', 'refresh_token': refreshToken},
       );
 
       if (response.statusCode == 200) {
@@ -441,7 +440,7 @@ class TokenManager {
           expiresAt: newExpiresAt,
           loginMethod: loginMethod,
         );
-        
+
         print('Token refreshed successfully via REST API');
         return true;
       } else {
@@ -461,7 +460,9 @@ class TokenManager {
     final expiresAt = await getExpiresAt();
 
     // Check if access token is still valid (with 60 second buffer)
-    if (accessToken != null && expiresAt != null && currentTimestamp < expiresAt - 60) {
+    if (accessToken != null &&
+        expiresAt != null &&
+        currentTimestamp < expiresAt - 60) {
       return accessToken;
     }
 

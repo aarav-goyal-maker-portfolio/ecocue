@@ -1,3 +1,4 @@
+import 'package:ecohealth/services/footprint_service.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -55,7 +56,7 @@ class TrackScreen extends StatelessWidget {
               const SizedBox(height: 50),
 
               // Impact Visualization Section
-               Text(
+              Text(
                 'Impact Visualization',
                 style: TextStyle(
                   fontFamily: 'Lexend',
@@ -69,9 +70,7 @@ class TrackScreen extends StatelessWidget {
               // Carbon Footprint Card
               Container(
                 width: double.infinity,
-                height:
-                    MediaQuery.of(context).size.height *
-                    0.35, // Fixed height instead of Expanded
+                height: MediaQuery.of(context).size.height * 0.35,
                 padding: const EdgeInsets.symmetric(
                   vertical: 15,
                   horizontal: 24,
@@ -81,118 +80,283 @@ class TrackScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: context.signUpTextHeader, width: 1),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                     Text(
-                      'Carbon Footprint',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: context.signUpTextHeader,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
+                child: FutureBuilder<WeeklySummary?>(
+                  future: WeeklySummaryService.getWeeklySummary(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                     Text(
-                      '250 kg CO2e',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
-                        color: context.signUpTextHeader,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
+                    if (snapshot.hasError ||
+                        !snapshot.hasData ||
+                        snapshot.data == null) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Carbon Footprint',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: context.signUpTextHeader,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            '0.0 kg CO2e',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 36,
+                              fontWeight: FontWeight.bold,
+                              color: context.signUpTextHeader,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'No data available yet',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 16,
+                              color: context.dashboardEcoTipText,
+                            ),
+                          ),
+                          const SizedBox(height: 32),
+                          Expanded(
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.eco,
+                                    size: 48,
+                                    color: context.dashboardEcoTipText
+                                        .withOpacity(0.3),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Start logging your daily activities\nto see your carbon footprint',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 14,
+                                      color: context.dashboardEcoTipText
+                                          .withOpacity(0.7),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
 
-                     Row(
+                    final weeklySummary = snapshot.data!;
+                    final past7Days =
+                        weeklySummary.dailyLogsSorted.take(7).toList();
+
+                    // Handle case where there are no daily logs
+                    if (past7Days.isEmpty) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Carbon Footprint',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: context.signUpTextHeader,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            '0.0 kg CO2e',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 36,
+                              fontWeight: FontWeight.bold,
+                              color: context.signUpTextHeader,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'No logs this week',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 16,
+                              color: context.dashboardEcoTipText,
+                            ),
+                          ),
+                          const SizedBox(height: 32),
+                          Expanded(
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.eco,
+                                    size: 48,
+                                    color: context.dashboardEcoTipText
+                                        .withOpacity(0.3),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Start logging your daily activities\nto see your carbon footprint',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 14,
+                                      color: context.dashboardEcoTipText
+                                          .withOpacity(0.7),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    final totalWeekly =
+                        weeklySummary.totalWeeklyCarbonFootprint;
+
+                    // Calculate percentage change (using dummy previous week data for now)
+                    final previousWeekTotal =
+                        280.0; // You can implement this based on your needs
+                    final percentageChange =
+                        ((totalWeekly - previousWeekTotal) /
+                            previousWeekTotal *
+                            100);
+                    final isPositive = percentageChange >= 0;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'This Month ',
+                          'Carbon Footprint',
                           style: TextStyle(
                             fontFamily: 'Lexend',
-                            fontSize: 16,
-                            color: context.dashboardEcoTipText,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: context.signUpTextHeader,
                           ),
                         ),
+                        const SizedBox(height: 12),
                         Text(
-                          '-15%',
+                          '${totalWeekly.toStringAsFixed(1)} kg CO2e',
                           style: TextStyle(
                             fontFamily: 'Lexend',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: context.postLikedColor,
+                            fontSize: 36,
+                            fontWeight: FontWeight.bold,
+                            color: context.signUpTextHeader,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Text(
+                              'Past 7 Days ',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 16,
+                                color: context.dashboardEcoTipText,
+                              ),
+                            ),
+                            Text(
+                              '${isPositive ? '+' : ''}${percentageChange.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color:
+                                    isPositive
+                                        ? Colors.red
+                                        : context.postLikedColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+
+                        // Bar Chart with past 7 days data
+                        Expanded(
+                          child: BarChart(
+                            BarChartData(
+                              alignment: BarChartAlignment.spaceAround,
+                              maxY:
+                                  past7Days.isEmpty
+                                      ? 50
+                                      : past7Days
+                                              .map(
+                                                (e) =>
+                                                    e.calculatedDailyCarbonFootprint,
+                                              )
+                                              .reduce((a, b) => a > b ? a : b) +
+                                          10,
+                              minY: 0,
+                              gridData: const FlGridData(show: false),
+                              titlesData: FlTitlesData(
+                                show: true,
+                                bottomTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    reservedSize: 30,
+                                    getTitlesWidget: (value, meta) {
+                                      if (value.toInt() >= 0 &&
+                                          value.toInt() < past7Days.length) {
+                                        final date = DateTime.parse(
+                                          past7Days[value.toInt()].date,
+                                        );
+                                        final dayName = _getDayName(
+                                          date.weekday,
+                                        );
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 8.0,
+                                          ),
+                                          child: Text(
+                                            dayName,
+                                            style: TextStyle(
+                                              fontFamily: 'Lexend',
+                                              fontSize: 12,
+                                              color: context.challengeCardText,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      return const Text('');
+                                    },
+                                  ),
+                                ),
+                                leftTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false),
+                                ),
+                                topTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false),
+                                ),
+                                rightTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false),
+                                ),
+                              ),
+                              borderData: FlBorderData(show: false),
+                              barGroups:
+                                  past7Days.asMap().entries.map((entry) {
+                                    return _buildBarGroup(
+                                      context,
+                                      entry.key,
+                                      entry
+                                          .value
+                                          .calculatedDailyCarbonFootprint,
+                                    );
+                                  }).toList(),
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 32),
-
-                    // Bar Chart
-                    Expanded(
-                      child: BarChart(
-                        BarChartData(
-                          alignment: BarChartAlignment.spaceAround,
-                          maxY: 300,
-                          minY: 0,
-                          gridData: const FlGridData(show: false),
-                          titlesData: FlTitlesData(
-                            show: true,
-                            bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                reservedSize: 30,
-                                getTitlesWidget: (value, meta) {
-                                  final months = [
-                                    'Jan',
-                                    'Feb',
-                                    'Mar',
-                                    'Apr',
-                                    'May',
-                                    'Jun',
-                                  ];
-                                  if (value.toInt() >= 0 &&
-                                      value.toInt() < months.length) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(top: 8.0),
-                                      child: Text(
-                                        months[value.toInt()],
-                                        style: TextStyle(
-                                          fontFamily: 'Lexend',
-                                          fontSize: 14,
-                                          color: context.challengeCardText,
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                  return const Text('');
-                                },
-                              ),
-                            ),
-                            leftTitles: const AxisTitles(
-                              sideTitles: SideTitles(showTitles: false),
-                            ),
-                            topTitles: const AxisTitles(
-                              sideTitles: SideTitles(showTitles: false),
-                            ),
-                            rightTitles: const AxisTitles(
-                              sideTitles: SideTitles(showTitles: false),
-                            ),
-                          ),
-                          borderData: FlBorderData(show: false),
-                          barGroups: [
-                            _buildBarGroup(context, 0, 220),
-                            _buildBarGroup(context, 1, 280),
-                            _buildBarGroup(context, 2, 260),
-                            _buildBarGroup(context, 3, 240),
-                            _buildBarGroup(context, 4, 270),
-                            _buildBarGroup(context, 5, 250),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -200,6 +364,27 @@ class TrackScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _getDayName(int weekday) {
+    switch (weekday) {
+      case 1:
+        return 'Mon';
+      case 2:
+        return 'Tue';
+      case 3:
+        return 'Wed';
+      case 4:
+        return 'Thu';
+      case 5:
+        return 'Fri';
+      case 6:
+        return 'Sat';
+      case 7:
+        return 'Sun';
+      default:
+        return '';
+    }
   }
 
   Widget _buildActionItem({

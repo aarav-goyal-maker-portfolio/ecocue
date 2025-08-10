@@ -367,7 +367,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(6),
-                  color: Color(0xFF455C3D),
+                  color: Color(0xFF455C3D).withAlpha(150),
                 ),
                 child: Stack(
                   children: [
