@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -139,6 +140,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
   bool isLoading = false;
   bool hasMore = true;
   String? lastPostId;
+  Map<String, dynamic>? userProfile;
+  String currentUserId = '';
   int limit = 10;
   Map<String, VideoPlayerController> _videoControllers = {};
   final ScrollController _scrollController = ScrollController();
@@ -172,6 +175,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Future<void> _loadPosts() async {
     if (isLoading) return;
 
+    final freshProfile = await ApiService.getUserProfile();
+    if (freshProfile != null) {
+      setState(() {
+        userProfile = freshProfile;
+        currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? 'currentUserId';
+        isLoading = false;
+      });
+    }
     setState(() {
       isLoading = true;
     });
@@ -510,7 +521,15 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ],
                 ),
               ),
-              Icon(Icons.more_horiz, color: context.communityPostContent),
+              // Only show 3 dots if it's the user's own post
+              if (post.userId == currentUserId)
+                GestureDetector(
+                  onTap: () => _showPostOptions(context, post),
+                  child: Icon(
+                    Icons.more_horiz,
+                    color: context.communityPostContent,
+                  ),
+                ),
             ],
           ),
         ),
@@ -670,4 +689,369 @@ class _CommunityScreenState extends State<CommunityScreen> {
       ],
     );
   }
+
+  // Add this method to show the bottom sheet with post options
+  void _showPostOptions(BuildContext context, Post post) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.grey[900],
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (BuildContext context) {
+        return Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle indicator
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[600],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+
+              // Delete option
+              ListTile(
+                leading: Icon(Icons.delete, color: Colors.red),
+                title: Text(
+                  'Delete Post',
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontFamily: 'Lexend',
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop(); // Close bottom sheet
+                  _showDeleteConfirmation(context, post);
+                },
+              ),
+
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // Add this method to show delete confirmation dialog
+  void _showDeleteConfirmation(BuildContext context, Post post) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Colors.grey[900],
+          title: Text(
+            'Delete Post',
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Lexend',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to delete this post? This action cannot be undone.',
+            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(true);
+                _deletePost(post);
+              },
+              child: Text(
+                'Delete',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Add this method to handle post deletion
+  Future<void> _deletePost(Post post) async {
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      String url = 'https://bckn.bytespheredigital.com/api/feed/${post.postId}';
+
+      final response = await http.delete(
+        Uri.parse(url),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        // Remove post from the list
+        setState(() {
+          posts.removeWhere((p) => p.postId == post.postId);
+        });
+
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Post deleted successfully',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      } else {
+        throw Exception('Failed to delete post: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error deleting post: $e');
+
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to delete post. Please try again.',
+            style: TextStyle(fontFamily: 'Lexend'),
+          ),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  // Widget _buildPost(Post post) {
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       // Header
+  //       Padding(
+  //         padding: const EdgeInsets.all(16),
+  //         child: Row(
+  //           children: [
+  //             CircleAvatar(
+  //               radius: 20,
+  //               backgroundColor: AppColors.postButtonsColors,
+  //               backgroundImage:
+  //                   post.profilePictureUrl != null &&
+  //                           post.profilePictureUrl!.isNotEmpty
+  //                       ? NetworkImage(post.profilePictureUrl!)
+  //                       : null,
+  //               child:
+  //                   (post.profilePictureUrl == null ||
+  //                           post.profilePictureUrl!.isEmpty)
+  //                       ? const Icon(
+  //                         Icons.person,
+  //                         color: Colors.white,
+  //                         size: 20,
+  //                       )
+  //                       : null,
+  //             ),
+
+  //             const SizedBox(width: 12),
+  //             Expanded(
+  //               child: Column(
+  //                 crossAxisAlignment: CrossAxisAlignment.start,
+  //                 children: [
+  //                   Text(
+  //                     post.userName,
+  //                     style: TextStyle(
+  //                       fontFamily: 'Lexend',
+  //                       color: context.communityPostContent,
+  //                       fontSize: 16,
+  //                       fontWeight: FontWeight.w600,
+  //                     ),
+  //                   ),
+  //                   Text(
+  //                     _getTimeAgo(post.createdAt),
+  //                     style: TextStyle(
+  //                       fontFamily: 'Lexend',
+  //                       color: AppColors.postButtonsColors,
+  //                       fontSize: 14,
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+  //             Icon(Icons.more_horiz, color: context.communityPostContent),
+  //           ],
+  //         ),
+  //       ),
+
+  //       // Content
+  //       Padding(
+  //         padding: const EdgeInsets.symmetric(horizontal: 16),
+  //         child: Text(
+  //           post.textContent,
+  //           style: TextStyle(
+  //             fontFamily: 'Lexend',
+  //             color: context.communityPostContent,
+  //             fontSize: 14,
+  //             height: 1.4,
+  //           ),
+  //         ),
+  //       ),
+
+  //       const SizedBox(height: 16),
+
+  //       // Media content
+  //       if (post.hasMedia)
+  //         Container(
+  //           margin: const EdgeInsets.all(0),
+  //           // height: MediaQuery.of(context).size.height * 0.4,
+  //           child:
+  //               post.hasVideo
+  //                   ? Center(child: _buildVideoPlayer(post))
+  //                   : Image.network(
+  //                     post.imageUrl!,
+  //                     width: double.infinity,
+  //                     fit: BoxFit.cover,
+  //                     errorBuilder: (context, error, stackTrace) {
+  //                       return Container(
+  //                         decoration: BoxDecoration(
+  //                           gradient: LinearGradient(
+  //                             begin: Alignment.topCenter,
+  //                             end: Alignment.bottomCenter,
+  //                             colors: [
+  //                               AppColors.imageFallbackGradientColor2,
+  //                               AppColors.imageFallbackGradientColor1,
+  //                             ],
+  //                           ),
+  //                         ),
+  //                         child: const Center(
+  //                           child: Icon(
+  //                             Icons.eco,
+  //                             color: Colors.white,
+  //                             size: 48,
+  //                           ),
+  //                         ),
+  //                       );
+  //                     },
+  //                   ),
+  //         ),
+
+  //       const SizedBox(height: 16),
+
+  //       // Actions
+  //       Padding(
+  //         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+  //         child: Row(
+  //           mainAxisAlignment: MainAxisAlignment.spaceAround,
+  //           children: [
+  //             // Like button
+  //             GestureDetector(
+  //               onTap: () => _toggleLike(post),
+  //               child: Row(
+  //                 mainAxisSize: MainAxisSize.min,
+  //                 children: [
+  //                   Icon(
+  //                     post.isLikedByUser
+  //                         ? Icons.favorite
+  //                         : Icons.favorite_border,
+  //                     color:
+  //                         post.isLikedByUser
+  //                             ? AppColors.postLikedColor
+  //                             : AppColors.postButtonsColors,
+  //                     size: 20,
+  //                   ),
+  //                   const SizedBox(width: 6),
+  //                   Text(
+  //                     post.likesCount.toString(),
+  //                     style: TextStyle(
+  //                       fontFamily: 'Lexend',
+  //                       color: AppColors.postButtonsColors,
+  //                       fontSize: 14,
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+
+  //             // Comment button
+  //             Row(
+  //               mainAxisSize: MainAxisSize.min,
+  //               children: [
+  //                 GestureDetector(
+  //                   onTap: () {
+  //                     context.push(
+  //                       '/comments',
+  //                       extra: {
+  //                         'userName': post.userName,
+  //                         'postId': post.postId,
+  //                         'postContent': post.textContent,
+  //                         'userId': post.userId,
+  //                         'createdAt': post.createdAt,
+  //                         'commentsCount': post.commentsCount,
+  //                         'imageUrl': post.imageUrl,
+  //                         'profilePictureUrl': post.profilePictureUrl,
+  //                         'hasVideo': post.hasVideo,
+  //                         'videoUrl': post.videoUrl,
+  //                       },
+  //                     );
+  //                   },
+  //                   child: FaIcon(
+  //                     FontAwesomeIcons.comment,
+  //                     color: AppColors.postButtonsColors,
+  //                     size: 19,
+  //                   ),
+  //                 ),
+  //                 const SizedBox(width: 6),
+  //                 Text(
+  //                   post.commentsCount.toString(),
+  //                   style: TextStyle(
+  //                     fontFamily: 'Lexend',
+  //                     color: AppColors.postButtonsColors,
+  //                     fontSize: 14,
+  //                   ),
+  //                 ),
+  //               ],
+  //             ),
+
+  //             // Share button
+  //             Row(
+  //               mainAxisSize: MainAxisSize.min,
+  //               children: [
+  //                 FaIcon(
+  //                   FontAwesomeIcons.paperPlane,
+  //                   color: AppColors.postButtonsColors,
+  //                   size: 19,
+  //                 ),
+  //                 const SizedBox(width: 6),
+  //                 Text(
+  //                   '0',
+  //                   style: TextStyle(
+  //                     fontFamily: 'Lexend',
+  //                     color: AppColors.postButtonsColors,
+  //                     fontSize: 14,
+  //                   ),
+  //                 ),
+  //               ],
+  //             ),
+  //           ],
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  // }
 }

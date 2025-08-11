@@ -1,5 +1,3 @@
-
-
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -279,7 +277,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
     } catch (e) {
       setState(() {
-        errorMessage = 'Make sure the food percentages add up to 100% and please try again.';
+        errorMessage =
+            'Make sure the food percentages add up to 100% and please try again.';
         isLoading = false;
       });
     }
@@ -666,16 +665,16 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   border: InputBorder.none,
                 ),
                 onChanged: (value) {
-                  setState(() {
-                    if (value.isNotEmpty) {
-                      final numValue = int.tryParse(value);
-                      if (numValue != null) {
-                        selectedAnswers[questionIndex] = numValue;
-                      }
-                    } else {
-                      selectedAnswers[questionIndex] = null;
+                  // Store the value without calling setState immediately
+                  // This prevents the TextField from losing focus during typing
+                  if (value.isNotEmpty) {
+                    final numValue = int.tryParse(value);
+                    if (numValue != null) {
+                      selectedAnswers[questionIndex] = numValue;
                     }
-                  });
+                  } else {
+                    selectedAnswers[questionIndex] = null;
+                  }
                 },
                 onSubmitted: (value) {
                   // This will be called when user presses "Done" on keyboard
@@ -692,6 +691,20 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   });
                   // TextField will automatically lose focus after onSubmitted
                   FocusScope.of(context).unfocus();
+                },
+                onEditingComplete: () {
+                  // Also update state when editing is complete (e.g., focus lost)
+                  setState(() {
+                    final value = controller.text.trim();
+                    if (value.isNotEmpty) {
+                      final numValue = int.tryParse(value);
+                      if (numValue != null) {
+                        selectedAnswers[questionIndex] = numValue;
+                      }
+                    } else {
+                      selectedAnswers[questionIndex] = null;
+                    }
+                  });
                 },
               ),
             ),

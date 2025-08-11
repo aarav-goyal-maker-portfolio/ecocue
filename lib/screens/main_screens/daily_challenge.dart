@@ -16,10 +16,19 @@ class ChallengesScreen extends StatefulWidget {
 }
 
 class _ChallengesScreenState extends State<ChallengesScreen> {
+  // Cache storage - static to persist across widget rebuilds
+  static List<Map<String, dynamic>>? _cachedAvailableChallenges;
+  static List<Map<String, dynamic>>? _cachedMyChallenges;
+  static DateTime? _lastCacheTime;
+
+  // Instance variables
   List<Map<String, dynamic>> availableChallenges = [];
   List<Map<String, dynamic>> myChallenges = [];
   bool isLoading = true;
   String? error;
+
+  // Cache duration - adjust as needed
+  static const Duration cacheValidDuration = Duration(minutes: 5);
 
   @override
   void initState() {
@@ -27,7 +36,37 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     _loadChallenges();
   }
 
+  bool get _hasCachedData =>
+      _cachedAvailableChallenges != null && _cachedMyChallenges != null;
+
+  bool get _isCacheValid =>
+      _lastCacheTime != null &&
+      DateTime.now().difference(_lastCacheTime!) < cacheValidDuration;
+
   Future<void> _loadChallenges() async {
+    // If we have cached data, use it immediately to avoid loading state
+    if (_hasCachedData) {
+      setState(() {
+        availableChallenges = List.from(_cachedAvailableChallenges!);
+        myChallenges = List.from(_cachedMyChallenges!);
+        isLoading = false;
+        error = null;
+      });
+
+      // If cache is still valid, no need to refresh from API
+      if (_isCacheValid) {
+        return;
+      }
+
+      // Cache exists but is stale, refresh in background
+      _refreshChallengesInBackground();
+    } else {
+      // No cache, show loading and fetch from API
+      await _fetchChallengesWithLoading();
+    }
+  }
+
+  Future<void> _fetchChallengesWithLoading() async {
     try {
       setState(() {
         isLoading = true;
@@ -35,6 +74,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
       });
 
       await Future.wait([_fetchAvailableChallenges(), _fetchMyChallenges()]);
+
+      // Update cache
+      _updateCache();
     } catch (e) {
       setState(() {
         error = e.toString();
@@ -46,7 +88,71 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     }
   }
 
-  Future<void> _fetchAvailableChallenges() async {
+  Future<void> _refreshChallengesInBackground() async {
+    try {
+      // Fetch new data silently
+      final List<Map<String, dynamic>> newAvailableChallenges = [];
+      final List<Map<String, dynamic>> newMyChallenges = [];
+
+      // Store current state to compare later
+      final List<Map<String, dynamic>> currentAvailable = List.from(
+        availableChallenges,
+      );
+      final List<Map<String, dynamic>> currentMy = List.from(myChallenges);
+
+      // Temporarily store in local variables
+      await Future.wait([
+        _fetchAvailableChallenges(
+          updateState: false,
+          targetList: newAvailableChallenges,
+        ),
+        _fetchMyChallenges(updateState: false, targetList: newMyChallenges),
+      ]);
+
+      // Only update UI if data has changed
+      if (_hasDataChanged(currentAvailable, newAvailableChallenges) ||
+          _hasDataChanged(currentMy, newMyChallenges)) {
+        setState(() {
+          availableChallenges = newAvailableChallenges;
+          myChallenges = newMyChallenges;
+        });
+      }
+
+      // Update cache with new data
+      _cachedAvailableChallenges = newAvailableChallenges;
+      _cachedMyChallenges = newMyChallenges;
+      _lastCacheTime = DateTime.now();
+    } catch (e) {
+      // Silent failure for background refresh
+      debugPrint('Background refresh failed: $e');
+    }
+  }
+
+  bool _hasDataChanged(
+    List<Map<String, dynamic>> oldData,
+    List<Map<String, dynamic>> newData,
+  ) {
+    if (oldData.length != newData.length) return true;
+
+    // Simple comparison - you might want to implement a more sophisticated comparison
+    for (int i = 0; i < oldData.length; i++) {
+      if (oldData[i].toString() != newData[i].toString()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _updateCache() {
+    _cachedAvailableChallenges = List.from(availableChallenges);
+    _cachedMyChallenges = List.from(myChallenges);
+    _lastCacheTime = DateTime.now();
+  }
+
+  Future<void> _fetchAvailableChallenges({
+    bool updateState = true,
+    List<Map<String, dynamic>>? targetList,
+  }) async {
     final accessToken = await TokenManager.getValidAccessToken();
     if (accessToken == null) {
       throw Exception('No valid access token available');
@@ -62,17 +168,25 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      setState(() {
-        availableChallenges = List<Map<String, dynamic>>.from(
-          data['challenges'],
-        );
-      });
+      final challenges = List<Map<String, dynamic>>.from(data['challenges']);
+
+      if (targetList != null) {
+        targetList.clear();
+        targetList.addAll(challenges);
+      } else if (updateState) {
+        setState(() {
+          availableChallenges = challenges;
+        });
+      }
     } else {
       throw Exception('Failed to load available challenges');
     }
   }
 
-  Future<void> _fetchMyChallenges() async {
+  Future<void> _fetchMyChallenges({
+    bool updateState = true,
+    List<Map<String, dynamic>>? targetList,
+  }) async {
     final accessToken = await TokenManager.getValidAccessToken();
     if (accessToken == null) {
       throw Exception('No valid access token available');
@@ -90,11 +204,18 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      setState(() {
-        myChallenges = List<Map<String, dynamic>>.from(
-          data['activeChallenges'] ?? data['challenges'] ?? [],
-        );
-      });
+      final challenges = List<Map<String, dynamic>>.from(
+        data['activeChallenges'] ?? data['challenges'] ?? [],
+      );
+
+      if (targetList != null) {
+        targetList.clear();
+        targetList.addAll(challenges);
+      } else if (updateState) {
+        setState(() {
+          myChallenges = challenges;
+        });
+      }
     } else {
       throw Exception('Failed to load my challenges');
     }
@@ -121,7 +242,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         // Show success message
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('Successfully joined challenge!'),
             backgroundColor: Colors.green,
           ),
@@ -131,7 +252,14 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         final challenge = availableChallenges.firstWhere(
           (c) => c['challengeId'] == challengeId || c['id'] == challengeId,
         );
-        context.push('/challenge-details', extra: challenge);
+        if (mounted) {
+          context.push('/challenge-details', extra: challenge);
+        }
+
+        // Clear cache to force fresh data on next load
+        _cachedAvailableChallenges = null;
+        _cachedMyChallenges = null;
+        _lastCacheTime = null;
 
         // Reload challenges to update the UI
         await _loadChallenges();
@@ -149,6 +277,16 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         ),
       );
     }
+  }
+
+  // Optional: Method to manually refresh data (e.g., pull-to-refresh)
+  Future<void> refreshData() async {
+    // Clear cache to force fresh data
+    _cachedAvailableChallenges = null;
+    _cachedMyChallenges = null;
+    _lastCacheTime = null;
+
+    await _fetchChallengesWithLoading();
   }
 
   void _navigateToDetails(Map<String, dynamic> challenge) async {
@@ -579,7 +717,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       ),
                       SizedBox(height: 4),
                       LinearProgressIndicator(
-                        value: progress/100,
+                        value: progress / 100,
                         backgroundColor: Colors.grey.shade300,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           context.startButtonChallengesPage,

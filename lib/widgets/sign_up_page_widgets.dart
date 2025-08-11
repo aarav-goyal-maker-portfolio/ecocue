@@ -3,7 +3,9 @@
 import 'dart:convert';
 
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/auth_service.dart';
+import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -93,8 +95,18 @@ class ContinueWithFacebookButton extends StatelessWidget {
   }
 }
 
-class ContinueWithGoogleButton extends StatelessWidget {
+class ContinueWithGoogleButton extends StatefulWidget {
   const ContinueWithGoogleButton({super.key});
+
+  @override
+  State<ContinueWithGoogleButton> createState() =>
+      _ContinueWithGoogleButtonState();
+}
+
+class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
+  // Move the loading state to the class level
+  bool _isGoogleLoading = false;
+  AuthProvider authProvider = AuthProvider();
 
   @override
   Widget build(BuildContext context) {
@@ -103,9 +115,7 @@ class ContinueWithGoogleButton extends StatelessWidget {
     final textColor = context.continueWithSocialTextColor;
 
     return ElevatedButton(
-      onPressed: () {
-        _handleSignIn(context);
-      },
+      onPressed: _isGoogleLoading ? null : () => _handleGoogleSignIn(context),
       style: ElevatedButton.styleFrom(
         backgroundColor: backgroundColor,
         foregroundColor: Colors.white,
@@ -113,137 +123,109 @@ class ContinueWithGoogleButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
         elevation: 0,
       ),
-      child: Text(
-        'Continue with Google',
-        style: TextStyle(
-          fontFamily: 'Lexend',
-          fontSize: 16,
-          color: textColor,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+      child:
+          _isGoogleLoading
+              ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(textColor),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Signing in...',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      color: textColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              )
+              : Text(
+                'Continue with Google',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 16,
+                  color: textColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
     );
   }
 
-  Future<void> _handleSignIn(BuildContext context) async {
-    final navigator = Navigator.of(context);
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
+  Future<void> _handleGoogleSignIn(BuildContext context) async {
+    // Update loading state properly
+    setState(() {
+      _isGoogleLoading = true;
+    });
 
-    final result = await AuthService.signInWithGoogle();
+    try {
+      print('Starting Google Sign-In process...');
 
-    if (result['success'] == true) {
-      final idToken = result['idToken'] as String?;
+      // Use TokenManager's Google sign-in method
+      final result = await TokenManager.signInWithGoogle();
 
-      if (idToken != null) {
-        print('Firebase ID Token: $idToken');
+      if (result?['success'] == true) {
+        authProvider.signIn();
 
-        // Call your backend API with the original Firebase ID token
-        // This token will include the picture field, which your backend will now accept
-        final backendResponse = await _callBackendSocialLogin(idToken);
+        print('Google Sign-In successful');
 
-        if (backendResponse['success'] == true) {
-          print('Backend login successful');
-          navigator.pushReplacementNamed('/dashboard');
-        } else {
-          scaffoldMessenger.showSnackBar(
+        // Show success message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Successfully signed in with Google!'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+
+          // Navigate to survey page
+          context.go('/survey');
+        }
+      } else {
+        // Handle sign-in failure
+        final errorMessage = result?['error'] ?? 'Google Sign-in failed';
+        print('Google Sign-In failed: $errorMessage');
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                backendResponse['message'] ?? 'Backend authentication failed',
-              ),
+              content: Text('Sign-in failed'),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 3),
             ),
           );
         }
       }
-    } else {
-      scaffoldMessenger.showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
-      );
-    }
-  }
+    } catch (error) {
+      print('Unexpected error during Google Sign-In: $error');
 
-  Future<Map<String, dynamic>> _callBackendSocialLogin(String idToken) async {
-    try {
-      final response = await http.post(
-        Uri.parse(
-          'https://bckn.bytespheredigital.com/api/auth/social-login',
-        ), // Replace with your actual backend URL
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'provider': 'google',
-          'idToken':
-              idToken, // Original Firebase ID token with picture field included
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final responseData = json.decode(response.body);
-        return {'success': true, 'data': responseData};
-      } else {
-        print('Backend error: ${response.body}');
-        return {
-          'success': false,
-          'message': 'Server error: ${response.statusCode}',
-        };
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('An unexpected error occurred: ${error.toString()}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
-    } catch (e) {
-      print('Network error: $e');
-      return {'success': false, 'message': 'Network error: $e'};
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGoogleLoading = false;
+        });
+      }
     }
   }
-
-  // Future<void> _handleSignIn(BuildContext context) async {
-  //   final navigator = Navigator.of(context);
-  //   final scaffoldMessenger = ScaffoldMessenger.of(context);
-
-  //   final result = await AuthService.signInWithGoogle();
-
-  //   if (result['success'] == true) {
-  //     print(result['idToken']);
-  //     navigator.pushReplacementNamed('/dashboard');
-  //   } else {
-  //     scaffoldMessenger.showSnackBar(
-  //       SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
-  //     );
-  //   }
-  // }
 }
-
-// class ContinueWithGoogleButton extends StatelessWidget {
-//   const ContinueWithGoogleButton({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return ElevatedButton(
-//       onPressed: () async {
-//         final result = await AuthService.signInWithGoogle();
-//         if (result['success'] == true) {
-//           print(result['idToken']);
-//           context.go('/dashboard');
-//         } else {
-//           ScaffoldMessenger.of(context).showSnackBar(
-//             SnackBar(content: Text(result['message'] ?? 'Sign-in failed')),
-//           );
-//         }
-//       },
-//       style: ElevatedButton.styleFrom(
-//         backgroundColor: context.continueWithSocialButtonColor,
-//         foregroundColor: Colors.white,
-//         padding: const EdgeInsets.symmetric(vertical: 16),
-//         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-//         elevation: 0,
-//       ),
-//       child: Text(
-//         'Continue with Google',
-//         style: TextStyle(
-//           fontFamily: 'Lexend',
-//           fontSize: 16,
-//           color: context.continueWithSocialTextColor,
-//           fontWeight: FontWeight.w500,
-//         ),
-//       ),
-//     );
-//   }
-// }
 
 class DescriptionText extends StatelessWidget {
   const DescriptionText({super.key});

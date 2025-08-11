@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -99,6 +100,9 @@ class _CommentsPageState extends State<CommentsPage> {
   final TextEditingController _commentController = TextEditingController();
   bool isSubmittingComment = false;
   int commentsCount = 0;
+  String currentUserId = '';
+  Map<String, dynamic>? userProfile;
+
 
   @override
   void initState() {
@@ -126,7 +130,14 @@ class _CommentsPageState extends State<CommentsPage> {
 
   Future<void> _loadComments() async {
     if (isLoading) return;
-
+    final freshProfile = await ApiService.getUserProfile();
+    if (freshProfile != null) {
+      setState(() {
+        userProfile = freshProfile;
+        currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? 'currentUserId';
+        isLoading = false;
+      });
+    }
     setState(() {
       isLoading = true;
     });
@@ -374,62 +385,230 @@ class _CommentsPageState extends State<CommentsPage> {
     );
   }
 
-  Widget _buildCommentItem(CommentDetail comment) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildProfileAvatar(
-            profilePictureUrl: comment.userProfilePicture,
-            radius: 16,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      comment.userName,
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: context.communityPostContent,
-                      ),
+Widget _buildCommentItem(CommentDetail comment) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildProfileAvatar(
+          profilePictureUrl: comment.userProfilePicture,
+          radius: 16,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    comment.userName,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: context.communityPostContent,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _getTimeAgo(comment.createdAt),
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 11,
-                        color: context.communityPostContent.withAlpha(153),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  comment.textContent,
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 13,
-                    color: context.communityPostContent,
-                    height: 1.3,
                   ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _getTimeAgo(comment.createdAt),
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 11,
+                      color: context.communityPostContent.withAlpha(153),
+                    ),
+                  ),
+                  const Spacer(),
+                  // Only show 3 dots if it's the user's own comment
+                  if (comment.userId == currentUserId)
+                    GestureDetector(
+                      onTap: () => _showCommentOptions(context, comment),
+                      child: Icon(
+                        Icons.more_horiz,
+                        color: context.communityPostContent.withAlpha(153),
+                        size: 16,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                comment.textContent,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 13,
+                  color: context.communityPostContent,
+                  height: 1.3,
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+// Add this method to show the bottom sheet with comment options
+void _showCommentOptions(BuildContext context, CommentDetail comment) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.grey[900],
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+    ),
+    builder: (BuildContext context) {
+      return Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Handle indicator
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[600],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            
+            // Delete option
+            ListTile(
+              leading: Icon(
+                Icons.delete,
+                color: Colors.red,
+              ),
+              title: Text(
+                'Delete Comment',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontFamily: 'Lexend',
+                  fontSize: 16,
+                ),
+              ),
+              onTap: () {
+                Navigator.of(context).pop(); // Close bottom sheet
+                _showDeleteCommentConfirmation(context, comment);
+              },
+            ),
+            
+            const SizedBox(height: 10),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+// Add this method to show delete confirmation dialog for comments
+void _showDeleteCommentConfirmation(BuildContext context, CommentDetail comment) {
+  showDialog(
+    context: context,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        backgroundColor: Colors.grey[900],
+        title: Text(
+          'Delete Comment',
+          style: TextStyle(
+            color: Colors.white,
+            fontFamily: 'Lexend',
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          'Are you sure you want to delete this comment? This action cannot be undone.',
+          style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop(true);
+              _deleteComment(comment);
+            },
+            child: Text(
+              'Delete',
+              style: TextStyle(
+                color: Colors.red,
+                fontFamily: 'Lexend',
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
+      );
+    },
+  );
+}
+
+// Add this method to handle comment deletion
+Future<void> _deleteComment(CommentDetail comment) async {
+  try {
+    final accessToken = await TokenManager.getValidAccessToken();
+
+    if (accessToken == null) {
+      throw Exception('No valid access token available');
+    }
+
+    // You'll need to replace 'postId' with the actual post ID variable from your comments page
+    String url = 'https://bckn.bytespheredigital.com/api/feed/${widget.postId}/comments/${comment.commentId}';
+
+    final response = await http.delete(
+      Uri.parse(url),
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'Content-Type': 'application/json',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      // Remove comment from the list
+      setState(() {
+        comments.removeWhere((c) => c.commentId == comment.commentId);
+        // Also decrease comment count if you're tracking it
+        // commentsCount = commentsCount - 1;
+      });
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Comment deleted successfully',
+            style: TextStyle(fontFamily: 'Lexend'),
+          ),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } else {
+      throw Exception('Failed to delete comment: ${response.statusCode}');
+    }
+  } catch (e) {
+    print('Error deleting comment: $e');
+    
+    // Show error message
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Failed to delete comment. Please try again.',
+          style: TextStyle(fontFamily: 'Lexend'),
+        ),
+        backgroundColor: Colors.red,
+        duration: Duration(seconds: 2),
       ),
     );
   }
-
-  @override
+}  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.dashboardBackground,
@@ -596,7 +775,6 @@ class _CommentsPageState extends State<CommentsPage> {
     );
   }
 }
-
 
 class AppBarHeader extends StatelessWidget {
   const AppBarHeader({

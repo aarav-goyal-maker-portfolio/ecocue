@@ -61,8 +61,8 @@ class AuthProvider extends ChangeNotifier {
 
   // Call this after successful login
   Future<void> signIn() async {
-    _isSignedIn = true;
-    notifyListeners();
+    await _validateAuthInBackground();
+
   }
 
   // Call this when user logs out
@@ -76,42 +76,3 @@ class AuthProvider extends ChangeNotifier {
     await _validateAuthInBackground();
   }
 }
-// lib/core/provider/auth_provider.dart
-// import 'package:flutter/material.dart';
-// import '../../services/token_manager.dart';
-
-// class AuthProvider extends ChangeNotifier {
-//   bool _isSignedIn = false;
-
-//   bool get isSignedIn => _isSignedIn;
-
-//   AuthProvider() {
-//     // Check auth state in background, don't block UI
-//     _checkInitialAuthState();
-//   }
-
-//   Future<void> _checkInitialAuthState() async {
-//     try {
-//       final token = await TokenManager.getValidAccessToken();
-//       if (_isSignedIn != (token != null)) {
-//         _isSignedIn = token != null;
-//         notifyListeners(); // Only notify if state actually changed
-//       }
-//     } catch (e) {
-//       if (_isSignedIn != false) {
-//         _isSignedIn = false;
-//         notifyListeners();
-//       }
-//     }
-//   }
-
-//   Future<void> signIn() async {
-//     _isSignedIn = true;
-//     notifyListeners();
-//   }
-
-//   Future<void> signOut() async {
-//     _isSignedIn = false;
-//     notifyListeners();
-//   }
-// }

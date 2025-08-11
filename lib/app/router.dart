@@ -105,7 +105,7 @@ class AppRouter {
         ),
         GoRoute(
           path: '/signup',
-          builder: (context, state) => const SignUpPage(),
+          builder: (context, state) => SignUpPage(),
         ),
         GoRoute(
           path: '/register',

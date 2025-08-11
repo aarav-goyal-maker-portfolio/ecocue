@@ -1,149 +1,4 @@
-// // ignore_for_file: avoid_print
 
-// import 'dart:convert';
-// import 'package:ecohealth/constants/global_secrets.dart';
-// import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
-// import 'package:http/http.dart' as http;
-// import 'package:shared_preferences/shared_preferences.dart';
-
-// class TokenManager {
-//   static const String _accessTokenKey = 'access_token'; // Updated to match TokenStorage
-//   static const String _refreshTokenKey = 'refresh_token'; // Updated to match TokenStorage
-//   static const String _userDataKey = 'user_data';
-//   static const String _expiresAtKey = 'expires_at'; // New key for expiration
-
-//   // Add your Firebase API key here
-//   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
-
-//   static Future<void> saveTokens({
-//     required String accessToken,
-//     required String refreshToken,
-//     Map<String, dynamic>? userData,
-//     int? expiresAt,
-//   }) async {
-//     final prefs = await SharedPreferences.getInstance();
-//     await prefs.setString(_accessTokenKey, accessToken);
-//     await prefs.setString(_refreshTokenKey, refreshToken);
-
-//     if (userData != null) {
-//       await prefs.setString(_userDataKey, json.encode(userData));
-//     }
-
-//     if (expiresAt != null) {
-//       await prefs.setInt(_expiresAtKey, expiresAt);
-//     }
-//   }
-
-//   static Future<String?> getAccessToken() async {
-//     final prefs = await SharedPreferences.getInstance();
-//     return prefs.getString(_accessTokenKey);
-//   }
-
-//   static Future<String?> getRefreshToken() async {
-//     final prefs = await SharedPreferences.getInstance();
-//     return prefs.getString(_refreshTokenKey);
-//   }
-
-//   static Future<int?> getExpiresAt() async {
-//     final prefs = await SharedPreferences.getInstance();
-//     return prefs.getInt(_expiresAtKey);
-//   }
-
-//   static Future<Map<String, dynamic>?> getUserData() async {
-//     final prefs = await SharedPreferences.getInstance();
-//     final userDataString = prefs.getString(_userDataKey);
-//     if (userDataString != null) {
-//       return json.decode(userDataString);
-//     }
-//     return null;
-//   }
-
-//   static Future<void> clearTokens() async {
-//     final prefs = await SharedPreferences.getInstance();
-//     await prefs.remove(_accessTokenKey);
-//     await prefs.remove(_refreshTokenKey);
-//     await prefs.remove(_userDataKey);
-//     await prefs.remove(_expiresAtKey);
-//     await CarbonFootprintData.clearDataOnSignOut(); // 👈 Call the new method
-
-//   }
-
-//   static Future<bool> isLoggedIn() async {
-//     final accessToken = await getAccessToken();
-//     return accessToken != null && accessToken.isNotEmpty;
-//   }
-
-//   // Updated to use Firebase token refresh
-//   static Future<bool> refreshAccessToken() async {
-//     try {
-//       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-//       final refreshToken = await getRefreshToken();
-
-//       if (refreshToken == null) {
-//         print('No refresh token found');
-//         return false;
-//       }
-
-//       final url = 'https://securetoken.googleapis.com/v1/token?key=$firebaseApiKey';
-//       final response = await http.post(
-//         Uri.parse(url),
-//         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-//         body: {
-//           'grant_type': 'refresh_token',
-//           'refresh_token': refreshToken,
-//         },
-//       );
-
-//       if (response.statusCode == 200) {
-//         final data = json.decode(response.body);
-//         final newAccessToken = data['access_token'];
-//         final newRefreshToken = data['refresh_token'];
-//         final expiresIn = int.parse(data['expires_in']); // in seconds
-//         final newExpiresAt = currentTimestamp + expiresIn;
-
-//         // Get existing user data to preserve it
-//         final existingUserData = await getUserData();
-
-//         await saveTokens(
-//           accessToken: newAccessToken,
-//           refreshToken: newRefreshToken,
-//           userData: existingUserData,
-//           expiresAt: newExpiresAt,
-//         );
-
-//         print('Token refreshed successfully');
-//         return true;
-//       } else {
-//         print("❌ Refresh failed: ${response.body}");
-//         return false;
-//       }
-//     } catch (e) {
-//       print('Error refreshing token: $e');
-//       return false;
-//     }
-//   }
-
-//   // New method to get a valid access token (handles refresh automatically)
-//   static Future<String?> getValidAccessToken() async {
-//     final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-//     final accessToken = await getAccessToken();
-//     final expiresAt = await getExpiresAt();
-
-//     // Check if access token is still valid (with 60 second buffer)
-//     if (accessToken != null && expiresAt != null && currentTimestamp < expiresAt - 60) {
-//       return accessToken; // Still valid
-//     }
-
-//     // Try to refresh the token
-//     final refreshed = await refreshAccessToken();
-//     if (refreshed) {
-//       return await getAccessToken();
-//     }
-
-//     return null; // Couldn't refresh
-//   }
-// }
-// ignore_for_file: avoid_print
 
 // ignore_for_file: avoid_print
 
@@ -164,6 +19,7 @@ class TokenManager {
   static const String _loginMethodKey = 'login_method';
 
   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
+  static const String backendUrl = 'https://bckn.bytespheredigital.com/api/auth/social-login';
 
   static Future<void> saveTokens({
     required String accessToken,
@@ -233,116 +89,175 @@ class TokenManager {
     return accessToken != null && accessToken.isNotEmpty;
   }
 
-  // Google Sign-In method - Updated for 7.1.1 API
-  static Future<Map<String, dynamic>?> signInWithGoogle() async {
-    try {
-      print('Starting Google Sign-In...');
+static Future<Map<String, dynamic>?> signInWithGoogle() async {
+  try {
+    print('Starting Google Sign-In...');
 
-      // Initialize GoogleSignIn instance
-      await GoogleSignIn.instance.initialize();
+    // Initialize GoogleSignIn instance
+    await GoogleSignIn.instance.initialize();
 
-      // Authenticate the user
-      final GoogleSignInAccount googleUser =
-          await GoogleSignIn.instance.authenticate();
+    // Authenticate the user
+    final GoogleSignInAccount googleUser =
+        await GoogleSignIn.instance.authenticate();
 
-      print('Google user authenticated: ${googleUser.email}');
+    print('Google user authenticated: ${googleUser.email}');
 
-      // Get the ID token for Firebase
-      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+    // Get the ID token for Firebase
+    final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
-      if (googleAuth.idToken == null) {
-        print('Failed to get Google ID token');
-        return null;
-      }
+    if (googleAuth.idToken == null) {
+      print('Failed to get Google ID token');
+      return {'success': false, 'error': 'Failed to get Google ID token'};
+    }
 
-      // Get access token using authorizationClient
-      final GoogleSignInClientAuthorization? clientAuth = await googleUser
-          .authorizationClient
-          .authorizationForScopes(['email', 'profile']);
+    // Get access token using authorizationClient
+    final GoogleSignInClientAuthorization? clientAuth = await googleUser
+        .authorizationClient
+        .authorizationForScopes(['email', 'profile']);
 
-      if (clientAuth?.accessToken == null) {
-        print('Failed to get Google access token');
-        return null;
-      }
+    if (clientAuth?.accessToken == null) {
+      print('Failed to get Google access token');
+      return {'success': false, 'error': 'Failed to get Google access token'};
+    }
 
-      print('Got Google tokens, creating Firebase credential...');
+    print('Got Google tokens, creating Firebase credential...');
 
-      // Create a new credential for Firebase
-      final credential = GoogleAuthProvider.credential(
-        accessToken: clientAuth!.accessToken,
-        idToken: googleAuth.idToken,
-      );
+    // Create a new credential for Firebase
+    final credential = GoogleAuthProvider.credential(
+      accessToken: clientAuth!.accessToken,
+      idToken: googleAuth.idToken,
+    );
 
-      print('Attempting Firebase authentication...');
+    print('Attempting Firebase authentication...');
 
-      // Sign in to Firebase with the Google credential
-      final UserCredential userCredential = await FirebaseAuth.instance
-          .signInWithCredential(credential);
-      final User? user = userCredential.user;
+    // Sign in to Firebase with the Google credential
+    // final UserCredential userCredential = await FirebaseAuth.instance
+    //     .signInWithCredential(credential);
+    // final User? user = userCredential.user;
 
-      if (user == null) {
-        print('Firebase authentication failed');
-        return null;
-      }
+    // if (user == null) {
+    //   print('Firebase authentication failed');
+    //   return {'success': false, 'error': 'Firebase authentication failed'};
+    // }
 
-      print('Firebase authentication successful: ${user.email}');
+    // print('Firebase authentication successful: ${user.email}');
 
-      // Get the Firebase ID token
-      final String? idToken = await user.getIdToken();
-      final String? refreshToken = user.refreshToken;
+    // USE THE ORIGINAL GOOGLE ID TOKEN, NOT THE FIREBASE ONE
+    // This will have iss: "https://accounts.google.com" instead of Firebase's iss
+    final String googleIdToken = googleAuth.idToken!;
 
-      if (idToken == null || refreshToken == null) {
-        print('Failed to get Firebase tokens');
-        return null;
-      }
+    print('Calling backend with Google ID token (not Firebase ID token)...');
 
-      // Calculate expiration time (Firebase tokens expire after 1 hour)
+    // Call your backend API with the ORIGINAL Google ID token
+    final backendResult = await _callBackendSocialLogin(googleIdToken);
+
+    if (backendResult['success'] == true) {
+      final backendData = backendResult['data'];
+      
+      // Calculate expiration time
       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final expiresAt = currentTimestamp + 3600; // 1 hour
+      final expiresAt = currentTimestamp + int.parse(backendData['expiresIn']);
 
-      // Create user data object
-      final userData = {
-        'uid': user.uid,
-        'email': user.email,
-        'displayName': user.displayName ?? googleUser.displayName,
-        'photoURL': user.photoURL ?? googleUser.photoUrl,
-        'emailVerified': user.emailVerified,
-        'providerId': 'google.com',
-        'createdAt': user.metadata.creationTime?.toIso8601String(),
-        'lastSignInTime': user.metadata.lastSignInTime?.toIso8601String(),
-      };
+      // Create combined user data object
+      // final userData = {
+      //   // Backend user data (primary)
+      //   'uid': backendData['user']['uid'],
+      //   'email': backendData['user']['email'],
+      //   'name': backendData['user']['name'],
+      //   'profileComplete': backendData['user']['profileComplete'],
+      //   // Firebase user data (additional)
+      //   'displayName': user.displayName ?? googleUser.displayName,
+      //   'photoURL': user.photoURL ?? googleUser.photoUrl,
+      //   'emailVerified': user.emailVerified,
+      //   'providerId': 'google.com',
+      //   'createdAt': user.metadata.creationTime?.toIso8601String(),
+      //   'lastSignInTime': user.metadata.lastSignInTime?.toIso8601String(),
+      //   'isNewUser': userCredential.additionalUserInfo?.isNewUser ?? false,
+      // };
 
-      print('Saving tokens and user data...');
+      print('Saving backend tokens and user data...');
 
-      // Save tokens and user data
+      // Save backend tokens and user data (backend tokens take priority)
       await saveTokens(
-        accessToken: idToken,
-        refreshToken: refreshToken,
-        userData: userData,
+        accessToken: backendData['accessToken'],  // Use backend access token
+        refreshToken: backendData['refreshToken'], // Use backend refresh token
+        // userData: userData,
         expiresAt: expiresAt,
         loginMethod: 'google',
       );
 
-      print('Google Sign-In completed successfully');
+      print('Google Sign-In with backend integration completed successfully');
 
       return {
         'success': true,
-        'user': userData,
-        'accessToken': idToken,
-        'isNewUser': userCredential.additionalUserInfo?.isNewUser ?? false,
+        // 'user': userData,
+        // 'accessToken': backendData['accessToken'],
+        // 'isNewUser': userData['isNewUser'],
+        'profileComplete': backendData['user']['profileComplete'],
       };
-    } catch (e) {
-      print('Google Sign-In error: $e');
+    } else {
+      print('Backend authentication failed');
+      
+      // Clean up on backend failure
+      await GoogleSignIn.instance.signOut();
+      await FirebaseAuth.instance.signOut();
+      
+      return {
+        'success': false, 
+        'error': backendResult['message'] ?? 'Backend authentication failed'
+      };
+    }
+  } catch (e) {
+    print('Google Sign-In error: $e');
 
-      // Sign out from Google and Firebase on error
-      try {
-        await GoogleSignIn.instance.signOut();
-        await FirebaseAuth.instance.signOut();
-      } catch (signOutError) {
-        print('Error during cleanup: $signOutError');
+    // Sign out from Google and Firebase on error
+    try {
+      await GoogleSignIn.instance.signOut();
+      await FirebaseAuth.instance.signOut();
+    } catch (signOutError) {
+      print('Error during cleanup: $signOutError');
+    }
+
+    return {'success': false, 'error': e.toString()};
+  }
+}
+
+  // Backend API call method
+  static Future<Map<String, dynamic>> _callBackendSocialLogin(String idToken) async {
+    try {
+      print('Calling backend with idToken: ${idToken}');
+      
+      final response = await http.post(
+        Uri.parse(backendUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'idToken': idToken, 
+        }),
+      );
+
+      print('Backend response status: ${response.statusCode}');
+      print('Backend response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        if (responseData['success'] == true) {
+          return {'success': true, 'data': responseData};
+        } else {
+          return {
+            'success': false,
+            'message': responseData['message'] ?? 'Backend authentication failed',
+          };
+        }
+      } else {
+        print('Backend error: ${response.body}');
+        return {
+          'success': false,
+          'message': 'Server error: ${response.statusCode}',
+        };
       }
-
-      return {'success': false, 'error': e.toString()};
+    } catch (e) {
+      print('Network error calling backend: $e');
+      return {'success': false, 'message': 'Network error: $e'};
     }
   }
 

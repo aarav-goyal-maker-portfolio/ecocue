@@ -561,13 +561,14 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                     try {
                       if (id.isNotEmpty) {
                         await leaveChallenge(id);
-                        if (!mounted) return;
+                        if (mounted) return;
                         context.pop(true);
                       } else {
                         throw Exception('Challenge ID not found');
                       }
                     } catch (e) {
                       debugPrint('$e');
+
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
