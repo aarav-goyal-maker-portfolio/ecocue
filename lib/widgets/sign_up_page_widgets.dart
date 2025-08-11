@@ -171,7 +171,7 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
 
       // Use TokenManager's Google sign-in method
       final result = await TokenManager.signInWithGoogle();
-
+      String email = result?['email'] ?? '';
       if (result?['success'] == true) {
         authProvider.signIn();
 
@@ -188,7 +188,7 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
           );
 
           // Navigate to survey page
-          context.go('/survey');
+          context.go('/register-google', extra: email);
         }
       } else {
         // Handle sign-in failure
@@ -225,6 +225,8 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
       }
     }
   }
+
+
 }
 
 class DescriptionText extends StatelessWidget {

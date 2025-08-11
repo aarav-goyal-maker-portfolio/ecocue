@@ -197,7 +197,6 @@ Future<void> _uploadProfilePicture() async {
     // Add headers
     request.headers['Authorization'] = 'Bearer $token';
     request.headers['Accept'] = 'application/json';
-    // Don't set Content-Type manually for multipart requests - http package handles it
 
     print('Request headers: ${request.headers}');
 
@@ -554,6 +553,7 @@ Future<void> _uploadProfilePicture() async {
         'age': userAge!,
         'gender': selectedGender ?? 'Male',
         'bloodGroup': selectedBloodGroup ?? 'O+',
+        'country': _countryController.text.trim() ?? 'India',
       };
 
       final response = await http.put(

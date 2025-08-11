@@ -200,7 +200,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         SizedBox(
                           height: MediaQuery.of(context).size.height * 0.018,
                         ),
-                        ContinueWithGoogleButton2(),
+                        // ContinueWithGoogleButton2(),
                         const SizedBox(height: 20),
                         FooterCustom(),
                       ],
@@ -616,34 +616,5 @@ class _RegisterPageState extends State<RegisterPage> {
     _referredByController.dispose();
     _ageController.dispose();
     super.dispose();
-  }
-}
-
-class ContinueWithGoogleButton2 extends StatelessWidget {
-  const ContinueWithGoogleButton2({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: () {},
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.registerAndGoogleButtonColor,
-        foregroundColor: Colors.white,
-        padding: EdgeInsets.symmetric(
-          vertical: MediaQuery.of(context).size.height * 0.0176,
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        elevation: 0,
-      ),
-      child: Text(
-        'Continue with Google',
-        style: TextStyle(
-          fontFamily: 'Lexend',
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
-    );
   }
 }

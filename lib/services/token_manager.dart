@@ -128,25 +128,8 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       idToken: googleAuth.idToken,
     );
 
-    print('Attempting Firebase authentication...');
-
-    // Sign in to Firebase with the Google credential
-    // final UserCredential userCredential = await FirebaseAuth.instance
-    //     .signInWithCredential(credential);
-    // final User? user = userCredential.user;
-
-    // if (user == null) {
-    //   print('Firebase authentication failed');
-    //   return {'success': false, 'error': 'Firebase authentication failed'};
-    // }
-
-    // print('Firebase authentication successful: ${user.email}');
-
-    // USE THE ORIGINAL GOOGLE ID TOKEN, NOT THE FIREBASE ONE
-    // This will have iss: "https://accounts.google.com" instead of Firebase's iss
     final String googleIdToken = googleAuth.idToken!;
-
-    print('Calling backend with Google ID token (not Firebase ID token)...');
+    print('Google ID token: $googleIdToken');
 
     // Call your backend API with the ORIGINAL Google ID token
     final backendResult = await _callBackendSocialLogin(googleIdToken);
@@ -157,32 +140,14 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       // Calculate expiration time
       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final expiresAt = currentTimestamp + int.parse(backendData['expiresIn']);
-
-      // Create combined user data object
-      // final userData = {
-      //   // Backend user data (primary)
-      //   'uid': backendData['user']['uid'],
-      //   'email': backendData['user']['email'],
-      //   'name': backendData['user']['name'],
-      //   'profileComplete': backendData['user']['profileComplete'],
-      //   // Firebase user data (additional)
-      //   'displayName': user.displayName ?? googleUser.displayName,
-      //   'photoURL': user.photoURL ?? googleUser.photoUrl,
-      //   'emailVerified': user.emailVerified,
-      //   'providerId': 'google.com',
-      //   'createdAt': user.metadata.creationTime?.toIso8601String(),
-      //   'lastSignInTime': user.metadata.lastSignInTime?.toIso8601String(),
-      //   'isNewUser': userCredential.additionalUserInfo?.isNewUser ?? false,
-      // };
-
       print('Saving backend tokens and user data...');
 
       // Save backend tokens and user data (backend tokens take priority)
       await saveTokens(
         accessToken: backendData['accessToken'],  // Use backend access token
         refreshToken: backendData['refreshToken'], // Use backend refresh token
-        // userData: userData,
         expiresAt: expiresAt,
+        userData: backendData['user'],
         loginMethod: 'google',
       );
 
@@ -190,10 +155,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
       return {
         'success': true,
-        // 'user': userData,
-        // 'accessToken': backendData['accessToken'],
-        // 'isNewUser': userData['isNewUser'],
-        'profileComplete': backendData['user']['profileComplete'],
+        'email': backendData['user']['email'],
       };
     } else {
       print('Backend authentication failed');

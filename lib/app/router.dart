@@ -10,6 +10,7 @@ import 'package:ecohealth/screens/main_screens/community_content_page.dart';
 import 'package:ecohealth/screens/main_screens/daily_challenge.dart';
 import 'package:ecohealth/screens/main_screens/dashboard_page.dart';
 import 'package:ecohealth/screens/helper_screens/main_navigation.dart';
+import 'package:ecohealth/screens/register_page_via_google.dart';
 import 'package:ecohealth/screens/reset_password_page.dart';
 import 'package:ecohealth/screens/forgot_password_email.dart';
 import 'package:ecohealth/screens/sign_in_page.dart';
@@ -40,6 +41,7 @@ class AppRouter {
           '/welcome',
           '/signup',
           '/register',
+          '/register-google',
           '/sign-in-page',
           '/survey',
           '/forgot-password',
@@ -103,13 +105,17 @@ class AppRouter {
           path: '/welcome',
           builder: (context, state) => const WelcomePage(),
         ),
-        GoRoute(
-          path: '/signup',
-          builder: (context, state) => SignUpPage(),
-        ),
+        GoRoute(path: '/signup', builder: (context, state) => SignUpPage()),
         GoRoute(
           path: '/register',
           builder: (context, state) => const RegisterPage(),
+        ),
+        GoRoute(
+          path: '/register-google',
+          builder: (context, state) {
+            final email = state.extra as String;
+            return RegisterPageGoogleLogin(email: email);
+          },
         ),
         GoRoute(
           path: '/survey',
@@ -147,10 +153,6 @@ class AppRouter {
           path: '/help-feedback',
           builder: (context, state) => const HelpFeedbackScreen(),
         ),
-        // GoRoute(
-        //   path: '/daily-log',
-        //   builder: (context, state) => DailyLogPage(steps: globalStepCount),
-        // ),
         GoRoute(
           path: '/daily-log',
           builder: (context, state) {
@@ -177,7 +179,8 @@ class AppRouter {
               userId: extra['userId'],
               createdAt: extra['createdAt'],
               initialCommentsCount: extra['commentsCount'],
-              imageUrl: extra['imageUrl'], userName: extra['userName'],
+              imageUrl: extra['imageUrl'],
+              userName: extra['userName'],
             );
           },
         ),
