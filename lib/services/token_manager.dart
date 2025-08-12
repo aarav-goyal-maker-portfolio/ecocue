@@ -136,7 +136,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
     if (backendResult['success'] == true) {
       final backendData = backendResult['data'];
-      
+      bool isProfileComplete = backendData['user']['profileComplete'];
       // Calculate expiration time
       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final expiresAt = currentTimestamp + int.parse(backendData['expiresIn']);
@@ -156,6 +156,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       return {
         'success': true,
         'email': backendData['user']['email'],
+        'isProfileComplete': isProfileComplete
       };
     } else {
       print('Backend authentication failed');

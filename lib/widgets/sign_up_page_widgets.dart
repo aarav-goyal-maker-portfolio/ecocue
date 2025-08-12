@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
 class SignUpWithEmailButton extends StatelessWidget {
   const SignUpWithEmailButton({super.key});
@@ -106,8 +107,6 @@ class ContinueWithGoogleButton extends StatefulWidget {
 class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
   // Move the loading state to the class level
   bool _isGoogleLoading = false;
-  AuthProvider authProvider = AuthProvider();
-
   @override
   Widget build(BuildContext context) {
     // Cache required values early
@@ -172,7 +171,9 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
       // Use TokenManager's Google sign-in method
       final result = await TokenManager.signInWithGoogle();
       String email = result?['email'] ?? '';
+      bool isProfileComplete = result?['isProfileComplete'] ?? false;
       if (result?['success'] == true) {
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
         authProvider.signIn();
 
         print('Google Sign-In successful');
@@ -187,8 +188,13 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
             ),
           );
 
-          // Navigate to survey page
-          context.go('/register-google', extra: email);
+          if (isProfileComplete) {
+            // Navigate to dashboard
+            context.go('/dashboard');
+          } else {
+            // Navigate to survey page
+            context.go('/register-google', extra: email);
+          }
         }
       } else {
         // Handle sign-in failure
@@ -225,8 +231,6 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
       }
     }
   }
-
-
 }
 
 class DescriptionText extends StatelessWidget {

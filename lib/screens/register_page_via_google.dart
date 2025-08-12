@@ -1,6 +1,5 @@
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
-import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/footer.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +15,8 @@ class RegisterPageGoogleLogin extends StatefulWidget {
   const RegisterPageGoogleLogin({super.key, required this.email});
 
   @override
-  State<RegisterPageGoogleLogin> createState() => _RegisterPageGoogleLoginState();
+  State<RegisterPageGoogleLogin> createState() =>
+      _RegisterPageGoogleLoginState();
 }
 
 class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin> {
@@ -343,24 +343,29 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin> {
       try {
         // Prepare the registration request body
         final Map<String, dynamic> requestBody = {
-          "email": widget.email,
           "name": _nameController.text.trim(),
           "age": int.parse(_ageController.text),
           "gender": _selectedGender,
           "bloodGroup": _selectedBloodType,
           "country": _selectedCountry,
-          "role": "user",
         };
 
         // Only add referredBy field if it has a value
         if (_referredByController.text.trim().isNotEmpty) {
           requestBody['referredBy'] = _referredByController.text.trim();
         }
-
+        final accessToken = await TokenManager.getValidAccessToken();
+        if (accessToken == null) {
+          throw Exception('No valid access token available');
+        }
         // Make the registration API call
         final response = await http.post(
           Uri.parse('https://bckn.bytespheredigital.com/api/user/profile'),
-          headers: {'Content-Type': 'application/json'},
+
+          headers: {
+            'Authorization': 'Bearer $accessToken',
+            'Content-Type': 'application/json',
+          },
           body: json.encode(requestBody),
         );
 
@@ -372,6 +377,7 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin> {
         if (response.statusCode == 201 || response.statusCode == 200) {
           // Check if registration was successful
           if (responseData['success'] == true) {
+
             // Show registration success message
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -405,6 +411,7 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin> {
         } else {
           // Handle HTTP error status codes
           print('🤣');
+          print(responseData);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               duration: const Duration(seconds: 3),

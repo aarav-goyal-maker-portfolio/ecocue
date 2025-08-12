@@ -221,10 +221,10 @@ Future<void> loadSteps() async {
 
   // AC usage options
   final List<String> acUsageOptions = [
-    '0_hours',
-    '1_to_2_hours',
-    '2_to_4_hours',
-    'more_than_4_hours',
+    '0',
+    'less_than_2',
+    '2_to_4',
+    '4_plus',
   ];
 
   final List<String> acUsageLabels = [

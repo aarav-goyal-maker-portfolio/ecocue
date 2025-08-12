@@ -7,7 +7,9 @@ class AuthProvider extends ChangeNotifier {
   bool _isSignedIn = false;
   SharedPreferences? _prefs;
 
-  bool get isSignedIn => _isSignedIn;
+  bool get isSignedIn {
+    return _isSignedIn;
+  }
 
   AuthProvider() {
     _initializeSync();
@@ -27,6 +29,7 @@ class AuthProvider extends ChangeNotifier {
       final hasAccessToken = prefs.getString('access_token')?.isNotEmpty ?? false;
       final hasRefreshToken = prefs.getString('refresh_token')?.isNotEmpty ?? false;
       
+      
       _isSignedIn = hasAccessToken && hasRefreshToken;
       notifyListeners();
     });
@@ -38,6 +41,7 @@ class AuthProvider extends ChangeNotifier {
       // This checks if tokens are valid and refreshes if needed
       final validToken = await TokenManager.getValidAccessToken();
       final newAuthState = validToken != null;
+      
       
       // Only notify if state changed
       if (_isSignedIn != newAuthState) {
@@ -61,8 +65,10 @@ class AuthProvider extends ChangeNotifier {
 
   // Call this after successful login
   Future<void> signIn() async {
+    _isSignedIn = true;
+    notifyListeners();
+    
     await _validateAuthInBackground();
-
   }
 
   // Call this when user logs out

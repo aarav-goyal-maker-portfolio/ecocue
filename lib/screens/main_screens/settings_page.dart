@@ -161,8 +161,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
         if (response.statusCode == 200) {
           // Clear tokens after successful API logout
-          await TokenManager.clearTokens();
           await TokenManager.signOut();
+          await TokenManager.clearTokens();
 
           if (!mounted) return;
           await Provider.of<AuthProvider>(context, listen: false).signOut();
