@@ -192,7 +192,7 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
             // Navigate to dashboard
             context.go('/dashboard');
           } else {
-            // Navigate to survey page
+            // Navigate to register page
             context.go('/register-google', extra: email);
           }
         }
