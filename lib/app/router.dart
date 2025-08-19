@@ -153,6 +153,10 @@ class AppRouter {
           builder: (context, state) => const HelpFeedbackScreen(),
         ),
         GoRoute(
+          path: '/about-us',
+          builder: (context, state) => const HelpFeedbackScreen(),
+        ),
+        GoRoute(
           path: '/daily-log',
           builder: (context, state) {
             final steps = state.extra as int? ?? 0; // fallback just in case

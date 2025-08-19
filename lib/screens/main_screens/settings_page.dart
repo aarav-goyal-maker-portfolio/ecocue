@@ -429,6 +429,9 @@ class _SettingsPageState extends State<SettingsPage> {
               _buildMenuItem('Help & Feedback', () {
                 context.push('/help-feedback');
               }),
+              _buildMenuItem('About Us', () {
+                context.push('/about-us');
+              }),
 
               SizedBox(height: MediaQuery.of(context).size.height * 0.014),
               CustomSettingsPageSubtitleHeader(text: 'Your Referral Code'),
