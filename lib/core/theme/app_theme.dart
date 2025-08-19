@@ -469,6 +469,14 @@ extension AppThemeExtension on BuildContext {
       ? Colors.white                                 // DARK
       : Colors.green.shade800;                       // LIGHT
 
+  Color get textFieldRegisterPage => isDarkMode
+      ? AppColors.darkTextFieldRegisterPage
+      : AppColors.lightTextFieldRegisterPage;
+
+  Color get textFieldRegisterPageBorderColor => isDarkMode
+      ? AppColors.darkTextFieldRegisterPageBorder
+      : AppColors.lightTextFieldRegisterPageBorder;
+
   // Welcome Page Colors (same for both themes)
   Color get welcomeGradientStart => AppColors.welcomeGradientStart;
   Color get welcomeGradientEnd => AppColors.welcomeGradientEnd;

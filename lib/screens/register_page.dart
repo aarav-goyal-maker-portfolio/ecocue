@@ -83,7 +83,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               SizedBox(height: MediaQuery.of(context).size.height * 0.02),
               Text(
-                'Create your account on EcoHealth',
+                'Create your account on EcoCue',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Lexend',
@@ -100,30 +100,35 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildTextFieldDarker(
+                        _buildTextField(
                           controller: _nameController,
                           hintText: 'Name',
+                          context: context,
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFieldLighter(
+                        _buildTextField(
+                          context: context,
                           controller: _emailController,
                           hintText: 'Email',
                           keyboardType: TextInputType.emailAddress,
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFieldDarker(
+                        _buildTextField(
+                          context: context,
                           controller: _passwordController,
                           hintText: 'Password',
                           obscureText: true,
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFieldLighter(
+                        _buildTextField(
+                          context: context,
                           controller: _confirmPasswordController,
                           hintText: 'Confirm Password',
                           obscureText: true,
                         ),
                         const SizedBox(height: 16),
                         _buildDropdownField(
+                          context: context,
                           value: _selectedGender,
                           hintText: 'Gender',
                           items: _genders,
@@ -134,13 +139,15 @@ class _RegisterPageState extends State<RegisterPage> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFieldLighter(
+                        _buildTextField(
+                          context: context,
                           controller: _ageController,
                           hintText: 'Age',
                           keyboardType: TextInputType.number,
                         ),
                         const SizedBox(height: 16),
                         _buildDropdownField(
+                          context: context,
                           value: _selectedBloodType,
                           hintText: 'Blood Type',
                           items: _bloodTypes,
@@ -152,6 +159,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         const SizedBox(height: 16),
                         _buildDropdownField(
+                          context: context,
                           value: _selectedCountry,
                           hintText: 'Country',
                           items: _countries,
@@ -162,7 +170,8 @@ class _RegisterPageState extends State<RegisterPage> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        _buildTextFieldDarker(
+                        _buildTextField(
+                          context: context,
                           controller: _referredByController,
                           hintText: 'Referred By (Optional)',
                         ),
@@ -215,7 +224,8 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildTextFieldDarker({
+  Widget _buildTextField({
+    required BuildContext context,
     required TextEditingController controller,
     required String hintText,
     bool obscureText = false,
@@ -225,59 +235,40 @@ class _RegisterPageState extends State<RegisterPage> {
       controller: controller,
       obscureText: obscureText,
       keyboardType: keyboardType,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: 'Lexend',
-        color: Colors.white,
+        color: Color(0xFFFFFFFF),
         fontSize: 16,
       ),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           fontFamily: 'Lexend',
-          color: Colors.white70,
+          color: Color(0xFFFFFFFF),
           fontSize: 16,
         ),
         filled: true,
-        fillColor: const Color(0xFF91CA7B),
+        fillColor: context.textFieldRegisterPage,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(
+            color: context.textFieldRegisterPageBorderColor,
+            width: 1,
+          ),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 24,
-          vertical: 16,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextFieldLighter({
-    required TextEditingController controller,
-    required String hintText,
-    bool obscureText = false,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return TextFormField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      style: const TextStyle(
-        fontFamily: 'Lexend',
-        color: Colors.white,
-        fontSize: 16,
-      ),
-      decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: const TextStyle(
-          fontFamily: 'Lexend',
-          color: Colors.white70,
-          fontSize: 16,
-        ),
-        filled: true,
-        fillColor: const Color(0xFF9EC794),
-        border: OutlineInputBorder(
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(
+            color: context.textFieldRegisterPageBorderColor,
+            width: 1,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: context.textFieldRegisterPageBorderColor,
+            width: 2,
+          ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 24,
@@ -288,6 +279,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _buildDropdownField({
+    required BuildContext context,
     required String? value,
     required String hintText,
     required List<String> items,
@@ -296,40 +288,59 @@ class _RegisterPageState extends State<RegisterPage> {
     return DropdownButtonFormField<String>(
       value: value,
       onChanged: onChanged,
-      dropdownColor: AppColors.dropdownBgColor,
-      style: const TextStyle(
+      dropdownColor: context.textFieldRegisterPage,
+      hint: Text(
+        hintText,
+        style: TextStyle(
+          fontFamily: 'Lexend',
+          color: Color(0xFFFFFFFF),
+          fontSize: 16,
+        ),
+      ),
+      style: TextStyle(
         fontFamily: 'Lexend',
-        color: Colors.white,
+        color: Color(0xFFFFFFFF),
         fontSize: 16,
       ),
       decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: const TextStyle(
-          fontFamily: 'Lexend',
-          color: Colors.white70,
-          fontSize: 16,
-        ),
         filled: true,
-        fillColor: AppColors.dropdownBgColor,
+        fillColor: context.textFieldRegisterPage,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(
+            color: context.textFieldRegisterPageBorderColor,
+            width: 1,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: context.textFieldRegisterPageBorderColor,
+            width: 1,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: context.textFieldRegisterPageBorderColor,
+            width: 2,
+          ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 24,
           vertical: 16,
         ),
       ),
-      icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white),
+      icon: Icon(Icons.keyboard_arrow_down, color: Color(0xFFFFFFFF)),
       items:
           items.map((String item) {
             return DropdownMenuItem<String>(
               value: item,
               child: Text(
                 item,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Lexend',
-                  color: Colors.white,
+                  color: Color(0xFFFFFFFF),
                   fontSize: 16,
                 ),
               ),
@@ -548,7 +559,7 @@ class _RegisterPageState extends State<RegisterPage> {
             SnackBar(
               duration: const Duration(seconds: 2),
               content: Text(
-                'Welcome to EcoHealth, ${userData['name']}!',
+                'Welcome to EcoCue, ${userData['name']}!',
                 style: const TextStyle(fontFamily: 'Lexend'),
               ),
               backgroundColor: const Color(0xFF8BC34A),

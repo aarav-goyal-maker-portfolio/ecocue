@@ -8,68 +8,48 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/services/token_manager.dart';
 
-class Badge {
+// Updated Badge Model to handle earned badges
+class EarnedBadge {
   final String name;
   final String challengeName;
   final String challengeType;
-  final String difficulty;
-  final int pointsRequired;
+  final int pointsEarned;
+  final DateTime earnedAt;
 
-  Badge({
+  EarnedBadge({
     required this.name,
     required this.challengeName,
     required this.challengeType,
-    required this.difficulty,
-    required this.pointsRequired,
+    required this.pointsEarned,
+    required this.earnedAt,
   });
 
-  factory Badge.fromJson(Map<String, dynamic> json) {
-    return Badge(
+  factory EarnedBadge.fromJson(Map<String, dynamic> json) {
+    // Handle the timestamp conversion
+    DateTime earnedDateTime;
+    if (json['earnedAt'] != null) {
+      var earnedAtData = json['earnedAt'];
+      if (earnedAtData['_seconds'] != null) {
+        earnedDateTime = DateTime.fromMillisecondsSinceEpoch(
+          earnedAtData['_seconds'] * 1000,
+        );
+      } else {
+        earnedDateTime = DateTime.now();
+      }
+    } else {
+      earnedDateTime = DateTime.now();
+    }
+
+    return EarnedBadge(
       name: json['name'] ?? '',
       challengeName: json['challengeName'] ?? '',
       challengeType: json['challengeType'] ?? '',
-      difficulty: json['difficulty'] ?? '',
-      pointsRequired: json['pointsRequired'] ?? 0,
+      pointsEarned: json['pointsEarned'] ?? 0,
+      earnedAt: earnedDateTime,
     );
   }
 }
 
-// Model for Achievements Response
-class AchievementsResponse {
-  final String message;
-  final int totalAvailableBadges;
-  final int earnedBadges;
-  final String completionRate;
-  final List<Badge> earnedBadgesList;
-
-  AchievementsResponse({
-    required this.message,
-    required this.totalAvailableBadges,
-    required this.earnedBadges,
-    required this.completionRate,
-    required this.earnedBadgesList,
-  });
-
-  factory AchievementsResponse.fromJson(Map<String, dynamic> json) {
-    var earnedBadgesJson = json['earnedBadges'] as List<dynamic>? ?? [];
-    List<Badge> earnedBadges =
-        earnedBadgesJson
-            .map(
-              (badgeJson) => Badge.fromJson(badgeJson as Map<String, dynamic>),
-            )
-            .toList();
-
-    return AchievementsResponse(
-      message: json['message'] ?? '',
-      totalAvailableBadges: json['summary']?['totalAvailableBadges'] ?? 0,
-      earnedBadges: json['summary']?['earnedBadges'] ?? 0,
-      completionRate: json['summary']?['completionRate'] ?? '0.0%',
-      earnedBadgesList: earnedBadges,
-    );
-  }
-}
-
-// Achievements Service
 class AchievementsService {
   static const String baseUrl = 'https://bckn.bytespheredigital.com/api';
 
@@ -99,6 +79,232 @@ class AchievementsService {
       print('Error loading achievements: $e');
       return null;
     }
+  }
+}
+
+// Updated Achievements Response Model
+class AchievementsResponse {
+  final String message;
+  final int totalAvailableBadges;
+  final int earnedBadges;
+  final String completionRate;
+  final List<EarnedBadge> earnedBadgesList;
+
+  AchievementsResponse({
+    required this.message,
+    required this.totalAvailableBadges,
+    required this.earnedBadges,
+    required this.completionRate,
+    required this.earnedBadgesList,
+  });
+
+  factory AchievementsResponse.fromJson(Map<String, dynamic> json) {
+    var earnedBadgesJson = json['earnedBadges'] as List<dynamic>? ?? [];
+    List<EarnedBadge> earnedBadges =
+        earnedBadgesJson
+            .map(
+              (badgeJson) =>
+                  EarnedBadge.fromJson(badgeJson as Map<String, dynamic>),
+            )
+            .toList();
+
+    return AchievementsResponse(
+      message: json['message'] ?? '',
+      totalAvailableBadges: json['summary']?['totalAvailableBadges'] ?? 0,
+      earnedBadges: json['summary']?['earnedBadges'] ?? 0,
+      completionRate: json['summary']?['completionRate'] ?? '0.0%',
+      earnedBadgesList: earnedBadges,
+    );
+  }
+}
+
+// Widget to display earned badges
+class EarnedBadgesWidget extends StatefulWidget {
+  @override
+  _EarnedBadgesWidgetState createState() => _EarnedBadgesWidgetState();
+}
+
+class _EarnedBadgesWidgetState extends State<EarnedBadgesWidget> {
+  List<EarnedBadge> earnedBadges = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadEarnedBadges();
+  }
+
+  Future<void> loadEarnedBadges() async {
+    try {
+      final response = await AchievementsService.loadAchievements();
+      if (response != null && mounted) {
+        setState(() {
+          earnedBadges = response.earnedBadgesList;
+          isLoading = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+      print('Error loading earned badges: $e');
+      // Optionally show a snackbar or toast to user
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(content: Text('Failed to load achievements')),
+      // );
+    }
+  }
+
+  IconData getBadgeIcon(String challengeType) {
+    switch (challengeType.toLowerCase()) {
+      case 'electricity':
+        return Icons.flash_on;
+      case 'diet':
+        return Icons.restaurant;
+      case 'transport':
+        return Icons.directions_car;
+      case 'lifestyle':
+        return Icons.eco;
+      default:
+        return Icons.emoji_events;
+    }
+  }
+
+  Color getBadgeColor(String challengeType) {
+    switch (challengeType.toLowerCase()) {
+      case 'electricity':
+        return Colors.amber;
+      case 'diet':
+        return Colors.green;
+      case 'transport':
+        return Colors.blue;
+      case 'lifestyle':
+        return Colors.purple;
+      default:
+        return Colors.orange;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return Container(
+        height: 120,
+        decoration: BoxDecoration(
+          color: context.challengeCardBackground,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (earnedBadges.isEmpty) {
+      return Container(
+        height: 120,
+        decoration: BoxDecoration(
+          color: context.challengeCardBackground,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.emoji_events_outlined,
+                size: 48,
+                color: context.dashboardEcoTipText,
+              ),
+              SizedBox(height: 8),
+              Text(
+                'No achievements yet',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 16,
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+              Text(
+                'Complete challenges to earn achievements!',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 12,
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 120,
+      decoration: BoxDecoration(
+        color: context.challengeCardBackground,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              itemCount: earnedBadges.length,
+              itemBuilder: (context, index) {
+                final badge = earnedBadges[index];
+                return IntrinsicWidth(
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minWidth: 80,
+                      maxWidth: MediaQuery.of(context).size.width * 0.4,
+                    ),
+                    margin: EdgeInsets.only(right: 12, bottom: 8),
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: context.dashboardBackground,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: context.communityPostContent,
+                        width: 1,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            badge.name,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: context.communityPostContent,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -273,34 +479,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     }
   }
 
-  Future<void> _loadAchievements() async {
-    setState(() {
-      isLoading = true;
-      errorMessage = null;
-    });
-
-    try {
-      final achievementsResponse = await AchievementsService.loadAchievements();
-
-      if (achievementsResponse != null) {
-        setState(() {
-          earnedBadges = achievementsResponse.earnedBadgesList;
-          isLoading = false;
-        });
-      } else {
-        setState(() {
-          errorMessage = 'Failed to load achievements';
-          isLoading = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        errorMessage = 'Error: $e';
-        isLoading = false;
-      });
-    }
-  }
-
+  // ignore: unused_element
   String _getChallengeTypeIcon(String type) {
     switch (type.toLowerCase()) {
       case 'electricity':
@@ -516,42 +695,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               SizedBox(height: MediaQuery.of(context).size.height * 0.03),
 
               // Empty Achievements Placeholder
-              Container(
-                height: 120,
-                decoration: BoxDecoration(
-                  color: context.challengeCardBackground,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.emoji_events_outlined,
-                        size: 48,
-                        color: context.dashboardEcoTipText,
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'No achievements yet',
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 16,
-                          color: context.dashboardEcoTipText,
-                        ),
-                      ),
-                      Text(
-                        'Complete challenges to earn achievements!',
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 12,
-                          color: context.dashboardEcoTipText,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              EarnedBadgesWidget(),
 
               SizedBox(height: MediaQuery.of(context).size.height * 0.05),
 

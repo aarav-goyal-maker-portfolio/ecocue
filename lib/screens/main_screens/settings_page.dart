@@ -145,84 +145,87 @@ class _SettingsPageState extends State<SettingsPage> {
       },
     );
 
-    if (shouldLogout == true) {
+    if (shouldLogout != true) return;
+
+    try {
+      // Get the stored token
+      String? token = await TokenManager.getAccessToken();
+
+      // Make API call to logout (but don't let it block the logout process)
       try {
-        // Get the stored token
-        String? token = await TokenManager.getAccessToken();
+        final response = await http
+            .post(
+              Uri.parse('https://bckn.bytespheredigital.com/api/auth/logout'),
+              headers: {
+                'Content-Type': 'application/json',
+                if (token != null) 'Authorization': 'Bearer $token',
+              },
+            )
+            .timeout(Duration(seconds: 5)); // Add timeout to prevent hanging
 
-        // Make API call to logout
-        final response = await http.post(
-          Uri.parse('https://bckn.bytespheredigital.com/api/auth/logout'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token', // Include token if required
-          },
-        );
+        print('Logout API response: ${response.statusCode}');
+      } catch (apiError) {
+        print('Logout API error (continuing anyway): $apiError');
+        // Continue with local logout even if API call fails
+      }
 
-        if (response.statusCode == 200) {
-          // Clear tokens after successful API logout
-          await TokenManager.signOut();
-          await TokenManager.clearTokens();
+      // Perform local logout operations
+      // Use TokenManager.signOut() which already handles both Google and Firebase signout
+      await TokenManager.signOut(); // This already calls clearTokens() internally
 
-          if (!mounted) return;
-          await Provider.of<AuthProvider>(context, listen: false).signOut();
+      // Update AuthProvider state
+      if (mounted) {
+        await Provider.of<AuthProvider>(context, listen: false).signOut();
+      }
 
-          if (mounted) {
-            // Navigate to welcome screen
-            context.go('/welcome');
+      // Navigate to welcome screen
+      if (mounted) {
+        // Use pushReplacementNamed or pushAndRemoveUntil to prevent back navigation
+        context.go('/welcome');
 
-            // Show success message
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Successfully logged out',
-                  style: TextStyle(fontFamily: 'Lexend'),
-                ),
-                backgroundColor: context.switchActiveColor,
-                duration: Duration(seconds: 2),
-              ),
-            );
-          }
-        } else {
-          // Handle API error but still clear local tokens
-          await TokenManager.clearTokens();
-
-          if (!mounted) return;
-          await Provider.of<AuthProvider>(context, listen: false).signOut();
-
-          if (mounted) {
-            context.go('/welcome');
-
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Logged out (with server error)',
-                  style: TextStyle(fontFamily: 'Lexend'),
-                ),
-                backgroundColor: Colors.orange,
-                duration: Duration(seconds: 2),
-              ),
-            );
-          }
-        }
-      } catch (e) {
-        // Handle network error but still clear local tokens
-        await TokenManager.clearTokens();
-
-        if (mounted) {
-          context.go('/welcome');
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Logged out (offline)',
-                style: TextStyle(fontFamily: 'Lexend'),
-              ),
-              backgroundColor: Colors.orange,
-              duration: Duration(seconds: 2),
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Successfully logged out',
+              style: TextStyle(fontFamily: 'Lexend'),
             ),
-          );
+            backgroundColor: context.switchActiveColor,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      print('Logout error: $e');
+
+      // Force clear everything even on error
+      try {
+        await TokenManager.signOut();
+      } catch (clearError) {
+        print('Force clear error: $clearError');
+      }
+
+      if (mounted) {
+        // Update AuthProvider state even on error
+        try {
+          await Provider.of<AuthProvider>(context, listen: false).signOut();
+        } catch (providerError) {
+          print('Provider signout error: $providerError');
         }
+
+        // Navigate away
+        context.go('/welcome');
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Logged out with errors',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 2),
+          ),
+        );
       }
     }
   }

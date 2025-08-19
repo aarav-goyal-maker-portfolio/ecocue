@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/models/ai_tip_models.dart';
@@ -213,6 +214,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: PointsWidgetDashboard()),
               // Pass the current state variable to the build methods
               _buildCarbonFootprintSection(context, _carbonFootprint),
               const SizedBox(height: 30),
@@ -761,190 +765,6 @@ Widget _buildChartSection(BuildContext context) {
     ),
   );
 }
-
-  // Widget _buildChartSection(BuildContext context) {
-  //   return SizedBox(
-  //     height: 200,
-  //     child: FutureBuilder<WeeklySummary?>(
-  //       future: WeeklySummaryService.getWeeklySummary(),
-  //       builder: (context, snapshot) {
-  //         if (snapshot.connectionState == ConnectionState.waiting) {
-  //           return const Center(child: CircularProgressIndicator());
-  //         }
-
-  //         if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
-  //           return Center(
-  //             child: Column(
-  //               mainAxisAlignment: MainAxisAlignment.center,
-  //               children: [
-  //                 Icon(
-  //                   Icons.show_chart,
-  //                   size: 48,
-  //                   color: context.dashboardEcoTipText.withOpacity(0.3),
-  //                 ),
-  //                 const SizedBox(height: 16),
-  //                 Text(
-  //                   'No chart data available',
-  //                   style: TextStyle(
-  //                     fontFamily: 'Lexend',
-  //                     fontSize: 16,
-  //                     color: context.dashboardEcoTipText,
-  //                   ),
-  //                 ),
-  //                 const SizedBox(height: 8),
-  //                 Text(
-  //                   'Start logging to see your trends',
-  //                   style: TextStyle(
-  //                     fontFamily: 'Lexend',
-  //                     fontSize: 14,
-  //                     color: context.dashboardEcoTipText.withOpacity(0.7),
-  //                   ),
-  //                 ),
-  //               ],
-  //             ),
-  //           );
-  //         }
-
-  //         final weeklySummary = snapshot.data!;
-  //         final past7Days = weeklySummary.dailyLogsSorted.take(7).toList();
-
-  //         // Handle case where there are no daily logs
-  //         if (past7Days.isEmpty) {
-  //           return Center(
-  //             child: Column(
-  //               mainAxisAlignment: MainAxisAlignment.center,
-  //               children: [
-  //                 Icon(
-  //                   Icons.show_chart,
-  //                   size: 48,
-  //                   color: context.dashboardEcoTipText.withOpacity(0.3),
-  //                 ),
-  //                 const SizedBox(height: 16),
-  //                 Text(
-  //                   'No data to display',
-  //                   style: TextStyle(
-  //                     fontFamily: 'Lexend',
-  //                     fontSize: 16,
-  //                     color: context.dashboardEcoTipText,
-  //                   ),
-  //                 ),
-  //                 const SizedBox(height: 8),
-  //                 Text(
-  //                   'Log your daily activities to see trends',
-  //                   style: TextStyle(
-  //                     fontFamily: 'Lexend',
-  //                     fontSize: 14,
-  //                     color: context.dashboardEcoTipText.withOpacity(0.7),
-  //                   ),
-  //                 ),
-  //               ],
-  //             ),
-  //           );
-  //         }
-
-  //         // Create spots from past 7 days data
-  //         List<FlSpot> spots = [];
-  //         List<String> dayLabels = [];
-
-  //         for (int i = 0; i < past7Days.length; i++) {
-  //           final log = past7Days[i];
-  //           spots.add(FlSpot(i.toDouble(), log.calculatedDailyCarbonFootprint));
-
-  //           // Get day name for labels
-  //           final date = DateTime.parse(log.date);
-  //           dayLabels.add(_getDayName(date.weekday));
-  //         }
-
-  //         // Calculate maxY based on actual data
-  //         final maxFootprint =
-  //             spots.isEmpty
-  //                 ? 50.0
-  //                 : spots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
-  //         final chartMaxY =
-  //             (maxFootprint * 1.2).ceilToDouble(); // Add 20% padding
-
-  //         return SingleChildScrollView(
-  //           scrollDirection: Axis.horizontal,
-  //           padding: const EdgeInsets.symmetric(horizontal: 10),
-  //           child: SizedBox(
-  //             width: MediaQuery.of(context).size.width * 1.5, // Adjusted width
-  //             child: LineChart(
-  //               LineChartData(
-  //                 backgroundColor: Colors.transparent,
-  //                 gridData: const FlGridData(show: false),
-  //                 titlesData: FlTitlesData(
-  //                   leftTitles: const AxisTitles(
-  //                     sideTitles: SideTitles(showTitles: false),
-  //                   ),
-  //                   rightTitles: const AxisTitles(
-  //                     sideTitles: SideTitles(showTitles: false),
-  //                   ),
-  //                   topTitles: const AxisTitles(
-  //                     sideTitles: SideTitles(showTitles: false),
-  //                   ),
-  //                   bottomTitles: AxisTitles(
-  //                     sideTitles: SideTitles(
-  //                       showTitles: true,
-  //                       getTitlesWidget: (value, meta) {
-  //                         if (value.toInt() >= 0 &&
-  //                             value.toInt() < dayLabels.length) {
-  //                           return Padding(
-  //                             padding: const EdgeInsets.symmetric(
-  //                               horizontal: 8,
-  //                             ),
-  //                             child: Text(
-  //                               dayLabels[value.toInt()],
-  //                               style: TextStyle(
-  //                                 fontFamily: 'Lexend',
-  //                                 color: context.dashboardChartLine,
-  //                                 fontSize: 14,
-  //                               ),
-  //                             ),
-  //                           );
-  //                         }
-  //                         return const Text('');
-  //                       },
-  //                       reservedSize: 30,
-  //                       interval: 1,
-  //                     ),
-  //                   ),
-  //                 ),
-  //                 borderData: FlBorderData(show: false),
-  //                 lineBarsData: [
-  //                   LineChartBarData(
-  //                     spots: spots,
-  //                     isCurved: true,
-  //                     curveSmoothness: 0.5,
-  //                     color: context.dashboardChartLine,
-  //                     barWidth: 3,
-  //                     dotData: const FlDotData(show: false),
-  //                     belowBarData: BarAreaData(
-  //                       show: true,
-  //                       gradient: LinearGradient(
-  //                         begin: Alignment.topCenter,
-  //                         end: Alignment.bottomCenter,
-  //                         colors: [
-  //                           context.dashboardChartLine.withValues(alpha: 0.3),
-  //                           context.dashboardChartLine.withValues(alpha: 0.1),
-  //                           Colors.transparent,
-  //                         ],
-  //                       ),
-  //                     ),
-  //                   ),
-  //                 ],
-  //                 minX: 0,
-  //                 maxX: (past7Days.length - 1).toDouble(),
-  //                 minY: 0,
-  //                 maxY: chartMaxY,
-  //               ),
-  //             ),
-  //           ),
-  //         );
-  //       },
-  //     ),
-  //   );
-  // }
-
   // Helper function to get day name
   String _getDayName(int weekday) {
     switch (weekday) {

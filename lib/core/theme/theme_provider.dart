@@ -1,4 +1,4 @@
-// ignore_for_file: avoid_print
+
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,7 +35,6 @@ class ThemeProvider extends ChangeNotifier {
       await prefs.setBool(_themeKey, _isDarkTheme);
     } catch (e) {
       // Handle error silently or show a message
-      print('Error saving theme preference: $e');
     }
   }
   
@@ -50,7 +49,7 @@ class ThemeProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_themeKey, _isDarkTheme);
     } catch (e) {
-      print('Error saving theme preference: $e');
+      // Handle error silently or show a message
     }
   }
 }

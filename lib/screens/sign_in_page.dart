@@ -57,7 +57,7 @@ class _SignInPageState extends State<SignInPage> {
               ),
               SizedBox(height: MediaQuery.of(context).size.height * 0.02),
               Text(
-                'Sign in to EcoHealth',
+                'Sign in to EcoCue',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Lexend',

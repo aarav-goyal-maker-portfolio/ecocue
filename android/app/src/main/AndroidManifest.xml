@@ -27,7 +27,7 @@
     <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false" />
 
     <application
-        android:label="ecohealth"
+        android:label="EcoCue"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 

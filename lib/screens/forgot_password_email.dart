@@ -88,7 +88,7 @@ class _ForgotPasswordEmailSentPageState extends State<ForgotPasswordEmailSentPag
         ),
         centerTitle: true,
         title: Text(
-          'EcoHealth',
+          'EcoCue',
           style: TextStyle(
             fontFamily: 'Lexend',
             fontSize: 18,

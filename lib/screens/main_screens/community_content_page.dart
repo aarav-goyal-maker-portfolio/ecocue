@@ -419,7 +419,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          'EcoHealth',
+          'EcoCue',
           style: TextStyle(
             fontFamily: 'Lexend',
             color: context.communityPostContent,

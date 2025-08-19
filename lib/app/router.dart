@@ -15,7 +15,6 @@ import 'package:ecohealth/screens/reset_password_page.dart';
 import 'package:ecohealth/screens/forgot_password_email.dart';
 import 'package:ecohealth/screens/sign_in_page.dart';
 import 'package:ecohealth/screens/main_screens/settings_page.dart';
-import 'package:ecohealth/screens/sue.dart';
 import 'package:ecohealth/screens/survey_page.dart';
 import 'package:ecohealth/screens/main_screens/track_page.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';

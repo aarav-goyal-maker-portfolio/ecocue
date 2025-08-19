@@ -604,7 +604,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                   ElevatedButton(
                     onPressed: isJoined ? onView : onJoin,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: context.startButtonChallengesPage,
+                      backgroundColor: AppColors.signUpWithEmailButtonColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 30,
@@ -622,7 +622,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color:
-                            isJoined ? Colors.white : context.signUpTextHeader,
+                            Colors.white,
                       ),
                     ),
                   ),

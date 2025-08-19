@@ -48,6 +48,8 @@ class AppColors {
   static const Color lightOptionRingSelectedColor = Color(0xFF3A886E);
   static const Color lightFieldFillColor = Color(0xFFE6ECEA);
   static const Color lightDailyLogTextField = Color(0xFFD6E3DE);
+  static const Color lightTextFieldRegisterPage = Color(0xFF9EC794);
+  static const Color lightTextFieldRegisterPageBorder = Color(0xFFFFFFFF);
 
 
 
@@ -64,7 +66,7 @@ class AppColors {
   static const Color darkNextButtonColor = Color(0xFFC4EBDE);
   static const Color darkProgressBarColor = Color(0xFF5C8A78);
   static const Color darkSwitchActiveColor = Color(0xFF4A8A3A);
-  static const Color darkSwitchInactiveColor = Color(0xFF91CA7B);
+  static const Color darkSwitchInactiveColor = Color.fromARGB(255, 201, 210, 203);
   static const Color darkEditButtonTextColor = Colors.white;
   static const Color darkLogOutButtonTextColor = Color(0xFF1F651A);
   static const Color darkFooterColours = Color(0xFF8BC34A);
@@ -99,6 +101,8 @@ class AppColors {
   static const Color darkOptionRingSelectedColor = Color(0xFFC4EBDE);
   static const Color darkFieldFillColor = Color(0xFFFFFFFF);
   static const Color darkDailyLogTextField = Color(0xFF2B3630);
+  static const Color darkTextFieldRegisterPage = Color(0xFF0B1210);
+  static const Color darkTextFieldRegisterPageBorder = Color(0xFF26302C);
 
 
 

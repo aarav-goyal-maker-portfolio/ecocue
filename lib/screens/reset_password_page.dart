@@ -38,7 +38,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         ),
         centerTitle: true,
         title: Text(
-          'EcoHealth',
+          'EcoCue',
           style: TextStyle(
             fontFamily: 'Lexend',
             fontSize: 18,
