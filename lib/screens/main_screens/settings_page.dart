@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'dart:convert';
 import 'dart:ui';
 
 import 'package:ecohealth/core/theme/theme_provider.dart';
@@ -232,7 +233,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _resetProgress() async {
     // Show confirmation dialog
-    bool? shouldLogout = await showDialog<bool>(
+    bool? shouldReset = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -246,7 +247,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           content: Text(
-            'Are you sure you want to reset progress?',
+            'Are you sure you want to reset your progress? This will clear your daily logs, eco points, badges, and challenge progress while preserving your profile and onboarding data.',
             style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
           ),
           actions: [
@@ -273,82 +274,90 @@ class _SettingsPageState extends State<SettingsPage> {
       },
     );
 
-    if (shouldLogout == true) {
+    if (shouldReset == true) {
       try {
-        // Get the stored token
-        String? token = await TokenManager.getAccessToken();
+        final accessToken = await TokenManager.getValidAccessToken();
+        if (accessToken == null) {
+          throw Exception('No valid access token available');
+        }
 
-        // Make API call to logout
+        // Make API call to reset progress
         final response = await http.post(
-          Uri.parse('https://bckn.bytespheredigital.com/api/auth/logout'),
+          Uri.parse(
+            'https://bckn.bytespheredigital.com/api/user/reset-progress',
+          ),
           headers: {
+            'Authorization': 'Bearer $accessToken',
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token', // Include token if required
           },
         );
 
+        print('Reset Progress - Status Code: ${response.statusCode}');
+        print('Reset Progress - Response Body: ${response.body}');
+        print('Reset Progress - Headers: ${response.headers}');
+
         if (response.statusCode == 200) {
-          // Clear tokens after successful API logout
+          final responseData = json.decode(response.body);
+
+          // Clear tokens and logout after successful reset
           await TokenManager.clearTokens();
 
           if (mounted) {
             // Navigate to welcome screen
             context.go('/welcome');
 
-            // Show success message
+            // Show success message with details from API response
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'Successfully logged out',
+                  responseData['message'] ?? 'Progress reset successfully!',
                   style: TextStyle(fontFamily: 'Lexend'),
                 ),
                 backgroundColor: context.switchActiveColor,
-                duration: Duration(seconds: 2),
+                duration: Duration(seconds: 3),
               ),
             );
           }
         } else {
-          // Handle API error but still clear local tokens
-          await TokenManager.clearTokens();
+          // Handle API error
+          print('Reset Progress Error - Status Code: ${response.statusCode}');
+          print('Reset Progress Error - Response Body: ${response.body}');
 
           if (mounted) {
-            context.go('/welcome');
-
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'Logged out (with server error)',
+                  'Failed to reset progress (${response.statusCode}). Please try again.',
                   style: TextStyle(fontFamily: 'Lexend'),
                 ),
-                backgroundColor: Colors.orange,
+                backgroundColor: Colors.red,
                 duration: Duration(seconds: 2),
               ),
             );
           }
         }
       } catch (e) {
-        // Handle network error but still clear local tokens
-        await TokenManager.clearTokens();
-
+        // Handle network error
         if (mounted) {
-          context.go('/welcome');
-
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Logged out (offline)',
+                'Network error. Please check your connection and try again.',
                 style: TextStyle(fontFamily: 'Lexend'),
               ),
-              backgroundColor: Colors.orange,
+              backgroundColor: Colors.red,
               duration: Duration(seconds: 2),
             ),
           );
         }
       }
     }
+
+    // 🔥 Previous logout functionality removed
+    // await TokenManager.clearTokens();
+    // context.go('/welcome');
   }
 
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.dashboardBackground,

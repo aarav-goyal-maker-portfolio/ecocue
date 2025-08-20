@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/custom_fab.dart';
 import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/constants/globals.dart';
@@ -207,6 +208,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      floatingActionButton: InfoFAB(),
       backgroundColor: context.dashboardBackground, // Assuming theme extension
       body: SafeArea(
         child: SingleChildScrollView(
@@ -216,7 +218,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               Align(
                 alignment: Alignment.centerRight,
-                child: PointsWidgetDashboard()),
+                child: PointsWidgetDashboard(),
+              ),
               // Pass the current state variable to the build methods
               _buildCarbonFootprintSection(context, _carbonFootprint),
               const SizedBox(height: 30),
@@ -641,130 +644,138 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-Widget _buildChartSection(BuildContext context) {
-  return SizedBox(
-    height: 200,
-    child: FutureBuilder<WeeklySummary?>(
-      future: WeeklySummaryService.getWeeklySummary(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        // Generate past 7 days ending with today
-        final List<DateTime> past7Days = List.generate(7, (index) {
-          return DateTime.now().subtract(Duration(days: 6 - index));
-        });
-
-        List<FlSpot> spots = [];
-        List<String> dayLabels = [];
-
-        // Create chart data for all 7 days
-        for (int i = 0; i < past7Days.length; i++) {
-          final currentDate = past7Days[i];
-          final dateString = "${currentDate.year}-${currentDate.month.toString().padLeft(2, '0')}-${currentDate.day.toString().padLeft(2, '0')}";
-          
-          double carbonFootprint = 0.0;
-          
-          // Find matching log data if available
-          if (snapshot.hasData && snapshot.data != null) {
-            final weeklySummary = snapshot.data!;
-            try {
-              final matchingLog = weeklySummary.dailyLogsSorted.firstWhere(
-                (log) => log.date == dateString,
-              );
-              carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
-            } catch (e) {
-              // No matching log found, keep carbonFootprint as 0.0
-            }
+  Widget _buildChartSection(BuildContext context) {
+    return SizedBox(
+      height: 200,
+      child: FutureBuilder<WeeklySummary?>(
+        future: WeeklySummaryService.getWeeklySummary(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
           }
-          
-          spots.add(FlSpot(i.toDouble(), carbonFootprint));
-          dayLabels.add(_getDayName(currentDate.weekday));
-        }
 
-        // Calculate maxY based on actual data, with minimum of 50
-        final maxFootprint = spots.map((e) => e.y).reduce((a, b) => a > b ? a : b);
-        final chartMaxY = maxFootprint > 0 ? (maxFootprint * 1.2).ceilToDouble() : 50.0;
+          // Generate past 7 days ending with today
+          final List<DateTime> past7Days = List.generate(7, (index) {
+            return DateTime.now().subtract(Duration(days: 6 - index));
+          });
 
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: SizedBox(
-            width: MediaQuery.of(context).size.width * 1.5,
-            child: LineChart(
-              LineChartData(
-                backgroundColor: Colors.transparent,
-                gridData: const FlGridData(show: false),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        if (value.toInt() >= 0 && value.toInt() < dayLabels.length) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text(
-                              dayLabels[value.toInt()],
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                color: context.dashboardChartLine,
-                                fontSize: 14,
-                              ),
-                            ),
-                          );
-                        }
-                        return const Text('');
-                      },
-                      reservedSize: 30,
-                      interval: 1,
+          List<FlSpot> spots = [];
+          List<String> dayLabels = [];
+
+          // Create chart data for all 7 days
+          for (int i = 0; i < past7Days.length; i++) {
+            final currentDate = past7Days[i];
+            final dateString =
+                "${currentDate.year}-${currentDate.month.toString().padLeft(2, '0')}-${currentDate.day.toString().padLeft(2, '0')}";
+
+            double carbonFootprint = 0.0;
+
+            // Find matching log data if available
+            if (snapshot.hasData && snapshot.data != null) {
+              final weeklySummary = snapshot.data!;
+              try {
+                final matchingLog = weeklySummary.dailyLogsSorted.firstWhere(
+                  (log) => log.date == dateString,
+                );
+                carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
+              } catch (e) {
+                // No matching log found, keep carbonFootprint as 0.0
+              }
+            }
+
+            spots.add(FlSpot(i.toDouble(), carbonFootprint));
+            dayLabels.add(_getDayName(currentDate.weekday));
+          }
+
+          // Calculate maxY based on actual data, with minimum of 50
+          final maxFootprint = spots
+              .map((e) => e.y)
+              .reduce((a, b) => a > b ? a : b);
+          final chartMaxY =
+              maxFootprint > 0 ? (maxFootprint * 1.2).ceilToDouble() : 50.0;
+
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: SizedBox(
+              width: MediaQuery.of(context).size.width * 1.5,
+              child: LineChart(
+                LineChartData(
+                  backgroundColor: Colors.transparent,
+                  gridData: const FlGridData(show: false),
+                  titlesData: FlTitlesData(
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
                     ),
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    curveSmoothness: 0.5,
-                    color: context.dashboardChartLine,
-                    barWidth: 3,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          context.dashboardChartLine.withValues(alpha: 0.3),
-                          context.dashboardChartLine.withValues(alpha: 0.1),
-                          Colors.transparent,
-                        ],
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) {
+                          if (value.toInt() >= 0 &&
+                              value.toInt() < dayLabels.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              child: Text(
+                                dayLabels[value.toInt()],
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  color: context.dashboardChartLine,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            );
+                          }
+                          return const Text('');
+                        },
+                        reservedSize: 30,
+                        interval: 1,
                       ),
                     ),
                   ),
-                ],
-                minX: 0,
-                maxX: 6, // Always 7 days (0-6)
-                minY: 0,
-                maxY: chartMaxY,
+                  borderData: FlBorderData(show: false),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: true,
+                      curveSmoothness: 0.5,
+                      color: context.dashboardChartLine,
+                      barWidth: 3,
+                      dotData: const FlDotData(show: false),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            context.dashboardChartLine.withValues(alpha: 0.3),
+                            context.dashboardChartLine.withValues(alpha: 0.1),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  minX: 0,
+                  maxX: 6, // Always 7 days (0-6)
+                  minY: 0,
+                  maxY: chartMaxY,
+                ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
+
   // Helper function to get day name
   String _getDayName(int weekday) {
     switch (weekday) {

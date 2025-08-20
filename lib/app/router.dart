@@ -18,6 +18,7 @@ import 'package:ecohealth/screens/main_screens/settings_page.dart';
 import 'package:ecohealth/screens/survey_page.dart';
 import 'package:ecohealth/screens/main_screens/track_page.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
+import 'package:ecohealth/widgets/about_us_page.dart';
 import 'package:ecohealth/widgets/privacy_policy.dart';
 import 'package:ecohealth/widgets/terms_of_service.dart';
 import 'package:go_router/go_router.dart';
@@ -154,7 +155,7 @@ class AppRouter {
         ),
         GoRoute(
           path: '/about-us',
-          builder: (context, state) => const HelpFeedbackScreen(),
+          builder: (context, state) => const AboutUsPage(),
         ),
         GoRoute(
           path: '/daily-log',
