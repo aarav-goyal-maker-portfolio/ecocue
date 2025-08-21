@@ -4,7 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
 class InfoFAB extends StatelessWidget {
-  const InfoFAB({Key? key}) : super(key: key);
+  const InfoFAB({super.key});
 
   @override
   Widget build(BuildContext context) {
