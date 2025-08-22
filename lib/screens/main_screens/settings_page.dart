@@ -1,5 +1,3 @@
-// ignore_for_file: avoid_print
-
 import 'dart:convert';
 import 'dart:ui';
 
@@ -86,7 +84,6 @@ class _SettingsPageState extends State<SettingsPage> {
         }
       }
     } catch (e) {
-      print('Error loading profile: $e');
       setState(() {
         isLoading = false;
       });
@@ -164,9 +161,7 @@ class _SettingsPageState extends State<SettingsPage> {
             )
             .timeout(Duration(seconds: 5)); // Add timeout to prevent hanging
 
-        print('Logout API response: ${response.statusCode}');
       } catch (apiError) {
-        print('Logout API error (continuing anyway): $apiError');
         // Continue with local logout even if API call fails
       }
 
@@ -197,13 +192,11 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       }
     } catch (e) {
-      print('Logout error: $e');
 
       // Force clear everything even on error
       try {
         await TokenManager.signOut();
       } catch (clearError) {
-        print('Force clear error: $clearError');
       }
 
       if (mounted) {
@@ -211,7 +204,6 @@ class _SettingsPageState extends State<SettingsPage> {
         try {
           await Provider.of<AuthProvider>(context, listen: false).signOut();
         } catch (providerError) {
-          print('Provider signout error: $providerError');
         }
 
         // Navigate away
@@ -292,9 +284,6 @@ class _SettingsPageState extends State<SettingsPage> {
           },
         );
 
-        print('Reset Progress - Status Code: ${response.statusCode}');
-        print('Reset Progress - Response Body: ${response.body}');
-        print('Reset Progress - Headers: ${response.headers}');
 
         if (response.statusCode == 200) {
           final responseData = json.decode(response.body);
@@ -320,8 +309,6 @@ class _SettingsPageState extends State<SettingsPage> {
           }
         } else {
           // Handle API error
-          print('Reset Progress Error - Status Code: ${response.statusCode}');
-          print('Reset Progress Error - Response Body: ${response.body}');
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
