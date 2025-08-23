@@ -1,4 +1,4 @@
-// ignore_for_file: avoid_print
+
 
 import 'dart:async';
 import 'dart:convert';
@@ -274,7 +274,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
     } catch (e) {
-      print('Error loading tips: $e');
       setState(() {
         tips = [];
         isLoadingTips = false;
@@ -1293,7 +1292,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
       }
     } catch (e) {
-      print('Error loading profile: $e');
 
       // Check mounted before using context
       if (mounted) {

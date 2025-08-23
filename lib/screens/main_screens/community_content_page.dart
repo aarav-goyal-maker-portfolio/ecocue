@@ -1,4 +1,4 @@
-// ignore_for_file: avoid_print
+
 
 import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -328,16 +328,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
           });
         }
 
-        print('Like status toggled successfully');
       } else if (response.statusCode == 404) {
-        print('Post not found');
       } else if (response.statusCode == 500) {
-        print('Internal server error');
       } else {
-        print('Failed to toggle like: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error toggling like: $e');
     }
   }
 
@@ -825,7 +820,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
         throw Exception('Failed to delete post: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error deleting post: $e');
 
       // Show error message
       ScaffoldMessenger.of(context).showSnackBar(
@@ -840,218 +834,4 @@ class _CommunityScreenState extends State<CommunityScreen> {
       );
     }
   }
-
-  // Widget _buildPost(Post post) {
-  //   return Column(
-  //     crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       // Header
-  //       Padding(
-  //         padding: const EdgeInsets.all(16),
-  //         child: Row(
-  //           children: [
-  //             CircleAvatar(
-  //               radius: 20,
-  //               backgroundColor: AppColors.postButtonsColors,
-  //               backgroundImage:
-  //                   post.profilePictureUrl != null &&
-  //                           post.profilePictureUrl!.isNotEmpty
-  //                       ? NetworkImage(post.profilePictureUrl!)
-  //                       : null,
-  //               child:
-  //                   (post.profilePictureUrl == null ||
-  //                           post.profilePictureUrl!.isEmpty)
-  //                       ? const Icon(
-  //                         Icons.person,
-  //                         color: Colors.white,
-  //                         size: 20,
-  //                       )
-  //                       : null,
-  //             ),
-
-  //             const SizedBox(width: 12),
-  //             Expanded(
-  //               child: Column(
-  //                 crossAxisAlignment: CrossAxisAlignment.start,
-  //                 children: [
-  //                   Text(
-  //                     post.userName,
-  //                     style: TextStyle(
-  //                       fontFamily: 'Lexend',
-  //                       color: context.communityPostContent,
-  //                       fontSize: 16,
-  //                       fontWeight: FontWeight.w600,
-  //                     ),
-  //                   ),
-  //                   Text(
-  //                     _getTimeAgo(post.createdAt),
-  //                     style: TextStyle(
-  //                       fontFamily: 'Lexend',
-  //                       color: AppColors.postButtonsColors,
-  //                       fontSize: 14,
-  //                     ),
-  //                   ),
-  //                 ],
-  //               ),
-  //             ),
-  //             Icon(Icons.more_horiz, color: context.communityPostContent),
-  //           ],
-  //         ),
-  //       ),
-
-  //       // Content
-  //       Padding(
-  //         padding: const EdgeInsets.symmetric(horizontal: 16),
-  //         child: Text(
-  //           post.textContent,
-  //           style: TextStyle(
-  //             fontFamily: 'Lexend',
-  //             color: context.communityPostContent,
-  //             fontSize: 14,
-  //             height: 1.4,
-  //           ),
-  //         ),
-  //       ),
-
-  //       const SizedBox(height: 16),
-
-  //       // Media content
-  //       if (post.hasMedia)
-  //         Container(
-  //           margin: const EdgeInsets.all(0),
-  //           // height: MediaQuery.of(context).size.height * 0.4,
-  //           child:
-  //               post.hasVideo
-  //                   ? Center(child: _buildVideoPlayer(post))
-  //                   : Image.network(
-  //                     post.imageUrl!,
-  //                     width: double.infinity,
-  //                     fit: BoxFit.cover,
-  //                     errorBuilder: (context, error, stackTrace) {
-  //                       return Container(
-  //                         decoration: BoxDecoration(
-  //                           gradient: LinearGradient(
-  //                             begin: Alignment.topCenter,
-  //                             end: Alignment.bottomCenter,
-  //                             colors: [
-  //                               AppColors.imageFallbackGradientColor2,
-  //                               AppColors.imageFallbackGradientColor1,
-  //                             ],
-  //                           ),
-  //                         ),
-  //                         child: const Center(
-  //                           child: Icon(
-  //                             Icons.eco,
-  //                             color: Colors.white,
-  //                             size: 48,
-  //                           ),
-  //                         ),
-  //                       );
-  //                     },
-  //                   ),
-  //         ),
-
-  //       const SizedBox(height: 16),
-
-  //       // Actions
-  //       Padding(
-  //         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-  //         child: Row(
-  //           mainAxisAlignment: MainAxisAlignment.spaceAround,
-  //           children: [
-  //             // Like button
-  //             GestureDetector(
-  //               onTap: () => _toggleLike(post),
-  //               child: Row(
-  //                 mainAxisSize: MainAxisSize.min,
-  //                 children: [
-  //                   Icon(
-  //                     post.isLikedByUser
-  //                         ? Icons.favorite
-  //                         : Icons.favorite_border,
-  //                     color:
-  //                         post.isLikedByUser
-  //                             ? AppColors.postLikedColor
-  //                             : AppColors.postButtonsColors,
-  //                     size: 20,
-  //                   ),
-  //                   const SizedBox(width: 6),
-  //                   Text(
-  //                     post.likesCount.toString(),
-  //                     style: TextStyle(
-  //                       fontFamily: 'Lexend',
-  //                       color: AppColors.postButtonsColors,
-  //                       fontSize: 14,
-  //                     ),
-  //                   ),
-  //                 ],
-  //               ),
-  //             ),
-
-  //             // Comment button
-  //             Row(
-  //               mainAxisSize: MainAxisSize.min,
-  //               children: [
-  //                 GestureDetector(
-  //                   onTap: () {
-  //                     context.push(
-  //                       '/comments',
-  //                       extra: {
-  //                         'userName': post.userName,
-  //                         'postId': post.postId,
-  //                         'postContent': post.textContent,
-  //                         'userId': post.userId,
-  //                         'createdAt': post.createdAt,
-  //                         'commentsCount': post.commentsCount,
-  //                         'imageUrl': post.imageUrl,
-  //                         'profilePictureUrl': post.profilePictureUrl,
-  //                         'hasVideo': post.hasVideo,
-  //                         'videoUrl': post.videoUrl,
-  //                       },
-  //                     );
-  //                   },
-  //                   child: FaIcon(
-  //                     FontAwesomeIcons.comment,
-  //                     color: AppColors.postButtonsColors,
-  //                     size: 19,
-  //                   ),
-  //                 ),
-  //                 const SizedBox(width: 6),
-  //                 Text(
-  //                   post.commentsCount.toString(),
-  //                   style: TextStyle(
-  //                     fontFamily: 'Lexend',
-  //                     color: AppColors.postButtonsColors,
-  //                     fontSize: 14,
-  //                   ),
-  //                 ),
-  //               ],
-  //             ),
-
-  //             // Share button
-  //             Row(
-  //               mainAxisSize: MainAxisSize.min,
-  //               children: [
-  //                 FaIcon(
-  //                   FontAwesomeIcons.paperPlane,
-  //                   color: AppColors.postButtonsColors,
-  //                   size: 19,
-  //                 ),
-  //                 const SizedBox(width: 6),
-  //                 Text(
-  //                   '0',
-  //                   style: TextStyle(
-  //                     fontFamily: 'Lexend',
-  //                     color: AppColors.postButtonsColors,
-  //                     fontSize: 14,
-  //                   ),
-  //                 ),
-  //               ],
-  //             ),
-  //           ],
-  //         ),
-  //       ),
-  //     ],
-  //   );
-  // }
 }
