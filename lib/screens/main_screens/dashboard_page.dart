@@ -1,5 +1,3 @@
-
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
@@ -999,17 +997,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text('Daily Log Restricted'),
+          backgroundColor: Colors.grey[900],
+          title: Text(
+            'Daily Log Restricted',
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Lexend',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Daily log is only available from 9:00 PM onwards in your local time.',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
               ),
               SizedBox(height: 8),
-              Text('Your current local time: $localTimeString'),
-              Text('Country: $userCountry'),
+              Text(
+                'Your current local time: $localTimeString',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              ),
+              Text(
+                'Country: $userCountry',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              ),
             ],
           ),
           actions: [
@@ -1017,7 +1030,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: Text('OK'),
+              child: Text(
+                'OK',
+                style: TextStyle(
+                  color: context.logOutButtonTextColor,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ],
         );
@@ -1292,7 +1312,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
       }
     } catch (e) {
-
       // Check mounted before using context
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

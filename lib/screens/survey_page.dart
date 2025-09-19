@@ -89,6 +89,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   Map<String, dynamic>? progressData;
   bool hasExistingProgress = false;
 
+  // Add variable to track slider totals
+  double _sliderTotal = 0.0;
+
   @override
   void initState() {
     super.initState();
@@ -287,6 +290,13 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   Future<void> _submitSurvey() async {
     if (isSubmitting) return;
 
+    // Check if slider values add up to 100%
+    _updateSliderTotal(); // Ensure we have the latest total
+    if (_sliderTotal != 100.0) {
+      _showError('Food percentages must add up to 100%. Current total: ${_sliderTotal.toStringAsFixed(1)}%');
+      return;
+    }
+
     setState(() {
       isSubmitting = true;
     });
@@ -358,6 +368,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   void _selectAnswer(dynamic value) {
     setState(() {
       selectedAnswers[currentQuestionIndex] = value;
+      
+      // Update slider total when a slider answer changes
+      _updateSliderTotal();
 
       // Clear answers for questions that become invalid
       String changedField = questions[currentQuestionIndex]['field'];
@@ -370,6 +383,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         }
       }
     });
+  }
+
+  // Add method to calculate slider total
+  void _updateSliderTotal() {
+    double total = 0.0;
+    for (int i = 0; i < questions.length; i++) {
+      if (questions[i]['type'] == 'slider' && selectedAnswers[i] != null) {
+        total += (selectedAnswers[i] as num).toDouble();
+      }
+    }
+    _sliderTotal = total;
   }
 
   void _selectMultiAnswer(String value) {
@@ -925,6 +949,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 onChanged: (value) {
                   setState(() {
                     selectedAnswers[questionIndex] = value.round();
+                    _updateSliderTotal(); // Update total when slider changes
                   });
                 },
               ),

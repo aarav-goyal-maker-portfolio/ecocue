@@ -530,6 +530,7 @@
 // }
 
 import 'package:ecohealth/constants/globals.dart';
+import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:health/health.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -709,7 +710,10 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     'Skip',
-                    style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontFamily: 'Lexend',
+                    ),
                   ),
                 ),
                 SizedBox(height: 8),
@@ -721,7 +725,7 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
                   child: Text(
                     'Open Google Fit',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: context.logOutButtonTextColor,
                       fontFamily: 'Lexend',
                       fontWeight: FontWeight.bold,
                     ),
@@ -736,7 +740,7 @@ class _StepsWidgetState extends State<StepsWidget> with WidgetsBindingObserver {
                   child: Text(
                     'Open Health Connect',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: context.logOutButtonTextColor,
                       fontFamily: 'Lexend',
                       fontWeight: FontWeight.bold,
                     ),
