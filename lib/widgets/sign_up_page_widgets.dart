@@ -188,8 +188,9 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
             ),
           );
 
+          print(isProfileComplete);
+          print('🔥🔥🔥🔥🔥🔥🔥🔥');
           if (isProfileComplete) {
-            // Navigate to dashboard
             context.go('/dashboard');
           } else {
             // Navigate to register page
