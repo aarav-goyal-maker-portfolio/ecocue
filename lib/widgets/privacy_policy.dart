@@ -36,13 +36,13 @@ class PrivacyPolicyPage extends StatelessWidget {
             _buildSection(
               context,
               '1) Who we are',
-              'Controller/Operator: Aarav Goyal\nContact: EcoCue.app@gmail.com',
+              'Controller/Operator: Bytesphere Digital\nContact: contact@bytespheredigital.com',
             ),
 
             _buildSection(
               context,
               '2) Scope',
-              'This policy covers the EcoCue mobile app and any companion sites/services we operate (together, the “Services”). It does not cover third-party websites or services we link to.',
+              'This policy covers the EcoCue mobile app and any companion sites/services we operate (together, the "Services"). It does not cover third-party websites or services we link to.',
             ),
 
             _buildSection(
@@ -86,7 +86,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               context,
               '6) How we share data',
               'We do not sell your personal data. We share data only with:\n'
-                  'Service providers (“processors”) who help us operate the Services (e.g., cloud hosting, crash analytics, email). They must follow our instructions and protect your data.\n'
+                  'Service providers ("processors") who help us operate the Services (e.g., cloud hosting, crash analytics, email). They must follow our instructions and protect your data.\n'
                   'Legal/disclosure if required by law, valid legal process, or to protect our users and Services.\n'
                   'With your direction (e.g., if you connect a third-party account or export data).\n'
                   'Common processors we may use: cloud hosting (e.g., AWS/Google Cloud), analytics/crash reporting (e.g., Firebase Crashlytics/Sentry).',
@@ -131,7 +131,7 @@ class PrivacyPolicyPage extends StatelessWidget {
 
             _buildSection(
               context,
-              '12) Children’s privacy',
+              '12) Children\'s privacy',
               'The Services are for users age higher than the minimum age in their country. We do not knowingly collect personal data from children under that age. If you believe a child has provided personal data, the responsibility of deleting it lies with you.\n'
                   'School/club use: If used in a supervised setting, the organizer is responsible for obtaining any required consents.',
             ),
@@ -144,13 +144,13 @@ class PrivacyPolicyPage extends StatelessWidget {
             _buildSection(
               context,
               '14) Changes to this policy',
-              'We may update this policy from time to time. We’ll post the new version in-app and update the Effective date.',
+              'We may update this policy from time to time. We\'ll post the new version in-app and update the Effective date.',
             ),
 
             _buildSection(
               context,
               '15) Contact us',
-              'Questions or requests about privacy?\nEmail: EcoCue.app@gmail.com',
+              'Questions or requests about privacy?\nEmail: contact@bytespheredigital.com',
             ),
 
             const SizedBox(height: 32),

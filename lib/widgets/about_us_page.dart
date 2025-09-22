@@ -1,146 +1,3 @@
-// import 'package:flutter/material.dart';
-// import 'package:go_router/go_router.dart';
-// import '../core/theme/app_theme.dart';
-// import '../core/theme/theme_provider.dart';
-
-// class AboutUsPage extends StatelessWidget {
-//   const AboutUsPage({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       backgroundColor: context.dashboardBackground,
-//       appBar: AppBar(
-//         backgroundColor: context.dashboardBackground,
-//         elevation: 0,
-//         leading: IconButton(
-//           icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
-//           onPressed: () => context.pop(),
-//         ),
-//         title: Text(
-//           'EcoCue Guide: Climate & Footprint',
-//           style: TextStyle(
-//             color: context.signUpTextHeader,
-//             fontSize: 16,
-//             fontWeight: FontWeight.w600,
-//           ),
-//         ),
-//       ),
-//       body: SingleChildScrollView(
-//         padding: const EdgeInsets.all(16.0),
-//         child: Column(
-//           crossAxisAlignment: CrossAxisAlignment.start,
-//           children: [
-//             const SizedBox(height: 16),
-
-//             _buildSection(
-//               context,
-//               '1) What is Global Warming?',
-//               'Global warming is the long-term rise in Earth\'s average temperature caused by extra greenhouse gases (GHGs) like CO₂, methane (CH₄), and nitrous oxide (N₂O). These gases trap heat in the atmosphere, warming the air and oceans, melting ice, and shifting weather patterns.\n\n'
-//                   'Key Facts:\n'
-//                   '• 2023 was the hottest year on record, about 1.48°C above 1850–1900 levels\n'
-//                   '• CO₂ concentration is ~425 ppm (mid-August 2025 weekly average at Mauna Loa), up from ~280 ppm pre-industrial\n'
-//                   '• Sea level has risen ~10 cm since 1993, and the rise is accelerating',
-//             ),
-
-//             _buildSection(
-//               context,
-//               '2) What is a Carbon Footprint?',
-//               'Your carbon footprint is the total GHGs you cause—directly and indirectly—from things like electricity, transport, food, and products. We report it in CO₂-equivalent (CO₂e) so different gases can be added together using their warming strength (GWP).\n\n'
-//                   'Organizations often group emissions as:\n'
-//                   '• Scope 1 (direct emissions)\n'
-//                   '• Scope 2 (electricity)\n'
-//                   '• Scope 3 (supply chain & use)',
-//             ),
-
-//             _buildSection(
-//               context,
-//               '3) Why Should We Reduce It?',
-//               'Cutting emissions slows warming and reduces risks like extreme heat, flooding from sea-level rise, and crop losses.\n\n'
-//                   'Health improves too: outdoor air pollution causes ~4.2 million premature deaths per year (fine particles from burning fuels are a major driver).',
-//             ),
-
-//             _buildSection(
-//               context,
-//               '4) What is CO₂e (CO₂-equivalent)?',
-//               'Different gases trap different amounts of heat. CO₂e converts any gas into the amount of CO₂ with the same warming effect over a set time (usually 100 years).\n\n'
-//                   'Current IPCC values widely used in reporting:\n'
-//                   '• CH₄ ≈ 27–30× CO₂\n'
-//                   '• N₂O ≈ 273× CO₂ (100-year)',
-//             ),
-
-//             _buildSection(
-//               context,
-//               '5) What Affects My Footprint the Most?',
-//               'It varies by person, but the big pieces are usually:\n'
-//                   '• Electricity & cooling (especially in hot climates)\n'
-//                   '• Transport (car fuel and flights)\n'
-//                   '• Food (especially high-emission meats)\n'
-//                   '• Purchases (new stuff has an embedded footprint)\n\n'
-//                   'Benchmarks (just for context): The global average is a bit under 5 t CO₂ per person. India is around ~2 t CO₂/person; the UAE is around ~20 t CO₂/person depending on the dataset and year. (Per-capita figures vary by method).',
-//             ),
-
-//             _buildSection(
-//               context,
-//               '6) Quick Wins You\'ll See in This App',
-//               'Electricity: Use less and shift to cleaner power.\n\n'
-//                   'Transport: Drive less, carpool, go EV where possible. Burning 1 L petrol ≈ 2.3 kg CO₂, so fuel saved = emissions avoided.\n\n'
-//                   'Flights: Fewer flights, especially long-haul.\n\n'
-//                   'Food: More plant-rich meals—lower footprint per calorie on average (Project Drawdown catalogs the evidence).\n\n'
-//                   'Waste less & buy smart: Repair, reuse, and choose durable goods to cut "embedded" emissions.',
-//             ),
-
-//             _buildSection(
-//               context,
-//               '7) How the App Calculates',
-//               'We use reputable emission factors (electricity, fuels, travel) and convert everything into kg or t CO₂e using IPCC GWPs. We cite sources alongside each factor so you can see the math.',
-//             ),
-
-//             _buildSection(
-//               context,
-//               '8) Frequently Asked Questions',
-//               'Is offsetting enough? Offsets should be last, not first. Reduce what you can, then use high-quality credits only for what\'s left.\n\n'
-//                   'Why do different sites show different numbers? Methods and data years differ (territorial vs. consumption-based, inclusion of non-CO₂ effects, etc.). We show our sources and assumptions so you can compare.\n\n'
-//                   'What data do I need? Monthly electricity (kWh), distances by travel mode, flights per year, a rough food pattern, and spending habits. That\'s enough to get a solid estimate.',
-//             ),
-
-//             const SizedBox(height: 32),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-
-//   Widget _buildSection(BuildContext context, String title, String content) {
-//     return Padding(
-//       padding: const EdgeInsets.only(bottom: 24.0),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Text(
-//             title,
-//             style: TextStyle(
-//               color: context.signUpTextHeader,
-//               fontSize: 18,
-//               fontWeight: FontWeight.w600,
-//             ),
-//           ),
-//           const SizedBox(height: 12),
-//           Text(
-//             content,
-//             style: TextStyle(
-//               color: context.signUpTextHeader,
-//               fontSize: 16,
-//               height: 1.5,
-//               letterSpacing: 0.2,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme/app_theme.dart';
@@ -180,90 +37,14 @@ class AboutUsPage extends StatelessWidget {
             _buildPersonalSection(context),
 
             const SizedBox(height: 24),
-            
-            // Educational Content
-            // _buildSection(
-            //   context,
-            //   'What is Global Warming?',
-            //   'Global warming is the long-term rise in Earth\'s average temperature caused by extra greenhouse gases (GHGs) like CO₂, methane (CH₄), and nitrous oxide (N₂O). These gases trap heat in the atmosphere, warming the air and oceans, melting ice, and shifting weather patterns.\n\n'
-            //       'Key Facts:\n'
-            //       '• 2023 was the hottest year on record, about 1.48°C above 1850–1900 levels\n'
-            //       '• CO₂ concentration is ~425 ppm (mid-August 2025 weekly average at Mauna Loa), up from ~280 ppm pre-industrial\n'
-            //       '• Sea level has risen ~10 cm since 1993, and the rise is accelerating',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'What is a Carbon Footprint?',
-            //   'Your carbon footprint is the total GHGs you cause—directly and indirectly—from things like electricity, transport, food, and products. We report it in CO₂-equivalent (CO₂e) so different gases can be added together using their warming strength (GWP).\n\n'
-            //       'Organizations often group emissions as:\n'
-            //       '• Scope 1 (direct emissions)\n'
-            //       '• Scope 2 (electricity)\n'
-            //       '• Scope 3 (supply chain & use)',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'Why Should We Reduce It?',
-            //   'Cutting emissions slows warming and reduces risks like extreme heat, flooding from sea-level rise, and crop losses.\n\n'
-            //       'Health improves too: outdoor air pollution causes ~4.2 million premature deaths per year (fine particles from burning fuels are a major driver).',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'What is CO₂e (CO₂-equivalent)?',
-            //   'Different gases trap different amounts of heat. CO₂e converts any gas into the amount of CO₂ with the same warming effect over a set time (usually 100 years).\n\n'
-            //       'Current IPCC values widely used in reporting:\n'
-            //       '• CH₄ ≈ 27–30× CO₂\n'
-            //       '• N₂O ≈ 273× CO₂ (100-year)',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'What Affects My Footprint the Most?',
-            //   'It varies by person, but the big pieces are usually:\n'
-            //       '• Electricity & cooling (especially in hot climates)\n'
-            //       '• Transport (car fuel and flights)\n'
-            //       '• Food (especially high-emission meats)\n'
-            //       '• Purchases (new stuff has an embedded footprint)\n\n'
-            //       'Benchmarks (just for context): The global average is a bit under 5 t CO₂ per person. India is around ~2 t CO₂/person; the UAE is around ~20 t CO₂/person depending on the dataset and year.',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'Quick Wins You\'ll See in This App',
-            //   'Electricity: Use less and shift to cleaner power.\n\n'
-            //       'Transport: Drive less, carpool, go EV where possible. Burning 1 L petrol ≈ 2.3 kg CO₂, so fuel saved = emissions avoided.\n\n'
-            //       'Flights: Fewer flights, especially long-haul.\n\n'
-            //       'Food: More plant-rich meals—lower footprint per calorie on average.\n\n'
-            //       'Waste less & buy smart: Repair, reuse, and choose durable goods to cut "embedded" emissions.',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'How the App Calculates',
-            //   'We use reputable emission factors (electricity, fuels, travel) and convert everything into kg or t CO₂e using IPCC GWPs. We cite sources alongside each factor so you can see the math.',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'What Makes EcoCue Different',
-            //   'Student-built, action-first approach that puts you in control.\n\n'
-            //       '• Local + global: Calculation factors match your country where possible; if data is missing, we use trusted global averages and tell you so.\n\n'
-            //       '• Privacy-respecting: Your data is yours. It stays on your device. No selling personal data (ever).\n\n'
-            //       '• Low-energy by design: Even the app tries to tread lightly with efficient code and minimal background processing.',
-            // ),
-
-            // _buildSection(
-            //   context,
-            //   'Frequently Asked Questions',
-            //   'Is offsetting enough? Offsets should be last, not first. Reduce what you can, then use high-quality credits only for what\'s left.\n\n'
-            //       'Why do different sites show different numbers? Methods and data years differ (territorial vs. consumption-based, inclusion of non-CO₂ effects, etc.). We show our sources and assumptions so you can compare.\n\n'
-            //       'What data do I need? Monthly electricity (kWh), distances by travel mode, flights per year, a rough food pattern, and spending habits. That\'s enough to get a solid estimate.',
-            // ),
 
             // Contact Section
             _buildContactSection(context),
+
+            const SizedBox(height: 24),
+
+            // Legal Notice & Copyright Section
+            _buildLegalNoticeSection(context),
 
             const SizedBox(height: 32),
           ],
@@ -287,7 +68,7 @@ class AboutUsPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'About Me',
+            'About Us',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 20,
@@ -296,7 +77,7 @@ class AboutUsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Hi, I\'m Aarav Goyal, a high-school student who cares a lot about the planet.',
+            'We are Bytesphere Digital, a team that cares deeply about the planet and sustainable technology solutions.',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 16,
@@ -306,7 +87,7 @@ class AboutUsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'I built this app because I wanted a simple way to see my own carbon footprint and, more importantly, figure out how to reduce it. I\'m learning as I go, and I\'m turning that learning into a tool you can use every day.',
+            'We built this app because we wanted a simple way to help people see their carbon footprint and, more importantly, figure out how to reduce it. We\'re constantly learning and improving, turning that knowledge into a tool you can use every day.',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 16,
@@ -315,7 +96,7 @@ class AboutUsPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'My Mission',
+            'Our Mission',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 18,
@@ -345,7 +126,7 @@ class AboutUsPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Why I Started This',
+            'Why We Started This',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 18,
@@ -354,9 +135,9 @@ class AboutUsPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'I realized two things:\n\n'
-            'Numbers cut the noise. When I see the impact of my choices, I make better ones.\n\n'
-            'Small moves add up, especially when a lot of people make them together. This app is my way of helping that happen.',
+            'We realized two things:\n\n'
+            'Numbers cut the noise. When people see the impact of their choices, they make better ones.\n\n'
+            'Small moves add up, especially when a lot of people make them together. This app is our way of helping that happen.',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 16,
@@ -383,7 +164,7 @@ class AboutUsPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Join Me / Contact Me',
+            'Join Us / Contact Us',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 18,
@@ -392,7 +173,7 @@ class AboutUsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Try integrating the app in your lifestyle for a while. Tell me what worked. Suggest a feature. If you find an error or have an idea, I want to hear it.',
+            'Try integrating the app in your lifestyle for a while. Tell us what worked. Suggest a feature. If you find an error or have an idea, we want to hear it.',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 16,
@@ -409,7 +190,7 @@ class AboutUsPage extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'EcoCue.app@gmail.com',
+                'contact@bytespheredigital.com',
                 style: TextStyle(
                   color: context.signUpTextHeader,
                   fontSize: 16,
@@ -421,6 +202,99 @@ class AboutUsPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildLegalNoticeSection(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20.0),
+      decoration: BoxDecoration(
+        color: context.signUpTextHeader.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: context.signUpTextHeader.withOpacity(0.1),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Legal Notice & Copyright',
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Eco Cue is an application managed by Bytesphere Digital.',
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'This application was created for testing and internal demonstration purposes only. Unauthorized access, usage, distribution, or exploitation of this application is strictly prohibited.',
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 16,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'By accessing or attempting to use this application, you acknowledge and agree to the following:',
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 16,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _buildLegalPoint(context, '1. Legal Terms', 
+            'Any unauthorized attempt to use, copy, modify, reverse-engineer, or distribute this application or its content may result in legal action under applicable intellectual property and cybersecurity laws.'),
+          const SizedBox(height: 12),
+          _buildLegalPoint(context, '2. Ownership', 
+            'All rights, including but not limited to source code, design assets, content, and intellectual property within this application, are the exclusive property of Bytesphere Digital.'),
+          const SizedBox(height: 12),
+          _buildLegalPoint(context, '3. Usage Restriction', 
+            'This application is not intended for public release and may not function as expected for external users. Unauthorized usage is not permitted.'),
+          const SizedBox(height: 12),
+          _buildLegalPoint(context, '4. Contact', 
+            'For permissions, business inquiries, or partnership opportunities, please contact us at the email above.'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegalPoint(BuildContext context, String title, String content) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: context.signUpTextHeader,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          content,
+          style: TextStyle(
+            color: context.signUpTextHeader,
+            fontSize: 15,
+            height: 1.5,
+          ),
+        ),
+      ],
     );
   }
 
