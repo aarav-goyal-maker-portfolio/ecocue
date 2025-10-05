@@ -1,4 +1,5 @@
 import 'package:ecohealth/constants/globals.dart';
+import 'package:ecohealth/screens/carbon_footprint_result_page.dart';
 import 'package:ecohealth/screens/create_post.dart';
 import 'package:ecohealth/screens/edit_profile_page.dart';
 import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
@@ -129,6 +130,10 @@ class AppRouter {
           path: '/edit-profile',
           builder: (context, state) => const EditProfilePage(),
         ),
+        // GoRoute(
+        //   path: '/animation-result',
+        //   builder: (context, state) => const CarbonFootprintResultPage(carbonFootprint: 20,),
+        // ),
         GoRoute(
           path: '/privacy-policy',
           builder: (context, state) => const PrivacyPolicyPage(),

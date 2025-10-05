@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:ecohealth/screens/carbon_footprint_result_page.dart';
 
 class _DelayedAnimationWidget extends StatefulWidget {
   final Duration delay;
@@ -342,13 +343,22 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
 
-        // Show success message or handle carbon data
+        // Show success message
         _showSubmissionSuccess(responseData);
 
-        // Navigate to dashboard after successful submission
+        // Navigate to carbon footprint result page
+        final carbonData = responseData['carbonData'];
+        final totalFootprint = carbonData['totalCarbonFootprint'];
+        
         await Future.delayed(Duration(seconds: 2));
         if (mounted) {
-          context.go('/dashboard');
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => CarbonFootprintResultPage(
+                carbonFootprint: totalFootprint.toDouble(),
+              ),
+            ),
+          );
         }
       } else {
         final errorData = json.decode(response.body);
@@ -469,7 +479,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           'Survey completed! Your carbon footprint: ${totalFootprint.toStringAsFixed(2)} kg CO2e/day',
         ),
         backgroundColor: Colors.green,
-        duration: Duration(seconds: 3),
+        duration: Duration(seconds: 2),
       ),
     );
   }
