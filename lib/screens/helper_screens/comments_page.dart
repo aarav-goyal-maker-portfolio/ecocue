@@ -103,12 +103,16 @@ class _CommentsPageState extends State<CommentsPage> {
   String currentUserId = '';
   Map<String, dynamic>? userProfile;
 
+  // Add variables for preset comments
+  Map<String, String> presetComments = {};
+  bool isLoadingPresets = false;
 
   @override
   void initState() {
     super.initState();
     commentsCount = widget.initialCommentsCount;
     _loadComments();
+    _loadPresetComments();
     _scrollController.addListener(_onScroll);
   }
 
@@ -210,8 +214,49 @@ class _CommentsPageState extends State<CommentsPage> {
     }
   }
 
-  Future<void> _submitComment() async {
-    if (_commentController.text.trim().isEmpty || isSubmittingComment) return;
+  // Add method to load preset comments
+  Future<void> _loadPresetComments() async {
+    setState(() {
+      isLoadingPresets = true;
+    });
+
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
+
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/feed/allcomments'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final jsonData = json.decode(response.body);
+        final commentsData = jsonData['data']['comments'] as Map<String, dynamic>;
+        
+        setState(() {
+          presetComments = commentsData.cast<String, String>();
+          isLoadingPresets = false;
+        });
+      } else {
+        throw Exception('Failed to load preset comments: ${response.statusCode}');
+      }
+    } catch (e) {
+      setState(() {
+        isLoadingPresets = false;
+      });
+      _showError('Failed to load preset comments: $e');
+    }
+  }
+
+  // Update submit comment method to accept preset comment
+  Future<void> _submitPresetComment(String commentText) async {
+    if (commentText.trim().isEmpty || isSubmittingComment) return;
 
     setState(() {
       isSubmittingComment = true;
@@ -231,14 +276,11 @@ class _CommentsPageState extends State<CommentsPage> {
           'Content-Type': 'application/json',
         },
         body: json.encode({
-          'textContent': _commentController.text.trim(),
+          'textContent': commentText.trim(),
         }),
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        // Clear the text field
-        _commentController.clear();
-        
         // Increment comments count
         setState(() {
           commentsCount++;
@@ -688,13 +730,13 @@ Future<void> _deleteComment(CommentDetail comment) async {
               ],
             ),
           ),
-          _buildCommentInput(),
+          _buildPresetCommentsInput(),
         ],
       ),
     );
   }
 
-  Widget _buildCommentInput() {
+  Widget _buildPresetCommentsInput() {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -707,68 +749,98 @@ Future<void> _deleteComment(CommentDetail comment) async {
         ),
       ),
       child: SafeArea(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildProfileAvatar(radius: 16, profilePictureUrl: widget.profilePictureUrl),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.profileTextFieldBackground,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: TextField(
-                  controller: _commentController,
-                  decoration: InputDecoration(
-                    hintText: 'Add a comment...',
-                    hintStyle: TextStyle(
-                      fontFamily: 'Lexend',
-                      color: Colors.black,
-                      fontSize: 14,
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                  ),
+            // Header for preset comments
+            if (presetComments.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12.0),
+                child: Text(
+                  'Quick Comments',
                   style: TextStyle(
                     fontFamily: 'Lexend',
-                    color: Colors.black,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: context.communityPostContent,
+                  ),
+                ),
+              ),
+            
+            // Horizontal scrollable preset comments
+            if (isLoadingPresets)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20.0),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (presetComments.isNotEmpty)
+              SizedBox(
+                height: 80,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: presetComments.length,
+                  itemBuilder: (context, index) {
+                    final entry = presetComments.entries.elementAt(index);
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12.0),
+                      child: GestureDetector(
+                        onTap: isSubmittingComment 
+                          ? null 
+                          : () => _submitPresetComment(entry.value),
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 200),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.profileTextFieldBackground,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.grey.withAlpha(51),
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            entry.value,
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              color: Colors.black,
+                              fontSize: 13,
+                              height: 1.3,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Text(
+                  'No preset comments available',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: context.communityPostContent.withAlpha(153),
                     fontSize: 14,
                   ),
-                  maxLines: null,
-                  textCapitalization: TextCapitalization.sentences,
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: isSubmittingComment ? null : _submitComment,
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: _commentController.text.trim().isNotEmpty && !isSubmittingComment
-                      ? Colors.blue
-                      : Colors.grey,
-                  shape: BoxShape.circle,
+            
+            // Loading indicator when submitting
+            if (isSubmittingComment)
+              const Padding(
+                padding: EdgeInsets.only(top: 12.0),
+                child: Center(
+                  child: CircularProgressIndicator(),
                 ),
-                child: isSubmittingComment
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.send,
-                        color: Colors.white,
-                        size: 16,
-                      ),
               ),
-            ),
           ],
         ),
       ),

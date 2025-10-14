@@ -242,8 +242,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 }
               }
 
-              // Handle multi_select properties
-              if (question['type'] == 'multi_select') {
+              // Handle multi_input properties
+              if (question['type'] == 'multi_input') {
                 processedQuestion['options'] = question['options'];
               }
 
@@ -324,7 +324,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             submissionData[field] = selectedAnswers[i];
           } else if (question['type'] == 'number_input') {
             submissionData[field] = selectedAnswers[i];
-          } else if (question['type'] == 'multi_select') {
+          } else if (question['type'] == 'multi_input') {
             // For multi-select, selectedAnswers[i] should be a List<String>
             submissionData[field] = selectedAnswers[i];
           }
@@ -514,6 +514,21 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   Widget _buildQuestionWidget(int questionIndex) {
+    // Safety check for questions bounds
+    if (questions.isEmpty || questionIndex >= questions.length || questionIndex < 0) {
+      return Container(
+        child: Center(
+          child: Text(
+            'Question not available',
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 16,
+            ),
+          ),
+        ),
+      );
+    }
+
     final question = questions[questionIndex];
     final questionType = question['type'];
 
@@ -524,7 +539,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         return _buildAnimatedSliderQuestion(question, questionIndex);
       case 'number_input':
         return _buildAnimatedNumberInputQuestion(question, questionIndex);
-      case 'multi_select':
+      case 'multi_input':
         return _buildAnimatedMultiSelectQuestion(question, questionIndex);
       default:
         return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
@@ -1075,13 +1090,18 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   bool _isCurrentQuestionAnswered() {
+    // Check if questions list is empty or currentQuestionIndex is out of bounds
+    if (questions.isEmpty || currentQuestionIndex >= questions.length || currentQuestionIndex < 0) {
+      return false;
+    }
+
     final answer = selectedAnswers[currentQuestionIndex];
     final question = questions[currentQuestionIndex];
 
     if (answer == null) return false;
 
     // For multi-select questions, check if at least one option is selected
-    if (question['type'] == 'multi_select') {
+    if (question['type'] == 'multi_input') {
       return (answer as List).isNotEmpty;
     }
 
@@ -1140,7 +1160,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
                   // Question counter
                   Text(
-                    '${currentQuestionIndex + 1}/${questions.length}',
+                    questions.isEmpty ? '0/0' : '${currentQuestionIndex + 1}/${questions.length}',
                     style: TextStyle(
                       color: context.signUpTextHeader,
                       fontSize: 16,
@@ -1155,7 +1175,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
             // Progress bar
             LinearProgressIndicator(
-              value: (currentQuestionIndex + 1) / questions.length,
+              value: questions.isEmpty ? 0.0 : (currentQuestionIndex + 1) / questions.length,
               backgroundColor: context.unselectedOptionRingPageGraphColor
                   .withAlpha(77),
               valueColor: AlwaysStoppedAnimation<Color>(
@@ -1172,7 +1192,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 itemBuilder: (context, index) {
                   return Padding(
                     padding: const EdgeInsets.all(20.0),
-                    child: _buildQuestionWidget(currentQuestionIndex),
+                    child: _buildQuestionWidget(index),
                   );
                 },
               ),
@@ -1211,9 +1231,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                             strokeWidth: 2,
                           )
                           : Text(
-                            currentQuestionIndex == questions.length - 1
-                                ? 'Finish'
-                                : 'Next',
+                            questions.isEmpty 
+                                ? 'Loading...'
+                                : (currentQuestionIndex == questions.length - 1
+                                    ? 'Finish'
+                                    : 'Next'),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
