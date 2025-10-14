@@ -31,8 +31,8 @@ class AppRouter {
   static GoRouter createRouter(AuthProvider authProvider) {
     return GoRouter(
       refreshListenable: authProvider,
-      // INSTANT DECISION: If logged in → dashboard, else → welcome
-      initialLocation: authProvider.isSignedIn ? '/dashboard' : '/welcome',
+      // Always start with welcome page to avoid token validation issues
+      initialLocation: '/welcome',
       redirect: (context, state) {
         final isSignedIn = authProvider.isSignedIn;
         final location = state.matchedLocation;

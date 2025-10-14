@@ -488,9 +488,18 @@ Future<void> loadSteps() async {
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
         debugPrint(requestBody.toString());
+        
+        // Safely convert breakdown data to Map<String, double>
+        final Map<String, double> breakdownData = {};
+        if (responseData['breakdown'] is Map) {
+          (responseData['breakdown'] as Map<String, dynamic>).forEach((key, value) {
+            breakdownData[key] = (value as num).toDouble();
+          });
+        }
+        
         await CarbonFootprintData.updateData(
-          responseData['carbonFootprint'].toDouble(),
-          Map<String, double>.from(responseData['breakdown']),
+          (responseData['carbonFootprint'] as num).toDouble(),
+          breakdownData,
         );
 
         if (!mounted) {
@@ -499,7 +508,7 @@ Future<void> loadSteps() async {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Log submitted successfully! Carbon footprint: ${responseData['carbonFootprint']} kg CO2',
+              'Log submitted successfully! Carbon footprint: ${(responseData['carbonFootprint'] as num).toDouble().toStringAsFixed(2)} kg CO2',
             ),
             backgroundColor: Colors.green,
           ),

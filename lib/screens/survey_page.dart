@@ -91,7 +91,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   bool hasExistingProgress = false;
 
   // Add variable to track slider totals
-  double _sliderTotal = 0.0;
 
   @override
   void initState() {
@@ -244,7 +243,15 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
               // Handle multi_input properties
               if (question['type'] == 'multi_input') {
-                processedQuestion['options'] = question['options'];
+                if (question['categories'] != null) {
+                  processedQuestion['categories'] = question['categories'];
+                }
+                if (question['classes'] != null) {
+                  processedQuestion['classes'] = question['classes'];
+                }
+                if (question['description'] != null) {
+                  processedQuestion['description'] = question['description'];
+                }
               }
 
               allQuestions.add(processedQuestion);
@@ -282,7 +289,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     } catch (e) {
       setState(() {
         errorMessage =
-            'Make sure the food percentages add up to 100% and please try again.';
+            e.toString();
         isLoading = false;
       });
     }
@@ -290,13 +297,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
   Future<void> _submitSurvey() async {
     if (isSubmitting) return;
-
-    // Check if slider values add up to 100%
-    _updateSliderTotal(); // Ensure we have the latest total
-    if (_sliderTotal != 100.0) {
-      _showError('Food percentages must add up to 100%. Current total: ${_sliderTotal.toStringAsFixed(1)}%');
-      return;
-    }
 
     setState(() {
       isSubmitting = true;
@@ -324,9 +324,20 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             submissionData[field] = selectedAnswers[i];
           } else if (question['type'] == 'number_input') {
             submissionData[field] = selectedAnswers[i];
-          } else if (question['type'] == 'multi_input') {
+          } else if (question['type'] == 'multi_select') {
             // For multi-select, selectedAnswers[i] should be a List<String>
             submissionData[field] = selectedAnswers[i];
+          } else if (question['type'] == 'multi_input') {
+            // For multi-input, flatten the nested structure
+            final multiInputData = selectedAnswers[i] as Map<String, dynamic>?;
+            if (multiInputData != null) {
+              // Add each field from the multi-input directly to submissionData
+              multiInputData.forEach((key, value) {
+                if (value != null && value > 0) {
+                  submissionData[key] = value;
+                }
+              });
+            }
           }
         }
       }
@@ -380,7 +391,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       selectedAnswers[currentQuestionIndex] = value;
       
       // Update slider total when a slider answer changes
-      _updateSliderTotal();
 
       // Clear answers for questions that become invalid
       String changedField = questions[currentQuestionIndex]['field'];
@@ -396,15 +406,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   // Add method to calculate slider total
-  void _updateSliderTotal() {
-    double total = 0.0;
-    for (int i = 0; i < questions.length; i++) {
-      if (questions[i]['type'] == 'slider' && selectedAnswers[i] != null) {
-        total += (selectedAnswers[i] as num).toDouble();
-      }
-    }
-    _sliderTotal = total;
-  }
 
   void _selectMultiAnswer(String value) {
     setState(() {
@@ -513,6 +514,190 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     return false;
   }
 
+
+  Widget _buildAnimatedMultiInputQuestion(Map<String, dynamic> question, int questionIndex) {
+    // Initialize answer map if not present
+    if (selectedAnswers[questionIndex] == null) {
+      selectedAnswers[questionIndex] = {};
+    }
+    Map<String, dynamic> answerMap = Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+
+    // Get categories and classes with null safety
+    final categories = question['categories'] as List<dynamic>? ?? [];
+    final classes = question['classes'] as List<dynamic>? ?? [];
+
+    // Store controllers to prevent disposal issues
+    Map<String, TextEditingController> controllers = {};
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 40),
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: context.signUpTextHeader,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              height: 1.2,
+            ),
+          ).animate().slideY(
+            begin: 3.0,
+            end: 0.0,
+            duration: 250.ms,
+          ),
+          if (question['description'] != null) ...[
+            SizedBox(height: 16),
+            Text(
+              question['description'],
+              style: TextStyle(
+                color: context.signUpTextHeader.withAlpha(179),
+                fontSize: 16,
+              ),
+            ),
+          ],
+          SizedBox(height: 24),
+          ...List.generate(
+            categories.length,
+            (catIdx) {
+              final category = categories[catIdx];
+              return _DelayedAnimationWidget(
+                delay: Duration(milliseconds: 150 + (catIdx * 100)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: context.selectedOptionRingPageGraphColor.withAlpha(26),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        category['name'] ?? 'Category ${catIdx + 1}',
+                        style: TextStyle(
+                          color: context.signUpTextHeader,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    ...List.generate(
+                      classes.length,
+                      (classIdx) {
+                        final flightClass = classes[classIdx];
+                        final fieldKey = '${category['field']}_${flightClass.toString().replaceAll(' ', '_')}';
+                        
+                        // Create or get existing controller
+                        if (!controllers.containsKey(fieldKey)) {
+                          controllers[fieldKey] = TextEditingController(
+                            text: answerMap[fieldKey]?.toString() ?? '',
+                          );
+                        }
+                        final controller = controllers[fieldKey]!;
+                        
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8.0),
+                          child: Container(
+                            padding: EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.transparent,
+                              border: Border.all(
+                                color: (answerMap[fieldKey] != null && answerMap[fieldKey] > 0) 
+                                    ? context.selectedOptionRingPageGraphColor
+                                    : context.unselectedOptionRingPageGraphColor,
+                                width: (answerMap[fieldKey] != null && answerMap[fieldKey] > 0) ? 2 : 1,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(
+                                    flightClass.toString(),
+                                    style: TextStyle(
+                                      color: context.signUpTextHeader,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                SizedBox(
+                                  width: 80,
+                                  child: TextField(
+                                    controller: controller,
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    textInputAction: TextInputAction.next,
+                                    style: TextStyle(
+                                      color: context.signUpTextHeader,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: '0',
+                                      hintStyle: TextStyle(
+                                        color: context.signUpTextHeader.withAlpha(128),
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                          color: context.unselectedOptionRingPageGraphColor,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                          color: context.selectedOptionRingPageGraphColor,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                        borderSide: BorderSide(
+                                          color: context.unselectedOptionRingPageGraphColor.withAlpha(128),
+                                        ),
+                                      ),
+                                      contentPadding: EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                      filled: true,
+                                      fillColor: context.dashboardBackground,
+                                    ),
+                                    onChanged: (value) {
+                                      int? numValue = int.tryParse(value);
+                                      answerMap[fieldKey] = numValue ?? 0;
+                                      selectedAnswers[questionIndex] = Map<String, dynamic>.from(answerMap);
+                                      // Trigger a rebuild to update border colors
+                                      setState(() {});
+                                    },
+                                    onSubmitted: (value) {
+                                      // Move focus to next field or unfocus if this is the last field
+                                      FocusScope.of(context).nextFocus();
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    SizedBox(height: 20),
+                  ],
+                ),
+              );
+            },
+          ),
+          // Add some bottom padding for better scrolling experience
+          SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
   Widget _buildQuestionWidget(int questionIndex) {
     // Safety check for questions bounds
     if (questions.isEmpty || questionIndex >= questions.length || questionIndex < 0) {
@@ -539,8 +724,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         return _buildAnimatedSliderQuestion(question, questionIndex);
       case 'number_input':
         return _buildAnimatedNumberInputQuestion(question, questionIndex);
-      case 'multi_input':
+      case 'multi_select':
         return _buildAnimatedMultiSelectQuestion(question, questionIndex);
+      case 'multi_input':
+        return _buildAnimatedMultiInputQuestion(question, questionIndex);
       default:
         return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
     }
@@ -974,7 +1161,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 onChanged: (value) {
                   setState(() {
                     selectedAnswers[questionIndex] = value.round();
-                    _updateSliderTotal(); // Update total when slider changes
                   });
                 },
               ),
@@ -1101,8 +1287,16 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     if (answer == null) return false;
 
     // For multi-select questions, check if at least one option is selected
-    if (question['type'] == 'multi_input') {
+    if (question['type'] == 'multi_select') {
       return (answer as List).isNotEmpty;
+    }
+
+    // For multi-input questions, check if at least one field has a value > 0
+    if (question['type'] == 'multi_input') {
+      if (answer is Map) {
+        return answer.values.any((value) => value != null && value > 0);
+      }
+      return false;
     }
 
     return true;
