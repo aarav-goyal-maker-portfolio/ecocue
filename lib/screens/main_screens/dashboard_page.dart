@@ -39,6 +39,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Timer? _autoScrollTimer;
   Map<String, dynamic>? userProfile;
   bool isLoading = false;
+  
+  // Add weekly summary caching
+  WeeklySummary? _weeklySummary;
+  bool _isLoadingWeeklySummary = false;
 
   static const Map<String, int> countryTimezoneOffsets = {
     'India': 330, // UTC+5:30 (in minutes)
@@ -54,6 +58,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   };
 
   PageController _tipCarouselController = PageController();
+  ScrollController _chartScrollController = ScrollController();
 
   final TextEditingController _hydrationController = TextEditingController();
   String _hydrationValue = '1.8';
@@ -66,6 +71,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _loadTips();
     _loadDashboardChallenges();
     _loadInitialData();
+    _loadWeeklySummary();
+  }
+
+  Future<void> _loadWeeklySummary() async {
+    setState(() {
+      _isLoadingWeeklySummary = true;
+    });
+
+    try {
+      final summary = await WeeklySummaryService.getWeeklySummary();
+      if (mounted) {
+        setState(() {
+          _weeklySummary = summary;
+          _isLoadingWeeklySummary = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _weeklySummary = null;
+          _isLoadingWeeklySummary = false;
+        });
+      }
+    }
+  }
+
+  // Add method to refresh chart data when returning from daily log
+  Future<void> _refreshChartData() async {
+    await _loadWeeklySummary();
+    await _loadInitialData(); // Also refresh carbon footprint
   }
 
   Future<void> _fetchMyChallenges() async {
@@ -644,131 +679,127 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildChartSection(BuildContext context) {
     return SizedBox(
       height: 200,
-      child: FutureBuilder<WeeklySummary?>(
-        future: WeeklySummaryService.getWeeklySummary(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      child: _isLoadingWeeklySummary
+          ? const Center(child: CircularProgressIndicator())
+          : _buildChart(context),
+    );
+  }
 
-          // Generate past 7 days ending with today
-          final List<DateTime> past7Days = List.generate(7, (index) {
-            return DateTime.now().subtract(Duration(days: 6 - index));
-          });
+  Widget _buildChart(BuildContext context) {
+    // Generate past 7 days ending with today
+    final List<DateTime> past7Days = List.generate(7, (index) {
+      return DateTime.now().subtract(Duration(days: 6 - index));
+    });
 
-          List<FlSpot> spots = [];
-          List<String> dayLabels = [];
+    List<FlSpot> spots = [];
+    List<String> dayLabels = [];
 
-          // Create chart data for all 7 days
-          for (int i = 0; i < past7Days.length; i++) {
-            final currentDate = past7Days[i];
-            final dateString =
-                "${currentDate.year}-${currentDate.month.toString().padLeft(2, '0')}-${currentDate.day.toString().padLeft(2, '0')}";
+    // Create chart data for all 7 days
+    for (int i = 0; i < past7Days.length; i++) {
+      final currentDate = past7Days[i];
+      final dateString =
+          "${currentDate.year}-${currentDate.month.toString().padLeft(2, '0')}-${currentDate.day.toString().padLeft(2, '0')}";
 
-            double carbonFootprint = 0.0;
+      double carbonFootprint = 0.0;
 
-            // Find matching log data if available
-            if (snapshot.hasData && snapshot.data != null) {
-              final weeklySummary = snapshot.data!;
-              try {
-                final matchingLog = weeklySummary.dailyLogsSorted.firstWhere(
-                  (log) => log.date == dateString,
-                );
-                carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
-              } catch (e) {
-                // No matching log found, keep carbonFootprint as 0.0
-              }
-            }
+      // Find matching log data if available
+      if (_weeklySummary != null) {
+        try {
+          final matchingLog = _weeklySummary!.dailyLogsSorted.firstWhere(
+            (log) => log.date == dateString,
+          );
+          carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
+        } catch (e) {
+          // No matching log found, keep carbonFootprint as 0.0
+        }
+      }
 
-            spots.add(FlSpot(i.toDouble(), carbonFootprint));
-            dayLabels.add(_getDayName(currentDate.weekday));
-          }
+      spots.add(FlSpot(i.toDouble(), carbonFootprint));
+      dayLabels.add(_getDayName(currentDate.weekday));
+    }
 
-          // Calculate maxY based on actual data, with minimum of 50
-          final maxFootprint = spots
-              .map((e) => e.y)
-              .reduce((a, b) => a > b ? a : b);
-          final chartMaxY =
-              maxFootprint > 0 ? (maxFootprint * 1.2).ceilToDouble() : 50.0;
+    // Calculate maxY based on actual data, with minimum of 50
+    final maxFootprint = spots.isNotEmpty
+        ? spots.map((e) => e.y).reduce((a, b) => a > b ? a : b)
+        : 0.0;
+    final chartMaxY =
+        maxFootprint > 0 ? (maxFootprint * 1.2).ceilToDouble() : 50.0;
 
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width * 1.5,
-              child: LineChart(
-                LineChartData(
-                  backgroundColor: Colors.transparent,
-                  gridData: const FlGridData(show: false),
-                  titlesData: FlTitlesData(
-                    leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        getTitlesWidget: (value, meta) {
-                          if (value.toInt() >= 0 &&
-                              value.toInt() < dayLabels.length) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              child: Text(
-                                dayLabels[value.toInt()],
-                                style: TextStyle(
-                                  fontFamily: 'Lexend',
-                                  color: context.dashboardChartLine,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            );
-                          }
-                          return const Text('');
-                        },
-                        reservedSize: 30,
-                        interval: 1,
-                      ),
-                    ),
-                  ),
-                  borderData: FlBorderData(show: false),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: spots,
-                      isCurved: true,
-                      curveSmoothness: 0.5,
-                      color: context.dashboardChartLine,
-                      barWidth: 3,
-                      dotData: const FlDotData(show: false),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            context.dashboardChartLine.withValues(alpha: 0.3),
-                            context.dashboardChartLine.withValues(alpha: 0.1),
-                            Colors.transparent,
-                          ],
+    return SingleChildScrollView(
+      controller: _chartScrollController,
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: SizedBox(
+        width: MediaQuery.of(context).size.width * 1.5,
+        child: LineChart(
+          LineChartData(
+            backgroundColor: Colors.transparent,
+            gridData: const FlGridData(show: false),
+            titlesData: FlTitlesData(
+              leftTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  getTitlesWidget: (value, meta) {
+                    if (value.toInt() >= 0 && value.toInt() < dayLabels.length) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
                         ),
-                      ),
-                    ),
-                  ],
-                  minX: 0,
-                  maxX: 6, // Always 7 days (0-6)
-                  minY: 0,
-                  maxY: chartMaxY,
+                        child: Text(
+                          dayLabels[value.toInt()],
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            color: context.dashboardChartLine,
+                            fontSize: 14,
+                          ),
+                        ),
+                      );
+                    }
+                    return const Text('');
+                  },
+                  reservedSize: 30,
+                  interval: 1,
                 ),
               ),
             ),
-          );
-        },
+            borderData: FlBorderData(show: false),
+            lineBarsData: [
+              LineChartBarData(
+                spots: spots,
+                isCurved: true,
+                curveSmoothness: 0.5,
+                color: context.dashboardChartLine,
+                barWidth: 3,
+                dotData: const FlDotData(show: false),
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      context.dashboardChartLine.withValues(alpha: 0.3),
+                      context.dashboardChartLine.withValues(alpha: 0.1),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            minX: 0,
+            maxX: 6, // Always 7 days (0-6)
+            minY: 0,
+            maxY: chartMaxY,
+          ),
+        ),
       ),
     );
   }
@@ -977,7 +1008,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // 9 PM or later in user's local time
       // Direct navigation without popup
       debugPrint('Navigating to daily log with steps: $globalStepCount');
-      context.push('/daily-log', extra: globalStepCount ?? 0);
+      context.push('/daily-log', extra: globalStepCount ?? 0).then((_) {
+        // Refresh data when returning from daily log
+        _refreshChartData();
+      });
     } else {
       // Show restriction dialog
       _showTimeRestrictionDialog(context, userCountry);
@@ -1328,6 +1362,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void dispose() {
     _autoScrollTimer?.cancel();
     _tipCarouselController.dispose();
+    _chartScrollController.dispose();
     super.dispose();
     _loadUserProfile();
   }
