@@ -41,7 +41,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   String? selectedWasteManagement;
   String? selectedEcoGoal;
   String? selectedGender;
-  String? selectedBloodGroup;
 
   // Dropdown options
   final List<String> activityLevels = ['Low', 'Moderate', 'High', 'Very High'];
@@ -73,16 +72,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
     'All Above',
   ];
   final List<String> genders = ['Male', 'Female', 'Other'];
-  final List<String> bloodGroups = [
-    'A+',
-    'A-',
-    'B+',
-    'B-',
-    'AB+',
-    'AB-',
-    'O+',
-    'O-',
-  ];
 
   Map<String, dynamic>? userProfile;
   int? userAge;
@@ -394,7 +383,6 @@ Future<void> _uploadProfilePicture() async {
 
       userAge = profile['age'];
       selectedGender = profile['gender'];
-      selectedBloodGroup = profile['bloodGroup'];
       selectedActivityLevel = profile['activityLevel'];
       selectedDietType = profile['dietType'];
       selectedTransportMode = profile['transportMode'];
@@ -552,8 +540,7 @@ Future<void> _uploadProfilePicture() async {
         'name': _nameController.text.trim(),
         'age': userAge!,
         'gender': selectedGender ?? 'Male',
-        'bloodGroup': selectedBloodGroup ?? 'O+',
-        'country': _countryController.text.trim() ?? 'India',
+        'country': _countryController.text.trim(),
       };
 
       final response = await http.put(
@@ -735,17 +722,6 @@ Future<void> _uploadProfilePicture() async {
                 value: selectedGender,
                 items: genders,
                 onChanged: (value) => setState(() => selectedGender = value),
-              ),
-              SizedBox(height: 24),
-
-              // Blood Group
-              _buildSectionLabel('Blood Group'),
-              SizedBox(height: 8),
-              _buildDropdownField(
-                value: selectedBloodGroup,
-                items: bloodGroups,
-                onChanged:
-                    (value) => setState(() => selectedBloodGroup = value),
               ),
               SizedBox(height: 24),
 
@@ -1057,9 +1033,6 @@ Future<void> _uploadProfilePicture() async {
         // Only validate required API fields
         if (items == genders && (value == null || value.isEmpty)) {
           return 'Please select your gender';
-        }
-        if (items == bloodGroups && (value == null || value.isEmpty)) {
-          return 'Please select your blood group';
         }
         return null;
       },

@@ -27,20 +27,9 @@ class _RegisterPageState extends State<RegisterPage> {
   final _referredByController = TextEditingController();
 
   String? _selectedGender;
-  String? _selectedBloodType;
   String? _selectedCountry;
 
   final List<String> _genders = ['Male', 'Female', 'Other'];
-  final List<String> _bloodTypes = [
-    'A+',
-    'A-',
-    'B+',
-    'B-',
-    'AB+',
-    'AB-',
-    'O+',
-    'O-',
-  ];
   final List<String> _countries = [
     'India',
     'United States',
@@ -144,18 +133,6 @@ class _RegisterPageState extends State<RegisterPage> {
                           controller: _ageController,
                           hintText: 'Age',
                           keyboardType: TextInputType.number,
-                        ),
-                        const SizedBox(height: 16),
-                        _buildDropdownField(
-                          context: context,
-                          value: _selectedBloodType,
-                          hintText: 'Blood Type',
-                          items: _bloodTypes,
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedBloodType = value;
-                            });
-                          },
                         ),
                         const SizedBox(height: 16),
                         _buildDropdownField(
@@ -358,7 +335,6 @@ class _RegisterPageState extends State<RegisterPage> {
           _confirmPasswordController.text.isEmpty ||
           _ageController.text.isEmpty ||
           _selectedGender == null ||
-          _selectedBloodType == null ||
           _selectedCountry == null) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -398,7 +374,6 @@ class _RegisterPageState extends State<RegisterPage> {
           "name": _nameController.text.trim(),
           "age": int.parse(_ageController.text),
           "gender": _selectedGender,
-          "bloodGroup": _selectedBloodType,
           "country": _selectedCountry,
           "role": "user",
         };
