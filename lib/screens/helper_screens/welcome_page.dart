@@ -46,9 +46,9 @@ class WelcomePage extends StatelessWidget {
               Column(
                 children: [
                   Text(
-                    'Eco Cue',
+                    'EcoCue',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'Raleway',
                       fontSize: MediaQuery.of(context).size.width * 0.12,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,

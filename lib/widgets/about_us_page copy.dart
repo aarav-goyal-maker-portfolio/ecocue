@@ -229,7 +229,7 @@ class AboutUsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Eco Cue is an application managed by Bytesphere Digital.',
+            'EcoCue is an application managed by Bytesphere Digital.',
             style: TextStyle(
               color: context.signUpTextHeader,
               fontSize: 16,
