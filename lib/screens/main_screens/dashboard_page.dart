@@ -58,10 +58,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   };
 
   PageController _tipCarouselController = PageController();
-  ScrollController _chartScrollController = ScrollController();
 
-  final TextEditingController _hydrationController = TextEditingController();
-  String _hydrationValue = '1.8';
+  // final TextEditingController _hydrationController = TextEditingController();
+  // String _hydrationValue = '1.8';
 
   @override
   void initState() {
@@ -224,16 +223,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         await CarbonFootprintData.getCurrentCarbonFootprint();
 
     // Load hydration value
-    final prefs = await SharedPreferences.getInstance();
-    final loadedHydration = prefs.getString('hydration') ?? '1.8';
+    // final prefs = await SharedPreferences.getInstance();
+    // final loadedHydration = prefs.getString('hydration') ?? '1.8';
 
     // Use setState once after all data is loaded to trigger a single UI rebuild.
     if (mounted) {
       // Check if the widget is still in the widget tree
       setState(() {
         _carbonFootprint = loadedFootprint;
-        _hydrationValue = loadedHydration;
-        _hydrationController.text = _hydrationValue;
+        // _hydrationValue = loadedHydration;
+        // _hydrationController.text = _hydrationValue;
       });
     }
   }
@@ -260,8 +259,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _buildChartSection(context),
               const SizedBox(height: 30),
 
-              _buildHealthSummarySection(context),
-              const SizedBox(height: 30),
+              // _buildHealthSummarySection(context),
+              // const SizedBox(height: 30),
 
               _buildEcoTipsSection(context),
               const SizedBox(height: 30),
@@ -677,8 +676,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildChartSection(BuildContext context) {
-    return SizedBox(
-      height: 200,
+    return Container(
+      width: double.infinity,
+      height: MediaQuery.of(context).size.height * 0.35,
+      padding: const EdgeInsets.symmetric(
+        vertical: 15,
+        horizontal: 24,
+      ),
+      decoration: BoxDecoration(
+        color: context.trackCardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.signUpTextHeader, width: 1),
+      ),
       child: _isLoadingWeeklySummary
           ? const Center(child: CircularProgressIndicator())
           : _buildChart(context),
@@ -691,10 +700,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return DateTime.now().subtract(Duration(days: 6 - index));
     });
 
-    List<FlSpot> spots = [];
-    List<String> dayLabels = [];
+    // Calculate total weekly carbon footprint and prepare chart data
+    double totalWeekly = 0.0;
+    List<double> dailyValues = [];
 
-    // Create chart data for all 7 days
     for (int i = 0; i < past7Days.length; i++) {
       final currentDate = past7Days[i];
       final dateString =
@@ -705,102 +714,156 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // Find matching log data if available
       if (_weeklySummary != null) {
         try {
-          final matchingLog = _weeklySummary!.dailyLogsSorted.firstWhere(
-            (log) => log.date == dateString,
-          );
+          final matchingLog = _weeklySummary!.dailyLogsSorted
+              .firstWhere((log) => log.date == dateString);
           carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
         } catch (e) {
           // No matching log found, keep carbonFootprint as 0.0
         }
       }
 
-      spots.add(FlSpot(i.toDouble(), carbonFootprint));
-      dayLabels.add(_getDayName(currentDate.weekday));
+      dailyValues.add(carbonFootprint);
+      totalWeekly += carbonFootprint;
     }
 
-    // Calculate maxY based on actual data, with minimum of 50
-    final maxFootprint = spots.isNotEmpty
-        ? spots.map((e) => e.y).reduce((a, b) => a > b ? a : b)
-        : 0.0;
-    final chartMaxY =
-        maxFootprint > 0 ? (maxFootprint * 1.2).ceilToDouble() : 50.0;
+    // Calculate percentage change (using dummy previous week data for now)
+    final previousWeekTotal =
+        280.0; // You can implement this based on your needs
+    final percentageChange = totalWeekly > 0
+        ? ((totalWeekly - previousWeekTotal) / previousWeekTotal * 100)
+        : -100.0; // If current week is 0 and previous had data, it's -100%
+    final isPositive = percentageChange >= 0;
 
-    return SingleChildScrollView(
-      controller: _chartScrollController,
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: SizedBox(
-        width: MediaQuery.of(context).size.width * 1.5,
-        child: LineChart(
-          LineChartData(
-            backgroundColor: Colors.transparent,
-            gridData: const FlGridData(show: false),
-            titlesData: FlTitlesData(
-              leftTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  getTitlesWidget: (value, meta) {
-                    if (value.toInt() >= 0 && value.toInt() < dayLabels.length) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                        ),
-                        child: Text(
-                          dayLabels[value.toInt()],
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            color: context.dashboardChartLine,
-                            fontSize: 14,
-                          ),
-                        ),
-                      );
-                    }
-                    return const Text('');
-                  },
-                  reservedSize: 30,
-                  interval: 1,
-                ),
-              ),
-            ),
-            borderData: FlBorderData(show: false),
-            lineBarsData: [
-              LineChartBarData(
-                spots: spots,
-                isCurved: true,
-                curveSmoothness: 0.5,
-                color: context.dashboardChartLine,
-                barWidth: 3,
-                dotData: const FlDotData(show: false),
-                belowBarData: BarAreaData(
-                  show: true,
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      context.dashboardChartLine.withValues(alpha: 0.3),
-                      context.dashboardChartLine.withValues(alpha: 0.1),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            minX: 0,
-            maxX: 6, // Always 7 days (0-6)
-            minY: 0,
-            maxY: chartMaxY,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Carbon Footprint',
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: context.signUpTextHeader,
           ),
         ),
-      ),
+        const SizedBox(height: 12),
+        Text(
+          '${totalWeekly.toStringAsFixed(1)} kg CO2e',
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 36,
+            fontWeight: FontWeight.bold,
+            color: context.signUpTextHeader,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              'Past 7 Days ',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 16,
+                color: context.dashboardEcoTipText,
+              ),
+            ),
+            Text(
+              '${isPositive ? '+' : ''}${percentageChange.toStringAsFixed(1)}%',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isPositive ? Colors.red : context.postLikedColor,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
+
+        // Bar Chart with past 7 days data
+        Expanded(
+          child: BarChart(
+            BarChartData(
+              alignment: BarChartAlignment.spaceAround,
+              maxY: dailyValues.isEmpty
+                  ? 50
+                  : (dailyValues.reduce(
+                            (a, b) => a > b ? a : b,
+                          ) +
+                          10)
+                      .clamp(50.0, double.infinity),
+              minY: 0,
+              gridData: const FlGridData(show: false),
+              titlesData: FlTitlesData(
+                show: true,
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 30,
+                    getTitlesWidget: (value, meta) {
+                      if (value.toInt() >= 0 &&
+                          value.toInt() < past7Days.length) {
+                        final date = past7Days[value.toInt()];
+                        final dayName = _getDayName(
+                          date.weekday,
+                        );
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            top: 8.0,
+                          ),
+                          child: Text(
+                            dayName,
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 12,
+                              color: context.challengeCardText,
+                            ),
+                          ),
+                        );
+                      }
+                      return const Text('');
+                    },
+                  ),
+                ),
+                leftTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+              ),
+              borderData: FlBorderData(show: false),
+              barGroups: dailyValues.asMap().entries.map((entry) {
+                return _buildBarGroup(
+                  context,
+                  entry.key,
+                  entry.value,
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  BarChartGroupData _buildBarGroup(BuildContext context, int x, double value) {
+    return BarChartGroupData(
+      x: x,
+      barRods: [
+        BarChartRodData(
+          toY: value,
+          color: context.trackPageGraphColor,
+          width: 24,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(4),
+            topRight: Radius.circular(4),
+          ),
+        ),
+      ],
     );
   }
 
@@ -826,136 +889,136 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Widget _buildHealthSummarySection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Health Summary',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            color: context.signUpTextHeader,
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(child: StepsWidget()),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _buildHealthCard(
-                context,
-                'Hydration',
-                _buildEditableHydrationValue(context),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  // Widget _buildHealthSummarySection(BuildContext context) {
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       Text(
+  //         'Health Summary',
+  //         style: TextStyle(
+  //           fontFamily: 'Lexend',
+  //           color: context.signUpTextHeader,
+  //           fontSize: 24,
+  //           fontWeight: FontWeight.w600,
+  //         ),
+  //       ),
+  //       const SizedBox(height: 20),
+  //       Row(
+  //         children: [
+  //           Expanded(child: StepsWidget()),
+  //           const SizedBox(width: 16),
+  //           Expanded(
+  //             child: _buildHealthCard(
+  //               context,
+  //               'Hydration',
+  //               _buildEditableHydrationValue(context),
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ],
+  //   );
+  // }
 
-  Widget _buildEditableHydrationValue(BuildContext context) {
-    return FutureBuilder<SharedPreferences>(
-      future: SharedPreferences.getInstance(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return SizedBox.shrink();
+  // Widget _buildEditableHydrationValue(BuildContext context) {
+  //   return FutureBuilder<SharedPreferences>(
+  //     future: SharedPreferences.getInstance(),
+  //     builder: (context, snapshot) {
+  //       if (!snapshot.hasData) return SizedBox.shrink();
 
-        final prefs = snapshot.data!;
-        final now = DateTime.now().toUtc().add(Duration(hours: 5, minutes: 30));
-        final todayKey = '${now.year}-${now.month}-${now.day}';
+  //       final prefs = snapshot.data!;
+  //       final now = DateTime.now().toUtc().add(Duration(hours: 5, minutes: 30));
+  //       final todayKey = '${now.year}-${now.month}-${now.day}';
 
-        final savedDate = prefs.getString('hydration_date') ?? '';
-        final savedValue = prefs.getString('hydration_value') ?? '0';
+  //       final savedDate = prefs.getString('hydration_date') ?? '';
+  //       final savedValue = prefs.getString('hydration_value') ?? '0';
 
-        final isToday = savedDate == todayKey;
-        final controller = TextEditingController(
-          text: isToday ? savedValue : '0',
-        );
-        final focusNode = FocusNode();
+  //       final isToday = savedDate == todayKey;
+  //       final controller = TextEditingController(
+  //         text: isToday ? savedValue : '0',
+  //       );
+  //       final focusNode = FocusNode();
 
-        focusNode.addListener(() {
-          if (!focusNode.hasFocus) {
-            final text =
-                controller.text.trim().isEmpty ? '0' : controller.text.trim();
-            prefs.setString('hydration_value', text);
-            prefs.setString('hydration_date', todayKey);
-          }
-        });
+  //       focusNode.addListener(() {
+  //         if (!focusNode.hasFocus) {
+  //           final text =
+  //               controller.text.trim().isEmpty ? '0' : controller.text.trim();
+  //           prefs.setString('hydration_value', text);
+  //           prefs.setString('hydration_date', todayKey);
+  //         }
+  //       });
 
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            IntrinsicWidth(
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  color: context.signUpTextHeader,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: const InputDecoration.collapsed(hintText: ''),
-                onSubmitted: (val) {
-                  prefs.setString(
-                    'hydration_value',
-                    val.trim().isEmpty ? '0' : val.trim(),
-                  );
-                  prefs.setString('hydration_date', todayKey);
-                },
-              ),
-            ),
-            const SizedBox(width: 2),
-            Text(
-              'L',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.signUpTextHeader,
-                fontSize: 32,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
+  //       return Row(
+  //         mainAxisSize: MainAxisSize.min,
+  //         crossAxisAlignment: CrossAxisAlignment.end,
+  //         children: [
+  //           IntrinsicWidth(
+  //             child: TextField(
+  //               controller: controller,
+  //               focusNode: focusNode,
+  //               keyboardType: TextInputType.numberWithOptions(decimal: true),
+  //               style: TextStyle(
+  //                 fontFamily: 'Lexend',
+  //                 color: context.signUpTextHeader,
+  //                 fontSize: 32,
+  //                 fontWeight: FontWeight.w600,
+  //               ),
+  //               decoration: const InputDecoration.collapsed(hintText: ''),
+  //               onSubmitted: (val) {
+  //                 prefs.setString(
+  //                   'hydration_value',
+  //                   val.trim().isEmpty ? '0' : val.trim(),
+  //                 );
+  //                 prefs.setString('hydration_date', todayKey);
+  //               },
+  //             ),
+  //           ),
+  //           const SizedBox(width: 2),
+  //           Text(
+  //             'L',
+  //             style: TextStyle(
+  //               fontFamily: 'Lexend',
+  //               color: context.signUpTextHeader,
+  //               fontSize: 32,
+  //               fontWeight: FontWeight.w600,
+  //             ),
+  //           ),
+  //         ],
+  //       );
+  //     },
+  //   );
+  // }
 
-  Widget _buildHealthCard(
-    BuildContext context,
-    String title,
-    Widget valueWidget,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Color(0xFF406633), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              color: context.signUpTextHeader,
-              fontSize: 16,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          const SizedBox(height: 8),
-          valueWidget,
-        ],
-      ),
-    );
-  }
+  // Widget _buildHealthCard(
+  //   BuildContext context,
+  //   String title,
+  //   Widget valueWidget,
+  // ) {
+  //   return Container(
+  //     padding: const EdgeInsets.all(20),
+  //     decoration: BoxDecoration(
+  //       color: Colors.transparent,
+  //       borderRadius: BorderRadius.circular(12),
+  //       border: Border.all(color: Color(0xFF406633), width: 1),
+  //     ),
+  //     child: Column(
+  //       crossAxisAlignment: CrossAxisAlignment.start,
+  //       children: [
+  //         Text(
+  //           title,
+  //           style: TextStyle(
+  //             fontFamily: 'Lexend',
+  //             color: context.signUpTextHeader,
+  //             fontSize: 16,
+  //             fontWeight: FontWeight.w400,
+  //           ),
+  //         ),
+  //         const SizedBox(height: 8),
+  //         valueWidget,
+  //       ],
+  //     ),
+  //   );
+  // }
 
   Widget _buildQuickAccessSection(BuildContext context) {
     return Column(
@@ -1007,8 +1070,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (currentHour >= 21) {
       // 9 PM or later in user's local time
       // Direct navigation without popup
-      debugPrint('Navigating to daily log with steps: $globalStepCount');
-      context.push('/daily-log', extra: globalStepCount ?? 0).then((_) {
+      debugPrint('Navigating to daily log with steps: 0');
+      context.push('/daily-log', extra: 0).then((_) {
         // Refresh data when returning from daily log
         _refreshChartData();
       });
@@ -1362,7 +1425,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void dispose() {
     _autoScrollTimer?.cancel();
     _tipCarouselController.dispose();
-    _chartScrollController.dispose();
     super.dispose();
     _loadUserProfile();
   }

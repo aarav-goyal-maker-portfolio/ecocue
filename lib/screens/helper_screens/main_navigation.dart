@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/token_manager.dart';
 
 class MainNavigation extends StatefulWidget {
   final Widget child;
@@ -14,6 +15,39 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   int _currentIndex = 0; // Start with Dashboard page (index 0) as default
+  Map<String, dynamic>? userProfile;
+
+  static const Map<String, int> countryTimezoneOffsets = {
+    'India': 330, // UTC+5:30 (in minutes)
+    'United States': -300, // UTC-5 (EST, in minutes)
+    'United Kingdom': 0, // UTC+0 (GMT, in minutes)
+    'United Arab Emirates': 240, // UTC+4 (in minutes)
+    'Canada': -300, // UTC-5 (EST, in minutes)
+    'Australia': 600, // UTC+10 (AEST, in minutes)
+    'Germany': 60, // UTC+1 (CET, in minutes)
+    'France': 60, // UTC+1 (CET, in minutes)
+    'Netherlands': 60, // UTC+1 (CET, in minutes)
+    'Singapore': 480, // UTC+8 (in minutes)
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserProfile();
+  }
+
+  Future<void> _loadUserProfile() async {
+    try {
+      final cachedUserData = await TokenManager.getUserData();
+      if (mounted && cachedUserData != null) {
+        setState(() {
+          userProfile = cachedUserData;
+        });
+      }
+    } catch (e) {
+      // Handle error silently
+    }
+  }
 
   void _onNavTap(int index) {
     setState(() {
@@ -25,7 +59,7 @@ class _MainNavigationState extends State<MainNavigation> {
         context.go('/dashboard');
         break;
       case 1:
-        context.go('/track');
+        _handleDailyLogNavTap();
         break;
       case 2:
         context.go('/challenges');
@@ -40,23 +74,130 @@ class _MainNavigationState extends State<MainNavigation> {
     }
   }
 
+  void _handleDailyLogNavTap() {
+    // Get user's country
+    final userCountry = userProfile?['country'] ?? "India";
+
+    // Get the timezone offset for the user's country
+    final timezoneOffsetMinutes =
+        countryTimezoneOffsets[userCountry] ??
+        330; // Default to India if country not found
+
+    // Get current time in user's timezone
+    final now = DateTime.now().toUtc().add(
+      Duration(minutes: timezoneOffsetMinutes),
+    );
+    final currentHour = now.hour;
+
+    if (currentHour >= 21) {
+      // 9 PM or later in user's local time
+      context.go('/daily-log-nav');
+    } else {
+      // Show restriction dialog and reset nav index
+      _showTimeRestrictionDialog(userCountry);
+      setState(() {
+        _currentIndex = 0; // Reset to dashboard
+      });
+    }
+  }
+
+  void _showTimeRestrictionDialog(String userCountry) {
+    final timezoneOffsetMinutes = countryTimezoneOffsets[userCountry] ?? 330;
+    final localTime = DateTime.now().toUtc().add(
+      Duration(minutes: timezoneOffsetMinutes),
+    );
+    final localTimeString =
+        "${localTime.hour.toString().padLeft(2, '0')}:${localTime.minute.toString().padLeft(2, '0')}";
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Colors.grey[900],
+          title: Text(
+            'Daily Log Restricted',
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Lexend',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Daily log is only available from 9:00 PM onwards in your local time.',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Your current local time: $localTimeString',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              ),
+              Text(
+                'Country: $userCountry',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'OK',
+                style: TextStyle(
+                  color: context.activeNavIconColor,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   // Update current index based on current route
   void _updateCurrentIndex(String route) {
     switch (route) {
       case '/dashboard':
-        _currentIndex = 0;
+        if (mounted) {
+          setState(() {
+            _currentIndex = 0;
+          });
+        }
         break;
-      case '/track':
-        _currentIndex = 1;
+      case '/daily-log-nav':
+        if (mounted) {
+          setState(() {
+            _currentIndex = 1;
+          });
+        }
         break;
       case '/challenges':
-        _currentIndex = 2;
+        if (mounted) {
+          setState(() {
+            _currentIndex = 2;
+          });
+        }
         break;
       case '/community':
-        _currentIndex = 3;
+        if (mounted) {
+          setState(() {
+            _currentIndex = 3;
+          });
+        }
         break;
       case '/settings':
-        _currentIndex = 4;
+        if (mounted) {
+          setState(() {
+            _currentIndex = 4;
+          });
+        }
         break;
     }
   }
@@ -92,7 +233,7 @@ class _MainNavigationState extends State<MainNavigation> {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildNavItem(Icons.dashboard, 'Dashboard', 0),
-          _buildNavItem(Icons.eco, 'Track', 1),
+          _buildNavItem(Icons.eco, 'Daily Log', 1),
           _buildNavItem(Icons.emoji_events, 'Challenges', 2),
           _buildNavItem(Icons.people, 'Community', 3),
           _buildNavItem(Icons.person, 'Profile', 4),

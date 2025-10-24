@@ -76,10 +76,10 @@ class AppRouter {
                       NoTransitionPage(child: const DashboardScreen()),
             ),
             GoRoute(
-              path: '/track',
+              path: '/daily-log-nav',
               pageBuilder:
                   (context, state) =>
-                      NoTransitionPage(child: const TrackScreen()),
+                      NoTransitionPage(child: DailyLogPage(steps: 0)),
             ),
             GoRoute(
               path: '/challenges',
@@ -130,10 +130,13 @@ class AppRouter {
           path: '/edit-profile',
           builder: (context, state) => const EditProfilePage(),
         ),
-        // GoRoute(
-        //   path: '/animation-result',
-        //   builder: (context, state) => const CarbonFootprintResultPage(carbonFootprint: 20,),
-        // ),
+        GoRoute(
+          path: '/carbon-footprint-result/:footprint',
+          builder: (context, state) {
+            final footprint = double.parse(state.pathParameters['footprint']!);
+            return CarbonFootprintResultPage(carbonFootprint: footprint);
+          },
+        ),
         GoRoute(
           path: '/privacy-policy',
           builder: (context, state) => const PrivacyPolicyPage(),

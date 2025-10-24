@@ -354,22 +354,13 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
 
-        // Show success message
-        _showSubmissionSuccess(responseData);
-
         // Navigate to carbon footprint result page
         final carbonData = responseData['carbonData'];
         final totalFootprint = carbonData['totalCarbonFootprint'];
         
-        await Future.delayed(Duration(seconds: 2));
+
         if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (context) => CarbonFootprintResultPage(
-                carbonFootprint: totalFootprint.toDouble(),
-              ),
-            ),
-          );
+          context.go('/carbon-footprint-result/${totalFootprint.toDouble()}');
         }
       } else {
         final errorData = json.decode(response.body);
@@ -378,7 +369,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         _showError(errorData ?? 'Failed to submit survey');
       }
     } catch (e) {
-      _showError('Network error. Please check your connection.');
+      _showError(e.toString());
+      // _showError('Network error. Please check your connection.');
     } finally {
       setState(() {
         isSubmitting = false;
@@ -470,20 +462,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     );
   }
 
-  void _showSubmissionSuccess(Map<String, dynamic> responseData) {
-    final carbonData = responseData['carbonData'];
-    final totalFootprint = carbonData['totalCarbonFootprint'];
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Survey completed! Your carbon footprint: ${totalFootprint.toStringAsFixed(2)} kg CO2e/day',
-        ),
-        backgroundColor: Colors.green,
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
 
   bool _shouldShowQuestion(int questionIndex) {
     final question = questions[questionIndex];

@@ -1,6 +1,7 @@
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -54,7 +55,10 @@ class WelcomePage extends StatelessWidget {
                       color: Colors.white,
                     ),
                     textAlign: TextAlign.center,
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 800.ms, curve: Curves.easeOut)
+                      .slideY(begin: -0.3, end: 0, duration: 800.ms, curve: Curves.easeOut),
                   const SizedBox(height: 3),
                   Text(
                     'Breathe In Wellness. Exhale Impact.',
@@ -64,12 +68,18 @@ class WelcomePage extends StatelessWidget {
                       color: AppColors.welcomeSubtitleText,
                     ),
                     textAlign: TextAlign.center,
-                  ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 600.ms, delay: 300.ms, curve: Curves.easeOut)
+                      .slideY(begin: 0.3, end: 0, duration: 600.ms, delay: 300.ms, curve: Curves.easeOut),
                 ],
               ),
               const SizedBox(height: 370),
               // Button
-              Center(child: GetStartedButton()),
+              Center(child: GetStartedButton())
+                  .animate()
+                  .fadeIn(duration: 500.ms, delay: 800.ms)
+                  .scale(begin: Offset(0.8, 0.8), end: Offset(1.0, 1.0), duration: 500.ms, delay: 800.ms, curve: Curves.easeOutBack),
               const Spacer(flex: 1),
             ],
           ),

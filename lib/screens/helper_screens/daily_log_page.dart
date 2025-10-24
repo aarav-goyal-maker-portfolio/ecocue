@@ -126,66 +126,65 @@ class _DailyLogPageState extends State<DailyLogPage> {
   bool isLoading = false;
 
 
-Future<void> loadSteps() async {
-  try {
-    debugPrint('Starting step loading process...');
-    final now = DateTime.now();
-    final startOfDay = DateTime(now.year, now.month, now.day);
+// Future<void> loadSteps() async {
+//   try {
+//     debugPrint('Starting step loading process...');
+//     final now = DateTime.now();
+//     final startOfDay = DateTime(now.year, now.month, now.day);
 
-    // Method 1: Try getTotalStepsInInterval
-    int? steps = await health.getTotalStepsInInterval(startOfDay, now);
-    steps = globalStepCount;
-    debugPrint('getTotalStepsInInterval: $steps');
+//     // Method 1: Try getTotalStepsInInterval
+//     int? steps = await health.getTotalStepsInInterval(startOfDay, now);
+//     steps = globalStepCount;
+//     debugPrint('getTotalStepsInInterval: $steps');
 
-    // Method 2: Raw data approach
-    if (steps == null || steps == 0) {
-      final raw = await health.getHealthDataFromTypes(
-        startTime: startOfDay,
-        endTime: now,
-        types: [HealthDataType.STEPS],
-      );
+//     // Method 2: Raw data approach
+//     if (steps == null || steps == 0) {
+//       final raw = await health.getHealthDataFromTypes(
+//         startTime: startOfDay,
+//         endTime: now,
+//         types: [HealthDataType.STEPS],
+//       );
 
-      debugPrint('Raw data points: ${raw.length}');
+//       debugPrint('Raw data points: ${raw.length}');
       
-      int totalSteps = 0;
-      for (var dp in raw) {
-        if (dp.value is NumericHealthValue) {
-          totalSteps += (dp.value as NumericHealthValue).numericValue.toInt();
-        }
-      }
+//       int totalSteps = 0;
+//       for (var dp in raw) {
+//         if (dp.value is NumericHealthValue) {
+//           totalSteps += (dp.value as NumericHealthValue).numericValue.toInt();
+//         }
+//       }
       
-      if (totalSteps > 0) {
-        steps = totalSteps;
-      }
-    }
+//       if (totalSteps > 0) {
+//         steps = totalSteps;
+//       }
+//     }
 
-    final finalSteps = steps ?? 0;
-    debugPrint('Final step count: $finalSteps');
+//     final finalSteps = steps ?? 0;
+//     debugPrint('Final step count: $finalSteps');
 
-    if (mounted) {
-      setState(() {
-        _steps = finalSteps;
-      });
+//     if (mounted) {
+//       setState(() {
+//         _steps = finalSteps;
+//       });
       
-      // CRITICAL: Update global step count
-      globalStepCount = finalSteps;
-      debugPrint('✅ Global step count updated: $globalStepCount');
-    }
-  } catch (e) {
-    debugPrint('loadSteps error: $e');
-    if (mounted) {
-      setState(() => _steps = 0);
-    }
-    globalStepCount = 0;
-  }
-}
+//       // CRITICAL: Update global step count
+//       globalStepCount = finalSteps;
+//       debugPrint('✅ Global step count updated: $globalStepCount');
+//     }
+//   } catch (e) {
+//     debugPrint('loadSteps error: $e');
+//     if (mounted) {
+//       setState(() => _steps = 0);
+//     }
+//     globalStepCount = 0;
+//   }
+// }
 
   @override
   void initState() {
     super.initState();
     // ADD THESE LINES
-    loadSteps();
-    currentSteps = widget.steps ?? globalStepCount ?? 0;
+    currentSteps = 0;
 
     debugPrint('DailyLogPage initialized with steps: $currentSteps');
     debugPrint(
@@ -345,53 +344,53 @@ Future<void> loadSteps() async {
             const SizedBox(height: 12),
             _buildApplianceCheckboxes(),
 
-            const SizedBox(height: 20),
+            // const SizedBox(height: 20),
 
-            _buildIconRow(Icons.home, 'Work from Home'),
-            const SizedBox(height: 12),
-            _buildSwitchRow('Did you work from home today?', workedFromHome, (
-              value,
-            ) {
-              setState(() => workedFromHome = value);
-            }),
+            // _buildIconRow(Icons.home, 'Work from Home'),
+            // const SizedBox(height: 12),
+            // _buildSwitchRow('Did you work from home today?', workedFromHome, (
+            //   value,
+            // ) {
+            //   setState(() => workedFromHome = value);
+            // }),
 
-            const SizedBox(height: 32),
+            // const SizedBox(height: 32),
 
-            // Screen Time & Orders Section
-            _buildSectionTitle('Screen Time & Orders'),
-            const SizedBox(height: 16),
+            // // Screen Time & Orders Section
+            // _buildSectionTitle('Screen Time & Orders'),
+            // const SizedBox(height: 16),
 
-            _buildIconRow(Icons.computer, 'Screen Time'),
-            const SizedBox(height: 12),
-            _buildScreenTimeButtons(),
+            // _buildIconRow(Icons.computer, 'Screen Time'),
+            // const SizedBox(height: 12),
+            // _buildScreenTimeButtons(),
 
-            const SizedBox(height: 20),
+            // const SizedBox(height: 20),
 
-            _buildIconRow(Icons.shopping_cart, 'Online Orders'),
-            const SizedBox(height: 12),
-            _buildSwitchRow(
-              'Did you place any online orders today?',
-              placedOrders,
-              (value) {
-                setState(() => placedOrders = value);
-              },
-            ),
+            // _buildIconRow(Icons.shopping_cart, 'Online Orders'),
+            // const SizedBox(height: 12),
+            // _buildSwitchRow(
+            //   'Did you place any online orders today?',
+            //   placedOrders,
+            //   (value) {
+            //     setState(() => placedOrders = value);
+            //   },
+            // ),
 
-            const SizedBox(height: 32),
+            // const SizedBox(height: 32),
 
-            // Waste Management Section
-            _buildSectionTitle('Waste Management'),
-            const SizedBox(height: 16),
+            // // Waste Management Section
+            // _buildSectionTitle('Waste Management'),
+            // const SizedBox(height: 16),
 
-            _buildIconRow(Icons.recycling, 'Waste Segregation'),
-            const SizedBox(height: 12),
-            _buildSwitchRow(
-              'Did you segregate your waste today?',
-              segregatedWaste,
-              (value) {
-                setState(() => segregatedWaste = value);
-              },
-            ),
+            // _buildIconRow(Icons.recycling, 'Waste Segregation'),
+            // const SizedBox(height: 12),
+            // _buildSwitchRow(
+            //   'Did you segregate your waste today?',
+            //   segregatedWaste,
+            //   (value) {
+            //     setState(() => segregatedWaste = value);
+            //   },
+            // ),
 
             const SizedBox(height: 40),
 
@@ -461,13 +460,6 @@ Future<void> loadSteps() async {
         "ateOutsideOrOrdered": ateOutside,
         "acUsageHours": selectedAcUsage,
         "highPowerAppliances": selectedAppliances,
-        "workedFromHome": workedFromHome,
-        "placedOnlineOrders": placedOrders,
-        "screenTimeHours": selectedScreenTime,
-        "segregatedWaste": segregatedWaste,
-        "steps": globalStepCount,
-        "distance": distance,
-        "caloriesBurned": calories,
         "aiTipId": "tip_123_save_energy",
       };
 
@@ -919,8 +911,8 @@ Future<void> loadSteps() async {
         selectedTransportMode.isNotEmpty &&
         totalMealsController.text.isNotEmpty &&
         mealsWithMeatController.text.isNotEmpty &&
-        selectedAcUsage.isNotEmpty &&
-        selectedScreenTime.isNotEmpty;
+        selectedAcUsage.isNotEmpty;
+        // selectedScreenTime.isNotEmpty;
   }
 
   @override
