@@ -83,11 +83,21 @@ class _MainNavigationState extends State<MainNavigation> {
         countryTimezoneOffsets[userCountry] ??
         330; // Default to India if country not found
 
-    // Get current time in user's timezone
-    final now = DateTime.now().toUtc().add(
+    // Get current UTC time, then convert to user's timezone
+    final utcNow = DateTime.now().toUtc();
+    final userLocalTime = utcNow.add(
       Duration(minutes: timezoneOffsetMinutes),
     );
-    final currentHour = now.hour;
+    final currentHour = userLocalTime.hour;
+
+    // Debug information
+    print('🔍 Daily Log Access Debug:');
+    print('   User Country: $userCountry');
+    print('   Timezone Offset: $timezoneOffsetMinutes minutes');
+    print('   UTC Time: ${utcNow.hour}:${utcNow.minute}');
+    print('   User Local Time: ${userLocalTime.hour}:${userLocalTime.minute}');
+    print('   Current Hour: $currentHour');
+    print('   Is After 9 PM: ${currentHour >= 21}');
 
     if (currentHour >= 21) {
       // 9 PM or later in user's local time
@@ -103,11 +113,12 @@ class _MainNavigationState extends State<MainNavigation> {
 
   void _showTimeRestrictionDialog(String userCountry) {
     final timezoneOffsetMinutes = countryTimezoneOffsets[userCountry] ?? 330;
-    final localTime = DateTime.now().toUtc().add(
+    final utcTime = DateTime.now().toUtc();
+    final userLocalTime = utcTime.add(
       Duration(minutes: timezoneOffsetMinutes),
     );
     final localTimeString =
-        "${localTime.hour.toString().padLeft(2, '0')}:${localTime.minute.toString().padLeft(2, '0')}";
+        "${userLocalTime.hour.toString().padLeft(2, '0')}:${userLocalTime.minute.toString().padLeft(2, '0')}";
 
     showDialog(
       context: context,
