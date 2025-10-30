@@ -43,6 +43,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Add weekly summary caching
   WeeklySummary? _weeklySummary;
   bool _isLoadingWeeklySummary = false;
+  
+  // Global statistics
+  Map<String, dynamic>? _globalStats;
+  bool _isLoadingGlobalStats = false;
 
   static const Map<String, int> countryTimezoneOffsets = {
     'India': 330, // UTC+5:30 (in minutes)
@@ -67,10 +71,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     // Load the data in the background.
     // The UI will already be visible with '0.0'.
+    _loadUserProfile();
     _loadTips();
     _loadDashboardChallenges();
     _loadInitialData();
     _loadWeeklySummary();
+    _loadGlobalStats();
   }
 
   Future<void> _loadWeeklySummary() async {
@@ -100,6 +106,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _refreshChartData() async {
     await _loadWeeklySummary();
     await _loadInitialData(); // Also refresh carbon footprint
+  }
+
+  Future<void> _loadGlobalStats() async {
+    setState(() {
+      _isLoadingGlobalStats = true;
+    });
+
+    try {
+      String? accessToken = await TokenManager.getAccessToken();
+      if (accessToken == null) return;
+
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/carbon-data'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (mounted) {
+          setState(() {
+            _globalStats = data;
+            _isLoadingGlobalStats = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _globalStats = null;
+            _isLoadingGlobalStats = false;
+          });
+        }
+      }
+    } catch (e) {
+      print('Error loading global stats: $e');
+      if (mounted) {
+        setState(() {
+          _globalStats = null;
+          _isLoadingGlobalStats = false;
+        });
+      }
+    }
   }
 
   Future<void> _fetchMyChallenges() async {
@@ -615,61 +665,97 @@ class _DashboardScreenState extends State<DashboardScreen> {
     BuildContext context,
     double currentFootprint,
   ) {
-    // Calculate widthX here, right before you need it.
-    final double widthX = (currentFootprint / 10.0).clamp(0.0, 1.0);
+    // Get global statistics from API or use defaults
+    final double globalAverage = _globalStats != null 
+        ? (_globalStats!['summary']?['averageCarbonFootprint'] ?? 22.04).toDouble()
+        : 22.04;
+    final double userFootprint = currentFootprint;
+    
+    // Calculate progress (assuming max scale of 50 kg CO2e for visualization)
+    final double maxScale = 50.0;
+    final double globalProgress = (globalAverage / maxScale).clamp(0.0, 1.0);
+    final double userProgress = (userFootprint / maxScale).clamp(0.0, 1.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        // Global Emission Section
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Daily Carbon\nFootprint',
+              'Global Emission',
               style: TextStyle(
                 fontFamily: 'Lexend',
-                color: context.signUpTextHeader, // Assuming theme extension
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
+                color: context.signUpTextHeader.withOpacity(0.7),
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
               ),
             ),
-            const Spacer(),
-            Text(
-              // Use the passed-in value, formatted to 2 decimal places
-              '${currentFootprint.toStringAsFixed(2)} kg / 10 kg CO2e',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.signUpTextHeader, // Assuming theme extension
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
+            const SizedBox(height: 8),
+            Container(
+              height: 12,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                color: context.dashboardProgressBarBg,
+              ),
+              child: Stack(
+                children: [
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: globalProgress,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                        color: const Color(0xFF4CAF50), // Green color
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Container(
-          height: 8,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            color: context.dashboardProgressBarBg, // Assuming theme extension
-          ),
-          child: Stack(
-            children: [
-              FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                // Use the calculated widthX
-                widthFactor: widthX,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
-                    color:
-                        context
-                            .dashboardProgressBarFg, // Assuming theme extension
-                  ),
-                ),
+        const SizedBox(height: 24),
+        
+        // Your Emission Section
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your Emission',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                color: context.signUpTextHeader.withOpacity(0.7),
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              height: 12,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                color: context.dashboardProgressBarBg,
+              ),
+              child: Stack(
+                children: [
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: userProgress,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                        color: const Color(0xFF4CAF50), // Green color
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -1426,6 +1512,5 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _autoScrollTimer?.cancel();
     _tipCarouselController.dispose();
     super.dispose();
-    _loadUserProfile();
   }
 }

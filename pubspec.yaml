@@ -115,6 +115,12 @@ flutter:
 
     - family: Raleway
       fonts:
+        - asset: assets/fonts/static/Raleway-Black.ttf
+          weight: 900
+        - asset: assets/fonts/static/Raleway-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/static/Raleway-Bold.ttf
+          weight: 700
         - asset: assets/fonts/Raleway-VariableFont_wght.ttf
         - asset: assets/fonts/Raleway-Italic-VariableFont_wght.ttf
           style: italic

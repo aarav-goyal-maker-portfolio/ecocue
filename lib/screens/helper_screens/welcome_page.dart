@@ -1,10 +1,105 @@
+import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
+import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:video_player/video_player.dart';
+import 'package:http/http.dart' as http;
 
-class WelcomePage extends StatelessWidget {
+class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
+
+  @override
+  State<WelcomePage> createState() => _WelcomePageState();
+}
+
+class _WelcomePageState extends State<WelcomePage> {
+  VideoPlayerController? _videoController;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeVideo();
+  }
+
+  Future<void> _initializeVideo() async {
+    try {
+      // Fetch video URL from splash endpoint
+      String? accessToken = await TokenManager.getAccessToken();
+      if (accessToken == null) {
+        // If no token, try to get video without auth
+        _loadVideoWithoutAuth();
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/feed/splash?limit=1'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final posts = data['data']?['posts'] as List<dynamic>?;
+        
+        if (posts != null && posts.isNotEmpty) {
+          final videoUrl = posts[0]['videoUrl'] as String?;
+          
+          if (videoUrl != null) {
+            _setupVideoPlayer(videoUrl);
+          }
+        }
+      }
+    } catch (e) {
+      print('Error initializing video: $e');
+    }
+  }
+
+  Future<void> _loadVideoWithoutAuth() async {
+    try {
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/feed/splash?limit=1'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final posts = data['data']?['posts'] as List<dynamic>?;
+        
+        if (posts != null && posts.isNotEmpty) {
+          final videoUrl = posts[0]['videoUrl'] as String?;
+          
+          if (videoUrl != null) {
+            _setupVideoPlayer(videoUrl);
+          }
+        }
+      }
+    } catch (e) {
+      print('Error loading video without auth: $e');
+    }
+  }
+
+  void _setupVideoPlayer(String videoUrl) {
+    _videoController = VideoPlayerController.networkUrl(
+      Uri.parse(videoUrl),
+    )
+      ..setLooping(true)
+      ..setVolume(0.0)
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() {});
+          _videoController?.play();
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -12,20 +107,22 @@ class WelcomePage extends StatelessWidget {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Background image
-          Container(
-            decoration: BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage('assets/images/forest_path.jpeg'),
+          // Video background
+          if (_videoController != null && _videoController!.value.isInitialized)
+            SizedBox.expand(
+              child: FittedBox(
                 fit: BoxFit.cover,
-                colorFilter: ColorFilter.mode(
-                  Colors.transparent.withAlpha(153), // 40% opacity
-                  BlendMode.dstATop,
+                child: SizedBox(
+                  width: _videoController!.value.size.width,
+                  height: _videoController!.value.size.height,
+                  child: VideoPlayer(_videoController!),
                 ),
               ),
             ),
+          // Black translucent overlay
+          Container(
+            color: Colors.black.withOpacity(0.4),
           ),
-
           // Gradient overlay
           Container(
             decoration: BoxDecoration(
@@ -96,7 +193,7 @@ class GetStartedButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        context.push('/signup');
+        context.push('/onboarding');
       },
       child: Container(
         padding: EdgeInsets.symmetric(

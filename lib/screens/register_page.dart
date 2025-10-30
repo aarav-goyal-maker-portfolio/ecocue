@@ -383,12 +383,19 @@ class _RegisterPageState extends State<RegisterPage> {
           requestBody['referredBy'] = _referredByController.text.trim();
         }
 
+        print('📤 Sending registration request...');
+        print('URL: ${GlobalSecrets.backendUrlSignUp}');
+        print('Body: ${json.encode(requestBody)}');
+
         // Make the registration API call
         final response = await http.post(
-          Uri.parse(GlobalSecrets.backendUrlSignUp.toString()),
+          Uri.parse(GlobalSecrets.backendUrlSignUp),
           headers: {'Content-Type': 'application/json'},
           body: json.encode(requestBody),
         );
+
+        print('📥 Response Status: ${response.statusCode}');
+        print('📥 Response Body: ${response.body}');
 
         if (!mounted) return;
 
@@ -410,11 +417,8 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
             );
 
-            // Now automatically sign in the user
-            await _autoSignIn(
-              _emailController.text.trim(),
-              _passwordController.text,
-            );
+            // Navigate to email verification page with email and password
+            context.go('/email-verification?email=${Uri.encodeComponent(_emailController.text.trim())}&password=${Uri.encodeComponent(_passwordController.text)}');
           } else {
             // API returned success: false
             ScaffoldMessenger.of(context).showSnackBar(
@@ -444,7 +448,8 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
           );
         }
-      } on FormatException {
+      } on FormatException catch (e) {
+        print('❌ FormatException: $e');
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -456,7 +461,8 @@ class _RegisterPageState extends State<RegisterPage> {
             backgroundColor: Colors.red,
           ),
         );
-      } on http.ClientException {
+      } on http.ClientException catch (e) {
+        print('❌ ClientException: $e');
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -469,13 +475,14 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         );
       } catch (e) {
+        print('❌ Unexpected error: $e');
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            duration: Duration(seconds: 3),
+          SnackBar(
+            duration: const Duration(seconds: 3),
             content: Text(
-              'An unexpected error occurred. Please try again.',
-              style: TextStyle(fontFamily: 'Lexend'),
+              'An unexpected error occurred: $e',
+              style: const TextStyle(fontFamily: 'Lexend'),
             ),
             backgroundColor: Colors.red,
           ),
@@ -483,115 +490,6 @@ class _RegisterPageState extends State<RegisterPage> {
       }
     }
   } // New function to handle automatic sign-in after registration
-
-  Future<void> _autoSignIn(String email, String password) async {
-    try {
-      // Prepare the sign-in request body
-      final Map<String, dynamic> requestBody = {
-        "email": email,
-        "password": password,
-      };
-
-      // Make the sign-in API call
-      final response = await http.post(
-        Uri.parse(GlobalSecrets.backendUrlLogin),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode(requestBody),
-      );
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200) {
-        // Parse the response
-        final responseData = json.decode(response.body);
-
-        // Check if the response has success field and is successful
-        if (responseData['success'] == true && responseData['data'] != null) {
-          final data = responseData['data'];
-
-          // Store tokens and user data using TokenManager
-          final currentTimestamp =
-              DateTime.now().millisecondsSinceEpoch ~/ 1000;
-          final expiresIn = data['expiresIn'] as int? ?? 3600;
-
-          await TokenManager.saveTokens(
-            accessToken: data['accessToken'],
-            refreshToken: data['refreshToken'],
-            userData: data['user'],
-            expiresAt: currentTimestamp + expiresIn,
-          );
-
-          if (!mounted) return;
-          await Provider.of<AuthProvider>(context, listen: false).signIn();
-
-          // Get user data from the nested structure
-          final userData = data['user'];
-
-          if (!mounted) return;
-
-          // Show welcome message
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              duration: const Duration(seconds: 2),
-              content: Text(
-                'Welcome to EcoCue, ${userData['name']}!',
-                style: const TextStyle(fontFamily: 'Lexend'),
-              ),
-              backgroundColor: const Color(0xFF8BC34A),
-            ),
-          );
-
-          // Navigate to survey page after successful auto sign-in
-          if (mounted) {
-            context.go('/survey');
-          }
-        } else {
-          // Handle case where auto sign-in failed
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              duration: Duration(seconds: 2),
-              content: Text(
-                'Registration successful! Please sign in manually.',
-                style: TextStyle(fontFamily: 'Lexend'),
-              ),
-              backgroundColor: Color(0xFF8BC34A),
-            ),
-          );
-          // Navigate to sign-in page
-          context.go('/sign-in-page');
-        }
-      } else {
-        // Handle auto sign-in failure - still navigate to sign-in page
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            duration: Duration(seconds: 2),
-            content: Text(
-              'Registration successful! Please sign in manually.',
-              style: TextStyle(fontFamily: 'Lexend'),
-            ),
-            backgroundColor: Color(0xFF8BC34A),
-          ),
-        );
-        context.go('/sign-in-page');
-      }
-    } catch (e) {
-      if (!mounted) return;
-      // If auto sign-in fails, still show success and navigate to sign-in
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          duration: Duration(seconds: 2),
-          content: Text(
-            'Registration successful! Please sign in manually.',
-            style: TextStyle(fontFamily: 'Lexend'),
-          ),
-          backgroundColor: Color(0xFF8BC34A),
-        ),
-      );
-      context.go('/sign-in-page');
-    }
-  }
 
   @override
   void dispose() {

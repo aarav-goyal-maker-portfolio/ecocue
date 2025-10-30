@@ -7,6 +7,7 @@ import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/screens/carbon_footprint_result_page.dart';
+import 'package:video_player/video_player.dart';
 
 class _DelayedAnimationWidget extends StatefulWidget {
   final Duration delay;
@@ -85,6 +86,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   String? errorMessage;
 
   late AnimationController _animationController;
+  VideoPlayerController? _videoController;
 
   // Progress tracking
   Map<String, dynamic>? progressData;
@@ -96,6 +98,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _initializeSurvey();
+    _initializeVideo();
     _animationController = AnimationController(
       duration: Duration(milliseconds: 960), // Increased by 20%
       vsync: this,
@@ -107,6 +110,48 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         _animationController.forward();
       }
     });
+  }
+
+  Future<void> _initializeVideo() async {
+    try {
+      // Fetch video URL from splash endpoint
+      String? accessToken = await _getAccessToken();
+      if (accessToken == null) return;
+
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/feed/splash?limit=1'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $accessToken',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final posts = data['data']?['posts'] as List<dynamic>?;
+        
+        if (posts != null && posts.isNotEmpty) {
+          final videoUrl = posts[0]['videoUrl'] as String?;
+          
+          if (videoUrl != null) {
+            // Initialize video player with the fetched URL
+            _videoController = VideoPlayerController.networkUrl(
+              Uri.parse(videoUrl),
+            )
+              ..setLooping(true)
+              ..setVolume(0.0)
+              ..initialize().then((_) {
+                if (mounted) {
+                  setState(() {});
+                  _videoController?.play();
+                }
+              });
+          }
+        }
+      }
+    } catch (e) {
+      print('Error initializing video: $e');
+    }
   }
 
   Future<void> _initializeSurvey() async {
@@ -516,7 +561,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           Text(
             question['question'],
             style: TextStyle(
-              color: context.signUpTextHeader,
+              color: Colors.white,
               fontSize: 28,
               fontWeight: FontWeight.bold,
               height: 1.2,
@@ -531,7 +576,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             Text(
               question['description'],
               style: TextStyle(
-                color: context.signUpTextHeader.withAlpha(179),
+                color: Colors.white.withOpacity(0.7),
                 fontSize: 16,
               ),
             ),
@@ -556,7 +601,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                       child: Text(
                         category['name'] ?? 'Category ${catIdx + 1}',
                         style: TextStyle(
-                          color: context.signUpTextHeader,
+                          color: Colors.white,
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                         ),
@@ -598,7 +643,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                                   child: Text(
                                     flightClass.toString(),
                                     style: TextStyle(
-                                      color: context.signUpTextHeader,
+                                      color: Colors.white,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -613,7 +658,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                                     textAlign: TextAlign.center,
                                     textInputAction: TextInputAction.next,
                                     style: TextStyle(
-                                      color: context.signUpTextHeader,
+                                      color: Colors.white,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -625,13 +670,13 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(6),
                                         borderSide: BorderSide(
-                                          color: context.unselectedOptionRingPageGraphColor,
+                                          color: Colors.white.withOpacity(0.5),
                                         ),
                                       ),
                                       focusedBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(6),
                                         borderSide: BorderSide(
-                                          color: context.selectedOptionRingPageGraphColor,
+                                          color: Color(0xFF4CAF50),
                                           width: 2,
                                         ),
                                       ),
@@ -685,7 +730,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           child: Text(
             'Question not available',
             style: TextStyle(
-              color: context.signUpTextHeader,
+              color: Colors.white,
               fontSize: 16,
             ),
           ),
@@ -724,7 +769,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         Text(
           question['question'],
           style: TextStyle(
-            color: context.signUpTextHeader,
+            color: Colors.white,
             fontSize: 28,
             fontWeight: FontWeight.bold,
             height: 1.2,
@@ -757,7 +802,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         color: Colors.transparent,
                         border: Border.all(
-                          color: context.unselectedOptionRingPageGraphColor,
+                          color: Colors.white.withOpacity(0.5),
                           width: 2,
                         ),
                         borderRadius: BorderRadius.circular(12),
@@ -796,7 +841,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                             child: Text(
                               option['label'],
                               style: TextStyle(
-                                color: context.signUpTextHeader,
+                                color: Colors.white,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -843,7 +888,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           Text(
             question['question'],
             style: TextStyle(
-              color: context.signUpTextHeader,
+              color: Colors.white,
               fontSize: 28,
               fontWeight: FontWeight.bold,
               height: 1.2,
@@ -864,7 +909,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               decoration: BoxDecoration(
                 color: Colors.transparent,
                 border: Border.all(
-                  color: context.unselectedOptionRingPageGraphColor,
+                  color: Colors.white.withOpacity(0.5),
                   width: 2,
                 ),
                 borderRadius: BorderRadius.circular(12),
@@ -954,7 +999,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             Text(
               question['question'],
               style: TextStyle(
-                color: context.signUpTextHeader,
+                color: Colors.white,
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
                 height: 1.2,
@@ -964,7 +1009,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             Text(
               'Select all that apply',
               style: TextStyle(
-                color: context.signUpTextHeader.withAlpha(179),
+                color: Colors.white.withOpacity(0.7),
                 fontSize: 16,
               ),
             ),
@@ -1041,7 +1086,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                             child: Text(
                               option['label'],
                               style: TextStyle(
-                                color: context.signUpTextHeader,
+                                color: Colors.white,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1083,7 +1128,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             Text(
               question['question'],
               style: TextStyle(
-                color: context.signUpTextHeader,
+                color: Colors.white,
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
                 height: 1.2,
@@ -1094,7 +1139,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               Text(
                 question['description'],
                 style: TextStyle(
-                  color: context.signUpTextHeader.withAlpha(179),
+                  color: Colors.white.withOpacity(0.7),
                   fontSize: 16,
                 ),
               ),
@@ -1112,7 +1157,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           decoration: BoxDecoration(
             color: Colors.transparent,
             border: Border.all(
-              color: context.unselectedOptionRingPageGraphColor,
+              color: Colors.white.withOpacity(0.5),
               width: 2,
             ),
             borderRadius: BorderRadius.circular(12),
@@ -1122,7 +1167,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               Text(
                 '${currentValue.toInt()}${question['unit'] ?? ''}',
                 style: TextStyle(
-                  color: context.signUpTextHeader,
+                  color: Colors.white,
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1149,14 +1194,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   Text(
                     '${question['min']}${question['unit'] ?? ''}',
                     style: TextStyle(
-                      color: context.signUpTextHeader.withAlpha(179),
+                      color: Colors.white.withOpacity(0.7),
                       fontSize: 14,
                     ),
                   ),
                   Text(
                     '${question['max']}${question['unit'] ?? ''}',
                     style: TextStyle(
-                      color: context.signUpTextHeader.withAlpha(179),
+                      color: Colors.white.withOpacity(0.7),
                       fontSize: 14,
                     ),
                   ),
@@ -1189,7 +1234,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 Text(
                   errorMessage ?? 'Something went wrong',
                   style: TextStyle(
-                    color: context.signUpTextHeader,
+                    color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1232,7 +1277,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     ? 'Resuming your survey...'
                     : 'Loading questions...',
                 style: TextStyle(
-                  color: context.signUpTextHeader,
+                  color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1242,7 +1287,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 Text(
                   'Progress: ${progressData!['completedQuestions']}/${progressData!['totalQuestions']} questions',
                   style: TextStyle(
-                    color: context.signUpTextHeader.withAlpha(179),
+                    color: Colors.white.withOpacity(0.7),
                     fontSize: 14,
                   ),
                 ),
@@ -1296,9 +1341,28 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     }
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
-      body: SafeArea(
-        child: Column(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          // Video background
+          if (_videoController != null && _videoController!.value.isInitialized)
+            SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: _videoController!.value.size.width,
+                  height: _videoController!.value.size.height,
+                  child: VideoPlayer(_videoController!),
+                ),
+              ),
+            ),
+          // Black translucent overlay
+          Container(
+            color: Colors.black.withOpacity(0.4),
+          ),
+          // Content overlay
+          SafeArea(
+            child: Column(
           children: [
             // Header with back button
             Padding(
@@ -1314,14 +1378,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                           children: [
                             Icon(
                               Icons.arrow_back_ios_new_sharp,
-                              color: AppColors.darkSkipButtonColor,
+                              color: Colors.white.withOpacity(0.7),
                               size: 15,
                             ),
                             SizedBox(width: 4),
                             Text(
                               'Back',
                               style: TextStyle(
-                                color: AppColors.darkSkipButtonColor,
+                                color: Colors.white.withOpacity(0.7),
                                 fontSize: 16,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1335,7 +1399,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   Text(
                     questions.isEmpty ? '0/0' : '${currentQuestionIndex + 1}/${questions.length}',
                     style: TextStyle(
-                      color: context.signUpTextHeader,
+                      color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1420,6 +1484,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             ),
           ],
         ),
+          ),
+        ],
       ),
     );
   }
@@ -1428,6 +1494,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   void dispose() {
     _pageController.dispose();
     _animationController.dispose();
+    _videoController?.dispose();
     super.dispose();
   }
 }
@@ -1448,7 +1515,7 @@ class ActiveQuestionNumber extends StatelessWidget {
       child: Text(
         'Question ${currentQuestionIndex + 1} of ${questions.length}',
         style: TextStyle(
-          color: context.communityPostContent,
+          color: Colors.white,
           fontSize: 16,
           fontWeight: FontWeight.w500,
         ),
@@ -1474,8 +1541,8 @@ class ProgressBarTop extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20.0),
       child: LinearProgressIndicator(
         value: (currentQuestionIndex + 1) / questions.length,
-        backgroundColor: Colors.grey[800],
-        valueColor: AlwaysStoppedAnimation<Color>(context.progressBarColor),
+        backgroundColor: Colors.white.withOpacity(0.3),
+        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50)),
         minHeight: 4,
       ),
     );

@@ -5,8 +5,10 @@ import 'package:ecohealth/screens/edit_profile_page.dart';
 import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
 import 'package:ecohealth/screens/helper_screens/comments_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
+import 'package:ecohealth/screens/helper_screens/email_verification_page.dart';
 import 'package:ecohealth/screens/helper_screens/help_feedback_page.dart';
 import 'package:ecohealth/screens/helper_screens/no_connection_screen.dart';
+import 'package:ecohealth/screens/helper_screens/onboarding_page.dart';
 import 'package:ecohealth/screens/main_screens/community_content_page.dart';
 import 'package:ecohealth/screens/main_screens/daily_challenge.dart';
 import 'package:ecohealth/screens/main_screens/dashboard_page.dart';
@@ -40,7 +42,9 @@ class AppRouter {
         // Define public routes
         final publicRoutes = {
           '/welcome',
+          '/onboarding',
           '/signup',
+          '/email-verification',
           '/register',
           '/register-google',
           '/sign-in-page',
@@ -106,10 +110,22 @@ class AppRouter {
           path: '/welcome',
           builder: (context, state) => const WelcomePage(),
         ),
+        GoRoute(
+          path: '/onboarding',
+          builder: (context, state) => const OnboardingPage(),
+        ),
         GoRoute(path: '/signup', builder: (context, state) => SignUpPage()),
         GoRoute(
           path: '/register',
           builder: (context, state) => const RegisterPage(),
+        ),
+        GoRoute(
+          path: '/email-verification',
+          builder: (context, state) {
+            final email = state.uri.queryParameters['email'] ?? '';
+            final password = state.uri.queryParameters['password'] ?? '';
+            return EmailVerificationPage(email: email, password: password);
+          },
         ),
         GoRoute(
           path: '/register-google',
