@@ -1358,7 +1358,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             ),
           // Black translucent overlay
           Container(
-            color: Colors.black.withOpacity(0.4),
+            color: Colors.black.withOpacity(0.5),
           ),
           // Content overlay
           SafeArea(
