@@ -17,19 +17,6 @@ class _MainNavigationState extends State<MainNavigation> {
   int _currentIndex = 0; // Start with Dashboard page (index 0) as default
   Map<String, dynamic>? userProfile;
 
-  static const Map<String, int> countryTimezoneOffsets = {
-    'India': 330, // UTC+5:30 (in minutes)
-    'United States': -300, // UTC-5 (EST, in minutes)
-    'United Kingdom': 0, // UTC+0 (GMT, in minutes)
-    'United Arab Emirates': 240, // UTC+4 (in minutes)
-    'Canada': -300, // UTC-5 (EST, in minutes)
-    'Australia': 600, // UTC+10 (AEST, in minutes)
-    'Germany': 60, // UTC+1 (CET, in minutes)
-    'France': 60, // UTC+1 (CET, in minutes)
-    'Netherlands': 60, // UTC+1 (CET, in minutes)
-    'Singapore': 480, // UTC+8 (in minutes)
-  };
-
   @override
   void initState() {
     super.initState();
@@ -75,101 +62,7 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   void _handleDailyLogNavTap() {
-    // Get user's country
-    final userCountry = userProfile?['country'] ?? "India";
-
-    // Get the timezone offset for the user's country
-    final timezoneOffsetMinutes =
-        countryTimezoneOffsets[userCountry] ??
-        330; // Default to India if country not found
-
-    // Get current UTC time, then convert to user's timezone
-    final utcNow = DateTime.now().toUtc();
-    final userLocalTime = utcNow.add(
-      Duration(minutes: timezoneOffsetMinutes),
-    );
-    final currentHour = userLocalTime.hour;
-
-    // Debug information
-    print('🔍 Daily Log Access Debug:');
-    print('   User Country: $userCountry');
-    print('   Timezone Offset: $timezoneOffsetMinutes minutes');
-    print('   UTC Time: ${utcNow.hour}:${utcNow.minute}');
-    print('   User Local Time: ${userLocalTime.hour}:${userLocalTime.minute}');
-    print('   Current Hour: $currentHour');
-    print('   Is After 9 PM: ${currentHour >= 21}');
-
-    if (currentHour >= 21) {
-      // 9 PM or later in user's local time
-      context.go('/daily-log-nav');
-    } else {
-      // Show restriction dialog and reset nav index
-      _showTimeRestrictionDialog(userCountry);
-      setState(() {
-        _currentIndex = 0; // Reset to dashboard
-      });
-    }
-  }
-
-  void _showTimeRestrictionDialog(String userCountry) {
-    final timezoneOffsetMinutes = countryTimezoneOffsets[userCountry] ?? 330;
-    final utcTime = DateTime.now().toUtc();
-    final userLocalTime = utcTime.add(
-      Duration(minutes: timezoneOffsetMinutes),
-    );
-    final localTimeString =
-        "${userLocalTime.hour.toString().padLeft(2, '0')}:${userLocalTime.minute.toString().padLeft(2, '0')}";
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Daily Log Restricted',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Lexend',
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Daily log is only available from 9:00 PM onwards in your local time.',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Your current local time: $localTimeString',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-              Text(
-                'Country: $userCountry',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                'OK',
-                style: TextStyle(
-                  color: context.activeNavIconColor,
-                  fontFamily: 'Lexend',
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
+    context.go('/daily-log-nav');
   }
 
   // Update current index based on current route

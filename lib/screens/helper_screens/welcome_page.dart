@@ -210,8 +210,9 @@ class GetStartedButton extends StatelessWidget {
             Text(
               'Get Started',
               style: TextStyle(
-                fontFamily: 'Times New Roman',
+                fontFamily: 'Raleway',
                 fontSize: MediaQuery.of(context).size.height * 0.034,
+                fontWeight: FontWeight.w600,
                 color: Colors.green.shade900,
               ),
             ),

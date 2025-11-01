@@ -41,9 +41,9 @@ class CarbonFootprintData {
     final breakdownJson = prefs.getString(_breakdownKey);
     if (breakdownJson != null && breakdownJson.isNotEmpty) {
       try {
-        final Map<String, dynamic> decodedMap = json.decode(breakdownJson);
+        final decodedMap = json.decode(breakdownJson) as Map;
         _breakdown = decodedMap.map(
-          (key, value) => MapEntry(key, value.toDouble()),
+          (key, value) => MapEntry(key.toString(), (value as num).toDouble()),
         );
       } catch (e) {
         _breakdown = <String, double>{};
@@ -484,8 +484,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
         // Safely convert breakdown data to Map<String, double>
         final Map<String, double> breakdownData = {};
         if (responseData['breakdown'] is Map) {
-          (responseData['breakdown'] as Map<String, dynamic>).forEach((key, value) {
-            breakdownData[key] = (value as num).toDouble();
+          final breakdown = responseData['breakdown'] as Map;
+          breakdown.forEach((key, value) {
+            breakdownData[key.toString()] = (value as num).toDouble();
           });
         }
         
