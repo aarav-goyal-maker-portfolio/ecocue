@@ -223,6 +223,67 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    // Show confirmation dialog
+    bool? shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Colors.grey[900],
+          title: Text(
+            'Delete Account',
+            style: TextStyle(
+              color: Colors.white,
+              fontFamily: 'Lexend',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to permanently delete your account? This action cannot be undone and will remove all your data.',
+            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(
+                'Delete',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete == true) {
+      // TODO: Implement actual delete account API call when endpoint is provided
+      // For now, just show a message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Delete account feature coming soon',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _resetProgress() async {
     // Show confirmation dialog
     bool? shouldReset = await showDialog<bool>(
@@ -288,13 +349,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (response.statusCode == 200) {
           final responseData = json.decode(response.body);
 
-          // Clear tokens and logout after successful reset
-          await TokenManager.clearTokens();
-
           if (mounted) {
-            // Navigate to welcome screen
-            context.go('/welcome');
-
             // Show success message with details from API response
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -427,6 +482,9 @@ class _SettingsPageState extends State<SettingsPage> {
               }),
               _buildMenuItem('About Us', () {
                 context.push('/about-us');
+              }),
+              _buildMenuItem('Delete Account', () {
+                _deleteAccount();
               }),
 
               SizedBox(height: MediaQuery.of(context).size.height * 0.014),
