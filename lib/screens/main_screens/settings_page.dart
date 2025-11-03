@@ -224,64 +224,206 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _deleteAccount() async {
-    // Show confirmation dialog
-    bool? shouldDelete = await showDialog<bool>(
+    // Present a modal bottom sheet with a clear, irreversible warning and a prominent Delete button
+    await showModalBottomSheet(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Delete Account',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Lexend',
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            'Are you sure you want to permanently delete your account? This action cannot be undone and will remove all your data.',
-            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext modalContext) {
+        bool isDeleting = false;
+
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: EdgeInsets.only(
+                top: 20,
+                left: 20,
+                right: 20,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
               ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(
-                'Delete',
-                style: TextStyle(
-                  color: Colors.red,
-                  fontFamily: 'Lexend',
-                  fontWeight: FontWeight.bold,
-                ),
+              decoration: BoxDecoration(
+                color: Colors.grey[900],
+                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
               ),
-            ),
-          ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Delete Account',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lexend',
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(modalContext).pop(),
+                        icon: Icon(Icons.close, color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'This will permanently delete your account and ALL associated data from our servers. This includes your profile, profile picture, posts, media, activity logs, daily records, gamification data, and onboarding responses.',
+                    style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    '⚠️ WARNING: This action is IRREVERSIBLE.',
+                    style: TextStyle(
+                      color: Colors.redAccent,
+                      fontFamily: 'Lexend',
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 18),
+
+                  // Buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.white24),
+                          ),
+                          onPressed: isDeleting
+                              ? null
+                              : () {
+                                  Navigator.of(modalContext).pop();
+                                },
+                          child: Text(
+                            'Cancel',
+                            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.redAccent,
+                            padding: EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          onPressed: isDeleting
+                              ? null
+                              : () async {
+                                  setModalState(() => isDeleting = true);
+
+                                  try {
+                                    final accessToken = await TokenManager.getValidAccessToken();
+                                    if (accessToken == null) {
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Unable to delete account: not authenticated',
+                                              style: TextStyle(fontFamily: 'Lexend'),
+                                            ),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      }
+                                      setModalState(() => isDeleting = false);
+                                      return;
+                                    }
+
+                                    // TODO: Replace this URL with the real delete-account endpoint when provided
+                                    final uri = Uri.parse('https://bckn.bytespheredigital.com/api/user/delete-account');
+
+                                    final response = await http.post(
+                                      uri,
+                                      headers: {
+                                        'Authorization': 'Bearer $accessToken',
+                                        'Content-Type': 'application/json',
+                                      },
+                                    ).timeout(Duration(seconds: 15));
+
+                                    if (response.statusCode == 200 || response.statusCode == 204) {
+                                      // Successful deletion: clear tokens and sign out
+                                      try {
+                                        await TokenManager.clearTokens();
+                                      } catch (_) {}
+
+                                      try {
+                                        if (mounted) {
+                                          await Provider.of<AuthProvider>(context, listen: false).signOut();
+                                        }
+                                      } catch (_) {}
+
+                                      if (mounted) {
+                                        Navigator.of(modalContext).pop();
+                                        context.go('/welcome');
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Account deleted successfully.',
+                                              style: TextStyle(fontFamily: 'Lexend'),
+                                            ),
+                                            backgroundColor: Colors.green,
+                                          ),
+                                        );
+                                      }
+                                    } else {
+                                      final msg = tryExtractMessage(response.body) ?? 'Failed to delete account (${response.statusCode}).';
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              msg,
+                                              style: TextStyle(fontFamily: 'Lexend'),
+                                            ),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Network error. Please try again.',
+                                            style: TextStyle(fontFamily: 'Lexend'),
+                                          ),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) setModalState(() => isDeleting = false);
+                                  }
+                                },
+                          child: isDeleting
+                              ? SizedBox(height: 16, width: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              : Text(
+                                  'Delete Account',
+                                  style: TextStyle(color: Colors.white, fontFamily: 'Lexend', fontWeight: FontWeight.bold),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
         );
       },
     );
+  }
 
-    if (shouldDelete == true) {
-      // TODO: Implement actual delete account API call when endpoint is provided
-      // For now, just show a message
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Delete account feature coming soon',
-              style: TextStyle(fontFamily: 'Lexend'),
-            ),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
-    }
+  // Helper to try extract a message from response body
+  String? tryExtractMessage(String body) {
+    try {
+      final decoded = json.decode(body);
+      if (decoded is Map && decoded['message'] != null) return decoded['message'].toString();
+    } catch (_) {}
+    return null;
   }
 
   Future<void> _resetProgress() async {
