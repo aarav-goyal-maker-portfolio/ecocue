@@ -507,7 +507,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
           ),
         );
 
-        context.pop();
       } else {
         throw Exception('Failed to submit log: ${response.statusCode}');
       }

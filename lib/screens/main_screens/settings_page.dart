@@ -332,8 +332,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       return;
                                     }
 
-                                    // TODO: Replace this URL with the real delete-account endpoint when provided
-                                    final uri = Uri.parse('https://bckn.bytespheredigital.com/api/user/delete-account');
+                                    final uri = Uri.parse('https://bckn.bytespheredigital.com/api/auth/delete-account');
 
                                     final response = await http.post(
                                       uri,

@@ -2,13 +2,11 @@ import 'package:ecohealth/widgets/create_post_page_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/services/post_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
-import 'dart:io';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -19,7 +17,6 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final TextEditingController _postController = TextEditingController();
-  File? _selectedMedia; // Changed from _selectedImage to _selectedMedia
   bool _isPosting = false;
   bool isLoading = true;
   Map<String, dynamic>? userProfile;
@@ -96,41 +93,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() {
-        _selectedMedia = File(picked.path);
-      });
-    }
-  }
-
-  Future<void> _pickVideo() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickVideo(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() {
-        _selectedMedia = File(picked.path);
-      });
-    }
-  }
-
-  void _removeMedia() {
-    setState(() {
-      _selectedMedia = null;
-    });
-  }
-
-  bool _isVideoFile(String filePath) {
-    final extension = filePath.toLowerCase();
-    return extension.endsWith('.mp4') ||
-           extension.endsWith('.mov') ||
-           extension.endsWith('.avi') ||
-           extension.endsWith('.mkv') ||
-           extension.endsWith('.webm') ||
-           extension.endsWith('.3gp');
-  }
+  // Media upload methods removed
 
   Future<void> _createPost() async {
     if (_postController.text.trim().isEmpty) {
@@ -145,15 +108,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     try {
       final result = await PostService.createPost(
         textContent: _postController.text.trim(),
-        media: _selectedMedia, // Changed from image to media
+        media: null, // No media uploads allowed
       );
 
       if (result['success']) {
         _showSnackBar('Post created successfully!');
         _postController.clear();
-        setState(() {
-          _selectedMedia = null;
-        });
         if (!mounted) return;
         context.pop();
       } else {
@@ -370,84 +330,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             // Text Input Field
             TextPostContentBox(postController: _postController),
 
-            // Media Preview Section (Updated to handle both images and videos)
-            if (_selectedMedia != null)
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: _isVideoFile(_selectedMedia!.path)
-                          ? Container(
-                              height: 200,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: Colors.black,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.play_circle_outline,
-                                    color: Colors.white,
-                                    size: 64,
-                                  ),
-                                  Positioned(
-                                    bottom: 8,
-                                    left: 8,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withAlpha(153),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: const Text(
-                                        'Video selected',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontFamily: 'Lexend',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : Image.file(
-                              _selectedMedia!,
-                              height: 200,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: GestureDetector(
-                        onTap: _removeMedia,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withAlpha(153),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.close,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            // Media preview section removed
 
             // Add to your post section
             Expanded(
@@ -456,58 +339,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Add to your post',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: context.signUpTextHeader,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        // Add Image
-                        GestureDetector(
-                          onTap: _isPosting ? null : _pickImage,
-                          child: AddImageButton(isPosting: _isPosting),
-                        ),
-
-                        // Add Video
-                        GestureDetector(
-                          onTap: _isPosting ? null : _pickVideo,
-                          child: Column(
-                            children: [
-                              FaIcon(
-                                FontAwesomeIcons.video,
-                                size: 28,
-                                color:
-                                    _isPosting
-                                        ? Colors.grey
-                                        : context.signUpTextHeader,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Add Video',
-                                style: TextStyle(
-                                  fontFamily: 'Lexend',
-                                  fontSize: 12,
-                                  color:
-                                      _isPosting
-                                          ? Colors.grey
-                                          : context.signUpTextHeader,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Add Emoji
-                        AddEmojiButton(),
-                      ],
-                    ),
+                    // Media upload section removed
                   ],
                 ),
               ),
