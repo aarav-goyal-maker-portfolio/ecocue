@@ -140,7 +140,7 @@ class _MainNavigationState extends State<MainNavigation> {
           _buildNavItem(Icons.eco, 'Daily Log', 1),
           _buildNavItem(Icons.emoji_events, 'Challenges', 2),
           _buildNavItem(Icons.people, 'Community', 3),
-          _buildNavItem(Icons.person, 'Profile', 4),
+          _buildNavItem(Icons.person, 'Settings', 4),
         ],
       ),
     );
