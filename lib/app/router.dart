@@ -169,10 +169,10 @@ class AppRouter {
           path: '/reset-password',
           builder: (context, state) => const ResetPasswordPage(),
         ),
-        GoRoute(
-          path: '/create-post',
-          builder: (context, state) => const CreatePostScreen(),
-        ),
+        // GoRoute(
+        //   path: '/create-post',
+        //   builder: (context, state) => const CreatePostScreen(),
+        // ),
         GoRoute(
           path: '/help-feedback',
           builder: (context, state) => const HelpFeedbackScreen(),

@@ -201,40 +201,18 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   Future<void> _loadMorePosts() async {
-    if (isLoading || !hasMore) return;
-
-    setState(() {
-      isLoading = true;
-    });
-
-    try {
-      final response = await _fetchPosts(lastPostId: lastPostId);
-      setState(() {
-        posts.addAll(response.posts);
-        hasMore = response.hasMore;
-        lastPostId = response.lastPostId;
-        isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
-      _showError('Failed to load more posts: $e');
-    }
+    // Disabled for allposts API - no pagination supported
+    return;
   }
 
-  Future<FeedResponse> _fetchPosts({String? lastPostId}) async {
+  Future<FeedResponse> _fetchPosts() async {
     final accessToken = await TokenManager.getValidAccessToken();
 
     if (accessToken == null) {
       throw Exception('No valid access token available');
     }
 
-    String url =
-        'https://bckn.bytespheredigital.com/api/feed/posts?limit=$limit';
-    if (lastPostId != null) {
-      url += '&lastPostId=$lastPostId';
-    }
+    String url = 'https://bckn.bytespheredigital.com/api/feed/allposts';
 
     final response = await http.get(
       Uri.parse(url),
@@ -246,10 +224,72 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
     if (response.statusCode == 200) {
       final jsonData = json.decode(response.body);
-      return FeedResponse.fromJson(jsonData);
+      return _parseAllPostsResponse(jsonData);
     } else {
       throw Exception('Failed to load posts: ${response.statusCode}');
     }
+  }
+
+  FeedResponse _parseAllPostsResponse(Map<String, dynamic> jsonData) {
+    List<Post> posts = [];
+    
+    // Extract comments from the new API format
+    final data = jsonData['data'] as Map<String, dynamic>?;
+    final comments = data?['comments'] as Map<String, dynamic>?;
+    
+    if (comments != null) {
+      // Convert each comment into a Post object
+      comments.forEach((key, value) {
+        if (value is String && key.startsWith('p')) {
+          // Generate a synthetic post from the comment
+          posts.add(Post(
+            postId: key, // Use the key (p1, p2, etc.) as post ID
+            userId: 'eco_community', // Generic user ID for community posts
+            userName: 'EcoHealth Community', // Generic username
+            textContent: value,
+            createdAt: DateTime.now().subtract(Duration(days: posts.length)), // Stagger dates
+            likesCount: 0,
+            commentsCount: 0,
+            likedBy: [],
+            imageUrl: null,
+            profilePictureUrl: null,
+            videoUrl: null,
+            mediaType: null,
+            isLikedByUser: false,
+            recentComments: [],
+            hasMoreComments: false,
+          ));
+        }
+      });
+      
+      // Add the footprint message as a special post if available
+      final footprintMessage = data?['footprintMessage'] as String?;
+      if (footprintMessage != null) {
+        posts.insert(0, Post(
+          postId: 'footprint_message',
+          userId: 'eco_system',
+          userName: 'EcoHealth System',
+          textContent: footprintMessage,
+          createdAt: DateTime.now(),
+          likesCount: 0,
+          commentsCount: 0,
+          likedBy: [],
+          imageUrl: null,
+          profilePictureUrl: null,
+          videoUrl: null,
+          mediaType: null,
+          isLikedByUser: false,
+          recentComments: [],
+          hasMoreComments: false,
+        ));
+      }
+    }
+
+    return FeedResponse(
+      posts: posts,
+      hasMore: false, // No pagination for this endpoint
+      lastPostId: null,
+    );
   }
 
   void _showError(String message) {
@@ -274,66 +314,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   Future<void> _toggleLike(Post post) async {
-    try {
-      final accessToken = await TokenManager.getValidAccessToken();
-
-      if (accessToken == null) {
-        throw Exception('No valid access token available');
-      }
-
-      String url =
-          'https://bckn.bytespheredigital.com/api/feed/${post.postId}/like';
-
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final postIndex = posts.indexWhere((p) => p.postId == post.postId);
-        if (postIndex != -1) {
-          setState(() {
-            final currentPost = posts[postIndex];
-
-            final updatedPost = Post(
-              postId: currentPost.postId,
-              userId: currentPost.userId,
-              userName: currentPost.userName,
-              textContent: currentPost.textContent,
-              createdAt: currentPost.createdAt,
-              likesCount:
-                  currentPost.isLikedByUser
-                      ? currentPost.likesCount - 1
-                      : currentPost.likesCount + 1,
-              commentsCount: currentPost.commentsCount,
-              likedBy:
-                  currentPost.isLikedByUser
-                      ? currentPost.likedBy
-                          .where((id) => id != 'currentUserId')
-                          .toList()
-                      : [...currentPost.likedBy, 'currentUserId'],
-              imageUrl: currentPost.imageUrl,
-              profilePictureUrl: currentPost.profilePictureUrl,
-              videoUrl: currentPost.videoUrl,
-              mediaType: currentPost.mediaType,
-              isLikedByUser: !currentPost.isLikedByUser,
-              recentComments: currentPost.recentComments,
-              hasMoreComments: currentPost.hasMoreComments,
-            );
-
-            posts[postIndex] = updatedPost;
-          });
-        }
-
-      } else if (response.statusCode == 404) {
-      } else if (response.statusCode == 500) {
-      } else {
-      }
-    } catch (e) {
-    }
+    // Disabled for read-only community posts from allposts API
+    return;
   }
 
   VideoPlayerController? _getVideoController(Post post) {
@@ -422,14 +404,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add, color: context.communityPostContent),
-            onPressed: () {
-              context.push('/create-post');
-            },
-          ),
-        ],
+
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -623,23 +598,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   GestureDetector(
-                    onTap: () {
-                      context.push(
-                        '/comments',
-                        extra: {
-                          'userName': post.userName,
-                          'postId': post.postId,
-                          'postContent': post.textContent,
-                          'userId': post.userId,
-                          'createdAt': post.createdAt,
-                          'commentsCount': post.commentsCount,
-                          'imageUrl': post.imageUrl,
-                          'profilePictureUrl': post.profilePictureUrl,
-                          'hasVideo': post.hasVideo,
-                          'videoUrl': post.videoUrl,
-                        },
-                      );
-                    },
+                    onTap: null, // Disabled for read-only posts
                     child: FaIcon(
                       FontAwesomeIcons.comment,
                       color: AppColors.postButtonsColors,
