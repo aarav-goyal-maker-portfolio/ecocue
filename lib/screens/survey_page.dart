@@ -179,11 +179,19 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           hasExistingProgress = data['completedQuestions'] > 0;
 
           // If user has completed all questions, redirect to dashboard
+          // UNLESS force parameter is present (for reset progress)
           if (data['isCompleted'] == true) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              context.go('/dashboard');
-            });
-            return;
+            // Check if force parameter is present in the current route
+            final uri = Uri.base;
+            final forceParam = uri.queryParameters['force'];
+            
+            if (forceParam != 'true') {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                context.go('/dashboard');
+              });
+              return;
+            }
+            // If force=true, continue with survey even if completed
           }
 
           // Set current question to next incomplete question

@@ -334,7 +334,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
                                     final uri = Uri.parse('https://bckn.bytespheredigital.com/api/auth/delete-account');
 
-                                    final response = await http.post(
+                                    final response = await http.delete(
                                       uri,
                                       headers: {
                                         'Authorization': 'Bearer $accessToken',
@@ -441,7 +441,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           content: Text(
-            'Are you sure you want to reset your progress? This will clear your daily logs, eco points, badges, and challenge progress while preserving your profile and onboarding data.',
+            'Are you sure you want to reset your progress? This will clear your daily logs, eco points, badges, challenge progress, and onboarding data. You will need to complete the setup process again.',
             style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
           ),
           actions: [
@@ -486,7 +486,6 @@ class _SettingsPageState extends State<SettingsPage> {
           },
         );
 
-
         if (response.statusCode == 200) {
           final responseData = json.decode(response.body);
 
@@ -495,16 +494,18 @@ class _SettingsPageState extends State<SettingsPage> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  responseData['message'] ?? 'Progress reset successfully!',
+                  'Progress reset successfully!',
                   style: TextStyle(fontFamily: 'Lexend'),
                 ),
                 backgroundColor: context.switchActiveColor,
                 duration: Duration(seconds: 3),
               ),
             );
+
+            // Navigate to survey with force parameter to bypass completion check
+            context.go('/survey?force=true');
           }
         } else {
-          // Handle API error
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(

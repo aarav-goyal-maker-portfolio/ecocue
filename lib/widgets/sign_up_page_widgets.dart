@@ -193,7 +193,6 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
           if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            // Navigate to register page
             context.go('/register-google', extra: email);
           }
         }

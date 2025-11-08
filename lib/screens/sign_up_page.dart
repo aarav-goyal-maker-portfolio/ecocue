@@ -52,8 +52,6 @@ class SignUpPage extends StatelessWidget {
               DescriptionText(),
               const SizedBox(height: 60),
               ContinueWithGoogleButton(),
-              // const SizedBox(height: 16),
-              // ContinueWithFacebookButton(),
               const SizedBox(height: 16),
               SignUpWithEmailButton(),
               const SizedBox(height: 16),

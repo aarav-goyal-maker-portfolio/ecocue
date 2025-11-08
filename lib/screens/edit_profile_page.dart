@@ -577,7 +577,7 @@ Future<void> _uploadProfilePicture() async {
                 : response.statusCode == 500
                 ? 'Server error occurred'
                 : 'Failed to update profile (${response.statusCode})';
-        _showErrorSnackBar(errorMessage);
+                debugPrint(errorMessage);
       }
     } catch (e) {
       print('Error updating profile: $e');

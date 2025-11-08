@@ -60,6 +60,11 @@ class AppRouter {
           return '/dashboard';
         }
 
+        // Allow logged-in users to access survey (for reset progress functionality)
+        if (isSignedIn && location == '/survey') {
+          return null; // Allow navigation to survey
+        }
+
         // If not logged in and trying to access protected route
         if (!isSignedIn && !publicRoutes.contains(location)) {
           return '/welcome';
