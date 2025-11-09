@@ -70,7 +70,9 @@ class _DelayedAnimationWidgetState extends State<_DelayedAnimationWidget>
 }
 
 class SurveyPage extends StatefulWidget {
-  const SurveyPage({super.key});
+  final bool forceReset;
+  
+  const SurveyPage({super.key, this.forceReset = false});
 
   @override
   State<SurveyPage> createState() => _SurveyPageState();
@@ -179,19 +181,12 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           hasExistingProgress = data['completedQuestions'] > 0;
 
           // If user has completed all questions, redirect to dashboard
-          // UNLESS force parameter is present (for reset progress)
-          if (data['isCompleted'] == true) {
-            // Check if force parameter is present in the current route
-            final uri = Uri.base;
-            final forceParam = uri.queryParameters['force'];
-            
-            if (forceParam != 'true') {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                context.go('/dashboard');
-              });
-              return;
-            }
-            // If force=true, continue with survey even if completed
+          // UNLESS forceReset parameter is true (for reset progress)
+          if (data['isCompleted'] == true && !widget.forceReset) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              context.go('/dashboard');
+            });
+            return;
           }
 
           // Set current question to next incomplete question

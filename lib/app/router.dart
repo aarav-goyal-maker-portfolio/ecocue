@@ -38,6 +38,7 @@ class AppRouter {
       redirect: (context, state) {
         final isSignedIn = authProvider.isSignedIn;
         final location = state.matchedLocation;
+        final uri = state.uri;
 
         // Define public routes
         final publicRoutes = {
@@ -54,6 +55,11 @@ class AppRouter {
           '/privacy-policy',
           '/terms-of-service',
         };
+
+        // ALWAYS allow survey with force parameter (for reset progress)
+        if (location == '/survey' && uri.queryParameters['force'] == 'true') {
+          return null;
+        }
 
         // If logged in but on welcome page, go to dashboard
         if (isSignedIn && location == '/welcome') {
@@ -141,7 +147,10 @@ class AppRouter {
         ),
         GoRoute(
           path: '/survey',
-          builder: (context, state) => const SurveyPage(),
+          builder: (context, state) {
+            final forceReset = state.uri.queryParameters['force'] == 'true';
+            return SurveyPage(forceReset: forceReset);
+          },
         ),
         GoRoute(
           path: '/sign-in-page',
