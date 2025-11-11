@@ -125,61 +125,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
   bool segregatedWaste = false;
   bool isLoading = false;
 
-
-// Future<void> loadSteps() async {
-//   try {
-//     debugPrint('Starting step loading process...');
-//     final now = DateTime.now();
-//     final startOfDay = DateTime(now.year, now.month, now.day);
-
-//     // Method 1: Try getTotalStepsInInterval
-//     int? steps = await health.getTotalStepsInInterval(startOfDay, now);
-//     steps = globalStepCount;
-//     debugPrint('getTotalStepsInInterval: $steps');
-
-//     // Method 2: Raw data approach
-//     if (steps == null || steps == 0) {
-//       final raw = await health.getHealthDataFromTypes(
-//         startTime: startOfDay,
-//         endTime: now,
-//         types: [HealthDataType.STEPS],
-//       );
-
-//       debugPrint('Raw data points: ${raw.length}');
-      
-//       int totalSteps = 0;
-//       for (var dp in raw) {
-//         if (dp.value is NumericHealthValue) {
-//           totalSteps += (dp.value as NumericHealthValue).numericValue.toInt();
-//         }
-//       }
-      
-//       if (totalSteps > 0) {
-//         steps = totalSteps;
-//       }
-//     }
-
-//     final finalSteps = steps ?? 0;
-//     debugPrint('Final step count: $finalSteps');
-
-//     if (mounted) {
-//       setState(() {
-//         _steps = finalSteps;
-//       });
-      
-//       // CRITICAL: Update global step count
-//       globalStepCount = finalSteps;
-//       debugPrint('✅ Global step count updated: $globalStepCount');
-//     }
-//   } catch (e) {
-//     debugPrint('loadSteps error: $e');
-//     if (mounted) {
-//       setState(() => _steps = 0);
-//     }
-//     globalStepCount = 0;
-//   }
-// }
-
   @override
   void initState() {
     super.initState();
@@ -344,54 +289,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
             const SizedBox(height: 12),
             _buildApplianceCheckboxes(),
 
-            // const SizedBox(height: 20),
-
-            // _buildIconRow(Icons.home, 'Work from Home'),
-            // const SizedBox(height: 12),
-            // _buildSwitchRow('Did you work from home today?', workedFromHome, (
-            //   value,
-            // ) {
-            //   setState(() => workedFromHome = value);
-            // }),
-
-            // const SizedBox(height: 32),
-
-            // // Screen Time & Orders Section
-            // _buildSectionTitle('Screen Time & Orders'),
-            // const SizedBox(height: 16),
-
-            // _buildIconRow(Icons.computer, 'Screen Time'),
-            // const SizedBox(height: 12),
-            // _buildScreenTimeButtons(),
-
-            // const SizedBox(height: 20),
-
-            // _buildIconRow(Icons.shopping_cart, 'Online Orders'),
-            // const SizedBox(height: 12),
-            // _buildSwitchRow(
-            //   'Did you place any online orders today?',
-            //   placedOrders,
-            //   (value) {
-            //     setState(() => placedOrders = value);
-            //   },
-            // ),
-
-            // const SizedBox(height: 32),
-
-            // // Waste Management Section
-            // _buildSectionTitle('Waste Management'),
-            // const SizedBox(height: 16),
-
-            // _buildIconRow(Icons.recycling, 'Waste Segregation'),
-            // const SizedBox(height: 12),
-            // _buildSwitchRow(
-            //   'Did you segregate your waste today?',
-            //   segregatedWaste,
-            //   (value) {
-            //     setState(() => segregatedWaste = value);
-            //   },
-            // ),
-
             const SizedBox(height: 40),
 
             // Submit Button
@@ -519,91 +416,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
     }
   }
 
-  // Future<void> _submitLog() async {
-  //   if (!_validateForm()) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       const SnackBar(content: Text('Please fill all required fields')),
-  //     );
-  //     return;
-  //   }
-
-  //   setState(() => isLoading = true);
-
-  //   try {
-  //     final now = DateTime.now();
-  //     final dateString = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-
-  //     final calories = (widget.steps! * 0.05).round();
-  //     final distance = widget.steps! * 0.0008; // Approximate distance in km
-
-  //     final requestBody = {
-  //       "date": dateString,
-  //       "totalDistanceTraveled": selectedDistance,
-  //       "primaryTransportMode": selectedTransportMode,
-  //       "totalMealsToday": int.parse(totalMealsController.text),
-  //       "mealsWithMeat": int.parse(mealsWithMeatController.text),
-  //       "ateOutsideOrOrdered": ateOutside,
-  //       "acUsageHours": selectedAcUsage,
-  //       "highPowerAppliances": selectedAppliances,
-  //       "workedFromHome": workedFromHome,
-  //       "placedOnlineOrders": placedOrders,
-  //       "screenTimeHours": selectedScreenTime,
-  //       "segregatedWaste": segregatedWaste,
-  //       "steps": widget.steps,
-  //       "distance": distance,
-  //       "caloriesBurned": calories,
-  //       "aiTipId": "tip_123_save_energy"
-  //     };
-
-  //     final accessToken = await TokenManager.getValidAccessToken();
-  //     if (accessToken == null) {
-  //       throw Exception('No valid access token available');
-  //     }
-
-  //     final response = await http.post(
-  //       Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/submit'),
-  //       headers: {
-  //         'Authorization': 'Bearer $accessToken',
-  //         'Content-Type': 'application/json',
-  //       },
-  //       body: json.encode(requestBody),
-  //     );
-
-  //     if (response.statusCode == 200) {
-  //       final responseData = json.decode(response.body);
-  //       debugPrint(requestBody.toString());
-  //       // Store carbon footprint data globally
-  //       CarbonFootprintData.updateData(
-  //         responseData['carbonFootprint'].toDouble(),
-  //         Map<String, double>.from(responseData['breakdown']),
-  //       );
-
-  //       if (!mounted) {
-  //         return;
-  //       }
-  //       ScaffoldMessenger.of(context).showSnackBar(
-  //         SnackBar(
-  //           content: Text('Log submitted successfully! Carbon footprint: ${responseData['carbonFootprint']} kg CO2'),
-  //           backgroundColor: Colors.green,
-  //         ),
-  //       );
-
-  //       context.pop();
-  //     } else {
-  //       throw Exception('Failed to submit log: ${response.statusCode}');
-  //     }
-  //   } catch (e) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(
-  //         content: Text('Error: $e'),
-  //         backgroundColor: Colors.red,
-  //       ),
-  //     );
-  //   } finally {
-  //     setState(() => isLoading = false);
-  //   }
-  // }
-
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
@@ -700,43 +512,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
             ),
             child: Text(
               acUsageLabels[index],
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 14,
-                color: context.communityPostContent,
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _buildScreenTimeButtons() {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 8,
-      children: List.generate(screenTimeOptions.length, (index) {
-        final isSelected = selectedScreenTime == screenTimeOptions[index];
-        return GestureDetector(
-          onTap:
-              () =>
-                  setState(() => selectedScreenTime = screenTimeOptions[index]),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color:
-                  isSelected
-                      ? context.communityPostContent.withAlpha(50)
-                      : Colors.transparent,
-              border: Border.all(
-                color: context.communityPostContent.withAlpha(150),
-                width: 1,
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              screenTimeLabels[index],
               style: TextStyle(
                 fontFamily: 'Lexend',
                 fontSize: 14,

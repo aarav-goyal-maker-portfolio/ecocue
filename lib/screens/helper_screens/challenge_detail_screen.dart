@@ -576,50 +576,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 ),
               ),
 
-              SizedBox(height: MediaQuery.of(context).size.height * 0.03),
-
-              // Mark as Complete Button
-              // Center(
-              //   child: ElevatedButton(
-              //     onPressed: isCompleted || isLoading ? null : _markAsComplete,
-              //     style: ElevatedButton.styleFrom(
-              //       backgroundColor:
-              //           isCompleted
-              //               ? Colors.grey
-              //               : context.startButtonChallengesPage,
-              //       foregroundColor: Colors.white,
-              //       padding: const EdgeInsets.symmetric(
-              //         horizontal: 40,
-              //         vertical: 16,
-              //       ),
-              //       shape: RoundedRectangleBorder(
-              //         borderRadius: BorderRadius.circular(25),
-              //       ),
-              //       elevation: 0,
-              //     ),
-              //     child:
-              //         isLoading
-              //             ? SizedBox(
-              //               width: 20,
-              //               height: 20,
-              //               child: CircularProgressIndicator(
-              //                 strokeWidth: 2,
-              //                 valueColor: AlwaysStoppedAnimation<Color>(
-              //                   Colors.white,
-              //                 ),
-              //               ),
-              //             )
-              //             : Text(
-              //               isCompleted ? 'Completed' : 'Mark as Complete',
-              //               style: TextStyle(
-              //                 fontFamily: 'Lexend',
-              //                 fontSize: 16,
-              //                 fontWeight: FontWeight.w600,
-              //                 color: Colors.white,
-              //               ),
-              //             ),
-              //   ),
-              // ),
               SizedBox(height: MediaQuery.of(context).size.height * 0.02),
 
               // Encouragement Text
