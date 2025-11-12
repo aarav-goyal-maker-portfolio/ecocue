@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ecohealth"
+    namespace = "com.ecocue.app"
     compileSdk = 36
     ndkVersion = "27.0.12077973"
 
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.ecohealth"
+        applicationId = "com.ecocue.app"
         minSdk = 26
         targetSdk = 34
         versionCode = flutter.versionCode
