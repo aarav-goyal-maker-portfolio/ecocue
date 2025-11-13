@@ -11,7 +11,6 @@ import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/models/ai_tip_models.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/services/ai_tips_service.dart';
-import 'package:ecohealth/services/steps_service2.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:ecohealth/constants/AppColors.dart';

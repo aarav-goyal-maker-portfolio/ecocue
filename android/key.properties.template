@@ -1,0 +1,14 @@
+# This file should NOT be committed to version control
+# Add key.properties to your .gitignore file
+
+# Path to your keystore file (example: /Users/yourname/upload-keystore.jks)
+storeFile=
+
+# Password for the keystore
+storePassword=
+
+# Alias for your key in the keystore
+keyAlias=
+
+# Password for the key
+keyPassword=
