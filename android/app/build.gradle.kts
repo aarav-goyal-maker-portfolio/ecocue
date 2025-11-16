@@ -17,7 +17,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.ecocue.app"
+    namespace = "com.ecocue.health"
     compileSdk = 36
     ndkVersion = "27.0.12077973"
 
@@ -31,9 +31,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ecocue.app"
+        applicationId = "com.ecocue.health"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -58,9 +58,9 @@ android {
                 signingConfigs.getByName("debug")
             }
             
-            // Enable code shrinking and resource shrinking for smaller APK
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Disable minification temporarily for initial build
+            isMinifyEnabled = false
+            isShrinkResources = false
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
