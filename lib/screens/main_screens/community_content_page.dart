@@ -175,17 +175,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Future<void> _loadPosts() async {
     if (isLoading) return;
 
+    setState(() {
+      isLoading = true;
+    });
+
     final freshProfile = await ApiService.getUserProfile();
     if (freshProfile != null) {
       setState(() {
         userProfile = freshProfile;
-        currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? 'currentUserId';
-        isLoading = false;
+        currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? '';
       });
     }
-    setState(() {
-      isLoading = true;
-    });
 
     try {
       final response = await _fetchPosts();
@@ -196,6 +196,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
         isLoading = false;
       });
     } catch (e) {
+      setState(() {
+        isLoading = false;
+      });
       _showError('Failed to load posts: $e');
     }
   }

@@ -1,41 +1,56 @@
 {
   "project_info": {
-    "project_number": "10996871263",
-    "firebase_url": "https://ecohealth-9b82e-default-rtdb.asia-southeast1.firebasedatabase.app",
-    "project_id": "ecohealth-9b82e",
-    "storage_bucket": "ecohealth-9b82e.firebasestorage.app"
+    "project_number": "1074589421259",
+    "project_id": "ecocue-eb2d3",
+    "storage_bucket": "ecocue-eb2d3.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:10996871263:android:5806e64c9a91420820abea",
+        "mobilesdk_app_id": "1:1074589421259:android:d175bd820f5862b58d154e",
         "android_client_info": {
-          "package_name": "com.ecocue.health"
+          "package_name": "com.ececue.health"
         }
       },
       "oauth_client": [
         {
-          "client_id": "10996871263-aehte4ljvf61cmkg2pd4gvm9e183vkdj.apps.googleusercontent.com",
+          "client_id": "1074589421259-chcoear9ccm0ekkjvg96d4d0b15srjb4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ececue.health",
+            "certificate_hash": "eecfcdb2389e8ba7ad6ca6532ffd3e943af1c941"
+          }
+        },
+        {
+          "client_id": "1074589421259-espiv23scmp86rb55i60451jcoteadcc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ececue.health",
+            "certificate_hash": "2383498bfe9e6a34253e055ee8317c775a9eca79"
+          }
+        },
+        {
+          "client_id": "1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAF4GNLrBhdUS7ikeDWTQrQNdnPdlZMnB8"
+          "current_key": "AIzaSyDR8Px9d2jyp_i-fIFr1881DtWbUZTIBDc"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "10996871263-aehte4ljvf61cmkg2pd4gvm9e183vkdj.apps.googleusercontent.com",
+              "client_id": "1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "10996871263-knc3h16hshrptdtvmqv7efdtma6dbihs.apps.googleusercontent.com",
+              "client_id": "1074589421259-kcub18hgru19pcpj45g6k3l1mrc5jh49.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.example.ecohealth"
+                "bundle_id": "com.ecocue.health"
               }
             }
           ]

@@ -50,22 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAF4GNLrBhdUS7ikeDWTQrQNdnPdlZMnB8',
-    appId: '1:10996871263:android:5806e64c9a91420820abea',
-    messagingSenderId: '10996871263',
-    projectId: 'ecohealth-9b82e',
-    databaseURL: 'https://ecohealth-9b82e-default-rtdb.asia-southeast1.firebasedatabase.app',
-    storageBucket: 'ecohealth-9b82e.firebasestorage.app',
+    apiKey: 'AIzaSyDR8Px9d2jyp_i-fIFr1881DtWbUZTIBDc',
+    appId: '1:1074589421259:android:d175bd820f5862b58d154e',
+    messagingSenderId: '1074589421259',
+    projectId: 'ecocue-eb2d3',
+    storageBucket: 'ecocue-eb2d3.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBH60LOtkyCk3YXb_DZYDuYuDmMjBJ-NLA',
-    appId: '1:10996871263:ios:c3368cd7ee40d89120abea',
-    messagingSenderId: '10996871263',
-    projectId: 'ecohealth-9b82e',
-    databaseURL: 'https://ecohealth-9b82e-default-rtdb.asia-southeast1.firebasedatabase.app',
-    storageBucket: 'ecohealth-9b82e.firebasestorage.app',
-    iosClientId: '10996871263-knc3h16hshrptdtvmqv7efdtma6dbihs.apps.googleusercontent.com',
-    iosBundleId: 'com.example.ecohealth',
+    apiKey: 'AIzaSyBk6aGoheknR7Lp2C10MsnfhdbNi5huWwE',
+    appId: '1:1074589421259:ios:bc6d5358cc5f165f8d154e',
+    messagingSenderId: '1074589421259',
+    projectId: 'ecocue-eb2d3',
+    storageBucket: 'ecocue-eb2d3.firebasestorage.app',
+    iosClientId: '1074589421259-kcub18hgru19pcpj45g6k3l1mrc5jh49.apps.googleusercontent.com',
+    iosBundleId: 'com.ecocue.health',
   );
 }

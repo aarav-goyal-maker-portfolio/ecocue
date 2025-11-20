@@ -17,7 +17,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.ecocue.health"
+    namespace = "com.ececue.health"
     compileSdk = 36
     ndkVersion = "27.0.12077973"
 
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ecocue.health"
+        applicationId = "com.ececue.health"
         minSdk = 26
         targetSdk = 35
         versionCode = flutter.versionCode

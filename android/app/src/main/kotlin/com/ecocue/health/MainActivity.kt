@@ -1,4 +1,4 @@
-package com.ecocue.health
+package com.ececue.health
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
