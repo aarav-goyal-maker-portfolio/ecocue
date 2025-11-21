@@ -90,7 +90,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error loading profile: ${e.toString()}'),
+            content: Text('Error loading profile'),
             backgroundColor: Colors.red,
           ),
         );

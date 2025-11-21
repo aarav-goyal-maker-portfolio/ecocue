@@ -4,7 +4,6 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:go_router/go_router.dart';
-import 'package:health/health.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -109,8 +108,6 @@ class DailyLogPage extends StatefulWidget {
 
 class _DailyLogPageState extends State<DailyLogPage> {
   late int currentSteps; // ADD THIS LINE
-  final health = Health();
-  int _steps = 0;
 
   String selectedDistance = '';
   String selectedTransportMode = '';

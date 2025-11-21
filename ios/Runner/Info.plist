@@ -46,12 +46,12 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAllowsArbitraryLoads</key>
 	<true/>
-	<key>NSHealthShareUsageDescription</key>
-	<string>This app needs access to your step count to track your daily activity.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>We need access to your photo library to select profile pictures.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

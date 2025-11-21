@@ -41,14 +41,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
-  carp_serializable:
-    dependency: transitive
-    description:
-      name: carp_serializable
-      sha256: f039f8ea22e9437aef13fe7e9743c3761c76d401288dcb702eadd273c3e4dcef
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.0.1"
   characters:
     dependency: transitive
     description:
@@ -432,14 +424,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0"
-  health:
-    dependency: "direct main"
-    description:
-      name: health
-      sha256: d9c0d226350e74f59356bea19889168819912bfd0de27bf91c748af190b8201a
-      url: "https://pub.dev"
-    source: hosted
-    version: "13.1.1"
   html:
     dependency: transitive
     description:

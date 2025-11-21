@@ -93,6 +93,13 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
   try {
     print('Starting Google Sign-In...');
 
+    // Sign out first to clear any cached credentials
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (e) {
+      print('Error signing out before new sign in: $e');
+    }
+
     // Initialize GoogleSignIn instance
     await GoogleSignIn.instance.initialize();
 

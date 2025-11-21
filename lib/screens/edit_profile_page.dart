@@ -271,7 +271,7 @@ Future<void> _uploadProfilePicture() async {
       try {
         final errorData = json.decode(responseBody);
         print('Parsed error details: $errorData');
-        _showErrorSnackBar('Upload failed: ${errorData['message'] ?? 'Invalid request'}');
+        _showErrorSnackBar('Upload failed - image size too big');
       } catch (e) {
         print('Could not parse error response as JSON');
         _showErrorSnackBar('Invalid request - check image format');
@@ -294,7 +294,7 @@ Future<void> _uploadProfilePicture() async {
       }
     } else {
       print('Unexpected status code: ${response.statusCode}');
-      _showErrorSnackBar('Upload failed (${response.statusCode})');
+      _showErrorSnackBar('Upload failed');
     }
   } catch (e) {
     print('EXCEPTION during upload: $e');
@@ -304,7 +304,7 @@ Future<void> _uploadProfilePicture() async {
     } else if (e is FormatException) {
       _showErrorSnackBar('Invalid server response format');
     } else {
-      _showErrorSnackBar('Upload failed: ${e.toString()}');
+      _showErrorSnackBar('Upload failed');
     }
   } finally {
     if (mounted) {
