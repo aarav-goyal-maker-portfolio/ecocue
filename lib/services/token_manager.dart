@@ -195,7 +195,9 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
   // Backend API call method
   static Future<Map<String, dynamic>> _callBackendSocialLogin(String idToken) async {
     try {
-      print('Calling backend with idToken: ${idToken}');
+      print('🔵 Calling backend social login...');
+      print('🔵 URL: $backendUrl');
+      print('🔵 ID Token (first 50 chars): ${idToken.substring(0, 50)}...');
       
       final response = await http.post(
         Uri.parse(backendUrl),
@@ -205,28 +207,31 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         }),
       );
 
-      print('Backend response status: ${response.statusCode}');
-      print('Backend response body: ${response.body}');
+      print('🟢 Backend response status: ${response.statusCode}');
+      print('🟢 Backend response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
+        print('🟢 Parsed response data: $responseData');
         if (responseData['success'] == true) {
+          print('✅ Backend authentication successful!');
           return {'success': true, 'data': responseData};
         } else {
+          print('❌ Backend returned success=false: ${responseData['message']}');
           return {
             'success': false,
             'message': responseData['message'] ?? 'Backend authentication failed',
           };
         }
       } else {
-        print('Backend error: ${response.body}');
+        print('❌ Backend error status ${response.statusCode}: ${response.body}');
         return {
           'success': false,
-          'message': 'Server error: ${response.statusCode}',
+          'message': 'Server error: ${response.statusCode} - ${response.body}',
         };
       }
     } catch (e) {
-      print('Network error calling backend: $e');
+      print('❌ Network error calling backend: $e');
       return {'success': false, 'message': 'Network error: $e'};
     }
   }
