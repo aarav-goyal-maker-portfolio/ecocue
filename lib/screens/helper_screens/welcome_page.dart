@@ -82,17 +82,34 @@ class _WelcomePageState extends State<WelcomePage> {
   }
 
   void _setupVideoPlayer(String videoUrl) {
-    _videoController = VideoPlayerController.networkUrl(
-      Uri.parse(videoUrl),
-    )
-      ..setLooping(true)
-      ..setVolume(0.0)
-      ..initialize().then((_) {
-        if (mounted) {
+    try {
+      _videoController = VideoPlayerController.networkUrl(
+        Uri.parse(videoUrl),
+      )
+        ..setLooping(true)
+        ..setVolume(0.0);
+      
+      // Add error listener
+      _videoController!.addListener(() {
+        if (_videoController!.value.hasError) {
+          print('Video player error: ${_videoController!.value.errorDescription}');
+          // Silently fail - video is optional background
+        }
+      });
+      
+      _videoController!.initialize().then((_) {
+        if (mounted && !_videoController!.value.hasError) {
           setState(() {});
           _videoController?.play();
         }
+      }).catchError((error) {
+        print('Error initializing video: $error');
+        // Silently fail - video is optional background
       });
+    } catch (e) {
+      print('Error setting up video player: $e');
+      // Silently fail - video is optional background
+    }
   }
 
   @override

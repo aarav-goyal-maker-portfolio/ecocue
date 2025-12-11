@@ -137,17 +137,33 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           
           if (videoUrl != null) {
             // Initialize video player with the fetched URL
-            _videoController = VideoPlayerController.networkUrl(
-              Uri.parse(videoUrl),
-            )
-              ..setLooping(true)
-              ..setVolume(0.0)
-              ..initialize().then((_) {
-                if (mounted) {
+            try {
+              _videoController = VideoPlayerController.networkUrl(
+                Uri.parse(videoUrl),
+              )
+                ..setLooping(true)
+                ..setVolume(0.0);
+              
+              // Add error listener
+              _videoController!.addListener(() {
+                if (_videoController!.value.hasError) {
+                  print('Video player error: ${_videoController!.value.errorDescription}');
+                  if (mounted) setState(() {});
+                }
+              });
+              
+              _videoController!.initialize().then((_) {
+                if (mounted && !_videoController!.value.hasError) {
                   setState(() {});
                   _videoController?.play();
                 }
+              }).catchError((error) {
+                print('Error initializing video: $error');
+                if (mounted) setState(() {});
               });
+            } catch (e) {
+              print('Error setting up video player: $e');
+            }
           }
         }
       }
@@ -1348,7 +1364,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       body: Stack(
         children: [
           // Video background
-          if (_videoController != null && _videoController!.value.isInitialized)
+          if (_videoController != null && 
+              _videoController!.value.isInitialized && 
+              !_videoController!.value.hasError)
             SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.cover,

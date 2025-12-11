@@ -343,12 +343,31 @@ class _CommunityScreenState extends State<CommunityScreen> {
     if (post.videoUrl == null) return null;
 
     if (!_videoControllers.containsKey(post.postId)) {
-      _videoControllers[post.postId] = VideoPlayerController.networkUrl(
-        Uri.parse(post.videoUrl!),
-      );
-      _videoControllers[post.postId]!.initialize().then((_) {
-        setState(() {}); // Refresh UI when video is initialized
-      });
+      try {
+        _videoControllers[post.postId] = VideoPlayerController.networkUrl(
+          Uri.parse(post.videoUrl!),
+        );
+        
+        // Add error listener
+        _videoControllers[post.postId]!.addListener(() {
+          if (_videoControllers[post.postId]!.value.hasError) {
+            print('Video player error for post ${post.postId}: ${_videoControllers[post.postId]!.value.errorDescription}');
+            if (mounted) setState(() {});
+          }
+        });
+        
+        _videoControllers[post.postId]!.initialize().then((_) {
+          if (mounted && !_videoControllers[post.postId]!.value.hasError) {
+            setState(() {}); // Refresh UI when video is initialized
+          }
+        }).catchError((error) {
+          print('Error initializing video for post ${post.postId}: $error');
+          if (mounted) setState(() {});
+        });
+      } catch (e) {
+        print('Error setting up video controller for post ${post.postId}: $e');
+        return null;
+      }
     }
 
     return _videoControllers[post.postId];
@@ -357,7 +376,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Widget _buildVideoPlayer(Post post) {
     final controller = _getVideoController(post);
 
-    if (controller == null) {
+    if (controller == null || controller.value.hasError) {
       return Container(
         height: 200,
         color: Colors.black,
@@ -377,9 +396,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
               : 16 / 9,
       child: Stack(
         children: [
-          VideoPlayer(controller),
+          if (controller.value.isInitialized && !controller.value.hasError)
+            VideoPlayer(controller),
           if (!controller.value.isInitialized)
             const Center(child: CircularProgressIndicator()),
+          if (controller.value.hasError)
+            const Center(
+              child: Text(
+                'Video not available',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
           Center(
             child: GestureDetector(
               onTap: () {

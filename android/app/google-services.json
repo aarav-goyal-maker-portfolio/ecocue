@@ -22,14 +22,6 @@
           }
         },
         {
-          "client_id": "1074589421259-v7of6q7vd1ebsjhlf0ftcdu8qqs1j1o2.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.ecocue.health",
-            "certificate_hash": "eecfcdb2389e8ba7ad6ca6532ffd3e943af1c941"
-          }
-        },
-        {
           "client_id": "1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com",
           "client_type": 3
         }

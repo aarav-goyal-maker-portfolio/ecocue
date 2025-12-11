@@ -322,6 +322,8 @@ Widget _buildDropdownField({
       }
 
       try {
+        print('🔵 Starting profile registration...');
+        
         // Prepare the registration request body
         final Map<String, dynamic> requestBody = {
           "name": _nameController.text.trim(),
@@ -334,10 +336,19 @@ Widget _buildDropdownField({
         if (_referredByController.text.trim().isNotEmpty) {
           requestBody['referredBy'] = _referredByController.text.trim();
         }
+        
+        print('🔵 Getting access token...');
         final accessToken = await TokenManager.getValidAccessToken();
+        print('🔵 Access token retrieved: ${accessToken != null ? "YES (${accessToken.substring(0, 50)}...)" : "NO"}');
+        
         if (accessToken == null) {
+          print('❌ No access token available');
           throw Exception('No valid access token available');
         }
+        
+        print('🔵 Sending profile data: $requestBody');
+        print('🔵 URL: https://bckn.bytespheredigital.com/api/user/profile');
+        
         // Make the registration API call
         final response = await http.post(
           Uri.parse('https://bckn.bytespheredigital.com/api/user/profile'),
@@ -348,6 +359,9 @@ Widget _buildDropdownField({
           },
           body: json.encode(requestBody),
         );
+
+        print('🟢 Profile response status: ${response.statusCode}');
+        print('🟢 Profile response body: ${response.body}');
 
         if (!mounted) return;
 

@@ -60,7 +60,8 @@ class AuthService {
   static Future<void> _init() async {
     if (!_isInitialized) {
       await _googleSignIn.initialize(
-        serverClientId: '10996871263-aehte4ljvf61cmkg2pd4gvm9e183vkdj.apps.googleusercontent.com', // ⬅️ Replace this
+        // Web client ID for com.ecocue.health (from google-services.json)
+        serverClientId: '1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com',
       );
       _isInitialized = true;
     }

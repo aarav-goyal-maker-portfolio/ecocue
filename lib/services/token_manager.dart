@@ -20,6 +20,9 @@ class TokenManager {
 
   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
   static const String backendUrl = 'https://bckn.bytespheredigital.com/api/auth/social-login';
+  // Web client ID from google-services.json (client_type 3)
+  static const String googleServerClientId =
+      '1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com';
 
   static Future<void> saveTokens({
     required String accessToken,
@@ -28,6 +31,13 @@ class TokenManager {
     int? expiresAt,
     String? loginMethod,
   }) async {
+    print('💾 Saving tokens to SharedPreferences...');
+    print('💾 Access token length: ${accessToken.length}');
+    print('💾 Refresh token length: ${refreshToken.length}');
+    print('💾 ExpiresAt: $expiresAt');
+    print('💾 Login method: $loginMethod');
+    print('💾 User data: $userData');
+    
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_accessTokenKey, accessToken);
     await prefs.setString(_refreshTokenKey, refreshToken);
@@ -43,6 +53,8 @@ class TokenManager {
     if (loginMethod != null) {
       await prefs.setString(_loginMethodKey, loginMethod);
     }
+    
+    print('✅ Tokens saved successfully');
   }
 
   static Future<String?> getAccessToken() async {
@@ -108,9 +120,11 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('Sign out failed: $e');
     }
 
-    // Initialize GoogleSignIn instance
+    // Initialize GoogleSignIn instance with server client ID
     print('Initializing Google Sign-In...');
-    await GoogleSignIn.instance.initialize();
+    await GoogleSignIn.instance.initialize(
+      serverClientId: googleServerClientId,
+    );
 
     // Authenticate the user
     print('Requesting Google authentication...');
@@ -142,21 +156,12 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       return {'success': false, 'error': 'Failed to get Google access token'};
     }
 
-    print('Got Google tokens, creating Firebase credential...');
-
-    // Create a new credential for Firebase (used for Firebase Auth)
-    final credential = GoogleAuthProvider.credential(
-      accessToken: clientAuth!.accessToken,
-      idToken: googleAuth.idToken,
-    );
-    
-    // Sign in to Firebase with the credential
-    await FirebaseAuth.instance.signInWithCredential(credential);
+    print('Got Google tokens, preparing for backend authentication...');
 
     final String googleIdToken = googleAuth.idToken!;
     print('Google ID token: $googleIdToken');
 
-    // Call your backend API with the ORIGINAL Google ID token
+    // Call your backend API with the Google ID token
     final backendResult = await _callBackendSocialLogin(googleIdToken);
 
     if (backendResult['success'] == true) {
@@ -231,8 +236,16 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         print('🟢 Parsed response data: $responseData');
+        print('🟢 Response data type: ${responseData.runtimeType}');
+        print('🟢 Response success field: ${responseData['success']}');
+        print('🟢 Response data keys: ${responseData.keys}');
+        
         if (responseData['success'] == true) {
           print('✅ Backend authentication successful!');
+          print('✅ User data: ${responseData['user']}');
+          print('✅ Access token present: ${responseData['accessToken'] != null}');
+          print('✅ Refresh token present: ${responseData['refreshToken'] != null}');
+          print('✅ ExpiresIn: ${responseData['expiresIn']}');
           return {'success': true, 'data': responseData};
         } else {
           print('❌ Backend returned success=false: ${responseData['message']}');
@@ -243,6 +256,12 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         }
       } else {
         print('❌ Backend error status ${response.statusCode}: ${response.body}');
+        try {
+          final errorData = jsonDecode(response.body);
+          print('❌ Parsed error data: $errorData');
+        } catch (e) {
+          print('❌ Could not parse error response as JSON');
+        }
         return {
           'success': false,
           'message': 'Server error: ${response.statusCode} - ${response.body}',
@@ -280,7 +299,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
     }
   }
 
-  // Updated refresh token method
+  // Updated refresh token method - uses custom backend for token refresh
   static Future<bool> refreshAccessToken() async {
     try {
       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -292,67 +311,46 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         return false;
       }
 
-      // For Google login, try to refresh through Firebase Auth first
-      if (loginMethod == 'google') {
-        final currentUser = FirebaseAuth.instance.currentUser;
-        if (currentUser != null) {
-          try {
-            // Force refresh the token
-            final newIdToken = await currentUser.getIdToken(true);
-            final newRefreshToken = currentUser.refreshToken;
-
-            if (newIdToken != null && newRefreshToken != null) {
-              final newExpiresAt = currentTimestamp + 3600; // 1 hour
-              final existingUserData = await getUserData();
-
-              await saveTokens(
-                accessToken: newIdToken,
-                refreshToken: newRefreshToken,
-                userData: existingUserData,
-                expiresAt: newExpiresAt,
-                loginMethod: loginMethod,
-              );
-
-              print('Firebase token refreshed successfully');
-              return true;
-            }
-          } catch (e) {
-            print('Firebase token refresh failed, trying REST API: $e');
-            // Fall through to REST API method
-          }
-        }
-      }
-
-      // Fallback to REST API method (works for both email and Google)
-      final url =
-          'https://securetoken.googleapis.com/v1/token?key=$firebaseApiKey';
+      print('🔄 Refreshing access token using backend...');
+      
+      // Call backend token refresh endpoint
+      final url = 'https://bckn.bytespheredigital.com/api/auth/refresh-token';
       final response = await http.post(
         Uri.parse(url),
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        body: {'grant_type': 'refresh_token', 'refresh_token': refreshToken},
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refreshToken': refreshToken}),
       );
+
+      print('🟢 Token refresh response status: ${response.statusCode}');
+      print('🟢 Token refresh response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final newAccessToken = data['access_token'];
-        final newRefreshToken = data['refresh_token'];
-        final expiresIn = int.parse(data['expires_in']);
-        final newExpiresAt = currentTimestamp + expiresIn;
+        
+        if (data['success'] == true) {
+          final newAccessToken = data['accessToken'];
+          final newRefreshToken = data['refreshToken'];
+          final expiresIn = int.parse(data['expiresIn'].toString());
+          final newExpiresAt = currentTimestamp + expiresIn;
 
-        final existingUserData = await getUserData();
+          final existingUserData = await getUserData();
 
-        await saveTokens(
-          accessToken: newAccessToken,
-          refreshToken: newRefreshToken,
-          userData: existingUserData,
-          expiresAt: newExpiresAt,
-          loginMethod: loginMethod,
-        );
+          await saveTokens(
+            accessToken: newAccessToken,
+            refreshToken: newRefreshToken,
+            userData: existingUserData,
+            expiresAt: newExpiresAt,
+            loginMethod: loginMethod,
+          );
 
-        print('Token refreshed successfully via REST API');
-        return true;
+          print('✅ Token refreshed successfully via backend');
+          return true;
+        } else {
+          print("❌ Backend refresh failed: ${data['message']}");
+          return false;
+        }
       } else {
-        print("❌ Refresh failed: ${response.body}");
+        print("❌ Refresh failed with status ${response.statusCode}: ${response.body}");
         return false;
       }
     } catch (e) {
