@@ -93,24 +93,39 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
   try {
     print('Starting Google Sign-In...');
 
-    // Sign out first to clear any cached credentials
+    // Aggressively clear any cached credentials
     try {
+      print('Disconnecting any existing Google account...');
+      await GoogleSignIn.instance.disconnect();
+    } catch (e) {
+      print('Disconnect not needed or failed: $e');
+    }
+    
+    try {
+      print('Signing out from Google...');
       await GoogleSignIn.instance.signOut();
     } catch (e) {
-      print('Error signing out before new sign in: $e');
+      print('Sign out failed: $e');
     }
 
     // Initialize GoogleSignIn instance
+    print('Initializing Google Sign-In...');
     await GoogleSignIn.instance.initialize();
 
     // Authenticate the user
-    final GoogleSignInAccount googleUser =
+    print('Requesting Google authentication...');
+    final GoogleSignInAccount? googleUser =
         await GoogleSignIn.instance.authenticate();
+    
+    if (googleUser == null) {
+      print('User cancelled Google Sign-In');
+      return {'success': false, 'error': 'Sign-in cancelled by user'};
+    }
 
     print('Google user authenticated: ${googleUser.email}');
 
     // Get the ID token for Firebase
-    final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+    final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
 
     if (googleAuth.idToken == null) {
       print('Failed to get Google ID token');
@@ -129,11 +144,14 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
     print('Got Google tokens, creating Firebase credential...');
 
-    // Create a new credential for Firebase
+    // Create a new credential for Firebase (used for Firebase Auth)
     final credential = GoogleAuthProvider.credential(
       accessToken: clientAuth!.accessToken,
       idToken: googleAuth.idToken,
     );
+    
+    // Sign in to Firebase with the credential
+    await FirebaseAuth.instance.signInWithCredential(credential);
 
     final String googleIdToken = googleAuth.idToken!;
     print('Google ID token: $googleIdToken');
