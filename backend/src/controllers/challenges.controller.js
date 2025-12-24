@@ -820,7 +820,31 @@ export const getChallengeProgress = async (req, res) => {
       Math.ceil((endDate - today) / (1000 * 60 * 60 * 24))
     );
 
-    // Get recent progress (daily progress tracking)
+    // Get check-in history for this challenge
+    const checkInsSnapshot = await db
+      .collection("users")
+      .doc(uid)
+      .collection("challenges")
+      .doc(challengeId)
+      .collection("checkIns")
+      .orderBy("dayNumber", "asc")
+      .get();
+
+    const checkInHistory = [];
+    checkInsSnapshot.forEach((doc) => {
+      checkInHistory.push({
+        id: doc.id,
+        ...doc.data(),
+      });
+    });
+
+    // Check if user can check in today
+    const todayDateStr = new Date().toISOString().split("T")[0];
+    const canCheckInToday =
+      !challengeData.isCompleted &&
+      !checkInHistory.some((c) => c.date === todayDateStr);
+
+    // Get recent progress (daily progress tracking) from daily logs
     const dailyLogsSnapshot = await db
       .collection("users")
       .doc(uid)
@@ -840,7 +864,7 @@ export const getChallengeProgress = async (req, res) => {
     dailyLogsSnapshot.forEach((doc) => {
       recentProgress.push({
         date: doc.data().date,
-        contributed: true, // You could add logic to check if this log contributed to challenge progress
+        contributed: true,
       });
     });
 
@@ -852,17 +876,22 @@ export const getChallengeProgress = async (req, res) => {
         description: challengeData.description,
         type: challengeData.challengeType,
         difficulty: challengeData.difficulty,
+        duration: challengeData.duration || targetProgress,
         isCompleted: challengeData.isCompleted,
         completedAt: challengeData.completedAt,
         joinedAt: challengeData.joinedAt,
         endDate: challengeData.endDate,
+        pointsAwarded: challengeData.pointsAwarded,
+        badgeAwarded: challengeData.badgeAwarded,
       },
       progress: {
         current: currentProgress,
         target: targetProgress,
         percentage: `${progressPercentage}%`,
         daysRemaining,
+        daysCompleted: currentProgress,
         lastProgressDate: challengeData.lastProgressDate,
+        lastCheckInDate: challengeData.lastCheckInDate,
       },
       rewards: {
         pointsAwarded: challengeData.pointsAwarded,
@@ -871,6 +900,8 @@ export const getChallengeProgress = async (req, res) => {
         badgeEarned: challengeData.badgeEarned || null,
       },
       criteria: challengeData.criteria,
+      checkInHistory,
+      canCheckInToday,
       recentActivity: recentProgress,
     });
   } catch (error) {
