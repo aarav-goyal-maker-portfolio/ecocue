@@ -125,23 +125,29 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   Widget _buildBottomNavBar() {
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
     return Container(
-      height: 80,
       decoration: BoxDecoration(
         color: context.dashboardBackground,
         border: Border(
           top: BorderSide(color: Colors.grey, width: 0.15),
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem(Icons.dashboard, 'Dashboard', 0),
-          _buildNavItem(Icons.eco, 'Daily Log', 1),
-          _buildNavItem(Icons.emoji_events, 'Challenges', 2),
-          _buildNavItem(Icons.people, 'Community', 3),
-          _buildNavItem(Icons.person, 'Settings', 4),
-        ],
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomPadding * 0.4),
+        child: SizedBox(
+          height: 80,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildNavItem(Icons.dashboard, 'Dashboard', 0),
+              _buildNavItem(Icons.eco, 'Daily Log', 1),
+              _buildNavItem(Icons.emoji_events, 'Challenges', 2),
+              _buildNavItem(Icons.people, 'Community', 3),
+              _buildNavItem(Icons.person, 'Settings', 4),
+            ],
+          ),
+        ),
       ),
     );
   }
