@@ -1,13 +1,12 @@
+import 'dart:convert';
+
 import 'package:ecohealth/constants/global_secrets.dart';
-import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
-import 'package:ecohealth/widgets/footer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'package:ecohealth/constants/AppColors.dart';
 import 'package:provider/provider.dart';
 
 class SignInPage extends StatefulWidget {
@@ -17,369 +16,629 @@ class SignInPage extends StatefulWidget {
   State<SignInPage> createState() => _SignInPageState();
 }
 
-class _SignInPageState extends State<SignInPage> {
+class _SignInPageState extends State<SignInPage>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  bool _isLoading = false;
+  bool _obscurePassword = true;
 
-  // Variables to store tokens
-  String? accessToken;
-  String? refreshToken;
+  late final AnimationController _entryController;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.dashboardBackground,
-      resizeToAvoidBottomInset:
-          false, // Prevents layout changes when keyboard appears
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: MediaQuery.of(context).size.height * 0.0,
-            horizontal: MediaQuery.of(context).size.width * 0.03,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      context.pop();
-                    },
-                    icon: Icon(
-                      Icons.arrow_back,
-                      color: context.signUpTextHeader,
-                      size: 28,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-              Text(
-                'Sign in to EcoCue',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: MediaQuery.of(context).size.width * 0.047,
-                  fontWeight: FontWeight.bold,
-                  color: context.signUpTextHeader,
-                ),
-              ),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.08),
-              Expanded(
-                child: Stack(
-                  children: [
-                    SingleChildScrollView(
-                      padding: EdgeInsets.only(
-                        bottom: MediaQuery.of(context).size.height * 0.25,
-                      ),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildTextField(
-                              controller: _emailController,
-                              hintText: 'Email',
-                              fillColor: Color(0xFF91CA7B), // Darker green
-                              keyboardType: TextInputType.emailAddress,
-                            ),
-                            const SizedBox(height: 16),
-                            _buildTextField(
-                              controller: _passwordController,
-                              hintText: 'Password',
-                              fillColor: Color(0xFF9EC794), // Lighter green
-                              obscureText: true,
-                            ),
-                            SizedBox(
-                              height: MediaQuery.of(context).size.height * 0.01,
-                            ),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: GestureDetector(
-                                // Replace your current onTap with this:
-                                onTap: () {
-                                  // Assuming you have the email from a text controller or form
-                                  // Replace 'emailController.text' with your actual email source
-                                  final String email =
-                                      _emailController.text.trim();
-
-                                  if (email.isEmpty) {
-                                    // Show error if email is empty
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Please enter your email address',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                    return;
-                                  }
-
-                                  // Navigate to forgot password page with email as extra data
-                                  context.push(
-                                    '/forgot-password',
-                                    extra: email,
-                                  );
-                                },
-                                child: Text(
-                                  'Forgot Password?',
-                                  style: TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColors.challengeCardText,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              height:
-                                  MediaQuery.of(context).size.height * 0.023,
-                            ),
-                            ElevatedButton(
-                              onPressed: () {
-                                _signIn();
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    AppColors.registerAndGoogleButtonColor,
-                                foregroundColor: Colors.white,
-                                padding: EdgeInsets.symmetric(
-                                  vertical:
-                                      MediaQuery.of(context).size.height *
-                                      0.0176,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                elevation: 0,
-                              ),
-                              child: Text(
-                                'Sign In',
-                                style: TextStyle(
-                                  fontFamily: 'Lexend',
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 40),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.of(context).size.height * 0.02,
-                ),
-                child: FooterCustom(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hintText,
-    required Color fillColor,
-    bool obscureText = false,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return TextFormField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        color: const Color.fromARGB(255, 255, 255, 255),
-        fontSize: 16,
-      ),
-      decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: TextStyle(
-          fontFamily: 'Lexend',
-          color: const Color.fromARGB(255, 255, 255, 255),
-          fontSize: 16,
-        ),
-        filled: true,
-        fillColor: fillColor,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 24,
-          vertical: 16,
-        ),
-      ),
-    );
-  }
-
-  void _signIn() async {
-    if (_formKey.currentState!.validate()) {
-      // Validate required fields
-      if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            duration: Duration(seconds: 2),
-            content: Text(
-              'Please fill in all fields',
-              style: TextStyle(fontFamily: 'Lexend'),
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      try {
-        // Prepare the request body
-        final Map<String, dynamic> requestBody = {
-          "email": _emailController.text.trim(),
-          "password": _passwordController.text,
-        };
-
-        // Make the API call
-        final response = await http.post(
-          Uri.parse(GlobalSecrets.backendUrlLogin),
-          headers: {'Content-Type': 'application/json'},
-          body: json.encode(requestBody),
-        );
-
-        if (!mounted) return;
-
-        if (response.statusCode == 200) {
-          // Parse the response
-          final responseData = json.decode(response.body);
-
-          // Check if the response has success field and is successful
-          if (responseData['success'] == true && responseData['data'] != null) {
-            final data = responseData['data'];
-
-            // Store tokens and user data using TokenManager
-            final currentTimestamp =
-                DateTime.now().millisecondsSinceEpoch ~/ 1000;
-            final expiresIn = data['expiresIn'] as int? ?? 3600;
-
-            await TokenManager.saveTokens(
-              accessToken: data['accessToken'],
-              refreshToken: data['refreshToken'],
-              userData: data['user'],
-              expiresAt: currentTimestamp + expiresIn,
-            );
-            if (!mounted) return;
-            await Provider.of<AuthProvider>(context, listen: false).signIn();
-
-            // Get user data from the nested structure
-            final userData = data['user'];
-
-            if (!mounted) return;
-
-            // Show success message
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                duration: Duration(seconds: 1),
-                content: Text(
-                  'Welcome back, ${userData['name']}!',
-                  style: TextStyle(fontFamily: 'Lexend'),
-                ),
-                backgroundColor: const Color(0xFF8BC34A),
-              ),
-            );
-
-            // Navigate to dashboard after successful sign in
-            if (mounted) {
-              context.go('/survey');
-            }
-          } else {
-            // Handle case where success is false
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                duration: Duration(seconds: 3),
-                content: Text(
-                  responseData['message'] ??
-                      'Sign in failed. Please try again.',
-                  style: TextStyle(fontFamily: 'Lexend'),
-                ),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        } else if (response.statusCode == 401) {
-          // Handle invalid credentials
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              duration: Duration(seconds: 3),
-              content: Text(
-                'Invalid email or password. Please try again.',
-                style: TextStyle(fontFamily: 'Lexend'),
-              ),
-              backgroundColor: Colors.red,
-            ),
-          );
-        } else {
-          // Handle other API errors
-          if (!mounted) return;
-          try {
-            final responseData = json.decode(response.body);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                duration: Duration(seconds: 3),
-                content: Text(
-                  responseData['message'] ??
-                      'Sign in failed. Please try again.',
-                  style: TextStyle(fontFamily: 'Lexend'),
-                ),
-                backgroundColor: Colors.red,
-              ),
-            );
-          } catch (e) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                duration: Duration(seconds: 3),
-                content: Text(
-                  'Sign in failed. Status: ${response.statusCode}',
-                  style: TextStyle(fontFamily: 'Lexend'),
-                ),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-      } catch (e) {
-        if (!mounted) return;
-        // Handle network or parsing errors
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            duration: Duration(seconds: 3),
-            content: Text(
-              'Network error. Please check your connection and try again.',
-              style: TextStyle(fontFamily: 'Lexend'),
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
+  void initState() {
+    super.initState();
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    )..forward();
   }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _entryController.dispose();
     super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final size = MediaQuery.sizeOf(context);
+
+    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF8F8F8);
+    final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
+    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+
+    return Scaffold(
+      backgroundColor: bgColor,
+      resizeToAvoidBottomInset: true,
+      body: AnimatedBuilder(
+        animation: _entryController,
+        builder: (context, _) {
+          final entryT = Curves.easeOut.transform(_entryController.value);
+
+          return SafeArea(
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Row(
+                    children: [
+                      _BackButton(
+                        textColor: textColor,
+                        isDark: isDark,
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          context.pop();
+                        },
+                      ),
+                      const Spacer(),
+                      _Logo(textColor: textColor, accentGreen: accentGreen),
+                      const Spacer(),
+                      const SizedBox(width: 44),
+                    ],
+                  ),
+                ),
+
+                // Content
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      children: [
+                        SizedBox(height: size.height * 0.06),
+
+                        // Title
+                        Transform.translate(
+                          offset: Offset(0, 20 * (1 - entryT)),
+                          child: Opacity(
+                            opacity: entryT,
+                            child: Text(
+                              'Welcome Back',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 32,
+                                fontWeight: FontWeight.w700,
+                                color: textColor,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        // Subtitle
+                        Transform.translate(
+                          offset: Offset(0, 20 * (1 - entryT)),
+                          child: Opacity(
+                            opacity: entryT,
+                            child: Text(
+                              'Sign in to continue your\nsustainable journey',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w400,
+                                color: textColor.withAlpha(150),
+                                height: 1.5,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(height: size.height * 0.05),
+
+                        // Form card
+                        Transform.translate(
+                          offset: Offset(0, 30 * (1 - entryT)),
+                          child: Opacity(
+                            opacity: entryT,
+                            child: Container(
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? Colors.white.withAlpha(8)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: isDark
+                                      ? Colors.white.withAlpha(15)
+                                      : Colors.black.withAlpha(8),
+                                ),
+                                boxShadow: isDark
+                                    ? null
+                                    : [
+                                        BoxShadow(
+                                          color: Colors.black.withAlpha(10),
+                                          blurRadius: 30,
+                                          offset: const Offset(0, 10),
+                                        ),
+                                      ],
+                              ),
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    // Email field
+                                    _ModernTextField(
+                                      controller: _emailController,
+                                      focusNode: _emailFocus,
+                                      hintText: 'Email',
+                                      icon: Icons.email_outlined,
+                                      keyboardType: TextInputType.emailAddress,
+                                      textInputAction: TextInputAction.next,
+                                      textColor: textColor,
+                                      accentGreen: accentGreen,
+                                      isDark: isDark,
+                                      onSubmitted: (_) {
+                                        FocusScope.of(context).requestFocus(_passwordFocus);
+                                      },
+                                    ),
+
+                                    const SizedBox(height: 16),
+
+                                    // Password field
+                                    _ModernTextField(
+                                      controller: _passwordController,
+                                      focusNode: _passwordFocus,
+                                      hintText: 'Password',
+                                      icon: Icons.lock_outline_rounded,
+                                      obscureText: _obscurePassword,
+                                      textInputAction: TextInputAction.done,
+                                      textColor: textColor,
+                                      accentGreen: accentGreen,
+                                      isDark: isDark,
+                                      suffixIcon: GestureDetector(
+                                        onTap: () {
+                                          setState(() {
+                                            _obscurePassword = !_obscurePassword;
+                                          });
+                                        },
+                                        child: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_off_outlined
+                                              : Icons.visibility_outlined,
+                                          size: 20,
+                                          color: textColor.withAlpha(150),
+                                        ),
+                                      ),
+                                      onSubmitted: (_) => _signIn(),
+                                    ),
+
+                                    const SizedBox(height: 12),
+
+                                    // Forgot password
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: GestureDetector(
+                                        onTap: _handleForgotPassword,
+                                        child: Text(
+                                          'Forgot Password?',
+                                          style: TextStyle(
+                                            fontFamily: 'Lexend',
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: accentGreen,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    const SizedBox(height: 24),
+
+                                    // Sign in button
+                                    _SignInButton(
+                                      isLoading: _isLoading,
+                                      accentGreen: accentGreen,
+                                      isDark: isDark,
+                                      onPressed: _signIn,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(height: size.height * 0.03),
+
+                        // Don't have account
+                        Transform.translate(
+                          offset: Offset(0, 20 * (1 - entryT)),
+                          child: Opacity(
+                            opacity: entryT,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  "Don't have an account? ",
+                                  style: TextStyle(
+                                    fontFamily: 'Lexend',
+                                    fontSize: 14,
+                                    color: textColor.withAlpha(150),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    context.push('/signup');
+                                  },
+                                  child: Text(
+                                    'Sign up',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: accentGreen,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(height: size.height * 0.05),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _handleForgotPassword() {
+    HapticFeedback.lightImpact();
+    final String email = _emailController.text.trim();
+
+    if (email.isEmpty) {
+      _showSnackBar('Please enter your email address', isError: true);
+      return;
+    }
+
+    context.push('/forgot-password', extra: email);
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(fontFamily: 'Lexend'),
+        ),
+        backgroundColor: isError ? Colors.red.shade600 : accentGreen,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        duration: Duration(seconds: isError ? 3 : 2),
+      ),
+    );
+  }
+
+  Future<void> _signIn() async {
+    HapticFeedback.mediumImpact();
+
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      _showSnackBar('Please fill in all fields', isError: true);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse(GlobalSecrets.backendUrlLogin),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          "email": _emailController.text.trim(),
+          "password": _passwordController.text,
+        }),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+
+        if (responseData['success'] == true && responseData['data'] != null) {
+          final data = responseData['data'];
+          final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+          final expiresIn = data['expiresIn'] as int? ?? 3600;
+
+          await TokenManager.saveTokens(
+            accessToken: data['accessToken'],
+            refreshToken: data['refreshToken'],
+            userData: data['user'],
+            expiresAt: currentTimestamp + expiresIn,
+          );
+
+          if (!mounted) return;
+          await Provider.of<AuthProvider>(context, listen: false).signIn();
+
+          final userData = data['user'];
+          _showSnackBar('Welcome back, ${userData['name']}!');
+
+          if (mounted) {
+            context.go('/survey');
+          }
+        } else {
+          _showSnackBar(
+            responseData['message'] ?? 'Sign in failed. Please try again.',
+            isError: true,
+          );
+        }
+      } else if (response.statusCode == 401) {
+        _showSnackBar('Invalid email or password', isError: true);
+      } else {
+        try {
+          final responseData = json.decode(response.body);
+          _showSnackBar(
+            responseData['message'] ?? 'Sign in failed',
+            isError: true,
+          );
+        } catch (_) {
+          _showSnackBar('Sign in failed. Status: ${response.statusCode}', isError: true);
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar('Network error. Please check your connection.', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+}
+
+class _BackButton extends StatelessWidget {
+  final Color textColor;
+  final bool isDark;
+  final VoidCallback onPressed;
+
+  const _BackButton({
+    required this.textColor,
+    required this.isDark,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(8),
+          ),
+        ),
+        child: Icon(
+          Icons.arrow_back_ios_new_rounded,
+          size: 18,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}
+
+class _Logo extends StatelessWidget {
+  final Color textColor;
+  final Color accentGreen;
+
+  const _Logo({required this.textColor, required this.accentGreen});
+
+  @override
+  Widget build(BuildContext context) {
+    return RichText(
+      text: TextSpan(
+        style: const TextStyle(
+          fontFamily: 'Lexend',
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
+        ),
+        children: [
+          TextSpan(text: 'Eco', style: TextStyle(color: textColor)),
+          TextSpan(text: 'Cue', style: TextStyle(color: accentGreen)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModernTextField extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String hintText;
+  final IconData icon;
+  final bool obscureText;
+  final TextInputType keyboardType;
+  final TextInputAction textInputAction;
+  final Widget? suffixIcon;
+  final Function(String)? onSubmitted;
+  final Color textColor;
+  final Color accentGreen;
+  final bool isDark;
+
+  const _ModernTextField({
+    required this.controller,
+    required this.focusNode,
+    required this.hintText,
+    required this.icon,
+    this.obscureText = false,
+    this.keyboardType = TextInputType.text,
+    this.textInputAction = TextInputAction.done,
+    this.suffixIcon,
+    this.onSubmitted,
+    required this.textColor,
+    required this.accentGreen,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      focusNode: focusNode,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      onFieldSubmitted: onSubmitted,
+      style: TextStyle(
+        fontFamily: 'Lexend',
+        color: textColor,
+        fontSize: 16,
+      ),
+      decoration: InputDecoration(
+        hintText: hintText,
+        hintStyle: TextStyle(
+          fontFamily: 'Lexend',
+          color: textColor.withAlpha(100),
+          fontSize: 16,
+        ),
+        prefixIcon: Icon(
+          icon,
+          size: 20,
+          color: textColor.withAlpha(150),
+        ),
+        suffixIcon: suffixIcon,
+        filled: true,
+        fillColor: isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: accentGreen.withAlpha(40),
+            width: 1,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
+            width: 1,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: accentGreen,
+            width: 2,
+          ),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 18,
+        ),
+      ),
+    );
+  }
+}
+
+class _SignInButton extends StatelessWidget {
+  final bool isLoading;
+  final Color accentGreen;
+  final bool isDark;
+  final VoidCallback onPressed;
+
+  const _SignInButton({
+    required this.isLoading,
+    required this.accentGreen,
+    required this.isDark,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: isLoading ? null : onPressed,
+      child: Container(
+        height: 50,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              accentGreen,
+              accentGreen.withAlpha(220),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: accentGreen.withAlpha(50),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: isLoading
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        isDark ? Colors.black : Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Signing in...',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.login_rounded,
+                    size: 20,
+                    color: isDark ? Colors.black : Colors.white,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Sign In',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
   }
 }

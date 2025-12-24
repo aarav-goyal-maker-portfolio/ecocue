@@ -1,137 +1,64 @@
 // ignore_for_file: avoid_print
 
-import 'dart:convert';
-import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
-import 'package:ecohealth/services/auth_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
-class SignUpWithEmailButton extends StatelessWidget {
-  const SignUpWithEmailButton({super.key});
+/// Modern Google Sign-in Button
+class ModernGoogleButton extends StatefulWidget {
+  final Color accentGreen;
+  final bool isDark;
+
+  const ModernGoogleButton({
+    super.key,
+    required this.accentGreen,
+    required this.isDark,
+  });
+
+  @override
+  State<ModernGoogleButton> createState() => _ModernGoogleButtonState();
+}
+
+class _ModernGoogleButtonState extends State<ModernGoogleButton> {
+  bool _isLoading = false;
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: () {
-        context.push('/register');
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: context.signUpWithEmailButtonColor,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        elevation: 0,
-      ),
-      child: Text(
-        'Sign up with Email',
-        style: TextStyle(
-          fontFamily: 'Lexend',
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
+    return GestureDetector(
+      onTap: _isLoading ? null : () => _handleGoogleSignIn(context),
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              widget.accentGreen,
+              widget.accentGreen.withAlpha(220),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: widget.accentGreen.withAlpha(50),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class SignInWithEmailButton extends StatelessWidget {
-  const SignInWithEmailButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: () {
-        context.push('/sign-in-page');
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: context.signUpWithEmailButtonColor,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        elevation: 0,
-      ),
-      child: Text(
-        'Sign in with Email',
-        style: TextStyle(
-          fontFamily: 'Lexend',
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
-class ContinueWithFacebookButton extends StatelessWidget {
-  const ContinueWithFacebookButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: () {
-        // Handle Facebook sign up
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: context.continueWithSocialButtonColor,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        elevation: 0,
-      ),
-      child: Text(
-        'Continue with Facebook',
-        style: TextStyle(
-          fontFamily: 'Lexend',
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
-class ContinueWithGoogleButton extends StatefulWidget {
-  const ContinueWithGoogleButton({super.key});
-
-  @override
-  State<ContinueWithGoogleButton> createState() =>
-      _ContinueWithGoogleButtonState();
-}
-
-class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
-  // Move the loading state to the class level
-  bool _isGoogleLoading = false;
-  @override
-  Widget build(BuildContext context) {
-    // Cache required values early
-    final backgroundColor = context.continueWithSocialButtonColor;
-    final textColor = context.continueWithSocialTextColor;
-
-    return ElevatedButton(
-      onPressed: _isGoogleLoading ? null : () => _handleGoogleSignIn(context),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: backgroundColor,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        elevation: 0,
-      ),
-      child:
-          _isGoogleLoading
-              ? Row(
+        child: _isLoading
+            ? Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(textColor),
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        widget.isDark ? Colors.black : Colors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -140,54 +67,81 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
                     style: TextStyle(
                       fontFamily: 'Lexend',
                       fontSize: 16,
-                      color: textColor,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
+                      color: widget.isDark ? Colors.black : Colors.white,
                     ),
                   ),
                 ],
               )
-              : Text(
-                'Continue with Google',
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 16,
-                  color: textColor,
-                  fontWeight: FontWeight.w500,
-                ),
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: Image.network(
+                      'https://www.google.com/favicon.ico',
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.g_mobiledata_rounded,
+                        size: 16,
+                        color: widget.accentGreen,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Continue with Google',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: widget.isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ],
               ),
+      ),
     );
   }
 
   Future<void> _handleGoogleSignIn(BuildContext context) async {
-    // Update loading state properly
-    setState(() {
-      _isGoogleLoading = true;
-    });
+    HapticFeedback.mediumImpact();
+    setState(() => _isLoading = true);
 
     try {
       print('Starting Google Sign-In process...');
 
-      // Use TokenManager's Google sign-in method
       final result = await TokenManager.signInWithGoogle();
       String email = result?['email'] ?? '';
       bool isProfileComplete = result?['isProfileComplete'] ?? false;
+
       if (result?['success'] == true) {
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
         authProvider.signIn();
 
         print('Google Sign-In successful');
 
-        // Show success message
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Successfully signed in with Google!'),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: const Text(
+                'Successfully signed in with Google!',
+                style: TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: widget.accentGreen,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              duration: const Duration(seconds: 2),
             ),
           );
 
-          print(isProfileComplete);
           if (isProfileComplete) {
             context.go('/dashboard');
           } else {
@@ -195,16 +149,21 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
           }
         }
       } else {
-        // Handle sign-in failure
         final errorMessage = result?['error'] ?? 'Google Sign-in failed';
         print('Google Sign-In failed: $errorMessage');
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Sign-in failed'),
-              backgroundColor: Colors.red,
-              duration: const Duration(seconds: 3),
+              content: const Text(
+                'Sign-in failed. Please try again.',
+                style: TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: Colors.red.shade600,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           );
         }
@@ -215,70 +174,146 @@ class _ContinueWithGoogleButtonState extends State<ContinueWithGoogleButton> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('An unexpected error occurred: ${error.toString()}'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
+            content: const Text(
+              'An unexpected error occurred',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.red.shade600,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         );
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isGoogleLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
 }
 
-class DescriptionText extends StatelessWidget {
-  const DescriptionText({super.key});
+/// Modern Email Button
+class ModernEmailButton extends StatelessWidget {
+  final Color textColor;
+  final Color accentGreen;
+  final bool isDark;
+
+  const ModernEmailButton({
+    super.key,
+    required this.textColor,
+    required this.accentGreen,
+    required this.isDark,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'Sign up to start your journey towards a healthier planet and a healthier you.',
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        fontSize: 16,
-        color: context.signUpTextHeader,
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        context.push('/register');
+      },
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: accentGreen.withAlpha(60),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.email_outlined,
+              size: 20,
+              color: textColor,
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Continue with Email',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+            ),
+          ],
+        ),
       ),
-      textAlign: TextAlign.center,
     );
   }
 }
 
-class JoinUsText extends StatelessWidget {
-  const JoinUsText({super.key});
+// Legacy widgets kept for backward compatibility
+
+class SignUpWithEmailButton extends StatelessWidget {
+  final dynamic palette;
+
+  const SignUpWithEmailButton({super.key, required this.palette});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'Join us',
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        fontSize: 36,
-        fontWeight: FontWeight.bold,
-        color: context.signUpTextHeader,
-      ),
-      textAlign: TextAlign.center,
+    return ModernEmailButton(
+      textColor: palette.textPrimary,
+      accentGreen: palette.accent,
+      isDark: palette.isDark,
     );
   }
 }
 
-class SignUpText extends StatelessWidget {
-  const SignUpText({super.key});
+class ContinueWithGoogleButton extends StatelessWidget {
+  final dynamic palette;
+
+  const ContinueWithGoogleButton({super.key, required this.palette});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'Sign Up',
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        fontSize: 24,
-        fontWeight: FontWeight.bold,
-        color: context.signUpTextHeader,
-      ),
+    return ModernGoogleButton(
+      accentGreen: palette.accent,
+      isDark: palette.isDark,
+    );
+  }
+}
+
+class AlreadyHaveAccountRow extends StatelessWidget {
+  final dynamic palette;
+
+  const AlreadyHaveAccountRow({super.key, required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'Already have an account? ',
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 14,
+            color: palette.textSecondary,
+          ),
+        ),
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            context.push('/sign-in-page');
+          },
+          child: Text(
+            'Sign in',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: palette.accent,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

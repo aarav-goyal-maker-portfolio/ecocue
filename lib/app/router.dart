@@ -24,6 +24,7 @@ import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/widgets/about_us_page.dart';
 import 'package:ecohealth/widgets/privacy_policy.dart';
 import 'package:ecohealth/widgets/terms_of_service.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../screens/helper_screens/welcome_page.dart';
 import '../screens/sign_up_page.dart';
@@ -59,11 +60,6 @@ class AppRouter {
         // ALWAYS allow survey with force parameter (for reset progress)
         if (location == '/survey' && uri.queryParameters['force'] == 'true') {
           return null;
-        }
-
-        // If logged in but on welcome page, go to dashboard
-        if (isSignedIn && location == '/welcome') {
-          return '/dashboard';
         }
 
         // Allow logged-in users to access survey (for reset progress functionality)
@@ -119,7 +115,40 @@ class AppRouter {
 
         GoRoute(
           path: '/welcome',
-          builder: (context, state) => const WelcomePage(),
+          pageBuilder: (context, state) {
+            return CustomTransitionPage(
+              key: state.pageKey,
+              transitionDuration: const Duration(milliseconds: 650),
+              reverseTransitionDuration: const Duration(milliseconds: 650),
+              child: const WelcomePage(),
+              transitionsBuilder: (
+                context,
+                animation,
+                secondaryAnimation,
+                child,
+              ) {
+                final curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                );
+
+                return FadeTransition(
+                  opacity: curved,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 1.06, end: 1.0).animate(curved),
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, -0.02),
+                        end: Offset.zero,
+                      ).animate(curved),
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         ),
         GoRoute(
           path: '/onboarding',

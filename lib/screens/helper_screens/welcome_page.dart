@@ -1,11 +1,9 @@
-import 'dart:convert';
-import 'package:ecohealth/constants/AppColors.dart';
-import 'package:ecohealth/services/token_manager.dart';
+import 'dart:math' as math;
+
+import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:video_player/video_player.dart';
-import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -14,230 +12,335 @@ class WelcomePage extends StatefulWidget {
   State<WelcomePage> createState() => _WelcomePageState();
 }
 
-class _WelcomePageState extends State<WelcomePage> {
-  VideoPlayerController? _videoController;
+class _WelcomePageState extends State<WelcomePage>
+    with TickerProviderStateMixin {
+  late final AnimationController _mainController;
+  late final AnimationController _pulseController;
+  late final AnimationController _particleController;
+  late final List<_FloatingParticle> _particles;
+  bool _hasNavigated = false;
 
   @override
   void initState() {
     super.initState();
-    _initializeVideo();
-  }
 
-  Future<void> _initializeVideo() async {
-    try {
-      // Fetch video URL from splash endpoint
-      String? accessToken = await TokenManager.getAccessToken();
-      if (accessToken == null) {
-        // If no token, try to get video without auth
-        _loadVideoWithoutAuth();
-        return;
+    _mainController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
+
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+
+    _particleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3000),
+    )..repeat();
+
+    final random = math.Random(42);
+    _particles = List.generate(20, (_) => _FloatingParticle.random(random));
+
+    _mainController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        Future.delayed(const Duration(milliseconds: 200), _navigateNext);
       }
-
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/feed/splash?limit=1'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final posts = data['data']?['posts'] as List<dynamic>?;
-        
-        if (posts != null && posts.isNotEmpty) {
-          final videoUrl = posts[0]['videoUrl'] as String?;
-          
-          if (videoUrl != null) {
-            _setupVideoPlayer(videoUrl);
-          }
-        }
-      }
-    } catch (e) {
-      print('Error initializing video: $e');
-    }
-  }
-
-  Future<void> _loadVideoWithoutAuth() async {
-    try {
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/feed/splash?limit=1'),
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final posts = data['data']?['posts'] as List<dynamic>?;
-        
-        if (posts != null && posts.isNotEmpty) {
-          final videoUrl = posts[0]['videoUrl'] as String?;
-          
-          if (videoUrl != null) {
-            _setupVideoPlayer(videoUrl);
-          }
-        }
-      }
-    } catch (e) {
-      print('Error loading video without auth: $e');
-    }
-  }
-
-  void _setupVideoPlayer(String videoUrl) {
-    try {
-      _videoController = VideoPlayerController.networkUrl(
-        Uri.parse(videoUrl),
-      )
-        ..setLooping(true)
-        ..setVolume(0.0);
-      
-      // Add error listener
-      _videoController!.addListener(() {
-        if (_videoController!.value.hasError) {
-          print('Video player error: ${_videoController!.value.errorDescription}');
-          // Silently fail - video is optional background
-        }
-      });
-      
-      _videoController!.initialize().then((_) {
-        if (mounted && !_videoController!.value.hasError) {
-          setState(() {});
-          _videoController?.play();
-        }
-      }).catchError((error) {
-        print('Error initializing video: $error');
-        // Silently fail - video is optional background
-      });
-    } catch (e) {
-      print('Error setting up video player: $e');
-      // Silently fail - video is optional background
-    }
+    });
+    _mainController.forward();
   }
 
   @override
   void dispose() {
-    _videoController?.dispose();
+    _mainController.dispose();
+    _pulseController.dispose();
+    _particleController.dispose();
     super.dispose();
+  }
+
+  void _navigateNext() {
+    if (_hasNavigated || !mounted) return;
+    _hasNavigated = true;
+
+    final isSignedIn = context.read<AuthProvider>().isSignedIn;
+    context.go(isSignedIn ? '/dashboard' : '/onboarding');
   }
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Colors matching main app theme
+    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF5F5F5);
+    final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
+    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    final subtleGreen = isDark ? const Color(0xFF2B4724) : const Color(0xFFE8F5E8);
+
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          // Video background
-          if (_videoController != null && _videoController!.value.isInitialized)
-            SizedBox.expand(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: _videoController!.value.size.width,
-                  height: _videoController!.value.size.height,
-                  child: VideoPlayer(_videoController!),
+      backgroundColor: bgColor,
+      body: AnimatedBuilder(
+        animation: Listenable.merge([_mainController, _pulseController, _particleController]),
+        builder: (context, _) {
+          final t = _mainController.value;
+          final pulseT = _pulseController.value;
+
+          // Animation phases
+          final logoFade = Curves.easeOut.transform((t / 0.3).clamp(0.0, 1.0));
+          final logoScale = 0.8 + 0.2 * Curves.elasticOut.transform((t / 0.5).clamp(0.0, 1.0));
+          final taglineFade = Curves.easeOut.transform(((t - 0.2) / 0.3).clamp(0.0, 1.0));
+          final taglineSlide = 30 * (1 - Curves.easeOut.transform(((t - 0.2) / 0.3).clamp(0.0, 1.0)));
+          final ringProgress = Curves.easeInOut.transform(((t - 0.1) / 0.7).clamp(0.0, 1.0));
+          final glowIntensity = 0.3 + 0.2 * math.sin(pulseT * math.pi);
+
+          return Stack(
+            children: [
+              // Animated gradient background
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0, -0.3),
+                      radius: 1.5,
+                      colors: [
+                        Color.lerp(bgColor, subtleGreen, 0.15 * t)!,
+                        bgColor,
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          // Black translucent overlay
-          Container(
-            color: Colors.black.withOpacity(0.4),
-          ),
-          // Gradient overlay
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.welcomeGradientStart,
-                  AppColors.welcomeGradientEnd,
-                ],
-              ),
-            ),
-          ),
-          // Foreground content
-          Column(
-            children: [
-              const SizedBox(height: 170),
-              // Title + Subtitle
-              Column(
-                children: [
-                  Text(
-                    'EcoCue',
-                    style: TextStyle(
-                      fontFamily: 'Raleway',
-                      fontSize: MediaQuery.of(context).size.width * 0.12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+
+              // Floating particles
+              ...List.generate(_particles.length, (i) {
+                final particle = _particles[i];
+                final particleT = (_particleController.value + particle.offset) % 1.0;
+                final y = size.height * (1.2 - particleT * 1.4);
+                final x = size.width * particle.x +
+                    math.sin(particleT * math.pi * 2 + particle.offset * 10) * 30;
+                final opacity = math.sin(particleT * math.pi) * particle.opacity * t;
+
+                return Positioned(
+                  left: x,
+                  top: y,
+                  child: Container(
+                    width: particle.size,
+                    height: particle.size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: accentGreen.withOpacity(opacity.clamp(0.0, 1.0)),
                     ),
-                    textAlign: TextAlign.center,
-                  )
-                      .animate()
-                      .fadeIn(duration: 800.ms, curve: Curves.easeOut)
-                      .slideY(begin: -0.3, end: 0, duration: 800.ms, curve: Curves.easeOut),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Breathe In Wellness. Exhale Impact.',
-                    style: TextStyle(
-                      fontFamily: 'Times New Roman',
-                      fontSize: MediaQuery.of(context).size.width * 0.037,
-                      color: AppColors.welcomeSubtitleText,
+                  ),
+                );
+              }),
+
+              // Center content
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Animated ring with glow
+                    Transform.scale(
+                      scale: logoScale,
+                      child: Opacity(
+                        opacity: logoFade,
+                        child: SizedBox(
+                          width: 140,
+                          height: 140,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              // Glow effect
+                              Container(
+                                width: 120,
+                                height: 120,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accentGreen.withOpacity(glowIntensity * logoFade),
+                                      blurRadius: 40,
+                                      spreadRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Progress ring
+                              CustomPaint(
+                                size: const Size(120, 120),
+                                painter: _RingPainter(
+                                  progress: ringProgress,
+                                  color: accentGreen,
+                                  bgColor: isDark
+                                      ? Colors.white.withOpacity(0.1)
+                                      : Colors.black.withOpacity(0.1),
+                                  strokeWidth: 4,
+                                ),
+                              ),
+                              // Leaf icon
+                              Icon(
+                                Icons.eco_rounded,
+                                size: 48,
+                                color: accentGreen,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                  )
-                      .animate()
-                      .fadeIn(duration: 600.ms, delay: 300.ms, curve: Curves.easeOut)
-                      .slideY(begin: 0.3, end: 0, duration: 600.ms, delay: 300.ms, curve: Curves.easeOut),
-                ],
+
+                    const SizedBox(height: 32),
+
+                    // Logo text
+                    Transform.scale(
+                      scale: logoScale,
+                      child: Opacity(
+                        opacity: logoFade,
+                        child: RichText(
+                          text: TextSpan(
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 42,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: 'Eco',
+                                style: TextStyle(color: textColor),
+                              ),
+                              TextSpan(
+                                text: 'Cue',
+                                style: TextStyle(color: accentGreen),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Tagline with slide animation
+                    Transform.translate(
+                      offset: Offset(0, taglineSlide),
+                      child: Opacity(
+                        opacity: taglineFade,
+                        child: Text(
+                          'Small steps. Big impact.',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            color: textColor.withOpacity(0.6),
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 370),
-              // Button
-              Center(child: GetStartedButton())
-                  .animate()
-                  .fadeIn(duration: 500.ms, delay: 800.ms)
-                  .scale(begin: Offset(0.8, 0.8), end: Offset(1.0, 1.0), duration: 500.ms, delay: 800.ms, curve: Curves.easeOutBack),
-              const Spacer(flex: 1),
+
+              // Bottom progress indicator
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: size.height * 0.1,
+                child: Opacity(
+                  opacity: logoFade,
+                  child: Center(
+                    child: SizedBox(
+                      width: 100,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: t,
+                          backgroundColor: isDark
+                              ? Colors.white.withOpacity(0.1)
+                              : Colors.black.withOpacity(0.1),
+                          valueColor: AlwaysStoppedAnimation(accentGreen),
+                          minHeight: 3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-class GetStartedButton extends StatelessWidget {
-  const GetStartedButton({super.key});
+class _FloatingParticle {
+  final double x;
+  final double offset;
+  final double size;
+  final double opacity;
+
+  const _FloatingParticle({
+    required this.x,
+    required this.offset,
+    required this.size,
+    required this.opacity,
+  });
+
+  factory _FloatingParticle.random(math.Random random) {
+    return _FloatingParticle(
+      x: random.nextDouble(),
+      offset: random.nextDouble(),
+      size: 3 + random.nextDouble() * 5,
+      opacity: 0.2 + random.nextDouble() * 0.4,
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final Color bgColor;
+  final double strokeWidth;
+
+  _RingPainter({
+    required this.progress,
+    required this.color,
+    required this.bgColor,
+    required this.strokeWidth,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        context.push('/onboarding');
-      },
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          vertical: MediaQuery.of(context).size.height * 0.008,
-          horizontal: MediaQuery.of(context).size.width * 0.06,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.welcomeGetStartedButtonBg,
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Get Started',
-              style: TextStyle(
-                fontFamily: 'Raleway',
-                fontSize: MediaQuery.of(context).size.height * 0.034,
-                fontWeight: FontWeight.w600,
-                color: Colors.green.shade900,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.arrow_right_alt, color: Colors.green.shade900, size: 40),
-          ],
-        ),
-      ),
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - strokeWidth) / 2;
+
+    // Background ring
+    final bgPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = bgColor;
+    canvas.drawCircle(center, radius, bgPaint);
+
+    // Progress arc
+    final progressPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      math.pi * 2 * progress,
+      false,
+      progressPaint,
     );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter oldDelegate) {
+    return oldDelegate.progress != progress;
   }
 }

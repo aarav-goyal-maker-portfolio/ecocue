@@ -48,7 +48,9 @@ class MyApp extends StatelessWidget {
                   title: 'EcoHealth',
                   theme: AppTheme.lightTheme,
                   darkTheme: AppTheme.darkTheme,
-                  themeMode: themeProvider.isDarkTheme ? ThemeMode.dark : ThemeMode.light,
+                  themeMode: themeProvider.useSystemTheme
+                      ? ThemeMode.system
+                      : (themeProvider.isDarkTheme ? ThemeMode.dark : ThemeMode.light),
                   home: NoConnectionScreen(
                     onReconnect: () async {
                       await connectivityProvider.checkConnection();
@@ -84,7 +86,9 @@ class _AppWithRouter extends StatelessWidget {
           // Theme configuration - only this rebuilds on theme change
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
-          themeMode: themeProvider.isDarkTheme ? ThemeMode.dark : ThemeMode.light,
+          themeMode: themeProvider.useSystemTheme
+              ? ThemeMode.system
+              : (themeProvider.isDarkTheme ? ThemeMode.dark : ThemeMode.light),
           
           routerConfig: router, // Router stays the same
         );

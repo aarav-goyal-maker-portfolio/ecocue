@@ -1,48 +1,94 @@
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:ecohealth/screens/carbon_footprint_result_page.dart';
-import 'package:video_player/video_player.dart';
+import 'dart:math' as math;
 
-class _DelayedAnimationWidget extends StatefulWidget {
-  final Duration delay;
-  final Widget child;
+// ============================================================================
+// FLOATING LEAF PARTICLE
+// ============================================================================
+class _LeafParticle {
+  double x;
+  double y;
+  double size;
+  double speed;
+  double wobbleOffset;
+  double wobbleSpeed;
+  double rotation;
+  double rotationSpeed;
+  double opacity;
 
-  const _DelayedAnimationWidget({required this.delay, required this.child});
+  _LeafParticle({
+    required this.x,
+    required this.y,
+    required this.size,
+    required this.speed,
+    required this.wobbleOffset,
+    required this.wobbleSpeed,
+    required this.rotation,
+    required this.rotationSpeed,
+    required this.opacity,
+  });
 
-  @override
-  _DelayedAnimationWidgetState createState() => _DelayedAnimationWidgetState();
+  factory _LeafParticle.random(math.Random random, double maxWidth, double maxHeight) {
+    return _LeafParticle(
+      x: random.nextDouble() * maxWidth,
+      y: random.nextDouble() * maxHeight,
+      size: 12 + random.nextDouble() * 16,
+      speed: 15 + random.nextDouble() * 25,
+      wobbleOffset: random.nextDouble() * math.pi * 2,
+      wobbleSpeed: 0.5 + random.nextDouble() * 1.5,
+      rotation: random.nextDouble() * math.pi * 2,
+      rotationSpeed: 0.3 + random.nextDouble() * 0.8,
+      opacity: 0.3 + random.nextDouble() * 0.5,
+    );
+  }
 }
 
-class _DelayedAnimationWidgetState extends State<_DelayedAnimationWidget>
+// ============================================================================
+// NATURE BACKGROUND WITH FLOATING LEAVES
+// ============================================================================
+class _NatureBackground extends StatefulWidget {
+  final bool isDarkMode;
+
+  const _NatureBackground({required this.isDarkMode});
+
+  @override
+  State<_NatureBackground> createState() => _NatureBackgroundState();
+}
+
+class _NatureBackgroundState extends State<_NatureBackground>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _animation;
+  final List<_LeafParticle> _leaves = [];
+  final math.Random _random = math.Random();
+  double _gradientAngle = 0;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: Duration(milliseconds: 720), // Increased by 20%
       vsync: this,
-    );
+      duration: const Duration(seconds: 20),
+    )..repeat();
 
-    _animation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
-
-    // Start animation after delay with null safety check
-    Future.delayed(widget.delay, () {
-      if (mounted && _controller.isAnimating == false) {
-        _controller.forward();
-      }
+    // Initialize leaves after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeLeaves();
     });
+  }
+
+  void _initializeLeaves() {
+    final size = MediaQuery.of(context).size;
+    _leaves.clear();
+    for (int i = 0; i < 18; i++) {
+      _leaves.add(_LeafParticle.random(_random, size.width, size.height));
+    }
   }
 
   @override
@@ -54,24 +100,1379 @@ class _DelayedAnimationWidgetState extends State<_DelayedAnimationWidget>
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _animation,
+      animation: _controller,
       builder: (context, child) {
-        final animationValue = _animation.value.clamp(0.0, 1.0);
-        return Transform.translate(
-          offset: Offset(
-            (1 - animationValue) * 150,
-            0,
-          ), // Increased distance for off-screen start
-          child: Opacity(opacity: animationValue, child: widget.child),
+        _gradientAngle = _controller.value * 2 * math.pi;
+
+        return CustomPaint(
+          painter: _NatureBackgroundPainter(
+            leaves: _leaves,
+            animationValue: _controller.value,
+            gradientAngle: _gradientAngle,
+            isDarkMode: widget.isDarkMode,
+            random: _random,
+          ),
+          size: Size.infinite,
         );
       },
     );
   }
 }
 
+class _NatureBackgroundPainter extends CustomPainter {
+  final List<_LeafParticle> leaves;
+  final double animationValue;
+  final double gradientAngle;
+  final bool isDarkMode;
+  final math.Random random;
+
+  _NatureBackgroundPainter({
+    required this.leaves,
+    required this.animationValue,
+    required this.gradientAngle,
+    required this.isDarkMode,
+    required this.random,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Draw animated gradient background
+    final gradientCenter = Offset(
+      size.width / 2 + math.cos(gradientAngle) * size.width * 0.3,
+      size.height / 2 + math.sin(gradientAngle) * size.height * 0.2,
+    );
+
+    final gradient = RadialGradient(
+      center: Alignment(
+        (gradientCenter.dx / size.width) * 2 - 1,
+        (gradientCenter.dy / size.height) * 2 - 1,
+      ),
+      radius: 1.5,
+      colors: isDarkMode
+          ? [
+              const Color(0xFF0D2818),
+              const Color(0xFF071510),
+              const Color(0xFF000000),
+            ]
+          : [
+              const Color(0xFF2E7D32).withOpacity(0.3),
+              const Color(0xFF1B5E20).withOpacity(0.2),
+              const Color(0xFF0D3D12).withOpacity(0.4),
+            ],
+    );
+
+    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
+    final paint = Paint()..shader = gradient.createShader(rect);
+    canvas.drawRect(rect, paint);
+
+    // Draw subtle tree silhouettes at bottom
+    _drawTreeSilhouettes(canvas, size);
+
+    // Draw floating leaves
+    for (final leaf in leaves) {
+      _drawLeaf(canvas, size, leaf);
+    }
+  }
+
+  void _drawTreeSilhouettes(Canvas canvas, Size size) {
+    final treePaint = Paint()
+      ..color = (isDarkMode ? Colors.black : const Color(0xFF0D3D12))
+          .withOpacity(0.3);
+
+    // Draw several tree silhouettes at the bottom
+    final treePositions = [0.1, 0.25, 0.45, 0.7, 0.85];
+    final treeSizes = [0.15, 0.2, 0.25, 0.18, 0.22];
+
+    for (int i = 0; i < treePositions.length; i++) {
+      final x = size.width * treePositions[i];
+      final treeHeight = size.height * treeSizes[i];
+      final treeWidth = treeHeight * 0.6;
+
+      // Simple triangle tree
+      final path = Path()
+        ..moveTo(x, size.height - treeHeight)
+        ..lineTo(x - treeWidth / 2, size.height)
+        ..lineTo(x + treeWidth / 2, size.height)
+        ..close();
+
+      canvas.drawPath(path, treePaint);
+    }
+  }
+
+  void _drawLeaf(Canvas canvas, Size size, _LeafParticle leaf) {
+    // Calculate current position with animation
+    final time = animationValue * 10;
+    final wobble = math.sin(time * leaf.wobbleSpeed + leaf.wobbleOffset) * 30;
+
+    // Update Y position (falling)
+    double currentY = (leaf.y + time * leaf.speed) % (size.height + 50);
+    double currentX = leaf.x + wobble;
+
+    // Wrap X position
+    if (currentX < -20) currentX += size.width + 40;
+    if (currentX > size.width + 20) currentX -= size.width + 40;
+
+    final rotation = leaf.rotation + time * leaf.rotationSpeed;
+
+    canvas.save();
+    canvas.translate(currentX, currentY);
+    canvas.rotate(rotation);
+
+    // Draw leaf shape
+    final leafPaint = Paint()
+      ..color = Color(0xFF4CAF50).withOpacity(leaf.opacity * 0.7)
+      ..style = PaintingStyle.fill;
+
+    final leafPath = Path()
+      ..moveTo(0, -leaf.size / 2)
+      ..quadraticBezierTo(
+        leaf.size / 3,
+        -leaf.size / 4,
+        leaf.size / 4,
+        0,
+      )
+      ..quadraticBezierTo(
+        leaf.size / 3,
+        leaf.size / 4,
+        0,
+        leaf.size / 2,
+      )
+      ..quadraticBezierTo(
+        -leaf.size / 3,
+        leaf.size / 4,
+        -leaf.size / 4,
+        0,
+      )
+      ..quadraticBezierTo(
+        -leaf.size / 3,
+        -leaf.size / 4,
+        0,
+        -leaf.size / 2,
+      );
+
+    canvas.drawPath(leafPath, leafPaint);
+
+    // Draw leaf vein
+    final veinPaint = Paint()
+      ..color = Color(0xFF2E7D32).withOpacity(leaf.opacity * 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    canvas.drawLine(
+      Offset(0, -leaf.size / 2),
+      Offset(0, leaf.size / 2),
+      veinPaint,
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _NatureBackgroundPainter oldDelegate) => true;
+}
+
+// ============================================================================
+// MODERN STEPPER WIDGET
+// ============================================================================
+class _ModernStepper extends StatefulWidget {
+  final int value;
+  final int min;
+  final int max;
+  final Function(int) onChanged;
+  final String? label;
+  final IconData? icon;
+  final Color accentColor;
+
+  const _ModernStepper({
+    required this.value,
+    this.min = 0,
+    this.max = 99,
+    required this.onChanged,
+    this.label,
+    this.icon,
+    required this.accentColor,
+  });
+
+  @override
+  State<_ModernStepper> createState() => _ModernStepperState();
+}
+
+class _ModernStepperState extends State<_ModernStepper>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _bounceController;
+  late Animation<double> _bounceAnimation;
+  bool _isIncrementing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+    );
+    _bounceAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
+      CurvedAnimation(parent: _bounceController, curve: Curves.easeOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _bounceController.dispose();
+    super.dispose();
+  }
+
+  void _increment() {
+    if (widget.value < widget.max) {
+      HapticFeedback.lightImpact();
+      _isIncrementing = true;
+      _bounceController.forward().then((_) => _bounceController.reverse());
+      widget.onChanged(widget.value + 1);
+    }
+  }
+
+  void _decrement() {
+    if (widget.value > widget.min) {
+      HapticFeedback.lightImpact();
+      _isIncrementing = false;
+      _bounceController.forward().then((_) => _bounceController.reverse());
+      widget.onChanged(widget.value - 1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool hasValue = widget.value > 0;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasValue
+              ? widget.accentColor.withOpacity(0.6)
+              : (isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.3)),
+          width: hasValue ? 2 : 1,
+        ),
+        boxShadow: hasValue
+            ? [
+                BoxShadow(
+                  color: widget.accentColor.withOpacity(0.2),
+                  blurRadius: 8,
+                  spreadRadius: 0,
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        children: [
+          // Label
+          if (widget.icon != null) ...[
+            Icon(
+              widget.icon,
+              color: hasValue
+                  ? widget.accentColor
+                  : (isDark ? Colors.white70 : Colors.grey[600]),
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+          ],
+          if (widget.label != null)
+            Expanded(
+              child: Text(
+                widget.label!,
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+
+          // Stepper controls
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Decrement button
+              GestureDetector(
+                onTap: _decrement,
+                onLongPressStart: (_) {
+                  _startContinuousDecrement();
+                },
+                onLongPressEnd: (_) {
+                  _stopContinuousChange();
+                },
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: widget.value > widget.min
+                        ? widget.accentColor.withOpacity(0.15)
+                        : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    Icons.remove,
+                    color: widget.value > widget.min
+                        ? widget.accentColor
+                        : (isDark ? Colors.white38 : Colors.grey),
+                    size: 20,
+                  ),
+                ),
+              ),
+
+              // Value display
+              const SizedBox(width: 12),
+              AnimatedBuilder(
+                animation: _bounceAnimation,
+                builder: (context, child) {
+                  return Transform.scale(
+                    scale: _bounceAnimation.value,
+                    child: Container(
+                      width: 44,
+                      alignment: Alignment.center,
+                      child: Text(
+                        '${widget.value}',
+                        style: TextStyle(
+                          color: hasValue
+                              ? widget.accentColor
+                              : (isDark ? Colors.white : Colors.black87),
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(width: 12),
+
+              // Increment button
+              GestureDetector(
+                onTap: _increment,
+                onLongPressStart: (_) {
+                  _startContinuousIncrement();
+                },
+                onLongPressEnd: (_) {
+                  _stopContinuousChange();
+                },
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: widget.value < widget.max
+                        ? widget.accentColor.withOpacity(0.15)
+                        : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    Icons.add,
+                    color: widget.value < widget.max
+                        ? widget.accentColor
+                        : (isDark ? Colors.white38 : Colors.grey),
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _isContinuouslyChanging = false;
+
+  void _startContinuousIncrement() async {
+    _isContinuouslyChanging = true;
+    while (_isContinuouslyChanging && widget.value < widget.max) {
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (_isContinuouslyChanging && mounted) {
+        _increment();
+      }
+    }
+  }
+
+  void _startContinuousDecrement() async {
+    _isContinuouslyChanging = true;
+    while (_isContinuouslyChanging && widget.value > widget.min) {
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (_isContinuouslyChanging && mounted) {
+        _decrement();
+      }
+    }
+  }
+
+  void _stopContinuousChange() {
+    _isContinuouslyChanging = false;
+  }
+}
+
+// ============================================================================
+// CIRCULAR GAUGE FOR SLIDERS
+// ============================================================================
+class _CircularGauge extends StatelessWidget {
+  final double value;
+  final double min;
+  final double max;
+  final String unit;
+  final Color accentColor;
+  final Function(double) onChanged;
+
+  const _CircularGauge({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.unit,
+    required this.accentColor,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final percentage = (value - min) / (max - min);
+
+    return Column(
+      children: [
+        // Arc gauge display
+        SizedBox(
+          height: 180,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Background arc
+              CustomPaint(
+                size: const Size(200, 120),
+                painter: _ArcGaugePainter(
+                  percentage: percentage,
+                  accentColor: accentColor,
+                  isDark: isDark,
+                ),
+              ),
+              // Value display
+              Positioned(
+                top: 50,
+                child: Column(
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: value, end: value),
+                      duration: const Duration(milliseconds: 200),
+                      builder: (context, animatedValue, child) {
+                        return Text(
+                          '${animatedValue.toInt()}',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 48,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        );
+                      },
+                    ),
+                    Text(
+                      unit,
+                      style: TextStyle(
+                        color: accentColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 20),
+
+        // Slider control
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [
+              SliderTheme(
+                data: SliderThemeData(
+                  activeTrackColor: accentColor,
+                  inactiveTrackColor: isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.grey.withOpacity(0.3),
+                  thumbColor: accentColor,
+                  overlayColor: accentColor.withOpacity(0.2),
+                  trackHeight: 8,
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 14,
+                    elevation: 4,
+                  ),
+                ),
+                child: Slider(
+                  value: value,
+                  min: min,
+                  max: max,
+                  onChanged: (newValue) {
+                    HapticFeedback.selectionClick();
+                    onChanged(newValue);
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${min.toInt()}$unit',
+                      style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.grey[600],
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      '${max.toInt()}$unit',
+                      style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.grey[600],
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ArcGaugePainter extends CustomPainter {
+  final double percentage;
+  final Color accentColor;
+  final bool isDark;
+
+  _ArcGaugePainter({
+    required this.percentage,
+    required this.accentColor,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height);
+    final radius = size.width / 2 - 20;
+
+    // Background arc
+    final bgPaint = Paint()
+      ..color = isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 16
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      math.pi,
+      math.pi,
+      false,
+      bgPaint,
+    );
+
+    // Active arc with gradient
+    final gradientPaint = Paint()
+      ..shader = SweepGradient(
+        center: Alignment.center,
+        startAngle: math.pi,
+        endAngle: math.pi * 2,
+        colors: [
+          accentColor.withOpacity(0.5),
+          accentColor,
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: radius))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 16
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      math.pi,
+      math.pi * percentage,
+      false,
+      gradientPaint,
+    );
+
+    // Glow effect
+    final glowPaint = Paint()
+      ..color = accentColor.withOpacity(0.3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 24
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      math.pi,
+      math.pi * percentage,
+      false,
+      glowPaint,
+    );
+
+    // Draw tick marks
+    final tickPaint = Paint()
+      ..color = isDark ? Colors.white38 : Colors.grey
+      ..strokeWidth = 2;
+
+    for (int i = 0; i <= 10; i++) {
+      final angle = math.pi + (math.pi * i / 10);
+      final innerRadius = radius - 24;
+      final outerRadius = radius + 24;
+
+      final start = Offset(
+        center.dx + innerRadius * math.cos(angle),
+        center.dy + innerRadius * math.sin(angle),
+      );
+      final end = Offset(
+        center.dx + outerRadius * math.cos(angle),
+        center.dy + outerRadius * math.sin(angle),
+      );
+
+      canvas.drawLine(start, end, tickPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArcGaugePainter oldDelegate) =>
+      percentage != oldDelegate.percentage;
+}
+
+// ============================================================================
+// MODERN SELECTION CARD
+// ============================================================================
+class _SelectionCard extends StatefulWidget {
+  final bool isSelected;
+  final String label;
+  final VoidCallback onTap;
+  final Color accentColor;
+
+  const _SelectionCard({
+    required this.isSelected,
+    required this.label,
+    required this.onTap,
+    required this.accentColor,
+  });
+
+  @override
+  State<_SelectionCard> createState() => _SelectionCardState();
+}
+
+class _SelectionCardState extends State<_SelectionCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 100),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.97).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTapDown: (_) => _controller.forward(),
+      onTapUp: (_) {
+        _controller.reverse();
+        HapticFeedback.lightImpact();
+        widget.onTap();
+      },
+      onTapCancel: () => _controller.reverse(),
+      child: AnimatedBuilder(
+        animation: _scaleAnimation,
+        builder: (context, child) {
+          return Transform.scale(
+            scale: _scaleAnimation.value,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: widget.isSelected
+                    ? widget.accentColor.withOpacity(0.1)
+                    : (isDark
+                        ? Colors.white.withOpacity(0.05)
+                        : Colors.white.withOpacity(0.9)),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: widget.isSelected
+                      ? widget.accentColor
+                      : (isDark
+                          ? Colors.white.withOpacity(0.15)
+                          : Colors.grey.withOpacity(0.3)),
+                  width: widget.isSelected ? 2 : 1,
+                ),
+                boxShadow: widget.isSelected
+                    ? [
+                        BoxShadow(
+                          color: widget.accentColor.withOpacity(0.25),
+                          blurRadius: 12,
+                          spreadRadius: 0,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                children: [
+                  // Radio indicator
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: widget.isSelected
+                            ? widget.accentColor
+                            : (isDark ? Colors.white38 : Colors.grey),
+                        width: 2,
+                      ),
+                    ),
+                    child: widget.isSelected
+                        ? Center(
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: widget.accentColor,
+                              ),
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 16,
+                        fontWeight:
+                            widget.isSelected ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// MODERN CHIP SELECTION
+// ============================================================================
+class _SelectionChip extends StatelessWidget {
+  final bool isSelected;
+  final String label;
+  final IconData? icon;
+  final VoidCallback onTap;
+  final Color accentColor;
+
+  const _SelectionChip({
+    required this.isSelected,
+    required this.label,
+    this.icon,
+    required this.onTap,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? accentColor.withOpacity(0.15)
+              : (isDark
+                  ? Colors.white.withOpacity(0.05)
+                  : Colors.white.withOpacity(0.9)),
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(
+            color: isSelected
+                ? accentColor
+                : (isDark
+                    ? Colors.white.withOpacity(0.15)
+                    : Colors.grey.withOpacity(0.3)),
+            width: isSelected ? 2 : 1,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: accentColor.withOpacity(0.2),
+                    blurRadius: 8,
+                    spreadRadius: 0,
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 18,
+                color: isSelected
+                    ? accentColor
+                    : (isDark ? Colors.white70 : Colors.grey[700]),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected
+                    ? accentColor
+                    : (isDark ? Colors.white : Colors.black87),
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+            if (isSelected) ...[
+              const SizedBox(width: 8),
+              Icon(
+                Icons.check,
+                size: 16,
+                color: accentColor,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// kWh COUNTER - Clean tap-to-edit with quick select buttons
+// ============================================================================
+class _KwhCounter extends StatefulWidget {
+  final int value;
+  final int min;
+  final int max;
+  final Function(int) onChanged;
+  final Color accentColor;
+
+  const _KwhCounter({
+    required this.value,
+    this.min = 0,
+    this.max = 9999,
+    required this.onChanged,
+    required this.accentColor,
+  });
+
+  @override
+  State<_KwhCounter> createState() => _KwhCounterState();
+}
+
+class _KwhCounterState extends State<_KwhCounter> {
+  late TextEditingController _textController;
+  late FocusNode _focusNode;
+  bool _isEditing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.value.toString());
+    _focusNode = FocusNode();
+  }
+
+  @override
+  void didUpdateWidget(_KwhCounter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isEditing) {
+      _textController.text = widget.value.toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: widget.value > 0
+              ? widget.accentColor.withOpacity(0.5)
+              : (isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.grey.withOpacity(0.3)),
+          width: widget.value > 0 ? 2 : 1,
+        ),
+        boxShadow: widget.value > 0
+            ? [
+                BoxShadow(
+                  color: widget.accentColor.withOpacity(0.15),
+                  blurRadius: 16,
+                  spreadRadius: 0,
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        children: [
+          // Icon
+          Icon(
+            Icons.bolt,
+            size: 40,
+            color: widget.accentColor,
+          ),
+          const SizedBox(height: 16),
+
+          // Value display with inline editing
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  if (_isEditing) {
+                    // Tap again to finish editing
+                    final parsed = int.tryParse(_textController.text) ?? widget.value;
+                    final clamped = parsed.clamp(widget.min, widget.max);
+                    widget.onChanged(clamped);
+                    _focusNode.unfocus();
+                    setState(() => _isEditing = false);
+                  } else {
+                    setState(() => _isEditing = true);
+                    _textController.selection = TextSelection(
+                      baseOffset: 0,
+                      extentOffset: _textController.text.length,
+                    );
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _focusNode.requestFocus();
+                    });
+                  }
+                },
+                child: IntrinsicWidth(
+                  child: _isEditing
+                      ? EditableText(
+                          controller: _textController,
+                          focusNode: _focusNode,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          cursorColor: widget.accentColor,
+                          backgroundCursorColor: Colors.transparent,
+                          onSubmitted: (value) {
+                            final parsed = int.tryParse(value) ?? widget.value;
+                            final clamped = parsed.clamp(widget.min, widget.max);
+                            widget.onChanged(clamped);
+                            setState(() => _isEditing = false);
+                          },
+                          onTapOutside: (_) {
+                            final parsed = int.tryParse(_textController.text) ?? widget.value;
+                            final clamped = parsed.clamp(widget.min, widget.max);
+                            widget.onChanged(clamped);
+                            setState(() => _isEditing = false);
+                          },
+                        )
+                      : Text(
+                          '${widget.value}',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'kWh',
+                style: TextStyle(
+                  color: widget.accentColor,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 8),
+
+          // Tap to edit hint
+          Text(
+            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            style: TextStyle(
+              color: isDark ? Colors.white38 : Colors.grey,
+              fontSize: 13,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Quick select buttons
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [50, 100, 200, 500].map((value) {
+              final isSelected = widget.value == value;
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onChanged(value);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? widget.accentColor.withOpacity(0.2)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.grey.withOpacity(0.1)),
+                    borderRadius: BorderRadius.circular(25),
+                    border: Border.all(
+                      color: isSelected
+                          ? widget.accentColor
+                          : Colors.transparent,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Text(
+                    '$value',
+                    style: TextStyle(
+                      color: isSelected
+                          ? widget.accentColor
+                          : (isDark ? Colors.white70 : Colors.grey[700]),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// SIMPLE NUMBER STEPPER - For household members, etc.
+// ============================================================================
+class _SimpleNumberStepper extends StatefulWidget {
+  final int value;
+  final int min;
+  final int max;
+  final String? label;
+  final Function(int) onChanged;
+  final Color accentColor;
+
+  const _SimpleNumberStepper({
+    required this.value,
+    this.min = 0,
+    this.max = 99,
+    this.label,
+    required this.onChanged,
+    required this.accentColor,
+  });
+
+  @override
+  State<_SimpleNumberStepper> createState() => _SimpleNumberStepperState();
+}
+
+class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
+  late TextEditingController _textController;
+  late FocusNode _focusNode;
+  bool _isEditing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.value.toString());
+    _focusNode = FocusNode();
+  }
+
+  @override
+  void didUpdateWidget(_SimpleNumberStepper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isEditing) {
+      _textController.text = widget.value.toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _increment() {
+    if (widget.value < widget.max) {
+      HapticFeedback.lightImpact();
+      widget.onChanged(widget.value + 1);
+    }
+  }
+
+  void _decrement() {
+    if (widget.value > widget.min) {
+      HapticFeedback.lightImpact();
+      widget.onChanged(widget.value - 1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: widget.value > 0
+              ? widget.accentColor.withOpacity(0.5)
+              : (isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.grey.withOpacity(0.3)),
+          width: widget.value > 0 ? 2 : 1,
+        ),
+        boxShadow: widget.value > 0
+            ? [
+                BoxShadow(
+                  color: widget.accentColor.withOpacity(0.15),
+                  blurRadius: 12,
+                  spreadRadius: 0,
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        children: [
+          if (widget.label != null) ...[
+            Text(
+              widget.label!,
+              style: TextStyle(
+                color: isDark ? Colors.white70 : Colors.grey[600],
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+
+          // Stepper row with up/down arrows on sides
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Decrement button
+              GestureDetector(
+                onTap: _decrement,
+                onLongPressStart: (_) => _startContinuousDecrement(),
+                onLongPressEnd: (_) => _stopContinuous(),
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: widget.value > widget.min
+                        ? widget.accentColor.withOpacity(0.15)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.grey.withOpacity(0.1)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    Icons.remove_rounded,
+                    color: widget.value > widget.min
+                        ? widget.accentColor
+                        : (isDark ? Colors.white24 : Colors.grey),
+                    size: 32,
+                  ),
+                ),
+              ),
+
+              // Value display (tap to edit)
+              const SizedBox(width: 32),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  if (_isEditing) {
+                    // Tap again to finish editing
+                    final parsed = int.tryParse(_textController.text) ?? widget.value;
+                    final clamped = parsed.clamp(widget.min, widget.max);
+                    widget.onChanged(clamped);
+                    _focusNode.unfocus();
+                    setState(() => _isEditing = false);
+                  } else {
+                    setState(() => _isEditing = true);
+                    _textController.selection = TextSelection(
+                      baseOffset: 0,
+                      extentOffset: _textController.text.length,
+                    );
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _focusNode.requestFocus();
+                    });
+                  }
+                },
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 60),
+                  alignment: Alignment.center,
+                  child: IntrinsicWidth(
+                    child: _isEditing
+                        ? EditableText(
+                            controller: _textController,
+                            focusNode: _focusNode,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: widget.value > 0
+                                  ? widget.accentColor
+                                  : (isDark ? Colors.white : Colors.black87),
+                              fontSize: 56,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            cursorColor: widget.accentColor,
+                            backgroundCursorColor: Colors.transparent,
+                            onSubmitted: (value) {
+                              final parsed = int.tryParse(value) ?? widget.value;
+                              final clamped = parsed.clamp(widget.min, widget.max);
+                              widget.onChanged(clamped);
+                              setState(() => _isEditing = false);
+                            },
+                            onTapOutside: (_) {
+                              final parsed = int.tryParse(_textController.text) ?? widget.value;
+                              final clamped = parsed.clamp(widget.min, widget.max);
+                              widget.onChanged(clamped);
+                              setState(() => _isEditing = false);
+                            },
+                          )
+                        : Text(
+                            '${widget.value}',
+                            style: TextStyle(
+                              color: widget.value > 0
+                                  ? widget.accentColor
+                                  : (isDark ? Colors.white : Colors.black87),
+                              fontSize: 56,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 32),
+
+              // Increment button
+              GestureDetector(
+                onTap: _increment,
+                onLongPressStart: (_) => _startContinuousIncrement(),
+                onLongPressEnd: (_) => _stopContinuous(),
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: widget.value < widget.max
+                        ? widget.accentColor.withOpacity(0.15)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.grey.withOpacity(0.1)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    Icons.add_rounded,
+                    color: widget.value < widget.max
+                        ? widget.accentColor
+                        : (isDark ? Colors.white24 : Colors.grey),
+                    size: 32,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _isContinuous = false;
+
+  void _startContinuousIncrement() async {
+    _isContinuous = true;
+    while (_isContinuous && widget.value < widget.max && mounted) {
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (_isContinuous && mounted) _increment();
+    }
+  }
+
+  void _startContinuousDecrement() async {
+    _isContinuous = true;
+    while (_isContinuous && widget.value > widget.min && mounted) {
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (_isContinuous && mounted) _decrement();
+    }
+  }
+
+  void _stopContinuous() {
+    _isContinuous = false;
+  }
+}
+
+// ============================================================================
+// SURVEY PAGE
+// ============================================================================
 class SurveyPage extends StatefulWidget {
   final bool forceReset;
-  
+
   const SurveyPage({super.key, this.forceReset = false});
 
   @override
@@ -88,88 +1489,34 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   String? errorMessage;
 
   late AnimationController _animationController;
-  VideoPlayerController? _videoController;
 
   // Progress tracking
   Map<String, dynamic>? progressData;
   bool hasExistingProgress = false;
 
-  // Add variable to track slider totals
+  // Intro screen state
+  bool _showIntro = true;
+
+  // Theme colors
+  Color get accentColor {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
+  }
 
   @override
   void initState() {
     super.initState();
     _initializeSurvey();
-    _initializeVideo();
     _animationController = AnimationController(
-      duration: Duration(milliseconds: 960), // Increased by 20%
+      duration: const Duration(milliseconds: 600),
       vsync: this,
     );
 
-    // Start animation after a small delay to ensure widget is built
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _animationController.forward();
       }
     });
-  }
-
-  Future<void> _initializeVideo() async {
-    try {
-      // Fetch video URL from splash endpoint
-      String? accessToken = await _getAccessToken();
-      if (accessToken == null) return;
-
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/feed/splash?limit=1'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final posts = data['data']?['posts'] as List<dynamic>?;
-        
-        if (posts != null && posts.isNotEmpty) {
-          final videoUrl = posts[0]['videoUrl'] as String?;
-          
-          if (videoUrl != null) {
-            // Initialize video player with the fetched URL
-            try {
-              _videoController = VideoPlayerController.networkUrl(
-                Uri.parse(videoUrl),
-              )
-                ..setLooping(true)
-                ..setVolume(0.0);
-              
-              // Add error listener
-              _videoController!.addListener(() {
-                if (_videoController!.value.hasError) {
-                  print('Video player error: ${_videoController!.value.errorDescription}');
-                  if (mounted) setState(() {});
-                }
-              });
-              
-              _videoController!.initialize().then((_) {
-                if (mounted && !_videoController!.value.hasError) {
-                  setState(() {});
-                  _videoController?.play();
-                }
-              }).catchError((error) {
-                print('Error initializing video: $error');
-                if (mounted) setState(() {});
-              });
-            } catch (e) {
-              print('Error setting up video player: $e');
-            }
-          }
-        }
-      }
-    } catch (e) {
-      print('Error initializing video: $e');
-    }
   }
 
   Future<void> _initializeSurvey() async {
@@ -196,8 +1543,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           progressData = data;
           hasExistingProgress = data['completedQuestions'] > 0;
 
-          // If user has completed all questions, redirect to dashboard
-          // UNLESS forceReset parameter is true (for reset progress)
           if (data['isCompleted'] == true && !widget.forceReset) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               context.go('/dashboard');
@@ -205,7 +1550,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             return;
           }
 
-          // Set current question to next incomplete question
           if (data['nextQuestion'] != null) {
             currentQuestionIndex = (data['nextQuestion'] as int) - 1;
           }
@@ -234,9 +1578,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
 
       final response = await http.get(
-        Uri.parse(
-          'https://bckn.bytespheredigital.com/api/onboarding/questions',
-        ),
+        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/questions'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $accessToken',
@@ -247,10 +1589,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         final data = json.decode(response.body);
         final questionsData = data['questions'] as Map<String, dynamic>;
 
-        // Flatten all questions from different categories into a single list
         List<Map<String, dynamic>> allQuestions = [];
 
-        // Process each category (transport, diet, electricity, lifestyle)
         questionsData.forEach((category, categoryQuestions) {
           if (categoryQuestions is List) {
             for (var question in categoryQuestions) {
@@ -259,29 +1599,23 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 'question': question['question'],
                 'field': question['field'],
                 'type': question['type'],
-                'category': category, // Store the category for internal use
+                'category': category,
               };
 
-              // Handle options if they exist
               if (question['options'] != null) {
-                processedQuestion['options'] =
-                    (question['options'] as List)
-                        .map(
-                          (option) => {
-                            'value': option['value'],
-                            'label': option['label'],
-                            'icon': option['icon'],
-                          },
-                        )
-                        .toList();
+                processedQuestion['options'] = (question['options'] as List)
+                    .map((option) => {
+                          'value': option['value'],
+                          'label': option['label'],
+                          'icon': option['icon'],
+                        })
+                    .toList();
               }
 
-              // Handle conditional questions
               if (question['condition'] != null) {
                 processedQuestion['condition'] = question['condition'];
               }
 
-              // Handle slider-specific properties
               if (question['type'] == 'slider') {
                 processedQuestion['min'] = question['min'];
                 processedQuestion['max'] = question['max'];
@@ -292,7 +1626,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 }
               }
 
-              // Handle number input properties
               if (question['type'] == 'number_input') {
                 if (question['placeholder'] != null) {
                   processedQuestion['placeholder'] = question['placeholder'];
@@ -305,7 +1638,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 }
               }
 
-              // Handle multi_input properties
               if (question['type'] == 'multi_input') {
                 if (question['categories'] != null) {
                   processedQuestion['categories'] = question['categories'];
@@ -329,12 +1661,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           isLoading = false;
         });
 
-        // Navigate to the correct question if resuming
         if (hasExistingProgress && currentQuestionIndex > 0) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _pageController.animateToPage(
               currentQuestionIndex,
-              duration: Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 300),
               curve: Curves.easeInOut,
             );
           });
@@ -352,8 +1683,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
     } catch (e) {
       setState(() {
-        errorMessage =
-            e.toString();
+        errorMessage = e.toString();
         isLoading = false;
       });
     }
@@ -373,7 +1703,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         return;
       }
 
-      // Build submission data
       Map<String, dynamic> submissionData = {};
 
       for (int i = 0; i < questions.length; i++) {
@@ -389,13 +1718,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           } else if (question['type'] == 'number_input') {
             submissionData[field] = selectedAnswers[i];
           } else if (question['type'] == 'multi_select') {
-            // For multi-select, selectedAnswers[i] should be a List<String>
             submissionData[field] = selectedAnswers[i];
           } else if (question['type'] == 'multi_input') {
-            // For multi-input, flatten the nested structure
             final multiInputData = selectedAnswers[i] as Map<String, dynamic>?;
             if (multiInputData != null) {
-              // Add each field from the multi-input directly to submissionData
               multiInputData.forEach((key, value) {
                 if (value != null && value > 0) {
                   submissionData[key] = value;
@@ -417,24 +1743,18 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
-
-        // Navigate to carbon footprint result page
         final carbonData = responseData['carbonData'];
         final totalFootprint = carbonData['totalCarbonFootprint'];
-        
 
         if (mounted) {
           context.go('/carbon-footprint-result/${totalFootprint.toDouble()}');
         }
       } else {
         final errorData = json.decode(response.body);
-        print(errorData);
-        print('🔥🔥🔥🔥🔥🔥🔥');
         _showError(errorData ?? 'Failed to submit survey');
       }
     } catch (e) {
       _showError(e.toString());
-      // _showError('Network error. Please check your connection.');
     } finally {
       setState(() {
         isSubmitting = false;
@@ -445,10 +1765,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   void _selectAnswer(dynamic value) {
     setState(() {
       selectedAnswers[currentQuestionIndex] = value;
-      
-      // Update slider total when a slider answer changes
 
-      // Clear answers for questions that become invalid
       String changedField = questions[currentQuestionIndex]['field'];
       for (int i = currentQuestionIndex + 1; i < questions.length; i++) {
         final question = questions[i];
@@ -460,8 +1777,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
     });
   }
-
-  // Add method to calculate slider total
 
   void _selectMultiAnswer(String value) {
     setState(() {
@@ -484,7 +1799,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       setState(() {
         currentQuestionIndex++;
 
-        // Skip questions that shouldn't be shown
         while (currentQuestionIndex < questions.length - 1 &&
             !_shouldShowQuestion(currentQuestionIndex)) {
           selectedAnswers[currentQuestionIndex] = null;
@@ -494,7 +1808,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       _pageController.animateToPage(
         currentQuestionIndex,
-        duration: Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
     }
@@ -506,7 +1820,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         currentQuestionIndex--;
       });
       _pageController.previousPage(
-        duration: Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
     }
@@ -521,12 +1835,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       SnackBar(
         content: Text(message),
         backgroundColor: Colors.red,
-        duration: Duration(seconds: 3),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
-
-
 
   bool _shouldShowQuestion(int questionIndex) {
     final question = questions[questionIndex];
@@ -537,7 +1849,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     final conditionField = condition['field'];
     final conditionValues = List<String>.from(condition['values']);
 
-    // Find the question with the matching field
     for (int i = 0; i < questions.length; i++) {
       if (questions[i]['field'] == conditionField) {
         final answer = selectedAnswers[i];
@@ -557,770 +1868,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     return false;
   }
 
-
-  Widget _buildAnimatedMultiInputQuestion(Map<String, dynamic> question, int questionIndex) {
-    // Initialize answer map if not present
-    if (selectedAnswers[questionIndex] == null) {
-      selectedAnswers[questionIndex] = {};
-    }
-    Map<String, dynamic> answerMap = Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
-
-    // Get categories and classes with null safety
-    final categories = question['categories'] as List<dynamic>? ?? [];
-    final classes = question['classes'] as List<dynamic>? ?? [];
-
-    // Store controllers to prevent disposal issues
-    Map<String, TextEditingController> controllers = {};
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(height: 40),
-          Text(
-            question['question'],
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              height: 1.2,
-            ),
-          ).animate().slideY(
-            begin: 3.0,
-            end: 0.0,
-            duration: 250.ms,
-          ),
-          if (question['description'] != null) ...[
-            SizedBox(height: 16),
-            Text(
-              question['description'],
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
-                fontSize: 16,
-              ),
-            ),
-          ],
-          SizedBox(height: 24),
-          ...List.generate(
-            categories.length,
-            (catIdx) {
-              final category = categories[catIdx];
-              return _DelayedAnimationWidget(
-                delay: Duration(milliseconds: 150 + (catIdx * 100)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: context.selectedOptionRingPageGraphColor.withAlpha(26),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        category['name'] ?? 'Category ${catIdx + 1}',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 12),
-                    ...List.generate(
-                      classes.length,
-                      (classIdx) {
-                        final flightClass = classes[classIdx];
-                        final fieldKey = '${category['field']}_${flightClass.toString().replaceAll(' ', '_')}';
-                        
-                        // Create or get existing controller
-                        if (!controllers.containsKey(fieldKey)) {
-                          controllers[fieldKey] = TextEditingController(
-                            text: answerMap[fieldKey]?.toString() ?? '',
-                          );
-                        }
-                        final controller = controllers[fieldKey]!;
-                        
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8.0),
-                          child: Container(
-                            padding: EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              border: Border.all(
-                                color: (answerMap[fieldKey] != null && answerMap[fieldKey] > 0) 
-                                    ? context.selectedOptionRingPageGraphColor
-                                    : context.unselectedOptionRingPageGraphColor,
-                                width: (answerMap[fieldKey] != null && answerMap[fieldKey] > 0) ? 2 : 1,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    flightClass.toString(),
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(width: 12),
-                                SizedBox(
-                                  width: 80,
-                                  child: TextField(
-                                    controller: controller,
-                                    keyboardType: TextInputType.number,
-                                    textAlign: TextAlign.center,
-                                    textInputAction: TextInputAction.next,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: '0',
-                                      hintStyle: TextStyle(
-                                        color: context.signUpTextHeader.withAlpha(128),
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(6),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withOpacity(0.5),
-                                        ),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(6),
-                                        borderSide: BorderSide(
-                                          color: Color(0xFF4CAF50),
-                                          width: 2,
-                                        ),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(6),
-                                        borderSide: BorderSide(
-                                          color: context.unselectedOptionRingPageGraphColor.withAlpha(128),
-                                        ),
-                                      ),
-                                      contentPadding: EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                      filled: true,
-                                      fillColor: context.dashboardBackground,
-                                    ),
-                                    onChanged: (value) {
-                                      int? numValue = int.tryParse(value);
-                                      answerMap[fieldKey] = numValue ?? 0;
-                                      selectedAnswers[questionIndex] = Map<String, dynamic>.from(answerMap);
-                                      // Trigger a rebuild to update border colors
-                                      setState(() {});
-                                    },
-                                    onSubmitted: (value) {
-                                      // Move focus to next field or unfocus if this is the last field
-                                      FocusScope.of(context).nextFocus();
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    SizedBox(height: 20),
-                  ],
-                ),
-              );
-            },
-          ),
-          // Add some bottom padding for better scrolling experience
-          SizedBox(height: 40),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuestionWidget(int questionIndex) {
-    // Safety check for questions bounds
-    if (questions.isEmpty || questionIndex >= questions.length || questionIndex < 0) {
-      return Container(
-        child: Center(
-          child: Text(
-            'Question not available',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-            ),
-          ),
-        ),
-      );
-    }
-
-    final question = questions[questionIndex];
-    final questionType = question['type'];
-
-    switch (questionType) {
-      case 'single_choice':
-        return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
-      case 'slider':
-        return _buildAnimatedSliderQuestion(question, questionIndex);
-      case 'number_input':
-        return _buildAnimatedNumberInputQuestion(question, questionIndex);
-      case 'multi_select':
-        return _buildAnimatedMultiSelectQuestion(question, questionIndex);
-      case 'multi_input':
-        return _buildAnimatedMultiInputQuestion(question, questionIndex);
-      default:
-        return _buildAnimatedSingleChoiceQuestion(question, questionIndex);
-    }
-  }
-
-  Widget _buildAnimatedSingleChoiceQuestion(
-    Map<String, dynamic> question,
-    int questionIndex,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 40),
-        // Question text - animates from bottom to top first
-        Text(
-          question['question'],
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-          ),
-        ).animate().slideY(
-          begin: 3.0, // Start from bottom
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 900ms
-        ),
-        SizedBox(height: 40),
-        // Options - animate from right after question animation
-        Expanded(
-          child: ListView.builder(
-            itemCount: question['options'].length,
-            itemBuilder: (context, optionIndex) {
-              bool isSelected = selectedAnswers[questionIndex] == optionIndex;
-              final option = question['options'][optionIndex];
-
-              return _DelayedAnimationWidget(
-                delay: Duration(
-                  milliseconds: 200 + (optionIndex * 25),
-                ), // Tighter staggered delays
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: GestureDetector(
-                    onTap: () => _selectAnswer(optionIndex),
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.5),
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.transparent,
-                              border: Border.all(
-                                color:
-                                    isSelected
-                                        ? context
-                                            .selectedOptionRingPageGraphColor
-                                        : context
-                                            .unselectedOptionRingPageGraphColor,
-                                width: 2,
-                              ),
-                            ),
-                            child:
-                                isSelected
-                                    ? Icon(
-                                      Icons.circle,
-                                      color:
-                                          context
-                                              .selectedOptionRingPageGraphColor,
-                                      size: 12,
-                                    )
-                                    : null,
-                          ),
-                          SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              option['label'],
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ).animate().slideX(
-          begin: 1.0, // Start from right
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 500ms
-          delay: 150.ms, // Reduced from 600ms to start sooner
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAnimatedNumberInputQuestion(
-    Map<String, dynamic> question,
-    int questionIndex,
-  ) {
-    TextEditingController controller = TextEditingController();
-
-    if (selectedAnswers[questionIndex] != null) {
-      controller.text = selectedAnswers[questionIndex].toString();
-    }
-
-    return GestureDetector(
-      onTap: () {
-        // This will unfocus any currently focused widget
-        FocusScope.of(context).unfocus();
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(height: 40),
-          // Question text - animates from bottom to top first
-          Text(
-            question['question'],
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              height: 1.2,
-            ),
-          ).animate().slideY(
-            begin: 3.0, // Start from bottom
-            end: 0.0, // Move to original position
-            duration: 250.ms,
-          ),
-          SizedBox(height: 40),
-          // Input field - animates from right after question animation
-          GestureDetector(
-            onTap: () {
-              // Prevent the outer GestureDetector from unfocusing when tapping the input
-            },
-            child: Container(
-              padding: EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.5),
-                  width: 2,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                style: TextStyle(color: Colors.black, fontSize: 18),
-                decoration: InputDecoration(
-                  hintText: question['placeholder'] ?? 'Enter number',
-                  hintStyle: TextStyle(color: Colors.grey[600]),
-                  border: InputBorder.none,
-                ),
-                onChanged: (value) {
-                  // Store the value without calling setState immediately
-                  // This prevents the TextField from losing focus during typing
-                  if (value.isNotEmpty) {
-                    final numValue = int.tryParse(value);
-                    if (numValue != null) {
-                      selectedAnswers[questionIndex] = numValue;
-                    }
-                  } else {
-                    selectedAnswers[questionIndex] = null;
-                  }
-                },
-                onSubmitted: (value) {
-                  // This will be called when user presses "Done" on keyboard
-                  final trimmedValue = value.trim();
-                  setState(() {
-                    if (trimmedValue.isNotEmpty) {
-                      final numValue = int.tryParse(trimmedValue);
-                      if (numValue != null) {
-                        selectedAnswers[questionIndex] = numValue;
-                      }
-                    } else {
-                      selectedAnswers[questionIndex] = null;
-                    }
-                  });
-                  // TextField will automatically lose focus after onSubmitted
-                  FocusScope.of(context).unfocus();
-                },
-                onEditingComplete: () {
-                  // Also update state when editing is complete (e.g., focus lost)
-                  setState(() {
-                    final value = controller.text.trim();
-                    if (value.isNotEmpty) {
-                      final numValue = int.tryParse(value);
-                      if (numValue != null) {
-                        selectedAnswers[questionIndex] = numValue;
-                      }
-                    } else {
-                      selectedAnswers[questionIndex] = null;
-                    }
-                  });
-                },
-              ),
-            ),
-          ).animate().slideX(
-            begin: 1.0,
-            end: 0.0,
-            duration: 250.ms,
-            delay: 150.ms,
-          ),
-          Spacer(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAnimatedMultiSelectQuestion(
-    Map<String, dynamic> question,
-    int questionIndex,
-  ) {
-    List<String> currentSelection = List<String>.from(
-      selectedAnswers[questionIndex] ?? [],
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 40),
-        // Question section - animates from bottom to top first
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              question['question'],
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                height: 1.2,
-              ),
-            ),
-            SizedBox(height: 20),
-            Text(
-              'Select all that apply',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
-                fontSize: 16,
-              ),
-            ),
-          ],
-        ).animate().slideY(
-          begin: 3.0, // Start from bottom
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 900ms
-        ),
-        SizedBox(height: 40),
-        // Options - animate from right after question animation
-        Expanded(
-          child: ListView.builder(
-            itemCount: question['options'].length,
-            itemBuilder: (context, optionIndex) {
-              final option = question['options'][optionIndex];
-              bool isSelected = currentSelection.contains(option['value']);
-
-              return _DelayedAnimationWidget(
-                delay: Duration(
-                  milliseconds: 200 + (optionIndex * 25),
-                ), // Tighter staggered delays
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: GestureDetector(
-                    onTap: () => _selectMultiAnswer(option['value']),
-                    child: Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        border: Border.all(
-                          color:
-                              isSelected
-                                  ? context.selectedOptionRingPageGraphColor
-                                  : context.unselectedOptionRingPageGraphColor,
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.rectangle,
-                              borderRadius: BorderRadius.circular(4),
-                              color:
-                                  isSelected
-                                      ? context.selectedOptionRingPageGraphColor
-                                      : Colors.transparent,
-                              border: Border.all(
-                                color:
-                                    isSelected
-                                        ? context
-                                            .selectedOptionRingPageGraphColor
-                                        : context
-                                            .unselectedOptionRingPageGraphColor,
-                                width: 2,
-                              ),
-                            ),
-                            child:
-                                isSelected
-                                    ? Icon(
-                                      Icons.check,
-                                      color: Colors.white,
-                                      size: 16,
-                                    )
-                                    : null,
-                          ),
-                          SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              option['label'],
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ).animate().slideX(
-          begin: 1.0, // Start from right
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 500ms
-          delay: 150.ms, // Reduced from 600ms to start sooner
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAnimatedSliderQuestion(
-    Map<String, dynamic> question,
-    int questionIndex,
-  ) {
-    double currentValue =
-        (selectedAnswers[questionIndex] ?? question['min']).toDouble();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 40),
-        // Question section - animates from bottom to top first
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              question['question'],
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                height: 1.2,
-              ),
-            ),
-            if (question['description'] != null) ...[
-              SizedBox(height: 16),
-              Text(
-                question['description'],
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ],
-        ).animate().slideY(
-          begin: 3.0, // Start from bottom
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 900ms
-        ),
-        SizedBox(height: 40),
-        // Slider section - animates from right after question animation
-        Container(
-          padding: EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            border: Border.all(
-              color: Colors.white.withOpacity(0.5),
-              width: 2,
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            children: [
-              Text(
-                '${currentValue.toInt()}${question['unit'] ?? ''}',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 20),
-              Slider(
-                value: currentValue,
-                min: question['min'].toDouble(),
-                max: question['max'].toDouble(),
-                divisions:
-                    ((question['max'] - question['min']) / question['step'])
-                        .round(),
-                activeColor: AppColors.startButtonChallengesPage,
-                inactiveColor: context.unselectedOptionRingPageGraphColor,
-                onChanged: (value) {
-                  setState(() {
-                    selectedAnswers[questionIndex] = value.round();
-                  });
-                },
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${question['min']}${question['unit'] ?? ''}',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
-                      fontSize: 14,
-                    ),
-                  ),
-                  Text(
-                    '${question['max']}${question['unit'] ?? ''}',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ).animate().slideX(
-          begin: 1.0, // Start from right
-          end: 0.0, // Move to original position
-          duration: 250.ms, // Reduced from 500ms
-          delay: 150.ms, // Reduced from 600ms to start sooner
-        ),
-      ],
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Scaffold(
-      backgroundColor: context.dashboardBackground,
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 64, color: Colors.red),
-                SizedBox(height: 16),
-                Text(
-                  errorMessage ?? 'Something went wrong',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: () => _initializeSurvey(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.startButtonChallengesPage,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                  ),
-                  child: Text('Retry'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLoadingState() {
-    return Scaffold(
-      backgroundColor: context.dashboardBackground,
-      body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircularProgressIndicator(
-                color: AppColors.startButtonChallengesPage,
-              ),
-              SizedBox(height: 16),
-              Text(
-                hasExistingProgress
-                    ? 'Resuming your survey...'
-                    : 'Loading questions...',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              if (progressData != null) ...[
-                SizedBox(height: 8),
-                Text(
-                  'Progress: ${progressData!['completedQuestions']}/${progressData!['totalQuestions']} questions',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   bool _isCurrentQuestionAnswered() {
-    // Check if questions list is empty or currentQuestionIndex is out of bounds
-    if (questions.isEmpty || currentQuestionIndex >= questions.length || currentQuestionIndex < 0) {
+    if (questions.isEmpty ||
+        currentQuestionIndex >= questions.length ||
+        currentQuestionIndex < 0) {
       return false;
     }
 
@@ -1329,12 +1880,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
     if (answer == null) return false;
 
-    // For multi-select questions, check if at least one option is selected
     if (question['type'] == 'multi_select') {
       return (answer as List).isNotEmpty;
     }
 
-    // For multi-input questions, check if at least one field has a value > 0
     if (question['type'] == 'multi_input') {
       if (answer is Map) {
         return answer.values.any((value) => value != null && value > 0);
@@ -1344,6 +1893,851 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
     return true;
   }
+
+  // ============================================================================
+  // QUESTION WIDGETS
+  // ============================================================================
+
+  Widget _buildQuestionWidget(int questionIndex) {
+    if (questions.isEmpty ||
+        questionIndex >= questions.length ||
+        questionIndex < 0) {
+      return const Center(
+        child: Text(
+          'Question not available',
+          style: TextStyle(color: Colors.white, fontSize: 16),
+        ),
+      );
+    }
+
+    final question = questions[questionIndex];
+    final questionType = question['type'];
+
+    switch (questionType) {
+      case 'single_choice':
+        return _buildModernSingleChoice(question, questionIndex);
+      case 'slider':
+        return _buildModernSlider(question, questionIndex);
+      case 'number_input':
+        return _buildModernNumberInput(question, questionIndex);
+      case 'multi_select':
+        return _buildModernMultiSelect(question, questionIndex);
+      case 'multi_input':
+        return _buildModernMultiInput(question, questionIndex);
+      default:
+        return _buildModernSingleChoice(question, questionIndex);
+    }
+  }
+
+  Widget _buildModernSingleChoice(
+      Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        // Question text
+        Text(
+          question['question'],
+          style: TextStyle(
+            color: isDark ? Colors.white : Colors.black87,
+            fontSize: 26,
+            fontWeight: FontWeight.bold,
+            height: 1.3,
+          ),
+        )
+            .animate()
+            .fadeIn(duration: 300.ms)
+            .slideY(begin: 0.3, end: 0, duration: 300.ms),
+        const SizedBox(height: 32),
+        // Options
+        Expanded(
+          child: ListView.builder(
+            itemCount: question['options'].length,
+            itemBuilder: (context, optionIndex) {
+              bool isSelected = selectedAnswers[questionIndex] == optionIndex;
+              final option = question['options'][optionIndex];
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12.0),
+                child: _SelectionCard(
+                  isSelected: isSelected,
+                  label: option['label'],
+                  onTap: () => _selectAnswer(optionIndex),
+                  accentColor: accentColor,
+                ),
+              )
+                  .animate()
+                  .fadeIn(
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + optionIndex * 50),
+                  )
+                  .slideX(
+                    begin: 0.2,
+                    end: 0,
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + optionIndex * 50),
+                  );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModernSlider(Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    double currentValue =
+        (selectedAnswers[questionIndex] ?? question['min']).toDouble();
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Question text
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.3, end: 0, duration: 300.ms),
+          if (question['description'] != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              question['description'],
+              style: TextStyle(
+                color: isDark ? Colors.white60 : Colors.grey[600],
+                fontSize: 15,
+              ),
+            ),
+          ],
+          const SizedBox(height: 40),
+          // Circular gauge
+          _CircularGauge(
+            value: currentValue,
+            min: question['min'].toDouble(),
+            max: question['max'].toDouble(),
+            unit: question['unit'] ?? '',
+            accentColor: accentColor,
+            onChanged: (value) {
+              setState(() {
+                selectedAnswers[questionIndex] = value.round();
+              });
+            },
+          )
+              .animate()
+              .fadeIn(duration: 400.ms, delay: 150.ms)
+              .scale(begin: const Offset(0.9, 0.9), duration: 400.ms, delay: 150.ms),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernNumberInput(
+      Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    int currentValue = selectedAnswers[questionIndex] ?? 0;
+
+    // Determine if this is an electricity/kWh question or a simple number question
+    final field = (question['field'] ?? '').toString().toLowerCase();
+    final questionText = (question['question'] ?? '').toString().toLowerCase();
+    final isElectricityQuestion = field.contains('electricity') ||
+        field.contains('kwh') ||
+        questionText.contains('electricity') ||
+        questionText.contains('kwh');
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Question text
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.3, end: 0, duration: 300.ms),
+          const SizedBox(height: 40),
+          // Use kWh counter for electricity, simple stepper for others (e.g. household)
+          if (isElectricityQuestion)
+            _KwhCounter(
+              value: currentValue,
+              accentColor: accentColor,
+              onChanged: (value) {
+                setState(() {
+                  selectedAnswers[questionIndex] = value;
+                });
+              },
+            )
+                .animate()
+                .fadeIn(duration: 400.ms, delay: 150.ms)
+                .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms)
+          else
+            _SimpleNumberStepper(
+              value: currentValue,
+              accentColor: accentColor,
+              onChanged: (value) {
+                setState(() {
+                  selectedAnswers[questionIndex] = value;
+                });
+              },
+            )
+                .animate()
+                .fadeIn(duration: 400.ms, delay: 150.ms)
+                .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernMultiSelect(
+      Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    List<String> currentSelection = List<String>.from(
+      selectedAnswers[questionIndex] ?? [],
+    );
+
+    // Icon mapping for common transport options
+    IconData _getIconForOption(String value) {
+      final lowerValue = value.toLowerCase();
+      if (lowerValue.contains('car')) return Icons.directions_car;
+      if (lowerValue.contains('bus')) return Icons.directions_bus;
+      if (lowerValue.contains('train') || lowerValue.contains('metro'))
+        return Icons.train;
+      if (lowerValue.contains('bike') || lowerValue.contains('cycle'))
+        return Icons.pedal_bike;
+      if (lowerValue.contains('walk')) return Icons.directions_walk;
+      if (lowerValue.contains('scooter')) return Icons.electric_scooter;
+      if (lowerValue.contains('plane') || lowerValue.contains('flight'))
+        return Icons.flight;
+      return Icons.check_circle_outline;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        // Question text
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              question['question'],
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                height: 1.3,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Select all that apply',
+              style: TextStyle(
+                color: isDark ? Colors.white60 : Colors.grey[600],
+                fontSize: 15,
+              ),
+            ),
+          ],
+        )
+            .animate()
+            .fadeIn(duration: 300.ms)
+            .slideY(begin: 0.3, end: 0, duration: 300.ms),
+        const SizedBox(height: 32),
+        // Chip options
+        Expanded(
+          child: SingleChildScrollView(
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: List.generate(
+                question['options'].length,
+                (optionIndex) {
+                  final option = question['options'][optionIndex];
+                  bool isSelected = currentSelection.contains(option['value']);
+
+                  return _SelectionChip(
+                    isSelected: isSelected,
+                    label: option['label'],
+                    icon: _getIconForOption(option['value']),
+                    onTap: () => _selectMultiAnswer(option['value']),
+                    accentColor: accentColor,
+                  )
+                      .animate()
+                      .fadeIn(
+                        duration: 250.ms,
+                        delay: Duration(milliseconds: 80 + optionIndex * 40),
+                      )
+                      .scale(
+                        begin: const Offset(0.8, 0.8),
+                        duration: 250.ms,
+                        delay: Duration(milliseconds: 80 + optionIndex * 40),
+                      );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModernMultiInput(
+      Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (selectedAnswers[questionIndex] == null) {
+      selectedAnswers[questionIndex] = {};
+    }
+    Map<String, dynamic> answerMap =
+        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+
+    final categories = question['categories'] as List<dynamic>? ?? [];
+    final classes = question['classes'] as List<dynamic>? ?? [];
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Question text
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.3, end: 0, duration: 300.ms),
+          if (question['description'] != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              question['description'],
+              style: TextStyle(
+                color: isDark ? Colors.white60 : Colors.grey[600],
+                fontSize: 15,
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          // Categories with steppers
+          ...List.generate(
+            categories.length,
+            (catIdx) {
+              final category = categories[catIdx];
+              return Container(
+                margin: const EdgeInsets.only(bottom: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Category header
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 12, horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: accentColor.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.flight,
+                            color: accentColor,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            category['name'] ?? 'Category ${catIdx + 1}',
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black87,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                        .animate()
+                        .fadeIn(
+                          duration: 250.ms,
+                          delay: Duration(milliseconds: 100 + catIdx * 100),
+                        )
+                        .slideX(
+                          begin: 0.2,
+                          end: 0,
+                          duration: 250.ms,
+                          delay: Duration(milliseconds: 100 + catIdx * 100),
+                        ),
+                    const SizedBox(height: 12),
+                    // Class steppers
+                    ...List.generate(
+                      classes.length,
+                      (classIdx) {
+                        final flightClass = classes[classIdx];
+                        final fieldKey =
+                            '${category['field']}_${flightClass.toString().replaceAll(' ', '_')}';
+                        final currentValue = answerMap[fieldKey] ?? 0;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8.0),
+                          child: _ModernStepper(
+                            value: currentValue,
+                            min: 0,
+                            max: 99,
+                            label: flightClass.toString(),
+                            accentColor: accentColor,
+                            onChanged: (value) {
+                              setState(() {
+                                answerMap[fieldKey] = value;
+                                selectedAnswers[questionIndex] =
+                                    Map<String, dynamic>.from(answerMap);
+                              });
+                            },
+                          ),
+                        )
+                            .animate()
+                            .fadeIn(
+                              duration: 200.ms,
+                              delay: Duration(
+                                  milliseconds:
+                                      150 + catIdx * 100 + classIdx * 50),
+                            )
+                            .slideX(
+                              begin: 0.15,
+                              end: 0,
+                              duration: 200.ms,
+                              delay: Duration(
+                                  milliseconds:
+                                      150 + catIdx * 100 + classIdx * 50),
+                            );
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================================
+  // LOADING & ERROR STATES
+  // ============================================================================
+
+  Widget _buildLoadingState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+      body: Stack(
+        children: [
+          _NatureBackground(isDarkMode: isDark),
+          Container(
+            color: (isDark ? Colors.black : Colors.white).withOpacity(0.7),
+          ),
+          SafeArea(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    color: accentColor,
+                    strokeWidth: 3,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    hasExistingProgress
+                        ? 'Resuming your survey...'
+                        : 'Loading questions...',
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (progressData != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Progress: ${progressData!['completedQuestions']}/${progressData!['totalQuestions']} questions',
+                      style: TextStyle(
+                        color: isDark ? Colors.white60 : Colors.grey[600],
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+      body: Stack(
+        children: [
+          _NatureBackground(isDarkMode: isDark),
+          Container(
+            color: (isDark ? Colors.black : Colors.white).withOpacity(0.7),
+          ),
+          SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Colors.red[400],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      errorMessage ?? 'Something went wrong',
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 28),
+                    ElevatedButton(
+                      onPressed: () => _initializeSurvey(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accentColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 32, vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(25),
+                        ),
+                      ),
+                      child: const Text(
+                        'Retry',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================================
+  // METHODOLOGY INTRO SCREEN
+  // ============================================================================
+
+  Widget _buildIntroScreen() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : Colors.black87;
+
+    return Scaffold(
+      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+      body: Stack(
+        children: [
+          // Animated nature background
+          _NatureBackground(isDarkMode: isDark),
+
+          // Overlay for readability
+          Container(
+            color: (isDark ? Colors.black : Colors.white).withAlpha(153),
+          ),
+
+          // Content
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                children: [
+                  const Spacer(flex: 1),
+
+                  // Icon with glow effect
+                  Container(
+                    width: 100,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          accentColor.withAlpha(51),
+                          accentColor.withAlpha(0),
+                        ],
+                      ),
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 70,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: accentColor.withAlpha(31),
+                          border: Border.all(
+                            color: accentColor.withAlpha(77),
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.eco_rounded,
+                          size: 36,
+                          color: accentColor,
+                        ),
+                      ),
+                    ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 600.ms)
+                      .scale(begin: const Offset(0.8, 0.8), duration: 600.ms),
+
+                  const SizedBox(height: 32),
+
+                  // Title
+                  Text(
+                    'UNDERSTANDING YOUR',
+                    style: TextStyle(
+                      color: textColor.withAlpha(128),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 3,
+                    ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 500.ms, delay: 200.ms)
+                      .slideY(begin: 0.3, duration: 500.ms, delay: 200.ms),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    'Carbon Footprint',
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 500.ms, delay: 300.ms)
+                      .slideY(begin: 0.3, duration: 500.ms, delay: 300.ms),
+
+                  const SizedBox(height: 40),
+
+                  // Info cards
+                  _buildInfoCard(
+                    icon: Icons.analytics_outlined,
+                    title: 'Baseline Measurement',
+                    description:
+                        'These questions help calculate your daily carbon emissions based on your lifestyle, travel habits, and energy consumption.',
+                    delay: 400,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  _buildInfoCard(
+                    icon: Icons.trending_up_rounded,
+                    title: 'Track Your Progress',
+                    description:
+                        'Once established, your baseline allows you to see how your carbon footprint changes over time as you make eco-friendly choices.',
+                    delay: 500,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  _buildInfoCard(
+                    icon: Icons.tips_and_updates_outlined,
+                    title: 'Accuracy Matters',
+                    description:
+                        'Answer honestly and to the best of your ability. More accurate responses lead to better insights and personalized recommendations.',
+                    delay: 600,
+                  ),
+
+                  const Spacer(flex: 2),
+
+                  // Estimated time
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 18,
+                        color: textColor.withAlpha(128),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Takes about 2-3 minutes',
+                        style: TextStyle(
+                          color: textColor.withAlpha(128),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  )
+                      .animate()
+                      .fadeIn(duration: 400.ms, delay: 700.ms),
+
+                  const SizedBox(height: 20),
+
+                  // Start button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        HapticFeedback.mediumImpact();
+                        setState(() => _showIntro = false);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accentColor,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        elevation: 4,
+                        shadowColor: accentColor.withAlpha(102),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Begin Assessment',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(Icons.arrow_forward, size: 20),
+                        ],
+                      ),
+                    ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 500.ms, delay: 800.ms)
+                      .slideY(begin: 0.3, duration: 500.ms, delay: 800.ms),
+
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoCard({
+    required IconData icon,
+    required String title,
+    required String description,
+    required int delay,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : Colors.black87;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withAlpha(13)
+            : Colors.white.withAlpha(230),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withAlpha(26)
+              : Colors.grey.withAlpha(51),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: accentColor.withAlpha(26),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              icon,
+              color: accentColor,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: textColor.withAlpha(179),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    )
+        .animate()
+        .fadeIn(duration: 400.ms, delay: Duration(milliseconds: delay))
+        .slideX(begin: 0.1, duration: 400.ms, delay: Duration(milliseconds: delay));
+  }
+
+  // ============================================================================
+  // MAIN BUILD
+  // ============================================================================
 
   @override
   Widget build(BuildContext context) {
@@ -1359,152 +2753,223 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       return _buildErrorState();
     }
 
+    // Show intro screen first (for new users or when resetting progress)
+    if (_showIntro && (!hasExistingProgress || widget.forceReset)) {
+      return _buildIntroScreen();
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final progress = (currentQuestionIndex + 1) / questions.length;
+
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
       body: Stack(
         children: [
-          // Video background
-          if (_videoController != null && 
-              _videoController!.value.isInitialized && 
-              !_videoController!.value.hasError)
-            SizedBox.expand(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: _videoController!.value.size.width,
-                  height: _videoController!.value.size.height,
-                  child: VideoPlayer(_videoController!),
-                ),
-              ),
-            ),
-          // Black translucent overlay
+          // Animated nature background
+          _NatureBackground(isDarkMode: isDark),
+
+          // Overlay for readability
           Container(
-            color: Colors.black.withOpacity(0.5),
+            color: (isDark ? Colors.black : Colors.white).withOpacity(0.6),
           ),
-          // Content overlay
+
+          // Content
           SafeArea(
             child: Column(
-          children: [
-            // Header with back button
-            Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Back button (only show from question 2 onwards)
-                  currentQuestionIndex > 0
-                      ? GestureDetector(
-                        onTap: _previousQuestion,
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.arrow_back_ios_new_sharp,
-                              color: Colors.white.withOpacity(0.7),
-                              size: 15,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Back',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.7),
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20.0, vertical: 16.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Back button
+                      currentQuestionIndex > 0
+                          ? GestureDetector(
+                              onTap: _previousQuestion,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? Colors.white.withOpacity(0.1)
+                                      : Colors.black.withOpacity(0.05),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.arrow_back_ios,
+                                      color: isDark
+                                          ? Colors.white70
+                                          : Colors.black54,
+                                      size: 16,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Back',
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white70
+                                            : Colors.black54,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            )
+                          : const SizedBox(width: 80),
+
+                      // Question counter
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: accentColor.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      )
-                      : SizedBox(width: 48),
-
-                  // Question counter
-                  Text(
-                    questions.isEmpty ? '0/0' : '${currentQuestionIndex + 1}/${questions.length}',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-
-                  SizedBox(width: 48), // Balance the layout
-                ],
-              ),
-            ),
-
-            // Progress bar
-            LinearProgressIndicator(
-              value: questions.isEmpty ? 0.0 : (currentQuestionIndex + 1) / questions.length,
-              backgroundColor: context.unselectedOptionRingPageGraphColor
-                  .withAlpha(77),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                AppColors.startButtonChallengesPage,
-              ),
-            ),
-
-            // Question content
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                physics: NeverScrollableScrollPhysics(),
-                itemCount: questions.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.all(20.0),
-                    child: _buildQuestionWidget(index),
-                  );
-                },
-              ),
-            ),
-
-            // Next/Finish button
-            Padding(
-              padding: const EdgeInsets.only(right: 20.0, left: 20, bottom: 10),
-              child: SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed:
-                      _isCurrentQuestionAnswered() && !isSubmitting
-                          ? () {
-                            if (currentQuestionIndex == questions.length - 1) {
-                              // Submit survey on last question
-                              _submitSurvey();
-                            } else {
-                              _nextQuestion();
-                            }
-                          }
-                          : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.startButtonChallengesPage,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    elevation: 0,
-                  ),
-                  child:
-                      isSubmitting
-                          ? CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          )
-                          : Text(
-                            questions.isEmpty 
-                                ? 'Loading...'
-                                : (currentQuestionIndex == questions.length - 1
-                                    ? 'Finish'
-                                    : 'Next'),
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
+                        child: Text(
+                          '${currentQuestionIndex + 1}/${questions.length}',
+                          style: TextStyle(
+                            color: accentColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                           ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 80),
+                    ],
+                  ),
                 ),
-              ),
+
+                // Progress bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.black.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: AnimatedFractionallySizedBox(
+                        duration: const Duration(milliseconds: 300),
+                        widthFactor: progress,
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                accentColor.withOpacity(0.7),
+                                accentColor,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: accentColor.withOpacity(0.4),
+                                blurRadius: 6,
+                                spreadRadius: 0,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Question content
+                Expanded(
+                  child: PageView.builder(
+                    controller: _pageController,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: questions.length,
+                    itemBuilder: (context, index) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                        child: _buildQuestionWidget(index),
+                      );
+                    },
+                  ),
+                ),
+
+                // Next/Finish button
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: _isCurrentQuestionAnswered() && !isSubmitting
+                          ? () {
+                              HapticFeedback.mediumImpact();
+                              if (currentQuestionIndex ==
+                                  questions.length - 1) {
+                                _submitSurvey();
+                              } else {
+                                _nextQuestion();
+                              }
+                            }
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accentColor,
+                        disabledBackgroundColor: isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : Colors.grey.withOpacity(0.3),
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: isDark
+                            ? Colors.white38
+                            : Colors.grey,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        elevation: _isCurrentQuestionAnswered() ? 4 : 0,
+                        shadowColor: accentColor.withOpacity(0.4),
+                      ),
+                      child: isSubmitting
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  currentQuestionIndex == questions.length - 1
+                                      ? 'Finish'
+                                      : 'Next',
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (_isCurrentQuestionAnswered()) ...[
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward,
+                                    size: 20,
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
           ),
         ],
       ),
@@ -1515,57 +2980,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   void dispose() {
     _pageController.dispose();
     _animationController.dispose();
-    _videoController?.dispose();
     super.dispose();
-  }
-}
-
-class ActiveQuestionNumber extends StatelessWidget {
-  const ActiveQuestionNumber({
-    super.key,
-    required this.currentQuestionIndex,
-    required this.questions,
-  });
-
-  final int currentQuestionIndex;
-  final List<Map<String, dynamic>> questions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Text(
-        'Question ${currentQuestionIndex + 1} of ${questions.length}',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-        ),
-        textAlign: TextAlign.center,
-      ),
-    );
-  }
-}
-
-class ProgressBarTop extends StatelessWidget {
-  const ProgressBarTop({
-    super.key,
-    required this.currentQuestionIndex,
-    required this.questions,
-  });
-
-  final int currentQuestionIndex;
-  final List<Map<String, dynamic>> questions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-      child: LinearProgressIndicator(
-        value: (currentQuestionIndex + 1) / questions.length,
-        backgroundColor: Colors.white.withOpacity(0.3),
-        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF4CAF50)),
-        minHeight: 4,
-      ),
-    );
   }
 }
