@@ -1,4 +1,5 @@
 import 'package:ecohealth/constants/globals.dart';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_switch/flutter_switch.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 
@@ -388,6 +390,11 @@ class _DailyLogPageState extends State<DailyLogPage> {
           (responseData['carbonFootprint'] as num).toDouble(),
           breakdownData,
         );
+
+        // Update EcoPoints from gamification response
+        if (mounted && responseData['gamification'] != null) {
+          context.read<EcoPointsProvider>().updateFromApiResponse(responseData);
+        }
 
         if (!mounted) {
           return;

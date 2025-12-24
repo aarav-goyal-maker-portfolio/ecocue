@@ -236,7 +236,7 @@ class AppRouter {
           path: '/challenge-details',
           builder:
               (context, state) => ChallengeDetailsScreen(
-                challenge: state.extra as Map<String, dynamic>,
+                challengeData: state.extra,
               ),
         ),
         GoRoute(

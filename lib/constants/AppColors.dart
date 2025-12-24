@@ -20,7 +20,7 @@ class AppColors {
   static const Color lightImageFallbackGradientColor1 = Color(0xFFB8D4C6);
   static const Color lightImageFallbackGradientColor2 = Color(0xFFC8E6C9);
   static const Color lightImageFallbackGradientColor3 = Color(0xFF8BC34A);
-  static const Color lightStartButtonChallengesPage = Color(0xFFDEEFB2);
+  static const Color lightStartButtonChallengesPage = Color(0xFF2E7D32); // Dark green for visibility
   static const Color lightPostLikedColor = Color(0xFFFA4A38); // Keep same red
   static const Color lightPostButtonsColors = Color(0xFFB8D4C6);
   static const Color lightChallengeCardText = Color(0xFF2B4724); // Dark green for readability
@@ -50,6 +50,14 @@ class AppColors {
   static const Color lightDailyLogTextField = Color(0xFFD6E3DE);
   static const Color lightTextFieldRegisterPage = Color(0xFF9EC794);
   static const Color lightTextFieldRegisterPageBorder = Color(0xFFFFFFFF);
+
+  // EcoPoints Colors - Light Theme
+  static const Color lightEcoPointsGold = Color(0xFFFFD700);
+  static const Color lightEcoPointsGradientStart = Color(0xFFE8F5E9);
+  static const Color lightEcoPointsGradientEnd = Color(0xFFFFFFFF);
+  static const Color lightEcoPointsGlow = Color(0xFF4CAF50);
+  static const Color lightEcoPointsPositive = Color(0xFF2E7D32);
+  static const Color lightEcoPointsNegative = Color(0xFFD32F2F);
 
 
 
@@ -103,6 +111,14 @@ class AppColors {
   static const Color darkDailyLogTextField = Color(0xFF2B3630);
   static const Color darkTextFieldRegisterPage = Color(0xFF0B1210);
   static const Color darkTextFieldRegisterPageBorder = Color(0xFF26302C);
+
+  // EcoPoints Colors - Dark Theme
+  static const Color darkEcoPointsGold = Color(0xFFFFD700);
+  static const Color darkEcoPointsGradientStart = Color(0xFF1A3A1A);
+  static const Color darkEcoPointsGradientEnd = Color(0xFF2B4724);
+  static const Color darkEcoPointsGlow = Color(0xFF3BB814);
+  static const Color darkEcoPointsPositive = Color(0xFF4CAF50);
+  static const Color darkEcoPointsNegative = Color(0xFFEF5350);
 
 
 

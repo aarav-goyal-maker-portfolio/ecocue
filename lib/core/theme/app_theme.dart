@@ -477,6 +477,31 @@ extension AppThemeExtension on BuildContext {
       ? AppColors.darkTextFieldRegisterPageBorder
       : AppColors.lightTextFieldRegisterPageBorder;
 
+  // EcoPoints Colors
+  Color get ecoPointsGold => isDarkMode
+      ? AppColors.darkEcoPointsGold
+      : AppColors.lightEcoPointsGold;
+
+  Color get ecoPointsGradientStart => isDarkMode
+      ? AppColors.darkEcoPointsGradientStart
+      : AppColors.lightEcoPointsGradientStart;
+
+  Color get ecoPointsGradientEnd => isDarkMode
+      ? AppColors.darkEcoPointsGradientEnd
+      : AppColors.lightEcoPointsGradientEnd;
+
+  Color get ecoPointsGlow => isDarkMode
+      ? AppColors.darkEcoPointsGlow
+      : AppColors.lightEcoPointsGlow;
+
+  Color get ecoPointsPositive => isDarkMode
+      ? AppColors.darkEcoPointsPositive
+      : AppColors.lightEcoPointsPositive;
+
+  Color get ecoPointsNegative => isDarkMode
+      ? AppColors.darkEcoPointsNegative
+      : AppColors.lightEcoPointsNegative;
+
   // Welcome Page Colors (same for both themes)
   Color get welcomeGradientStart => AppColors.welcomeGradientStart;
   Color get welcomeGradientEnd => AppColors.welcomeGradientEnd;

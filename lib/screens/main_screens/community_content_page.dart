@@ -1,10 +1,10 @@
-
-
 import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/animated_post_actions.dart';
+import 'package:ecohealth/widgets/report_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
@@ -441,7 +441,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
     return Scaffold(
       backgroundColor: context.dashboardBackground,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: context.dashboardBackground,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
           'EcoCue',
@@ -483,9 +484,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     }
 
                     final post = posts[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 24.0),
-                      child: _buildPost(post),
+                    return AnimatedPostCard(
+                      index: index,
+                      delay: const Duration(milliseconds: 80),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 24.0),
+                        child: _buildPost(post),
+                      ),
                     );
                   },
                 ),
@@ -546,15 +551,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ],
                 ),
               ),
-              // Only show 3 dots if it's the user's own post
-              if (post.userId == currentUserId)
-                GestureDetector(
-                  onTap: () => _showPostOptions(context, post),
-                  child: Icon(
-                    Icons.more_horiz,
-                    color: context.communityPostContent,
-                  ),
+              // Show options menu for all posts
+              GestureDetector(
+                onTap: () => _showPostOptions(context, post),
+                child: Icon(
+                  Icons.more_horiz,
+                  color: context.communityPostContent,
                 ),
+              ),
             ],
           ),
         ),
@@ -575,138 +579,89 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
         const SizedBox(height: 16),
 
-        // Media content
+        // Media content with double-tap to like
         if (post.hasMedia)
-          Container(
-            margin: const EdgeInsets.all(0),
-            // height: MediaQuery.of(context).size.height * 0.4,
-            child:
-                post.hasVideo
-                    ? Center(child: _buildVideoPlayer(post))
-                    : Image.network(
-                      post.imageUrl!,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                AppColors.imageFallbackGradientColor2,
-                                AppColors.imageFallbackGradientColor1,
-                              ],
+          DoubleTapLikeOverlay(
+            isLiked: post.isLikedByUser,
+            onDoubleTap: () => _toggleLike(post),
+            child: Container(
+              margin: const EdgeInsets.all(0),
+              child:
+                  post.hasVideo
+                      ? Center(child: _buildVideoPlayer(post))
+                      : Image.network(
+                        post.imageUrl!,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            height: 200,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  AppColors.imageFallbackGradientColor2,
+                                  AppColors.imageFallbackGradientColor1,
+                                ],
+                              ),
                             ),
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.eco,
-                              color: Colors.white,
-                              size: 48,
+                            child: const Center(
+                              child: Icon(
+                                Icons.eco,
+                                color: Colors.white,
+                                size: 48,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
+            ),
           ),
 
         const SizedBox(height: 16),
 
-        // Actions
+        // Animated Actions
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              // Like button
-              GestureDetector(
+              // Animated Like button
+              AnimatedLikeButton(
+                isLiked: post.isLikedByUser,
+                likeCount: post.likesCount,
                 onTap: () => _toggleLike(post),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      post.isLikedByUser
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      color:
-                          post.isLikedByUser
-                              ? AppColors.postLikedColor
-                              : AppColors.postButtonsColors,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      post.likesCount.toString(),
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        color: AppColors.postButtonsColors,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
               ),
 
-              // Comment button
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      context.push(
-                        '/comments',
-                        extra: {
-                          'userName': post.userName,
-                          'postId': post.postId,
-                          'postContent': post.textContent,
-                          'userId': post.userId,
-                          'createdAt': post.createdAt,
-                          'commentsCount': post.commentsCount,
-                          'imageUrl': post.imageUrl,
-                          'profilePictureUrl': post.profilePictureUrl,
-                          'hasVideo': post.hasVideo,
-                          'videoUrl': post.videoUrl,
-                        },
-                      );
+              // Animated Comment button
+              AnimatedCommentButton(
+                commentCount: post.commentsCount,
+                onTap: () {
+                  context.push(
+                    '/comments',
+                    extra: {
+                      'userName': post.userName,
+                      'postId': post.postId,
+                      'postContent': post.textContent,
+                      'userId': post.userId,
+                      'createdAt': post.createdAt,
+                      'commentsCount': post.commentsCount,
+                      'imageUrl': post.imageUrl,
+                      'profilePictureUrl': post.profilePictureUrl,
+                      'hasVideo': post.hasVideo,
+                      'videoUrl': post.videoUrl,
                     },
-                    child: FaIcon(
-                      FontAwesomeIcons.comment,
-                      color: AppColors.postButtonsColors,
-                      size: 19,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    post.commentsCount.toString(),
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      color: AppColors.postButtonsColors,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
 
-              // Share button
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FaIcon(
-                    FontAwesomeIcons.paperPlane,
-                    color: AppColors.postButtonsColors,
-                    size: 19,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '0',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      color: AppColors.postButtonsColors,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+              // Animated Share button
+              AnimatedShareButton(
+                shareCount: 0,
+                onTap: () {
+                  // TODO: Implement share functionality
+                },
               ),
             ],
           ),
@@ -715,15 +670,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  // Add this method to show the bottom sheet with post options
+  // Show the bottom sheet with post options
   void _showPostOptions(BuildContext context, Post post) {
+    final isOwnPost = post.userId == currentUserId;
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.grey[900],
+      backgroundColor: context.dashboardBackground,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (BuildContext context) {
+      builder: (BuildContext bottomSheetContext) {
         return Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -734,28 +691,90 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey[600],
+                  color: context.postButtonsColors,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
+              const SizedBox(height: 16),
 
-              // Delete option
-              ListTile(
-                leading: Icon(Icons.delete, color: Colors.red),
-                title: Text(
-                  'Delete Post',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontFamily: 'Lexend',
-                    fontSize: 16,
+              // Report option (for other users' posts)
+              if (!isOwnPost)
+                ListTile(
+                  leading: Icon(
+                    Icons.flag_outlined,
+                    color: AppColors.postLikedColor,
+                  ),
+                  title: Text(
+                    'Report Post',
+                    style: TextStyle(
+                      color: context.signUpTextHeader,
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Report inappropriate content',
+                    style: TextStyle(
+                      color: context.dashboardEcoTipText,
+                      fontFamily: 'Lexend',
+                      fontSize: 12,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(bottomSheetContext).pop();
+                    ReportDialog.show(
+                      context: context,
+                      postId: post.postId,
+                      onReportSubmitted: () {
+                        // Optionally refresh or show confirmation
+                      },
+                    );
+                  },
+                ),
+
+              // Delete option (for own posts)
+              if (isOwnPost)
+                ListTile(
+                  leading: Icon(Icons.delete_outline, color: AppColors.postLikedColor),
+                  title: Text(
+                    'Delete Post',
+                    style: TextStyle(
+                      color: AppColors.postLikedColor,
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Permanently remove this post',
+                    style: TextStyle(
+                      color: context.dashboardEcoTipText,
+                      fontFamily: 'Lexend',
+                      fontSize: 12,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(bottomSheetContext).pop();
+                    _showDeleteConfirmation(context, post);
+                  },
+                ),
+
+              const SizedBox(height: 8),
+
+              // Cancel button
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.of(bottomSheetContext).pop(),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      color: context.dashboardEcoTipText,
+                    ),
                   ),
                 ),
-                onTap: () {
-                  Navigator.of(context).pop(); // Close bottom sheet
-                  _showDeleteConfirmation(context, post);
-                },
               ),
-
             ],
           ),
         );

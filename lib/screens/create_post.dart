@@ -1,14 +1,15 @@
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/services/content_moderation_service.dart';
 import 'package:ecohealth/widgets/create_post_page_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/services/post_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
+import 'package:provider/provider.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -19,27 +20,51 @@ class CreatePostScreen extends StatefulWidget {
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
   bool _isPosting = false;
+  bool _isCheckingModeration = false;
   bool isLoading = true;
   Map<String, dynamic>? userProfile;
-  List<String> availablePosts = [];
-  String? selectedPost;
-  bool isLoadingPosts = true;
+  final _postController = TextEditingController();
+  final _focusNode = FocusNode();
+  String? _moderationError;
+  int _charCount = 0;
+  static const int _maxChars = 500;
+  static const int _minChars = 10;
+
+  // Eco-friendly prompt suggestions
+  final List<String> _promptSuggestions = [
+    "🌱 Share your eco win today!",
+    "♻️ What sustainable choice did you make?",
+    "🚲 How did you reduce your carbon footprint?",
+    "🌿 Share a green tip with the community!",
+    "💚 What's inspiring your eco journey?",
+  ];
 
   @override
   void initState() {
     super.initState();
     _loadUserProfile();
-    _loadAvailablePosts();
+    _postController.addListener(_onTextChanged);
+  }
+
+  @override
+  void dispose() {
+    _postController.removeListener(_onTextChanged);
+    _postController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onTextChanged() {
+    setState(() {
+      _charCount = _postController.text.length;
+      _moderationError = null;
+    });
   }
 
   Future<void> _loadUserProfile() async {
     try {
-      // Set loading state
-      setState(() {
-        isLoading = true;
-      });
+      setState(() => isLoading = true);
 
-      // First try to get cached user data
       final cachedUserData = await TokenManager.getUserData();
       if (cachedUserData != null) {
         setState(() {
@@ -48,7 +73,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         });
       }
 
-      // Then fetch fresh data from API
       final freshProfile = await ApiService.getUserProfile();
       if (freshProfile != null) {
         setState(() {
@@ -56,156 +80,112 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           isLoading = false;
         });
 
-        // Update cached data
         await TokenManager.saveTokens(
           accessToken: await TokenManager.getAccessToken() ?? '',
           refreshToken: await TokenManager.getRefreshToken() ?? '',
           userData: freshProfile,
         );
-      } else {
-        // If API call fails but we have cached data, that's ok
-        if (cachedUserData == null) {
-          setState(() {
-            isLoading = false;
-          });
-
-          // Check mounted before using context
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Failed to load profile data'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
+      } else if (cachedUserData == null) {
+        setState(() => isLoading = false);
+        if (mounted) {
+          _showSnackBar('Failed to load profile data', isError: true);
         }
       }
     } catch (e) {
-      print('Error loading profile: $e');
-      setState(() {
-        isLoading = false;
-      });
-
-      // Check mounted before using context
+      setState(() => isLoading = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading profile'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        _showSnackBar('Error loading profile', isError: true);
       }
     }
   }
-
-  Future<void> _loadAvailablePosts() async {
-    try {
-      setState(() {
-        isLoadingPosts = true;
-      });
-
-      final accessToken = await TokenManager.getValidAccessToken();
-      if (accessToken == null) {
-        throw Exception('No access token available');
-      }
-
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/feed/allposts'),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      ).timeout(Duration(seconds: 15));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final comments = data['data']['comments'] as Map<String, dynamic>;
-        
-        // Extract all comment values except metadata
-        final posts = <String>[];
-        comments.forEach((key, value) {
-          if (key.startsWith('p') && value is String) {
-            posts.add(value);
-          }
-        });
-
-        setState(() {
-          availablePosts = posts;
-          isLoadingPosts = false;
-        });
-      } else {
-        throw Exception('Failed to load posts: ${response.statusCode}');
-      }
-    } catch (e) {
-      print('Error loading available posts: $e');
-      setState(() {
-        isLoadingPosts = false;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to load post options: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  // Media upload methods removed
 
   Future<void> _createPost() async {
-    if (selectedPost == null || selectedPost!.trim().isEmpty) {
-      _showSnackBar('Please select a post to share', isError: true);
+    final content = _postController.text.trim();
+
+    if (content.isEmpty) {
+      _showSnackBar('Please write something to share', isError: true);
       return;
     }
 
-    // Show confirmation dialog
-    final confirmed = await _showConfirmationDialog();
+    if (content.length < _minChars) {
+      _showSnackBar('Please write at least $_minChars characters', isError: true);
+      return;
+    }
+
+    // Step 1: Quick local moderation check
+    final localCheck = ContentModerationService.quickLocalCheck(content);
+    if (!localCheck.isAllowed) {
+      setState(() => _moderationError = localCheck.reason);
+      HapticFeedback.mediumImpact();
+      return;
+    }
+
+    // Step 2: Show confirmation dialog
+    final confirmed = await _showConfirmationDialog(content);
     if (!confirmed) return;
 
     setState(() {
       _isPosting = true;
+      _isCheckingModeration = true;
     });
 
     try {
+      // Step 3: Server-side moderation check
+      final moderationResult = await ContentModerationService.moderateContent(content);
+
+      if (!moderationResult.isAllowed) {
+        setState(() {
+          _isPosting = false;
+          _isCheckingModeration = false;
+          _moderationError = moderationResult.reason ??
+              'Your post was flagged by our content filter. Please revise and try again.';
+        });
+        HapticFeedback.mediumImpact();
+        return;
+      }
+
+      setState(() => _isCheckingModeration = false);
+
+      // Step 4: Create the post
       final result = await PostService.createPost(
-        textContent: selectedPost!.trim(),
-        media: null, // No media uploads allowed
+        textContent: content,
+        media: null,
       );
 
       if (result['success']) {
+        final responseData = result['data'] as Map<String, dynamic>?;
+        if (mounted && responseData != null && responseData['gamification'] != null) {
+          context.read<EcoPointsProvider>().updateFromApiResponse(responseData);
+        }
+
+        HapticFeedback.lightImpact();
         _showSnackBar('Post shared successfully!');
-        setState(() {
-          selectedPost = null;
-        });
-        if (!mounted) return;
-        context.pop();
+        _postController.clear();
+        if (mounted) context.pop();
       } else {
-        print('Error details: ${result['details']}');
-        _showSnackBar(
-          result['error'] ?? 'Failed to share post',
-          isError: true,
-        );
+        _showSnackBar(result['error'] ?? 'Failed to share post', isError: true);
       }
     } catch (e) {
-      print('Exception in _createPost: $e');
       _showSnackBar('An error occurred while sharing the post', isError: true);
     } finally {
-      setState(() {
-        _isPosting = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isPosting = false;
+          _isCheckingModeration = false;
+        });
+      }
     }
   }
 
-  Future<bool> _showConfirmationDialog() async {
+  Future<bool> _showConfirmationDialog(String content) async {
     return await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
+          backgroundColor: context.dashboardBackground,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
-            'Confirm Post',
+            'Share Post?',
             style: TextStyle(
               fontFamily: 'Lexend',
               fontWeight: FontWeight.w600,
@@ -217,27 +197,29 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Are you sure you want to post this?',
+                'Your post will be visible to the community.',
                 style: TextStyle(
                   fontFamily: 'Lexend',
-                  color: context.signUpTextHeader,
+                  color: context.dashboardEcoTipText,
                 ),
               ),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.grey[50],
+                  color: context.challengeCardBackground,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey[300]!),
+                  border: Border.all(color: context.trackCardBorder),
                 ),
                 child: Text(
-                  selectedPost ?? '',
+                  content,
                   style: TextStyle(
                     fontFamily: 'Lexend',
                     fontSize: 14,
-                    color: AppColors.lightSignUpHeader,
+                    color: context.signUpTextHeader,
                   ),
+                  maxLines: 5,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -249,20 +231,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 'Cancel',
                 style: TextStyle(
                   fontFamily: 'Lexend',
-                  color: Colors.grey[600],
+                  color: context.dashboardEcoTipText,
                 ),
               ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.signUpWithEmailButtonColor,
+                backgroundColor: context.signUpWithEmailButtonColor,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
               child: const Text(
-                'Post',
+                'Share',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   color: Colors.white,
@@ -279,11 +261,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(message, style: const TextStyle(fontFamily: 'Lexend')),
         backgroundColor: isError ? Colors.red : Colors.green,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         duration: const Duration(seconds: 3),
       ),
     );
+  }
+
+  void _insertPrompt(String prompt) {
+    // Remove emoji prefix for cleaner text
+    final cleanPrompt = prompt.replaceAll(RegExp(r'^[^\w\s]+\s*'), '');
+    _postController.text = cleanPrompt;
+    _postController.selection = TextSelection.fromPosition(
+      TextPosition(offset: _postController.text.length),
+    );
+    _focusNode.requestFocus();
   }
 
   Widget _buildProfilePicture() {
@@ -300,7 +294,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         height: 48,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.grey[300],
+          color: context.trackCardBorder,
         ),
         child: const Center(
           child: SizedBox(
@@ -319,44 +313,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         shape: BoxShape.circle,
         border: Border.all(color: context.signUpTextHeader, width: 1),
       ),
-      child:
-          profilePictureUrl != null && profilePictureUrl.isNotEmpty
-              ? ClipOval(
-                child: Image.network(
-                  profilePictureUrl,
-                  width: 48,
-                  height: 48,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return _buildDefaultAvatar(displayName);
-                  },
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.grey[200],
-                      ),
-                      child: const Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              )
-              : _buildDefaultAvatar(displayName),
+      child: profilePictureUrl != null && profilePictureUrl.isNotEmpty
+          ? ClipOval(
+              child: Image.network(
+                profilePictureUrl,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return _buildDefaultAvatar(displayName);
+                },
+              ),
+            )
+          : _buildDefaultAvatar(displayName),
     );
   }
 
   Widget _buildDefaultAvatar(String displayName) {
-    final firstLetter =
-        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
+    final firstLetter = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
 
     return Container(
       width: 48,
@@ -397,7 +371,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       Colors.indigo,
       Colors.pink,
     ];
-
     final index = name.hashCode % colors.length;
     return colors[index.abs()];
   }
@@ -410,6 +383,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         userProfile?['email']?.split('@')[0] ??
         'User';
 
+    final bool canPost = _charCount >= _minChars && _charCount <= _maxChars && !_isPosting;
+
     return Scaffold(
       backgroundColor: context.dashboardBackground,
       body: SafeArea(
@@ -418,235 +393,281 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             // Header
             Header(),
 
-            const SizedBox(height: 20),
-
-            // User Info Section
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  // Profile Picture
-                  _buildProfilePicture(),
-                  const SizedBox(width: 12),
-                  // User Name
-                  Expanded(
-                    child: Column(
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // User Info Section
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        isLoading
-                            ? Container(
-                              width: 100,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                color: Colors.grey[300],
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            )
-                            : Text(
-                              displayName,
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: context.signUpTextHeader,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Share an eco-friendly message',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 14,
-                            color: context.signUpTextHeader.withAlpha(153),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Post Selection Section
-            Expanded(
-              child: isLoadingPosts
-                  ? const Center(
-                      child: CircularProgressIndicator(),
-                    )
-                  : availablePosts.isEmpty
-                      ? Center(
+                        _buildProfilePicture(),
+                        const SizedBox(width: 12),
+                        Expanded(
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                Icons.info_outline,
-                                size: 64,
-                                color: Colors.grey[400],
-                              ),
-                              const SizedBox(height: 16),
+                              isLoading
+                                  ? Container(
+                                      width: 100,
+                                      height: 16,
+                                      decoration: BoxDecoration(
+                                        color: context.trackCardBorder,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    )
+                                  : Text(
+                                      displayName,
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        color: context.signUpTextHeader,
+                                      ),
+                                    ),
+                              const SizedBox(height: 2),
                               Text(
-                                'No posts available at the moment',
+                                'Sharing with the community',
                                 style: TextStyle(
                                   fontFamily: 'Lexend',
-                                  fontSize: 16,
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              TextButton(
-                                onPressed: _loadAvailablePosts,
-                                child: const Text(
-                                  'Retry',
-                                  style: TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  fontSize: 13,
+                                  color: context.dashboardEcoTipText,
                                 ),
                               ),
                             ],
                           ),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text(
-                                'Choose a post to share:',
-                                style: TextStyle(
-                                  fontFamily: 'Lexend',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.signUpTextHeader,
-                                ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Text Input Area
+                    Container(
+                      decoration: BoxDecoration(
+                        color: context.challengeCardBackground,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: _moderationError != null
+                              ? AppColors.postLikedColor
+                              : context.trackCardBorder,
+                          width: _moderationError != null ? 2 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _postController,
+                            focusNode: _focusNode,
+                            maxLines: 6,
+                            maxLength: _maxChars,
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 16,
+                              color: context.signUpTextHeader,
+                              height: 1.5,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: "What's your eco story today?",
+                              hintStyle: TextStyle(
+                                fontFamily: 'Lexend',
+                                color: context.dashboardEcoTipText.withValues(alpha: 0.6),
+                              ),
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.all(16),
+                              counterStyle: TextStyle(
+                                fontFamily: 'Lexend',
+                                color: _charCount > _maxChars
+                                    ? AppColors.postLikedColor
+                                    : context.dashboardEcoTipText,
                               ),
                             ),
-                            const SizedBox(height: 16),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Moderation error message
+                    if (_moderationError != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.postLikedColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.postLikedColor.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: AppColors.postLikedColor,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(
-                              child: ListView.builder(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                itemCount: availablePosts.length,
-                                itemBuilder: (context, index) {
-                                  final post = availablePosts[index];
-                                  final isSelected = selectedPost == post;
-                                  
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 12),
-                                    decoration: BoxDecoration(
-                                      color: isSelected 
-                                          ? AppColors.signUpWithEmailButtonColor.withOpacity(0.1)
-                                          : Colors.white,
-                                      border: Border.all(
-                                        color: isSelected 
-                                            ? AppColors.signUpWithEmailButtonColor
-                                            : Colors.grey[300]!,
-                                        width: isSelected ? 2 : 1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(12),
-                                        onTap: () {
-                                          setState(() {
-                                            selectedPost = isSelected ? null : post;
-                                          });
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(16),
-                                          child: Row(
-                                            children: [
-                                              Container(
-                                                width: 20,
-                                                height: 20,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: isSelected 
-                                                        ? AppColors.signUpWithEmailButtonColor
-                                                        : Colors.grey[400]!,
-                                                    width: 2,
-                                                  ),
-                                                  color: isSelected 
-                                                      ? AppColors.signUpWithEmailButtonColor
-                                                      : Colors.transparent,
-                                                ),
-                                                child: isSelected
-                                                    ? const Icon(
-                                                        Icons.check,
-                                                        color: Colors.white,
-                                                        size: 14,
-                                                      )
-                                                    : null,
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Text(
-                                                  post,
-                                                  style: TextStyle(
-                                                    fontFamily: 'Lexend',
-                                                    fontSize: 14,
-                                                    color: AppColors.lightSignUpHeader,
-                                                    height: 1.4,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
+                              child: Text(
+                                _moderationError!,
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 13,
+                                  color: AppColors.postLikedColor,
+                                ),
                               ),
                             ),
                           ],
                         ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 20),
+
+                    // Prompt Suggestions
+                    Text(
+                      'Need inspiration?',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: context.signUpTextHeader,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _promptSuggestions.map((prompt) {
+                        return GestureDetector(
+                          onTap: () => _insertPrompt(prompt),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: context.signUpWithEmailButtonColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: context.signUpWithEmailButtonColor.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              prompt,
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 12,
+                                color: context.signUpWithEmailButtonColor,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // Community Guidelines reminder
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: context.signUpWithEmailButtonColor.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: context.signUpWithEmailButtonColor.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.eco,
+                            color: context.signUpWithEmailButtonColor,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Keep it positive and eco-friendly! Our AI helps maintain a safe community.',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 12,
+                                color: context.dashboardEcoTipText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
 
             // Post Button
             Container(
               width: double.infinity,
-              margin: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.dashboardBackground,
+                border: Border(
+                  top: BorderSide(color: context.trackCardBorder),
+                ),
+              ),
               child: ElevatedButton(
-                onPressed: (_isPosting || selectedPost == null) ? null : _createPost,
+                onPressed: canPost ? _createPost : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      (_isPosting || selectedPost == null)
-                          ? Colors.grey
-                          : AppColors.signUpWithEmailButtonColor,
+                  backgroundColor: canPost
+                      ? context.signUpWithEmailButtonColor
+                      : context.trackCardBorder,
+                  foregroundColor: Colors.white,
+                  disabledForegroundColor: context.dashboardEcoTipText,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(25),
                   ),
                   elevation: 0,
                 ),
-                child:
-                    _isPosting
-                        ? CustomPostButton()
-                        : Text(
-                          selectedPost == null ? 'Select a post first' : 'Share Post',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                child: _isPosting
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           ),
+                          const SizedBox(width: 12),
+                          Text(
+                            _isCheckingModeration ? 'Checking...' : 'Posting...',
+                            style: const TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        _charCount < _minChars
+                            ? 'Write at least $_minChars characters'
+                            : 'Share Post',
+                        style: const TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
+                      ),
               ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 }
