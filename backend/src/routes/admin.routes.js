@@ -11,6 +11,7 @@ import {
   triggerDailyTipsGeneration,
   getAutomationHealth,
 } from "../controllers/admin.controller.js";
+import { triggerStreakCheck } from "../controllers/gamification.controller.js";
 
 const router = express.Router();
 
@@ -505,5 +506,40 @@ router.post(
  *                           type: integer
  */
 router.get("/automation/health", verifyToken, verifyAdmin, getAutomationHealth);
+
+/**
+ * @swagger
+ * /api/admin/gamification/check-streaks:
+ *   post:
+ *     summary: Manually trigger streak penalty check (Admin only)
+ *     description: Check all users for broken daily log streaks and apply penalties. Normally runs automatically via cron job at midnight.
+ *     tags: [Admin - Gamification]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Streak check completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Streak check completed"
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 penalizedCount:
+ *                   type: integer
+ *                   description: Number of users who received streak penalties
+ *                   example: 5
+ */
+router.post(
+  "/gamification/check-streaks",
+  verifyToken,
+  verifyAdmin,
+  triggerStreakCheck
+);
 
 export default router;

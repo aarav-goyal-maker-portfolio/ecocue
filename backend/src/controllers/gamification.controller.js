@@ -2,6 +2,16 @@
 
 import { db } from "../config/firebase.js";
 
+// Points configuration
+export const POINTS_CONFIG = {
+  DAILY_LOG: 5,
+  DAILY_LOG_7_DAY_STREAK: 10,
+  COMMUNITY_POST: 3,
+  COMMUNITY_POST_7_DAY_STREAK: 5,
+  MISSED_DAILY_LOG_PENALTY: 5,
+  MISSED_DAILY_LOG_PENALTY_LONG_STREAK: 10, // Penalty if had 7+ day streak
+};
+
 // Fetch user gamification profile
 export const getGamificationProfile = async (req, res) => {
   const { uid } = req.user;
@@ -23,7 +33,9 @@ export const getGamificationProfile = async (req, res) => {
         ecoPoints: 0,
         level: 1,
         dailyLogStreak: 0,
+        communityPostStreak: 0,
         lastDailyLogDate: null,
+        lastPostDate: null,
         streakStartDate: null,
         badges: [],
         streakBadges: [],
@@ -181,7 +193,9 @@ export const resetGamificationProfile = async (req, res) => {
       ecoPoints: 0,
       level: 1,
       dailyLogStreak: 0,
+      communityPostStreak: 0,
       lastDailyLogDate: null,
+      lastPostDate: null,
       streakStartDate: null,
       badges: [],
       streakBadges: [],
@@ -189,6 +203,178 @@ export const resetGamificationProfile = async (req, res) => {
     return res.status(200).json({ message: "Gamification profile reset." });
   } catch (err) {
     console.error("resetGamificationProfile error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// Update gamification after creating a community post (utility function)
+export const updateGamificationAfterPost = async (uid) => {
+  try {
+    if (!uid) {
+      console.error("updateGamificationAfterPost error: uid is required");
+      return null;
+    }
+
+    const gamificationRef = db
+      .collection("users")
+      .doc(uid)
+      .collection("gamification")
+      .doc("data");
+    const snapshot = await gamificationRef.get();
+
+    let ecoPoints = 0;
+    let level = 1;
+    let communityPostStreak = 0;
+    let lastPostDate = null;
+    let badges = [];
+
+    if (snapshot.exists) {
+      const data = snapshot.data();
+      ecoPoints = data.ecoPoints || 0;
+      level = data.level || 1;
+      communityPostStreak = data.communityPostStreak || 0;
+      lastPostDate = data.lastPostDate || null;
+      badges = data.badges || [];
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    let pointsDelta = POINTS_CONFIG.COMMUNITY_POST;
+    let newStreak = 1;
+    let reason = "Community post!";
+
+    if (lastPostDate) {
+      const lastDate = new Date(lastPostDate + "T00:00:00");
+      const todayDate = new Date(today + "T00:00:00");
+      const daysDiff = Math.floor(
+        (todayDate - lastDate) / (1000 * 60 * 60 * 24)
+      );
+
+      if (daysDiff === 0) {
+        // Multiple posts same day - still give points but don't increase streak
+        newStreak = communityPostStreak;
+        reason = "Community post!";
+      } else if (daysDiff === 1) {
+        // Consecutive day - increase streak
+        newStreak = communityPostStreak + 1;
+        if (newStreak === 7) {
+          pointsDelta += POINTS_CONFIG.COMMUNITY_POST_7_DAY_STREAK;
+          reason = "Community post + 7-day streak bonus!";
+        }
+      }
+      // If daysDiff > 1, streak resets to 1 (already set above)
+    }
+
+    const newEcoPoints = ecoPoints + pointsDelta;
+    const newLevel = Math.floor(newEcoPoints / 100) + 1;
+
+    // Check for streak badges
+    if (newStreak === 7 && !badges.includes("7_day_post_streak")) {
+      badges.push("7_day_post_streak");
+    }
+
+    await gamificationRef.set(
+      {
+        ecoPoints: newEcoPoints,
+        level: newLevel,
+        communityPostStreak: newStreak,
+        lastPostDate: today,
+        badges,
+        updatedAt: new Date(),
+      },
+      { merge: true }
+    );
+
+    console.log(
+      `🎯 Community post gamification: +${pointsDelta} points, streak: ${newStreak}`
+    );
+
+    return {
+      ecoPoints: newEcoPoints,
+      pointsDelta,
+      reason,
+      streak: {
+        communityPosting: newStreak,
+      },
+    };
+  } catch (err) {
+    console.error("updateGamificationAfterPost error:", err);
+    throw err;
+  }
+};
+
+// Check for broken daily log streaks and apply penalties (run via cron job)
+export const checkBrokenStreaks = async () => {
+  try {
+    console.log("🔄 Running broken streak check...");
+
+    const twoDaysAgo = new Date();
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+    const twoDaysAgoStr = twoDaysAgo.toISOString().split("T")[0];
+
+    // Get all users with gamification data
+    const usersSnapshot = await db.collectionGroup("gamification").get();
+
+    let penalizedCount = 0;
+
+    for (const doc of usersSnapshot.docs) {
+      // Only process the "data" documents (user gamification profiles)
+      if (doc.id !== "data") continue;
+
+      const data = doc.data();
+      const lastDailyLogDate = data.lastDailyLogDate;
+      const dailyLogStreak = data.dailyLogStreak || 0;
+      const ecoPoints = data.ecoPoints || 0;
+
+      // Skip if no streak or already processed
+      if (dailyLogStreak === 0 || !lastDailyLogDate) continue;
+
+      // Check if last log was 2+ days ago
+      if (lastDailyLogDate < twoDaysAgoStr) {
+        // Calculate penalty based on streak length
+        const penalty =
+          dailyLogStreak >= 7
+            ? POINTS_CONFIG.MISSED_DAILY_LOG_PENALTY_LONG_STREAK
+            : POINTS_CONFIG.MISSED_DAILY_LOG_PENALTY;
+
+        const newPoints = Math.max(0, ecoPoints - penalty); // Don't go negative
+
+        await doc.ref.update({
+          ecoPoints: newPoints,
+          dailyLogStreak: 0,
+          previousBestStreak: Math.max(
+            dailyLogStreak,
+            data.previousBestStreak || 0
+          ),
+          lastStreakBroken: new Date(),
+          streakPenaltyApplied: penalty,
+          updatedAt: new Date(),
+        });
+
+        console.log(
+          `⚠️ Applied -${penalty} penalty to user (last log: ${lastDailyLogDate}, streak was: ${dailyLogStreak})`
+        );
+        penalizedCount++;
+      }
+    }
+
+    console.log(`✅ Broken streak check complete. Penalized ${penalizedCount} users.`);
+    return { success: true, penalizedCount };
+  } catch (err) {
+    console.error("checkBrokenStreaks error:", err);
+    throw err;
+  }
+};
+
+// API endpoint to manually trigger streak check (admin only)
+export const triggerStreakCheck = async (req, res) => {
+  try {
+    const result = await checkBrokenStreaks();
+    return res.status(200).json({
+      message: "Streak check completed",
+      ...result,
+    });
+  } catch (err) {
+    console.error("triggerStreakCheck error:", err);
     res.status(500).json({ message: "Internal server error" });
   }
 };

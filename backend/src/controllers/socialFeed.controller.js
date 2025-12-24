@@ -8,6 +8,7 @@ import { writeFile, unlink } from "fs";
 import path from "path";
 import os from "os";
 import { moderateContent, validateReport } from "../services/moderation.service.js";
+import { updateGamificationAfterPost } from "./gamification.controller.js";
 
 // Set ffmpeg path
 ffmpeg.setFfmpegPath(ffmpegStatic);
@@ -223,10 +224,27 @@ export const createPost = async (req, res) => {
     }
 
     await db.collection("posts").doc(postId).set(postData);
-    return res.status(201).json({
+
+    // Update gamification for post creation
+    let gamificationResult = null;
+    try {
+      gamificationResult = await updateGamificationAfterPost(uid);
+    } catch (gamificationError) {
+      console.error("Gamification update error:", gamificationError);
+      // Don't fail post creation if gamification fails
+    }
+
+    const response = {
       message: "Post created successfully",
       post: postData,
-    });
+    };
+
+    // Include gamification block if available
+    if (gamificationResult) {
+      response.gamification = gamificationResult;
+    }
+
+    return res.status(201).json(response);
   } catch (error) {
     console.error("createPost error:", error);
     res.status(500).json({ message: "Failed to create post" });

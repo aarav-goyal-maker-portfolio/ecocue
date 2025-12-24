@@ -151,8 +151,21 @@ export const submitDailyLog = async (req, res) => {
       breakdown: carbonFootprint.breakdown,
     };
 
-    // Add streak information to response
+    // Add gamification block to response (new format for frontend animations)
     if (streakResult) {
+      response.gamification = {
+        ecoPoints: streakResult.totalPoints,
+        pointsDelta: streakResult.pointsAwarded,
+        reason: streakResult.badgeAwarded
+          ? `Daily log + ${streakResult.badgeAwarded} badge!`
+          : "Daily log submitted",
+        streak: {
+          dailyLog: streakResult.streak,
+        },
+        badgeAwarded: streakResult.badgeAwarded || null,
+      };
+
+      // Keep legacy streak format for backwards compatibility
       response.streak = {
         currentStreak: streakResult.streak,
         pointsAwarded: streakResult.pointsAwarded,

@@ -1,5 +1,6 @@
 import cron from "node-cron";
 import AITipsService from "./aiTips.service.js";
+import { checkBrokenStreaks } from "../controllers/gamification.controller.js";
 
 /**
  * Scheduler Service for Automated AI Tips Generation
@@ -58,6 +59,18 @@ class SchedulerService {
       }
     );
 
+    // Streak penalty check job (runs daily at 12:05 AM)
+    const streakCheckJob = cron.schedule(
+      "5 0 * * *",
+      async () => {
+        await this.runStreakPenaltyCheck();
+      },
+      {
+        scheduled: true,
+        timezone: "Asia/Kolkata",
+      }
+    );
+
     this.jobs.push(
       {
         name: "Daily Tips Generation",
@@ -75,6 +88,12 @@ class SchedulerService {
         name: "Health Check",
         job: healthCheckJob,
         schedule: "Every 6 hours",
+        isActive: true,
+      },
+      {
+        name: "Streak Penalty Check",
+        job: streakCheckJob,
+        schedule: "12:05 AM daily",
         isActive: true,
       }
     );
@@ -137,6 +156,31 @@ class SchedulerService {
 
       // Could add notification/alerting here for production
       // await this.sendAlert('Daily Tips Generation Failed', error.message);
+    }
+  }
+
+  /**
+   * Streak penalty check job - applies penalties for broken daily log streaks
+   */
+  async runStreakPenaltyCheck() {
+    const startTime = new Date();
+    console.log(
+      `⚡ [${startTime.toISOString()}] Running streak penalty check...`
+    );
+
+    try {
+      const result = await checkBrokenStreaks();
+
+      if (result.success) {
+        console.log(`✅ Streak check completed: ${result.penalizedCount} users penalized`);
+      } else {
+        console.error(`❌ Streak check failed`);
+      }
+
+      const duration = Math.round((new Date() - startTime) / 1000);
+      console.log(`⏱️  Streak check completed in ${duration} seconds\n`);
+    } catch (error) {
+      console.error("💥 Critical error in streak penalty check:", error);
     }
   }
 

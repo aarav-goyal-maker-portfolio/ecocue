@@ -868,6 +868,17 @@ export const getChallengeProgress = async (req, res) => {
       });
     });
 
+    // Get current gamification data for the response
+    const gamificationRef = db
+      .collection("users")
+      .doc(uid)
+      .collection("gamification")
+      .doc("data");
+    const gamificationDoc = await gamificationRef.get();
+    const gamificationData = gamificationDoc.exists
+      ? gamificationDoc.data()
+      : { ecoPoints: 0, level: 1, badges: [] };
+
     res.status(200).json({
       message: "Challenge progress retrieved successfully",
       challenge: {
@@ -903,6 +914,13 @@ export const getChallengeProgress = async (req, res) => {
       checkInHistory,
       canCheckInToday,
       recentActivity: recentProgress,
+      // Include current gamification state
+      gamification: {
+        ecoPoints: gamificationData.ecoPoints || 0,
+        level: gamificationData.level || 1,
+        dailyLogStreak: gamificationData.dailyLogStreak || 0,
+        communityPostStreak: gamificationData.communityPostStreak || 0,
+      },
     });
   } catch (error) {
     console.error("Error getting challenge progress:", error);
