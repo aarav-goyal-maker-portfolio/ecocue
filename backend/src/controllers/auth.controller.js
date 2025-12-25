@@ -361,7 +361,7 @@ export const extractEmailFromIdToken = (idToken) => {
 
 export const socialLogin = async (req, res, next) => {
   try {
-    const { idToken } = req.body;
+    const { idToken, photoUrl, displayName } = req.body;
     if (!idToken) {
       return res
         .status(400)
@@ -378,35 +378,78 @@ export const socialLogin = async (req, res, next) => {
     const usersRef = admin.firestore().collection("users");
     const userQuery = await usersRef.where("email", "==", email).limit(1).get();
 
-    console.log("Is userQuery empty?", userQuery.empty); // Debugging log
+    console.log("Is userQuery empty?", userQuery.empty);
+    console.log("Google photoUrl:", photoUrl);
+    console.log("Google displayName:", displayName);
 
     let userDoc;
-    if (userQuery.empty) {
-      const uid = admin.firestore().collection("users").doc().id;
+    let isNewUser = false;
 
-      console.log("Creating new user with UID:", email); // Debugging log
+    if (userQuery.empty) {
+      isNewUser = true;
+      console.log("Creating new user with email:", email);
+
       const firebaseUser = await admin.auth().createUser({
         email,
         emailVerified: true,
-        displayName: email.split("@")[0],
+        displayName: displayName || email.split("@")[0],
+        photoURL: photoUrl || null,
       });
 
       const newUser = {
         uid: firebaseUser.uid,
         email,
-        name: email.split("@")[0],
+        name: displayName || email.split("@")[0],
         role: "user",
-        profileComplete: true,
+        profilePictureUrl: photoUrl || null,
+        profileComplete: false, // New users need to complete their profile
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 
-      console.log("Creating new user in Firestore:", newUser); // Debugging log
+      console.log("Creating new user in Firestore:", newUser);
       await usersRef.doc(firebaseUser.uid).set(newUser);
       userDoc = newUser;
     } else {
       userDoc = userQuery.docs[0].data();
+      const userRef = userQuery.docs[0].ref;
+
+      // Update profile picture from Google if user doesn't have one
+      if (photoUrl && !userDoc.profilePictureUrl) {
+        await userRef.update({
+          profilePictureUrl: photoUrl,
+          lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        userDoc.profilePictureUrl = photoUrl;
+        console.log("Updated user profile picture from Google");
+      }
+
+      // Update name from Google if user doesn't have one
+      if (displayName && (!userDoc.name || userDoc.name === email.split("@")[0])) {
+        await userRef.update({
+          name: displayName,
+          lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        userDoc.name = displayName;
+        console.log("Updated user name from Google");
+      }
     }
+
+    // Calculate profile complete status based on required fields
+    const profileComplete = !!(
+      userDoc.name &&
+      userDoc.age &&
+      userDoc.gender &&
+      userDoc.country
+    );
+
+    console.log("Profile complete check:", {
+      name: userDoc.name,
+      age: userDoc.age,
+      gender: userDoc.gender,
+      country: userDoc.country,
+      profileComplete,
+    });
 
     const customToken = await admin.auth().createCustomToken(userDoc.uid);
 
@@ -431,7 +474,12 @@ export const socialLogin = async (req, res, next) => {
         uid: userDoc.uid,
         email: userDoc.email,
         name: userDoc.name,
-        profileComplete: userDoc.profileComplete,
+        age: userDoc.age,
+        gender: userDoc.gender,
+        country: userDoc.country,
+        profilePictureUrl: userDoc.profilePictureUrl || null,
+        profileComplete,
+        isNewUser,
       },
     });
   } catch (error) {

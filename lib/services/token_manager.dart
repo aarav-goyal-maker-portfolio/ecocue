@@ -161,8 +161,19 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
     final String googleIdToken = googleAuth.idToken!;
     print('Google ID token: $googleIdToken');
 
-    // Call your backend API with the Google ID token
-    final backendResult = await _callBackendSocialLogin(googleIdToken);
+    // Get Google user profile info
+    final String? photoUrl = googleUser.photoUrl;
+    final String? displayName = googleUser.displayName;
+    final String email = googleUser.email;
+
+    print('Google user info - Email: $email, Name: $displayName, Photo: $photoUrl');
+
+    // Call your backend API with the Google ID token and profile info
+    final backendResult = await _callBackendSocialLogin(
+      googleIdToken,
+      photoUrl: photoUrl,
+      displayName: displayName,
+    );
 
     if (backendResult['success'] == true) {
       final backendData = backendResult['data'];
@@ -218,17 +229,25 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 }
 
   // Backend API call method
-  static Future<Map<String, dynamic>> _callBackendSocialLogin(String idToken) async {
+  static Future<Map<String, dynamic>> _callBackendSocialLogin(
+    String idToken, {
+    String? photoUrl,
+    String? displayName,
+  }) async {
     try {
       print('🔵 Calling backend social login...');
       print('🔵 URL: $backendUrl');
       print('🔵 ID Token (first 50 chars): ${idToken.substring(0, 50)}...');
-      
+      print('🔵 Photo URL: $photoUrl');
+      print('🔵 Display Name: $displayName');
+
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'idToken': idToken, 
+          'idToken': idToken,
+          if (photoUrl != null) 'photoUrl': photoUrl,
+          if (displayName != null) 'displayName': displayName,
         }),
       );
 
