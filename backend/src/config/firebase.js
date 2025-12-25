@@ -4,10 +4,10 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { readFileSync } from "fs";
 
-dotenv.config();
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 if (!admin.apps.length) {
   try {
@@ -32,7 +32,7 @@ if (!admin.apps.length) {
 
 
 const db = admin.firestore();
-const bucket = admin.storage().bucket();
+const bucket = admin.storage().bucket("ecocue-eb2d3.firebasestorage.app");
 
 
 
