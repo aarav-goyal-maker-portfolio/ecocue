@@ -166,10 +166,12 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
     if (backendResult['success'] == true) {
       final backendData = backendResult['data'];
-      bool isProfileComplete = backendData['user']['profileComplete'];
+      bool isProfileComplete = backendData['user']?['profileComplete'] ?? false;
       // Calculate expiration time
       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final expiresAt = currentTimestamp + int.parse(backendData['expiresIn']);
+      final expiresInValue = backendData['expiresIn'];
+      final expiresIn = expiresInValue is int ? expiresInValue : int.parse(expiresInValue.toString());
+      final expiresAt = currentTimestamp + expiresIn;
       print('Saving backend tokens and user data...');
 
       // Save backend tokens and user data (backend tokens take priority)

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/api_service.dart';
+import 'package:ecohealth/services/content_moderation_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -103,16 +104,15 @@ class _CommentsPageState extends State<CommentsPage> {
   String currentUserId = '';
   Map<String, dynamic>? userProfile;
 
-  // Add variables for preset comments
-  Map<String, String> presetComments = {};
-  bool isLoadingPresets = false;
+  // Free text comment input
+  bool isCheckingModeration = false;
+  String? moderationError;
 
   @override
   void initState() {
     super.initState();
     commentsCount = widget.initialCommentsCount;
     _loadComments();
-    _loadPresetComments();
     _scrollController.addListener(_onScroll);
   }
 
@@ -134,21 +134,26 @@ class _CommentsPageState extends State<CommentsPage> {
 
   Future<void> _loadComments() async {
     if (isLoading) return;
-    final freshProfile = await ApiService.getUserProfile();
-    if (freshProfile != null) {
-      setState(() {
-        userProfile = freshProfile;
-        currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? 'currentUserId';
-        isLoading = false;
-      });
-    }
+
     setState(() {
       isLoading = true;
     });
 
     try {
-      final response = await _fetchComments();
+      // Fetch user profile and comments in parallel for faster loading
+      final results = await Future.wait([
+        ApiService.getUserProfile(),
+        _fetchComments(),
+      ]);
+
+      final freshProfile = results[0] as Map<String, dynamic>?;
+      final response = results[1] as CommentsResponse;
+
       setState(() {
+        if (freshProfile != null) {
+          userProfile = freshProfile;
+          currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? 'currentUserId';
+        }
         comments = response.comments;
         hasMore = response.hasMore;
         lastCommentId = response.lastCommentId;
@@ -214,51 +219,28 @@ class _CommentsPageState extends State<CommentsPage> {
     }
   }
 
-  // Add method to load preset comments
-  Future<void> _loadPresetComments() async {
+  // Submit free-form comment with moderation checks
+  Future<void> _submitFreeComment() async {
+    final commentText = _commentController.text.trim();
+    if (commentText.isEmpty || isSubmittingComment || isCheckingModeration) return;
+
     setState(() {
-      isLoadingPresets = true;
+      isCheckingModeration = true;
+      moderationError = null;
     });
 
-    try {
-      final accessToken = await TokenManager.getValidAccessToken();
-
-      if (accessToken == null) {
-        throw Exception('No valid access token available');
-      }
-
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/feed/allcomments'),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final jsonData = json.decode(response.body);
-        final commentsData = jsonData['data']['comments'] as Map<String, dynamic>;
-        
-        setState(() {
-          presetComments = commentsData.cast<String, String>();
-          isLoadingPresets = false;
-        });
-      } else {
-        throw Exception('Failed to load preset comments: ${response.statusCode}');
-      }
-    } catch (e) {
+    // Run local moderation check first
+    final localCheck = ContentModerationService.quickLocalCheck(commentText);
+    if (!localCheck.isAllowed) {
       setState(() {
-        isLoadingPresets = false;
+        moderationError = localCheck.reason;
+        isCheckingModeration = false;
       });
-      _showError('Failed to load preset comments: $e');
+      return;
     }
-  }
-
-  // Update submit comment method to accept preset comment
-  Future<void> _submitPresetComment(String commentText) async {
-    if (commentText.trim().isEmpty || isSubmittingComment) return;
 
     setState(() {
+      isCheckingModeration = false;
       isSubmittingComment = true;
     });
 
@@ -276,25 +258,29 @@ class _CommentsPageState extends State<CommentsPage> {
           'Content-Type': 'application/json',
         },
         body: json.encode({
-          'textContent': commentText.trim(),
+          'textContent': commentText,
         }),
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        // Increment comments count
+        _commentController.clear();
         setState(() {
           commentsCount++;
+          moderationError = null;
         });
 
-        // Reload comments to show the new one
         await _loadComments();
-        
-        // Scroll to top to show the new comment
+
         _scrollController.animateTo(
           0,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         );
+      } else if (response.statusCode == 400) {
+        final data = json.decode(response.body);
+        setState(() {
+          moderationError = data['message'] ?? 'Comment violates community guidelines';
+        });
       } else {
         throw Exception('Failed to post comment: ${response.statusCode}');
       }
@@ -730,13 +716,13 @@ Future<void> _deleteComment(CommentDetail comment) async {
               ],
             ),
           ),
-          _buildPresetCommentsInput(),
+          _buildCommentsInput(),
         ],
       ),
     );
   }
 
-  Widget _buildPresetCommentsInput() {
+  Widget _buildCommentsInput() {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
@@ -751,96 +737,127 @@ Future<void> _deleteComment(CommentDetail comment) async {
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Header for preset comments
-            if (presetComments.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12.0),
-                child: Text(
-                  'Quick Comments',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: context.communityPostContent,
-                  ),
+            // Moderation error message
+            if (moderationError != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12.0),
+                padding: const EdgeInsets.all(12.0),
+                decoration: BoxDecoration(
+                  color: Colors.red.withAlpha(25),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.withAlpha(77)),
                 ),
-              ),
-            
-            // Horizontal scrollable preset comments
-            if (isLoadingPresets)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(20.0),
-                  child: CircularProgressIndicator(),
-                ),
-              )
-            else if (presetComments.isNotEmpty)
-              SizedBox(
-                height: 80,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: presetComments.length,
-                  itemBuilder: (context, index) {
-                    final entry = presetComments.entries.elementAt(index);
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 12.0),
-                      child: GestureDetector(
-                        onTap: isSubmittingComment 
-                          ? null 
-                          : () => _submitPresetComment(entry.value),
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 200),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: context.profileTextFieldBackground,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.grey.withAlpha(51),
-                              width: 1,
-                            ),
-                          ),
-                          child: Text(
-                            entry.value,
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              color: Colors.black,
-                              fontSize: 13,
-                              height: 1.3,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        moderationError!,
+                        style: const TextStyle(
+                          fontFamily: 'Lexend',
+                          color: Colors.red,
+                          fontSize: 12,
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    GestureDetector(
+                      onTap: () => setState(() => moderationError = null),
+                      child: const Icon(Icons.close, color: Colors.red, size: 18),
+                    ),
+                  ],
                 ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Text(
-                  'No preset comments available',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.communityPostContent.withAlpha(153),
-                    fontSize: 14,
+              ),
+
+            // Free text input field
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _commentController,
+                    maxLines: 3,
+                    minLines: 1,
+                    maxLength: 500,
+                    enabled: !isSubmittingComment && !isCheckingModeration,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 14,
+                      color: context.communityPostContent,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Write a comment...',
+                      hintStyle: TextStyle(
+                        fontFamily: 'Lexend',
+                        color: context.communityPostContent.withAlpha(102),
+                      ),
+                      filled: true,
+                      fillColor: context.profileTextFieldBackground,
+                      counterText: '',
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide(
+                          color: Colors.grey.withAlpha(51),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).primaryColor,
+                        ),
+                      ),
+                    ),
+                    onChanged: (_) {
+                      if (moderationError != null) {
+                        setState(() => moderationError = null);
+                      }
+                    },
                   ),
                 ),
-              ),
-            
-            // Loading indicator when submitting
-            if (isSubmittingComment)
-              const Padding(
-                padding: EdgeInsets.only(top: 12.0),
-                child: Center(
-                  child: CircularProgressIndicator(),
+                const SizedBox(width: 12),
+                // Send button
+                GestureDetector(
+                  onTap: (isSubmittingComment || isCheckingModeration)
+                      ? null
+                      : _submitFreeComment,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).primaryColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: (isSubmittingComment || isCheckingModeration)
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Icon(
+                              Icons.send_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
+            ),
+
           ],
         ),
       ),

@@ -7,6 +7,58 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:1074589421259:android:d175bd820f5862b58d154e",
+        "android_client_info": {
+          "package_name": "com.ececue.health"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1074589421259-chcoear9ccm0ekkjvg96d4d0b15srjb4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ececue.health",
+            "certificate_hash": "eecfcdb2389e8ba7ad6ca6532ffd3e943af1c941"
+          }
+        },
+        {
+          "client_id": "1074589421259-espiv23scmp86rb55i60451jcoteadcc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ececue.health",
+            "certificate_hash": "2383498bfe9e6a34253e055ee8317c775a9eca79"
+          }
+        },
+        {
+          "client_id": "1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDR8Px9d2jyp_i-fIFr1881DtWbUZTIBDc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1074589421259-kcub18hgru19pcpj45g6k3l1mrc5jh49.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ecocue.health"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:1074589421259:android:0557d08eff6e11f58d154e",
         "android_client_info": {
           "package_name": "com.ecocue.health"
@@ -14,11 +66,27 @@
       },
       "oauth_client": [
         {
+          "client_id": "1074589421259-285opri3stlnlp1dbt9aulvbtd50io0h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ecocue.health",
+            "certificate_hash": "b7af3d0b8735a63acac42564cc089b2131cd9ba4"
+          }
+        },
+        {
           "client_id": "1074589421259-h6sqokft2svpgrfjqkonl735573buabe.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.ecocue.health",
             "certificate_hash": "2383498bfe9e6a34253e055ee8317c775a9eca79"
+          }
+        },
+        {
+          "client_id": "1074589421259-q7rqg12dqvd3qkjeln461eqd55rqr7dc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ecocue.health",
+            "certificate_hash": "563f30c11e502585d4a477691d6ea0acb1e7c98b"
           }
         },
         {

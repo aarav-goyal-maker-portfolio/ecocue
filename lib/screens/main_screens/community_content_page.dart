@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 // Post model to handle API response
@@ -179,17 +180,21 @@ class _CommunityScreenState extends State<CommunityScreen> {
       isLoading = true;
     });
 
-    final freshProfile = await ApiService.getUserProfile();
-    if (freshProfile != null) {
-      setState(() {
-        userProfile = freshProfile;
-        currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? '';
-      });
-    }
-
     try {
-      final response = await _fetchPosts();
+      // Fetch user profile and posts in parallel for faster loading
+      final results = await Future.wait([
+        ApiService.getUserProfile(),
+        _fetchPosts(),
+      ]);
+
+      final freshProfile = results[0] as Map<String, dynamic>?;
+      final response = results[1] as FeedResponse;
+
       setState(() {
+        if (freshProfile != null) {
+          userProfile = freshProfile;
+          currentUserId = userProfile?['uid'] ?? userProfile?['userId'] ?? '';
+        }
         posts = response.posts;
         hasMore = response.hasMore;
         lastPostId = response.lastPostId;
@@ -277,6 +282,39 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   Future<void> _toggleLike(Post post) async {
+    final postIndex = posts.indexWhere((p) => p.postId == post.postId);
+    if (postIndex == -1) return;
+
+    final currentPost = posts[postIndex];
+    final wasLiked = currentPost.isLikedByUser;
+
+    // Optimistic update - update UI immediately for instant feedback
+    setState(() {
+      final updatedPost = Post(
+        postId: currentPost.postId,
+        userId: currentPost.userId,
+        userName: currentPost.userName,
+        textContent: currentPost.textContent,
+        createdAt: currentPost.createdAt,
+        likesCount: wasLiked
+            ? currentPost.likesCount - 1
+            : currentPost.likesCount + 1,
+        commentsCount: currentPost.commentsCount,
+        likedBy: wasLiked
+            ? currentPost.likedBy.where((id) => id != currentUserId).toList()
+            : [...currentPost.likedBy, currentUserId],
+        imageUrl: currentPost.imageUrl,
+        profilePictureUrl: currentPost.profilePictureUrl,
+        videoUrl: currentPost.videoUrl,
+        mediaType: currentPost.mediaType,
+        isLikedByUser: !wasLiked,
+        recentComments: currentPost.recentComments,
+        hasMoreComments: currentPost.hasMoreComments,
+      );
+      posts[postIndex] = updatedPost;
+    });
+
+    // Make API call in background
     try {
       final accessToken = await TokenManager.getValidAccessToken();
 
@@ -295,48 +333,38 @@ class _CommunityScreenState extends State<CommunityScreen> {
         },
       );
 
-      if (response.statusCode == 200) {
-        final postIndex = posts.indexWhere((p) => p.postId == post.postId);
-        if (postIndex != -1) {
-          setState(() {
-            final currentPost = posts[postIndex];
-
-            final updatedPost = Post(
-              postId: currentPost.postId,
-              userId: currentPost.userId,
-              userName: currentPost.userName,
-              textContent: currentPost.textContent,
-              createdAt: currentPost.createdAt,
-              likesCount:
-                  currentPost.isLikedByUser
-                      ? currentPost.likesCount - 1
-                      : currentPost.likesCount + 1,
-              commentsCount: currentPost.commentsCount,
-              likedBy:
-                  currentPost.isLikedByUser
-                      ? currentPost.likedBy
-                          .where((id) => id != 'currentUserId')
-                          .toList()
-                      : [...currentPost.likedBy, 'currentUserId'],
-              imageUrl: currentPost.imageUrl,
-              profilePictureUrl: currentPost.profilePictureUrl,
-              videoUrl: currentPost.videoUrl,
-              mediaType: currentPost.mediaType,
-              isLikedByUser: !currentPost.isLikedByUser,
-              recentComments: currentPost.recentComments,
-              hasMoreComments: currentPost.hasMoreComments,
-            );
-
-            posts[postIndex] = updatedPost;
-          });
-        }
-
-      } else if (response.statusCode == 404) {
-      } else if (response.statusCode == 500) {
-      } else {
+      // If API call failed, revert the optimistic update
+      if (response.statusCode != 200) {
+        _revertLike(postIndex, currentPost);
       }
     } catch (e) {
+      // Revert on error
+      _revertLike(postIndex, currentPost);
     }
+  }
+
+  void _revertLike(int postIndex, Post originalPost) {
+    if (postIndex >= 0 && postIndex < posts.length) {
+      setState(() {
+        posts[postIndex] = originalPost;
+      });
+    }
+  }
+
+  void _sharePost(Post post, BuildContext context) {
+    final String shareText = '${post.userName} on EcoCue:\n\n"${post.textContent}"\n\nJoin EcoCue to connect with eco-conscious people!';
+
+    // Get the render box for iOS share sheet positioning
+    final box = context.findRenderObject() as RenderBox?;
+    final sharePositionOrigin = box != null
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+
+    Share.share(
+      shareText,
+      subject: 'Check out this post on EcoCue',
+      sharePositionOrigin: sharePositionOrigin,
+    );
   }
 
   VideoPlayerController? _getVideoController(Post post) {
@@ -657,11 +685,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ),
 
               // Animated Share button
-              AnimatedShareButton(
-                shareCount: 0,
-                onTap: () {
-                  // TODO: Implement share functionality
-                },
+              Builder(
+                builder: (buttonContext) => AnimatedShareButton(
+                  shareCount: 0,
+                  onTap: () => _sharePost(post, buttonContext),
+                ),
               ),
             ],
           ),
@@ -758,23 +786,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   },
                 ),
 
-              const SizedBox(height: 8),
-
-              // Cancel button
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => Navigator.of(bottomSheetContext).pop(),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 16,
-                      color: context.dashboardEcoTipText,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         );
