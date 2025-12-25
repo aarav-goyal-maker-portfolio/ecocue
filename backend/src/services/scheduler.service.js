@@ -280,7 +280,7 @@ class SchedulerService {
     console.log("🛑 Stopping all scheduled jobs...");
 
     this.jobs.forEach(({ name, job }) => {
-      job.destroy();
+      job.stop();
       console.log(`   ❌ Stopped: ${name}`);
     });
 
