@@ -144,6 +144,12 @@ export const socialLoginSchema = Joi.object({
   idToken: Joi.string().required().messages({
     "any.required": "ID token is required",
   }),
+  photoUrl: Joi.string().uri().optional().allow(null, '').messages({
+    "string.uri": "Photo URL must be a valid URL",
+  }),
+  displayName: Joi.string().max(100).optional().allow(null, '').messages({
+    "string.max": "Display name cannot exceed 100 characters",
+  }),
 });
 
 // Validation middleware
