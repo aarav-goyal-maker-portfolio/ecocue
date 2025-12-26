@@ -733,6 +733,15 @@ export const getAllPosts = async (req, res) => {
 
     const snapshot = await query.get();
 
+    // Collect userIds that need fetching (posts without stored userName)
+    const postAuthorUserIds = new Set();
+    snapshot.docs.forEach((doc) => {
+      const postData = doc.data();
+      if (postData.userId && !postData.userName) {
+        postAuthorUserIds.add(postData.userId);
+      }
+    });
+
     // Fetch all comments for all posts in parallel
     const commentsPromises = snapshot.docs.map((doc) =>
       db
@@ -757,11 +766,13 @@ export const getAllPosts = async (req, res) => {
       });
     });
 
-    // Batch fetch all commenter user data in one query (if needed)
+    // Combine all userIds that need fetching (post authors + commenters)
+    const allUserIds = new Set([...postAuthorUserIds, ...commenterUserIds]);
+
+    // Batch fetch all user data in one set of queries
     const userDataMap = new Map();
-    if (commenterUserIds.size > 0) {
-      const userIds = Array.from(commenterUserIds);
-      // Firestore 'in' query supports up to 30 items, batch if needed
+    if (allUserIds.size > 0) {
+      const userIds = Array.from(allUserIds);
       const batchSize = 30;
       for (let i = 0; i < userIds.length; i += batchSize) {
         const batch = userIds.slice(i, i + batchSize);
@@ -784,9 +795,16 @@ export const getAllPosts = async (req, res) => {
       const postData = doc.data();
       const commentsSnapshot = allCommentsSnapshots[index];
 
-      // Use stored user data from post (already saved during creation)
-      const userName = postData.userName || "Unknown User";
-      const userProfilePicture = postData.userProfilePictureUrl || null;
+      // Use stored user data, or fallback to fetched data for older posts
+      let userName = postData.userName || "Unknown User";
+      let userProfilePicture = postData.userProfilePictureUrl || null;
+
+      // Fallback to fetched user data for posts without stored userName
+      if (!postData.userName && postData.userId && userDataMap.has(postData.userId)) {
+        const cachedUser = userDataMap.get(postData.userId);
+        userName = cachedUser.name;
+        userProfilePicture = cachedUser.profilePictureUrl;
+      }
 
       // Check if current user liked this post
       const isLikedByUser = postData.likedBy && postData.likedBy.includes(uid);
@@ -794,7 +812,6 @@ export const getAllPosts = async (req, res) => {
       // Process comments with cached user data
       const comments = commentsSnapshot.docs.map((commentDoc) => {
         const commentData = commentDoc.data();
-        // Use stored userName if available, otherwise lookup from cache
         let commenterName = commentData.userName || "Unknown User";
         if (!commentData.userName && commentData.userId && userDataMap.has(commentData.userId)) {
           commenterName = userDataMap.get(commentData.userId).name;
