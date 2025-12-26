@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:ecohealth/core/theme/theme_provider.dart';
+import 'package:ecohealth/services/notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/widgets/settings_page_widgets.dart';
@@ -33,6 +35,89 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _loadUserProfile();
+    _loadNotificationPreference();
+  }
+
+  Future<void> _loadNotificationPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedValue = prefs.getBool('notifications_enabled');
+      if (savedValue != null) {
+        setState(() {
+          notificationsEnabled = savedValue;
+        });
+      } else {
+        // Check if notifications are actually enabled at the system level
+        final systemEnabled = await NotificationService.areNotificationsEnabled();
+        setState(() {
+          notificationsEnabled = systemEnabled;
+        });
+      }
+    } catch (e) {
+      // Default to true if we can't load preference
+    }
+  }
+
+  Future<void> _toggleNotifications(bool value) async {
+    setState(() {
+      notificationsEnabled = value;
+    });
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('notifications_enabled', value);
+
+      if (value) {
+        // Re-enable notifications: get token and subscribe to general topic
+        await NotificationService.getToken();
+        await NotificationService.subscribeToTopic('general');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Notifications enabled',
+                style: TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: context.switchActiveColor,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        // Disable notifications: delete token and unsubscribe from topics
+        await NotificationService.unsubscribeFromTopic('general');
+        await NotificationService.deleteToken();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Notifications disabled',
+                style: TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: Colors.grey,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      // Revert state if operation fails
+      setState(() {
+        notificationsEnabled = !value;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to update notification settings',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _loadUserProfile() async {
@@ -101,44 +186,124 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _logout() async {
-    // Show confirmation dialog
-    bool? shouldLogout = await showDialog<bool>(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Show modern confirmation bottom sheet
+    bool? shouldLogout = await showModalBottomSheet<bool>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Log Out',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Lexend',
-              fontWeight: FontWeight.bold,
-            ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext modalContext) {
+        return Container(
+          padding: EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          content: Text(
-            'Are you sure you want to log out?',
-            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(
-                'Log Out',
-                style: TextStyle(
-                  color: context.logOutButtonTextColor,
-                  fontFamily: 'Lexend',
-                  fontWeight: FontWeight.bold,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle bar
+              Container(
+                width: 40,
+                height: 4,
+                margin: EdgeInsets.only(bottom: 24),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-          ],
+              // Icon
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: Colors.red.withAlpha(30),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.logout_rounded,
+                  color: Colors.red,
+                  size: 32,
+                ),
+              ),
+              SizedBox(height: 20),
+              // Title
+              Text(
+                'Log Out',
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                ),
+              ),
+              SizedBox(height: 12),
+              // Description
+              Text(
+                'Are you sure you want to log out of your account?',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : Colors.black54,
+                  fontFamily: 'Lexend',
+                  fontSize: 15,
+                ),
+              ),
+              SizedBox(height: 28),
+              // Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(modalContext).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        side: BorderSide(
+                          color: isDark ? Colors.white24 : Colors.black12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: TextStyle(
+                          color: isDark ? Colors.white70 : Colors.black54,
+                          fontFamily: 'Lexend',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(modalContext).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        'Log Out',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lexend',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+            ],
+          ),
         );
       },
     );
@@ -224,7 +389,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _deleteAccount() async {
-    // Present a modal bottom sheet with a clear, irreversible warning and a prominent Delete button
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -235,80 +401,117 @@ class _SettingsPageState extends State<SettingsPage> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Container(
-              padding: EdgeInsets.only(
-                top: 20,
-                left: 20,
-                right: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-              ),
+              padding: EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.grey[900],
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Delete Account',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontFamily: 'Lexend',
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(modalContext).pop(),
-                        icon: Icon(Icons.close, color: Colors.white70),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'This will permanently delete your account and ALL associated data from our servers. This includes your profile, profile picture, posts, media, activity logs, daily records, gamification data, and onboarding responses.',
-                    style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    '⚠️ WARNING: This action is IRREVERSIBLE.',
-                    style: TextStyle(
-                      color: Colors.redAccent,
-                      fontFamily: 'Lexend',
-                      fontWeight: FontWeight.bold,
+                  // Handle bar
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: EdgeInsets.only(bottom: 24),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.black12,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  SizedBox(height: 18),
-
+                  // Icon
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: Colors.red.withAlpha(30),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.delete_forever_rounded,
+                      color: Colors.red,
+                      size: 32,
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  // Title
+                  Text(
+                    'Delete Account',
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                      fontFamily: 'Lexend',
+                      fontWeight: FontWeight.bold,
+                      fontSize: 22,
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  // Description
+                  Text(
+                    'This will permanently delete your account and all associated data from our servers, including your profile, posts, activity history, and personal information.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: isDark ? Colors.white60 : Colors.black54,
+                      fontFamily: 'Lexend',
+                      fontSize: 15,
+                    ),
+                  ),
+                  SizedBox(height: 16),
+                  // Warning box
+                  Container(
+                    padding: EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withAlpha(20),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.red.withAlpha(50)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.warning_amber_rounded, color: Colors.red, size: 22),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'This action cannot be undone',
+                            style: TextStyle(
+                              color: Colors.red,
+                              fontFamily: 'Lexend',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 28),
                   // Buttons
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
+                          onPressed: isDeleting ? null : () => Navigator.of(modalContext).pop(),
                           style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: Colors.white24),
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            side: BorderSide(
+                              color: isDark ? Colors.white24 : Colors.black12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
-                          onPressed: isDeleting
-                              ? null
-                              : () {
-                                  Navigator.of(modalContext).pop();
-                                },
                           child: Text(
                             'Cancel',
-                            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+                            style: TextStyle(
+                              color: isDark ? Colors.white70 : Colors.black54,
+                              fontFamily: 'Lexend',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
                           ),
                         ),
                       ),
-                      SizedBox(width: 12),
+                      SizedBox(width: 16),
                       Expanded(
                         child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.redAccent,
-                            padding: EdgeInsets.symmetric(vertical: 14),
-                          ),
                           onPressed: isDeleting
                               ? null
                               : () async {
@@ -343,7 +546,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ).timeout(Duration(seconds: 15));
 
                                     if (response.statusCode == 200 || response.statusCode == 204) {
-                                      // Successful deletion: clear tokens and sign out
                                       try {
                                         await TokenManager.clearTokens();
                                       } catch (_) {}
@@ -372,10 +574,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       if (mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
-                                            content: Text(
-                                              msg,
-                                              style: TextStyle(fontFamily: 'Lexend'),
-                                            ),
+                                            content: Text(msg, style: TextStyle(fontFamily: 'Lexend')),
                                             backgroundColor: Colors.red,
                                           ),
                                         );
@@ -385,10 +584,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
-                                          content: Text(
-                                            'Network error. Please try again.',
-                                            style: TextStyle(fontFamily: 'Lexend'),
-                                          ),
+                                          content: Text('Network error. Please try again.', style: TextStyle(fontFamily: 'Lexend')),
                                           backgroundColor: Colors.red,
                                         ),
                                       );
@@ -397,16 +593,35 @@ class _SettingsPageState extends State<SettingsPage> {
                                     if (mounted) setModalState(() => isDeleting = false);
                                   }
                                 },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            disabledBackgroundColor: Colors.red.withAlpha(150),
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
                           child: isDeleting
-                              ? SizedBox(height: 16, width: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              ? SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                )
                               : Text(
                                   'Delete Account',
-                                  style: TextStyle(color: Colors.white, fontFamily: 'Lexend', fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: 'Lexend',
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                  ),
                                 ),
                         ),
                       ),
                     ],
                   ),
+                  SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
                 ],
               ),
             );
@@ -426,44 +641,123 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _resetProgress() async {
-    // Show confirmation dialog
-    bool? shouldReset = await showDialog<bool>(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    bool? shouldReset = await showModalBottomSheet<bool>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Reset Progress',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Lexend',
-              fontWeight: FontWeight.bold,
-            ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext modalContext) {
+        return Container(
+          padding: EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
-          content: Text(
-            'Are you sure you want to reset your progress? This will clear your daily logs, eco points, badges, challenge progress, and onboarding data. You will need to complete the setup process again.',
-            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(
-                'Reset',
-                style: TextStyle(
-                  color: context.logOutButtonTextColor,
-                  fontFamily: 'Lexend',
-                  fontWeight: FontWeight.bold,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle bar
+              Container(
+                width: 40,
+                height: 4,
+                margin: EdgeInsets.only(bottom: 24),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-          ],
+              // Icon
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: Colors.amber.withAlpha(30),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.refresh_rounded,
+                  color: Colors.amber.shade700,
+                  size: 32,
+                ),
+              ),
+              SizedBox(height: 20),
+              // Title
+              Text(
+                'Reset Progress',
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                ),
+              ),
+              SizedBox(height: 12),
+              // Description
+              Text(
+                'This will clear your daily logs, eco points, badges, and challenge progress. You\'ll need to complete the setup process again.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : Colors.black54,
+                  fontFamily: 'Lexend',
+                  fontSize: 15,
+                ),
+              ),
+              SizedBox(height: 28),
+              // Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(modalContext).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        side: BorderSide(
+                          color: isDark ? Colors.white24 : Colors.black12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: TextStyle(
+                          color: isDark ? Colors.white70 : Colors.black54,
+                          fontFamily: 'Lexend',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(modalContext).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.amber.shade700,
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        'Reset',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lexend',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+            ],
+          ),
         );
       },
     );
@@ -585,11 +879,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     NotificationsPanel(),
                     FlutterSwitch(
                       value: notificationsEnabled,
-                      onToggle: (value) {
-                        setState(() {
-                          notificationsEnabled = value;
-                        });
-                      },
+                      onToggle: _toggleNotifications,
                       width: 50,
                       height: 30,
                       toggleSize: 26,
@@ -704,7 +994,7 @@ class _EditButtonState extends State<EditButton> {
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: Color(0xFFCCE1C4),
-          foregroundColor: context.editButtonTextColor,
+          foregroundColor: const Color(0xFF2D5A27), // Dark green for readability
           padding: EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(25),

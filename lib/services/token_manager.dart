@@ -3,6 +3,7 @@
 // ignore_for_file: avoid_print
 
 import 'dart:convert';
+import 'dart:io';
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/services/footprint_service.dart';
@@ -10,6 +11,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class TokenManager {
   static const String _accessTokenKey = 'access_token';
@@ -227,6 +229,186 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
     return {'success': false, 'error': e.toString()};
   }
 }
+
+  // Sign in with Apple
+  static Future<Map<String, dynamic>?> signInWithApple() async {
+    try {
+      print('Starting Apple Sign-In...');
+
+      // Check if Apple Sign In is available
+      final isAvailable = await SignInWithApple.isAvailable();
+      if (!isAvailable) {
+        print('Apple Sign-In is not available on this device');
+        return {'success': false, 'error': 'Apple Sign-In is not available'};
+      }
+
+      // Request Apple credentials
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      );
+
+      print('Apple credential received');
+      print('User identifier: ${appleCredential.userIdentifier}');
+      print('Email: ${appleCredential.email}');
+      print('Given name: ${appleCredential.givenName}');
+      print('Family name: ${appleCredential.familyName}');
+
+      // Get the identity token
+      final String? identityToken = appleCredential.identityToken;
+      if (identityToken == null) {
+        print('Failed to get Apple identity token');
+        return {'success': false, 'error': 'Failed to get Apple identity token'};
+      }
+
+      // Create an OAuthCredential for Firebase
+      final oauthCredential = OAuthProvider('apple.com').credential(
+        idToken: identityToken,
+        accessToken: appleCredential.authorizationCode,
+      );
+
+      // Sign in to Firebase with the Apple credential
+      final userCredential = await FirebaseAuth.instance.signInWithCredential(oauthCredential);
+
+      // Get the Firebase ID token for backend auth
+      final firebaseIdToken = await userCredential.user?.getIdToken();
+
+      if (firebaseIdToken == null) {
+        print('Failed to get Firebase ID token');
+        return {'success': false, 'error': 'Failed to get Firebase ID token'};
+      }
+
+      // Build display name from Apple credential (only provided on first sign in)
+      String? displayName;
+      if (appleCredential.givenName != null || appleCredential.familyName != null) {
+        displayName = [appleCredential.givenName, appleCredential.familyName]
+            .where((n) => n != null && n.isNotEmpty)
+            .join(' ');
+        if (displayName.isEmpty) displayName = null;
+      }
+
+      // Use Firebase display name as fallback
+      displayName ??= userCredential.user?.displayName;
+
+      print('Got Firebase ID token, calling backend...');
+
+      // Call backend with the Firebase ID token
+      final backendResult = await _callBackendAppleLogin(
+        firebaseIdToken,
+        displayName: displayName,
+        email: appleCredential.email ?? userCredential.user?.email,
+      );
+
+      if (backendResult['success'] == true) {
+        final backendData = backendResult['data'];
+        bool isProfileComplete = backendData['user']?['profileComplete'] ?? false;
+
+        final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        final expiresInValue = backendData['expiresIn'];
+        final expiresIn = expiresInValue is int ? expiresInValue : int.parse(expiresInValue.toString());
+        final expiresAt = currentTimestamp + expiresIn;
+
+        print('Saving backend tokens and user data...');
+
+        await saveTokens(
+          accessToken: backendData['accessToken'],
+          refreshToken: backendData['refreshToken'],
+          expiresAt: expiresAt,
+          userData: backendData['user'],
+          loginMethod: 'apple',
+        );
+
+        print('Apple Sign-In with backend integration completed successfully');
+
+        return {
+          'success': true,
+          'email': backendData['user']['email'],
+          'isProfileComplete': isProfileComplete
+        };
+      } else {
+        print('Backend authentication failed');
+
+        await FirebaseAuth.instance.signOut();
+
+        return {
+          'success': false,
+          'error': backendResult['message'] ?? 'Backend authentication failed'
+        };
+      }
+    } on SignInWithAppleAuthorizationException catch (e) {
+      print('Apple Sign-In authorization error: ${e.code} - ${e.message}');
+
+      if (e.code == AuthorizationErrorCode.canceled) {
+        return {'success': false, 'error': 'Sign-in cancelled by user'};
+      }
+
+      return {'success': false, 'error': 'Apple Sign-In failed: ${e.message}'};
+    } catch (e) {
+      print('Apple Sign-In error: $e');
+
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (signOutError) {
+        print('Error during cleanup: $signOutError');
+      }
+
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  // Backend API call method for Apple login
+  static Future<Map<String, dynamic>> _callBackendAppleLogin(
+    String idToken, {
+    String? displayName,
+    String? email,
+  }) async {
+    try {
+      print('🍎 Calling backend social login for Apple...');
+      print('🍎 URL: $backendUrl');
+      print('🍎 Display Name: $displayName');
+      print('🍎 Email: $email');
+
+      final response = await http.post(
+        Uri.parse(backendUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'idToken': idToken,
+          'provider': 'apple',
+          if (displayName != null) 'displayName': displayName,
+          if (email != null) 'email': email,
+        }),
+      );
+
+      print('🟢 Backend response status: ${response.statusCode}');
+      print('🟢 Backend response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+
+        if (responseData['success'] == true) {
+          print('✅ Backend Apple authentication successful!');
+          return {'success': true, 'data': responseData};
+        } else {
+          print('❌ Backend returned success=false: ${responseData['message']}');
+          return {
+            'success': false,
+            'message': responseData['message'] ?? 'Backend authentication failed',
+          };
+        }
+      } else {
+        print('❌ Backend error status ${response.statusCode}: ${response.body}');
+        return {
+          'success': false,
+          'message': 'Server error: ${response.statusCode}',
+        };
+      }
+    } catch (e) {
+      print('❌ Network error calling backend: $e');
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
 
   // Backend API call method
   static Future<Map<String, dynamic>> _callBackendSocialLogin(

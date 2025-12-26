@@ -232,6 +232,14 @@ class _SignUpPageState extends State<SignUpPage>
                                   ),
                                   child: Column(
                                     children: [
+                                      // Apple button (iOS only)
+                                      ModernAppleButton(
+                                        accentGreen: accentGreen,
+                                        isDark: isDark,
+                                      ),
+
+                                      const SizedBox(height: 12),
+
                                       // Google button
                                       ModernGoogleButton(
                                         accentGreen: accentGreen,

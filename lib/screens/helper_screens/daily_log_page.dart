@@ -1,4 +1,3 @@
-import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/token_manager.dart';
@@ -109,8 +108,6 @@ class DailyLogPage extends StatefulWidget {
 }
 
 class _DailyLogPageState extends State<DailyLogPage> {
-  late int currentSteps; // ADD THIS LINE
-
   String selectedDistance = '';
   String selectedTransportMode = '';
   final TextEditingController totalMealsController = TextEditingController();
@@ -127,13 +124,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
   @override
   void initState() {
     super.initState();
-    // ADD THESE LINES
-    currentSteps = 0;
-
-    debugPrint('DailyLogPage initialized with steps: $currentSteps');
-    debugPrint(
-      'Widget.steps: ${widget.steps}, globalStepCount: $globalStepCount',
-    );
   }
 
   // Distance options
@@ -339,13 +329,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
       final now = DateTime.now();
       final dateString =
           "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
-
-      final calories = (globalStepCount! * 0.05).round();
-      final distance = globalStepCount! * 0.0008; // Approximate distance in km
-
-      debugPrint('Submitting with steps: $globalStepCount');
-      debugPrint('Calculated calories: $calories');
-      debugPrint('Calculated distance: $distance');
 
       final requestBody = {
         "date": dateString,

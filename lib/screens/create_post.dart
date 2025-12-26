@@ -270,16 +270,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 
-  void _insertPrompt(String prompt) {
-    // Remove emoji prefix for cleaner text
-    final cleanPrompt = prompt.replaceAll(RegExp(r'^[^\w\s]+\s*'), '');
-    _postController.text = cleanPrompt;
-    _postController.selection = TextSelection.fromPosition(
-      TextPosition(offset: _postController.text.length),
-    );
-    _focusNode.requestFocus();
-  }
-
   Widget _buildProfilePicture() {
     String? profilePictureUrl = userProfile?['profilePictureUrl'];
     final displayName =
@@ -457,6 +447,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ),
                       ),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           TextField(
                             controller: _postController,
@@ -476,12 +467,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 color: context.dashboardEcoTipText.withValues(alpha: 0.6),
                               ),
                               border: InputBorder.none,
-                              contentPadding: const EdgeInsets.all(16),
-                              counterStyle: TextStyle(
+                              contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                              counterText: '', // Hide default counter
+                            ),
+                          ),
+                          // Character count inside the box
+                          Padding(
+                            padding: const EdgeInsets.only(right: 16, bottom: 12),
+                            child: Text(
+                              '$_charCount / $_maxChars',
+                              style: TextStyle(
                                 fontFamily: 'Lexend',
+                                fontSize: 12,
                                 color: _charCount > _maxChars
                                     ? AppColors.postLikedColor
-                                    : context.dashboardEcoTipText,
+                                    : _charCount >= _minChars
+                                        ? context.signUpWithEmailButtonColor
+                                        : context.dashboardEcoTipText.withValues(alpha: 0.7),
                               ),
                             ),
                           ),
@@ -526,80 +528,77 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Prompt Suggestions
-                    Text(
-                      'Need inspiration?',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: context.signUpTextHeader,
-                      ),
+                    // Prompt Suggestions (non-interactive inspiration)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.lightbulb_outline,
+                          size: 16,
+                          color: context.dashboardEcoTipText.withValues(alpha: 0.7),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Ideas to inspire you',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: context.dashboardEcoTipText.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _promptSuggestions.map((prompt) {
-                        return GestureDetector(
-                          onTap: () => _insertPrompt(prompt),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: context.signUpWithEmailButtonColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: context.signUpWithEmailButtonColor.withValues(alpha: 0.3),
-                              ),
-                            ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: context.dashboardEcoTipText.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: context.dashboardEcoTipText.withValues(alpha: 0.1),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: _promptSuggestions.map((prompt) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text(
                               prompt,
                               style: TextStyle(
                                 fontFamily: 'Lexend',
-                                fontSize: 12,
-                                color: context.signUpWithEmailButtonColor,
+                                fontSize: 13,
+                                color: context.dashboardEcoTipText.withValues(alpha: 0.75),
+                                height: 1.4,
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
 
-                    // Community Guidelines reminder
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: context.signUpWithEmailButtonColor.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: context.signUpWithEmailButtonColor.withValues(alpha: 0.2),
+                    // Community Guidelines reminder (subtle inline)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.eco,
+                          color: context.signUpWithEmailButtonColor.withValues(alpha: 0.6),
+                          size: 14,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.eco,
-                            color: context.signUpWithEmailButtonColor,
-                            size: 20,
+                        const SizedBox(width: 6),
+                        Text(
+                          'Keep it positive and eco-friendly',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 11,
+                            color: context.dashboardEcoTipText.withValues(alpha: 0.6),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Keep it positive and eco-friendly! Our AI helps maintain a safe community.',
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 12,
-                                color: context.dashboardEcoTipText,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

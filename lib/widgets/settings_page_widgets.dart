@@ -18,22 +18,47 @@ class ThemToggleSection extends StatelessWidget {
           ThemePanel(), // Your existing ThemePanel widget
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
-              return FlutterSwitch(
-                value: themeProvider.isDarkTheme,
-                onToggle: (value) {
-                  themeProvider.toggleTheme();
-                },
-                width: 50,
-                height: 30,
-                toggleSize: 26,
-                activeColor: context.switchActiveColor, // Using the extension
-                inactiveColor:
-                    context.switchInactiveColor, // Using the extension
-                activeToggleColor: Colors.white,
-                inactiveToggleColor: Colors.white,
-                borderRadius: 15,
-                padding: 2,
-                duration: Duration(milliseconds: 200),
+              final isDark = themeProvider.isDarkTheme;
+              return GestureDetector(
+                onTap: () => themeProvider.toggleTheme(),
+                child: AnimatedContainer(
+                  duration: Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withAlpha(15)
+                        : Colors.black.withAlpha(8),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withAlpha(20)
+                          : Colors.black.withAlpha(10),
+                      width: 1,
+                    ),
+                  ),
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: Duration(milliseconds: 300),
+                      transitionBuilder: (child, animation) {
+                        return ScaleTransition(
+                          scale: animation,
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: Icon(
+                        isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                        key: ValueKey(isDark),
+                        color: isDark ? Colors.white : Colors.black87,
+                        size: 26,
+                      ),
+                    ),
+                  ),
+                ),
               );
             },
           ),

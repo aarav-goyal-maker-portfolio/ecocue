@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ecohealth/constants/AppColors.dart';
 import 'package:path/path.dart' as path;
 import '../services/api_service.dart';
 import '../services/token_manager.dart';
@@ -28,50 +27,25 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   // Controllers for form fields
   final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _cityController = TextEditingController();
-  final _countryController = TextEditingController();
-  final _waterIntakeController = TextEditingController();
-  final _stepGoalController = TextEditingController();
 
   // Dropdown values
-  String? selectedActivityLevel;
-  String? selectedDietType;
-  String? selectedTransportMode;
-  String? selectedWasteManagement;
-  String? selectedEcoGoal;
   String? selectedGender;
+  String? selectedCountry;
 
   // Dropdown options
-  final List<String> activityLevels = ['Low', 'Moderate', 'High', 'Very High'];
-  final List<String> dietTypes = [
-    'Vegetarian',
-    'Vegan',
-    'Omnivore',
-    'Pescatarian',
-    'Keto',
-    'Mediterranean',
-  ];
-  final List<String> transportModes = [
-    'Walking',
-    'Cycling',
-    'Public Transport',
-    'Car',
-    'Mixed',
-  ];
-  final List<String> wasteManagements = [
-    'Recycle',
-    'Compost',
-    'Both',
-    'Neither',
-  ];
-  final List<String> ecoGoals = [
-    'Reduce Plastic',
-    'Eat Local',
-    'Save Energy',
-    'All Above',
-  ];
   final List<String> genders = ['Male', 'Female', 'Other'];
+  final List<String> countries = [
+    'India',
+    'United States',
+    'United Kingdom',
+    'United Arab Emirates',
+    'Canada',
+    'Australia',
+    'Germany',
+    'France',
+    'Netherlands',
+    'Singapore',
+  ];
 
   Map<String, dynamic>? userProfile;
   int? userAge;
@@ -89,11 +63,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _emailController.dispose();
-    _cityController.dispose();
-    _countryController.dispose();
-    _waterIntakeController.dispose();
-    _stepGoalController.dispose();
     super.dispose();
   }
 
@@ -374,20 +343,18 @@ Future<void> _uploadProfilePicture() async {
     setState(() {
       userProfile = profile;
       _nameController.text = profile['name'] ?? '';
-      _emailController.text = profile['email'] ?? '';
-      _cityController.text = profile['city'] ?? '';
-      _countryController.text = profile['country'] ?? '';
-      _waterIntakeController.text =
-          profile['waterIntakeGoal']?.toString() ?? '';
-      _stepGoalController.text = profile['stepGoal']?.toString() ?? '';
 
       userAge = profile['age'];
       selectedGender = profile['gender'];
-      selectedActivityLevel = profile['activityLevel'];
-      selectedDietType = profile['dietType'];
-      selectedTransportMode = profile['transportMode'];
-      selectedWasteManagement = profile['wasteManagement'];
-      selectedEcoGoal = profile['ecoGoal'];
+
+      // Set country from profile, default to first in list if not in countries list
+      final profileCountry = profile['country'] as String?;
+      if (profileCountry != null && countries.contains(profileCountry)) {
+        selectedCountry = profileCountry;
+      } else if (profileCountry != null && profileCountry.isNotEmpty) {
+        // If country exists but not in list, keep it as is
+        selectedCountry = profileCountry;
+      }
 
       // Handle profile picture URL - only clear selected image if we have a server URL
       final profilePictureUrl = profile['profilePictureUrl'] as String?;
@@ -396,111 +363,6 @@ Future<void> _uploadProfilePicture() async {
       }
       // Don't automatically clear _selectedImage here to allow users to change pictures
     });
-  }
-
-  // Updated widget to display profile picture with change option
-  Widget _buildProfilePictureWidget() {
-    return Stack(
-      children: [
-        GestureDetector(
-          onTap: _showProfilePictureOptions,
-          child: Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.grey.shade300, width: 2),
-            ),
-            child: ClipOval(child: _buildProfilePictureContent()),
-          ),
-        ),
-        Positioned(
-          bottom: 0,
-          right: 0,
-          child: GestureDetector(
-            onTap: _showProfilePictureOptions,
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
-              ),
-              child: Icon(Icons.camera_alt, color: Colors.white, size: 18),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProfilePictureContent() {
-    // Priority: Selected image > Server image > Fallback
-    if (_selectedImage != null) {
-      return Image.file(
-        _selectedImage!,
-        fit: BoxFit.cover,
-        width: 100,
-        height: 100,
-      );
-    }
-
-    final profilePictureUrl = userProfile?['profilePictureUrl'] as String?;
-    if (profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
-      // Add cache busting and error handling for network images
-      return Image.network(
-        '$profilePictureUrl?v=${DateTime.now().millisecondsSinceEpoch}',
-        fit: BoxFit.cover,
-        width: 100,
-        height: 100,
-        key: ValueKey(profilePictureUrl),
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Center(
-            child: CircularProgressIndicator(
-              value:
-                  loadingProgress.expectedTotalBytes != null
-                      ? loadingProgress.cumulativeBytesLoaded /
-                          loadingProgress.expectedTotalBytes!
-                      : null,
-            ),
-          );
-        },
-        errorBuilder: (context, error, stackTrace) {
-          print('Error loading profile picture: $error');
-          return _buildFallbackAvatar();
-        },
-      );
-    }
-
-    return _buildFallbackAvatar();
-  }
-
-  Widget _buildFallbackAvatar() {
-    return Image.asset(
-      'assets/images/user_avatar.png',
-      fit: BoxFit.cover,
-      width: 100,
-      height: 100,
-      errorBuilder: (context, error, stackTrace) {
-        return Container(
-          color: Colors.grey.shade300,
-          child: Center(
-            child: Text(
-              (_nameController.text.isNotEmpty ? _nameController.text[0] : 'U')
-                  .toUpperCase(),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 36,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Lexend',
-              ),
-            ),
-          ),
-        );
-      },
-    );
   }
 
   Future<void> _updateProfile() async {
@@ -540,7 +402,7 @@ Future<void> _uploadProfilePicture() async {
         'name': _nameController.text.trim(),
         'age': userAge!,
         'gender': selectedGender ?? 'Male',
-        'country': _countryController.text.trim(),
+        'country': selectedCountry ?? '',
       };
 
       final response = await http.put(
@@ -617,6 +479,8 @@ Future<void> _uploadProfilePicture() async {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+
     if (isLoading) {
       return Scaffold(
         backgroundColor: context.dashboardBackground,
@@ -641,286 +505,357 @@ Future<void> _uploadProfilePicture() async {
       appBar: AppBar(
         backgroundColor: context.dashboardBackground,
         elevation: 0,
+        centerTitle: true,
+        title: Text(
+          'Edit Profile',
+          style: TextStyle(
+            color: context.signUpTextHeader,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Lexend',
+          ),
+        ),
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
           onPressed: () => context.pop(),
         ),
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.of(context).size.width * 0.045,
-          vertical: MediaQuery.of(context).size.height * 0.015,
-        ),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Profile Picture and Basic Info
-              Center(
-                child: Column(
-                  children: [
-                    _buildProfilePictureWidget(), // Use the complete widget instead of the inline one
-                    SizedBox(height: 16),
-                    // Show upload button only if there's a selected image
-                    if (_selectedImage != null)
-                      ElevatedButton(
-                        onPressed: isSaving ? null : _uploadProfilePicture,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: context.registerAndGoogleButtonColor,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+        child: Column(
+          children: [
+            // Profile Picture Section
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Column(
+                children: [
+                  // Larger profile picture
+                  Stack(
+                    children: [
+                      GestureDetector(
+                        onTap: _showProfilePictureOptions,
+                        child: Container(
+                          width: 120,
+                          height: 120,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: context.registerAndGoogleButtonColor,
+                              width: 3,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: context.registerAndGoogleButtonColor.withOpacity(0.3),
+                                blurRadius: 20,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: ClipOval(child: _buildProfilePictureContentLarge()),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: GestureDetector(
+                          onTap: _showProfilePictureOptions,
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: context.registerAndGoogleButtonColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: context.dashboardBackground, width: 3),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.2),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Icon(Icons.camera_alt, color: Colors.white, size: 20),
                           ),
                         ),
-                        child:
-                            isSaving
-                                ? SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                                : Text(
-                                  'Upload Picture',
-                                  style: TextStyle(fontFamily: 'Lexend'),
-                                ),
                       ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 32),
-
-              // Full Name
-              _buildSectionLabel('Full Name'),
-              SizedBox(height: 8),
-              _buildTextField(_nameController),
-              SizedBox(height: 24),
-
-              // Age Field
-              _buildSectionLabel('Age'),
-              SizedBox(height: 8),
-              _buildTextField(
-                TextEditingController(text: userAge?.toString() ?? ''),
-                keyboardType: TextInputType.number,
-                onChanged: (value) {
-                  setState(() {
-                    userAge = int.tryParse(value);
-                  });
-                },
-              ),
-              SizedBox(height: 24),
-
-              // Gender
-              _buildSectionLabel('Gender'),
-              SizedBox(height: 8),
-              _buildDropdownField(
-                value: selectedGender,
-                items: genders,
-                onChanged: (value) => setState(() => selectedGender = value),
-              ),
-              SizedBox(height: 24),
-
-              // Email Address
-              _buildSectionLabel('Email Address'),
-              SizedBox(height: 8),
-              _buildTextField(_emailController, enabled: false),
-              SizedBox(height: 24),
-
-              // City and Country
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildSectionLabel('City'),
-                        SizedBox(height: 8),
-                        _buildTextField(_cityController),
-                      ],
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  Text(
+                    'Tap to change photo',
+                    style: TextStyle(
+                      color: context.signUpTextHeader.withOpacity(0.6),
+                      fontSize: 14,
+                      fontFamily: 'Lexend',
                     ),
                   ),
-                  SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildSectionLabel('Country'),
-                        SizedBox(height: 8),
-                        _buildTextField(_countryController),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 32),
-
-              // Health & Lifestyle Section
-              Text(
-                'Health & Lifestyle',
-                style: TextStyle(
-                  color: context.signUpTextHeader,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Lexend',
-                ),
-              ),
-              SizedBox(height: 20),
-
-              // Activity Level
-              _buildSectionLabel('Activity Level'),
-              SizedBox(height: 8),
-              _buildDropdownField(
-                value: selectedActivityLevel,
-                items: activityLevels,
-                onChanged:
-                    (value) => setState(() => selectedActivityLevel = value),
-              ),
-              SizedBox(height: 24),
-
-              // Diet Type
-              _buildSectionLabel('Diet Type'),
-              SizedBox(height: 8),
-              _buildDropdownField(
-                value: selectedDietType,
-                items: dietTypes,
-                onChanged: (value) => setState(() => selectedDietType = value),
-              ),
-              SizedBox(height: 24),
-
-              // Water Intake Goal
-              _buildSectionLabel('Water Intake Goal (L/day)'),
-              SizedBox(height: 8),
-              _buildTextField(
-                _waterIntakeController,
-                keyboardType: TextInputType.number,
-              ),
-              SizedBox(height: 24),
-
-              // Step Goal
-              _buildSectionLabel('Step Goal (steps/day)'),
-              SizedBox(height: 8),
-              _buildTextField(
-                _stepGoalController,
-                keyboardType: TextInputType.number,
-              ),
-              SizedBox(height: 32),
-
-              // Eco Preferences Section
-              Text(
-                'Eco Preferences',
-                style: TextStyle(
-                  color: context.signUpTextHeader,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Lexend',
-                ),
-              ),
-              SizedBox(height: 20),
-
-              // Preferred Transport Mode
-              _buildSectionLabel('Preferred Transport Mode'),
-              _buildSubtitle('Walking, Cycling, Public Transport'),
-              SizedBox(height: 8),
-              _buildDropdownField(
-                value: selectedTransportMode,
-                items: transportModes,
-                onChanged:
-                    (value) => setState(() => selectedTransportMode = value),
-              ),
-              SizedBox(height: 24),
-
-              // Waste Management Practice
-              _buildSectionLabel('Waste Management Practice'),
-              _buildSubtitle('Recycle, Compost'),
-              SizedBox(height: 8),
-              _buildDropdownField(
-                value: selectedWasteManagement,
-                items: wasteManagements,
-                onChanged:
-                    (value) => setState(() => selectedWasteManagement = value),
-              ),
-              SizedBox(height: 24),
-
-              // Eco Goal
-              _buildSectionLabel('Eco Goal'),
-              _buildSubtitle('Reduce Plastic, Eat Local, Save Energy'),
-              SizedBox(height: 8),
-              _buildDropdownField(
-                value: selectedEcoGoal,
-                items: ecoGoals,
-                onChanged: (value) => setState(() => selectedEcoGoal = value),
-              ),
-              SizedBox(height: 40),
-
-              // Save Changes Button
-              Container(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isSaving ? null : _updateProfile,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.registerAndGoogleButtonColor,
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                  ),
-                  child:
-                      isSaving
-                          ? SizedBox(
-                            height: 20,
-                            width: 20,
+                  // Show uploading indicator
+                  if (isSaving && _selectedImage != null)
+                    Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
                               strokeWidth: 2,
+                              color: context.registerAndGoogleButtonColor,
                             ),
-                          )
-                          : Text(
-                            'Save Changes',
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Uploading...',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                              color: context.registerAndGoogleButtonColor,
+                              fontSize: 14,
                               fontFamily: 'Lexend',
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            // Form Section
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: screenWidth * 0.06,
+                vertical: 24,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Personal Information Header
+                    Text(
+                      'Personal Information',
+                      style: TextStyle(
+                        color: context.signUpTextHeader,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Lexend',
+                      ),
+                    ),
+                    SizedBox(height: 24),
+
+                    // Full Name Field
+                    _buildFormField(
+                      label: 'Full Name',
+                      icon: Icons.person_outline,
+                      child: _buildTextField(
+                        _nameController,
+                        hintText: 'Enter your full name',
+                      ),
+                    ),
+                    SizedBox(height: 20),
+
+                    // Age and Gender in a Row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildFormField(
+                            label: 'Age',
+                            icon: Icons.cake_outlined,
+                            child: _buildTextField(
+                              TextEditingController(text: userAge?.toString() ?? ''),
+                              keyboardType: TextInputType.number,
+                              hintText: 'Age',
+                              onChanged: (value) {
+                                setState(() {
+                                  userAge = int.tryParse(value);
+                                });
+                              },
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 16),
+                        Expanded(
+                          flex: 2,
+                          child: _buildFormField(
+                            label: 'Gender',
+                            icon: Icons.wc_outlined,
+                            child: _buildDropdownField(
+                              value: selectedGender,
+                              items: genders,
+                              hintText: 'Select gender',
+                              onChanged: (value) => setState(() => selectedGender = value),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 20),
+
+                    // Country Field
+                    _buildFormField(
+                      label: 'Country',
+                      icon: Icons.public_outlined,
+                      child: _buildDropdownField(
+                        value: selectedCountry,
+                        items: countries,
+                        hintText: 'Select country',
+                        onChanged: (value) => setState(() => selectedCountry = value),
+                      ),
+                    ),
+                    SizedBox(height: 40),
+
+                    // Save Changes Button
+                    Container(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: isSaving ? null : _updateProfile,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: context.registerAndGoogleButtonColor,
+                          disabledBackgroundColor: context.registerAndGoogleButtonColor.withOpacity(0.6),
+                          elevation: 4,
+                          shadowColor: context.registerAndGoogleButtonColor.withOpacity(0.4),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                        ),
+                        child: isSaving
+                            ? SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : Text(
+                                'Save Changes',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'Lexend',
+                                ),
+                              ),
+                      ),
+                    ),
+                    SizedBox(height: 32),
+                  ],
                 ),
               ),
-              SizedBox(height: 32),
-            ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfilePictureContentLarge() {
+    // Priority: Selected image > Server image > Fallback
+    if (_selectedImage != null) {
+      return Image.file(
+        _selectedImage!,
+        fit: BoxFit.cover,
+        width: 120,
+        height: 120,
+      );
+    }
+
+    final profilePictureUrl = userProfile?['profilePictureUrl'] as String?;
+    if (profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+      return Image.network(
+        '$profilePictureUrl?v=${DateTime.now().millisecondsSinceEpoch}',
+        fit: BoxFit.cover,
+        width: 120,
+        height: 120,
+        key: ValueKey(profilePictureUrl),
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            width: 120,
+            height: 120,
+            color: context.fieldFillColor,
+            child: Center(
+              child: CircularProgressIndicator(
+                value: loadingProgress.expectedTotalBytes != null
+                    ? loadingProgress.cumulativeBytesLoaded /
+                        loadingProgress.expectedTotalBytes!
+                    : null,
+                color: context.registerAndGoogleButtonColor,
+                strokeWidth: 2,
+              ),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) {
+          print('Error loading profile picture: $error');
+          return _buildFallbackAvatarLarge();
+        },
+      );
+    }
+
+    return _buildFallbackAvatarLarge();
+  }
+
+  Widget _buildFallbackAvatarLarge() {
+    return Container(
+      width: 120,
+      height: 120,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            context.registerAndGoogleButtonColor.withOpacity(0.7),
+            context.registerAndGoogleButtonColor,
+          ],
+        ),
+      ),
+      child: Center(
+        child: Text(
+          (_nameController.text.isNotEmpty ? _nameController.text[0] : 'U')
+              .toUpperCase(),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 48,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'Lexend',
           ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionLabel(String label) {
-    return Text(
-      label,
-      style: TextStyle(
-        color: context.signUpTextHeader,
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        fontFamily: 'Lexend',
-      ),
-    );
-  }
-
-  Widget _buildSubtitle(String subtitle) {
-    return Padding(
-      padding: EdgeInsets.only(top: 4),
-      child: Text(
-        subtitle,
-        style: TextStyle(
-          color: context.profileSubtitleText,
-          fontSize: 12,
-          fontFamily: 'Lexend',
+  Widget _buildFormField({
+    required String label,
+    required IconData icon,
+    required Widget child,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: context.signUpTextHeader.withOpacity(0.7),
+            ),
+            SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                color: context.signUpTextHeader.withOpacity(0.7),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Lexend',
+              ),
+            ),
+          ],
         ),
-      ),
+        SizedBox(height: 8),
+        child,
+      ],
     );
   }
 
@@ -928,34 +863,63 @@ Future<void> _uploadProfilePicture() async {
     TextEditingController controller, {
     bool enabled = true,
     TextInputType? keyboardType,
+    String? hintText,
     Function(String)? onChanged,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    final accentGreen = context.registerAndGoogleButtonColor;
+
     return TextFormField(
       controller: controller,
       enabled: enabled,
       keyboardType: keyboardType,
       onChanged: onChanged,
-      style: TextStyle(color: Colors.black, fontFamily: 'Lexend', fontSize: 14),
+      style: TextStyle(
+        color: textColor,
+        fontFamily: 'Lexend',
+        fontSize: 15,
+      ),
       decoration: InputDecoration(
+        hintText: hintText,
+        hintStyle: TextStyle(
+          color: textColor.withAlpha(100),
+          fontFamily: 'Lexend',
+          fontSize: 15,
+        ),
         filled: true,
-        fillColor: context.fieldFillColor,
+        fillColor: isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
+            width: 1,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: accentGreen,
+            width: 2,
+          ),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.red, width: 1),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.red, width: 2),
         ),
         disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       ),
       validator: (value) {
         if (controller == _nameController) {
@@ -991,46 +955,69 @@ Future<void> _uploadProfilePicture() async {
     required String? value,
     required List<String> items,
     required Function(String?) onChanged,
+    String? hintText,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    final accentGreen = context.registerAndGoogleButtonColor;
+
     return DropdownButtonFormField<String>(
       value: value,
-      style: TextStyle(color: Colors.black, fontFamily: 'Lexend', fontSize: 14),
+      style: TextStyle(
+        color: textColor,
+        fontFamily: 'Lexend',
+        fontSize: 15,
+      ),
+      hint: hintText != null
+          ? Text(
+              hintText,
+              style: TextStyle(
+                color: textColor.withAlpha(100),
+                fontFamily: 'Lexend',
+                fontSize: 15,
+              ),
+            )
+          : null,
       decoration: InputDecoration(
         filled: true,
-        fillColor: context.fieldFillColor,
+        fillColor: isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
+            width: 1,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: accentGreen,
+            width: 2,
+          ),
         ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.red, width: 1),
+        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       ),
-      dropdownColor: context.fieldFillColor,
-      items:
-          items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(
-                item,
-                style: TextStyle(
-                  color: Colors.black,
-                  fontFamily: 'Lexend',
-                  fontSize: 14,
-                ),
-              ),
-            );
-          }).toList(),
+      dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+      items: items.map((String item) {
+        return DropdownMenuItem<String>(
+          value: item,
+          child: Text(item),
+        );
+      }).toList(),
       onChanged: onChanged,
-      icon: Icon(Icons.keyboard_arrow_down, color: Colors.grey[700]),
+      icon: Icon(
+        Icons.keyboard_arrow_down_rounded,
+        color: textColor.withAlpha(150),
+      ),
       validator: (value) {
-        // Only validate required API fields
         if (items == genders && (value == null || value.isEmpty)) {
           return 'Please select your gender';
         }
@@ -1038,5 +1025,4 @@ Future<void> _uploadProfilePicture() async {
       },
     );
   }
-
 }

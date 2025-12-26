@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'dart:io';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
@@ -170,6 +171,183 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
       }
     } catch (error) {
       print('Unexpected error during Google Sign-In: $error');
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'An unexpected error occurred',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.red.shade600,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+}
+
+/// Modern Apple Sign-in Button (iOS only)
+class ModernAppleButton extends StatefulWidget {
+  final Color accentGreen;
+  final bool isDark;
+
+  const ModernAppleButton({
+    super.key,
+    required this.accentGreen,
+    required this.isDark,
+  });
+
+  @override
+  State<ModernAppleButton> createState() => _ModernAppleButtonState();
+}
+
+class _ModernAppleButtonState extends State<ModernAppleButton> {
+  bool _isLoading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // Only show on iOS
+    if (!Platform.isIOS) {
+      return const SizedBox.shrink();
+    }
+
+    return GestureDetector(
+      onTap: _isLoading ? null : () => _handleAppleSignIn(context),
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          color: widget.isDark ? Colors.white : Colors.black,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: (widget.isDark ? Colors.white : Colors.black).withAlpha(30),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: _isLoading
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        widget.isDark ? Colors.black : Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Signing in...',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: widget.isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.apple,
+                    size: 24,
+                    color: widget.isDark ? Colors.black : Colors.white,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Continue with Apple',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: widget.isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Future<void> _handleAppleSignIn(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    setState(() => _isLoading = true);
+
+    try {
+      print('Starting Apple Sign-In process...');
+
+      final result = await TokenManager.signInWithApple();
+      String email = result?['email'] ?? '';
+      bool isProfileComplete = result?['isProfileComplete'] ?? false;
+
+      if (result?['success'] == true) {
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        authProvider.signIn();
+
+        print('Apple Sign-In successful');
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Successfully signed in with Apple!',
+                style: TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: widget.accentGreen,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+
+          if (isProfileComplete) {
+            context.go('/dashboard');
+          } else {
+            context.go('/register-google', extra: email);
+          }
+        }
+      } else {
+        final errorMessage = result?['error'] ?? 'Apple Sign-in failed';
+        print('Apple Sign-In failed: $errorMessage');
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                errorMessage.contains('cancelled')
+                    ? 'Sign-in cancelled'
+                    : 'Sign-in failed. Please try again.',
+                style: const TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: Colors.red.shade600,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          );
+        }
+      }
+    } catch (error) {
+      print('Unexpected error during Apple Sign-In: $error');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
