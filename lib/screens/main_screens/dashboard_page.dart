@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/models/climate_news_models.dart';
 import 'package:ecohealth/services/api_service.dart';
@@ -26,8 +27,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool isLoadingTips = false;
 
   // Tip carousel
-  final PageController _tipCarouselController = PageController(viewportFraction: 0.9);
+  final PageController _tipCarouselController = PageController(viewportFraction: 0.92);
   int _currentTipIndex = 0;
+  Timer? _tipAutoScrollTimer;
 
   // User profile
   Map<String, dynamic>? userProfile;
@@ -96,6 +98,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           tips = tipEntries;
           isLoadingTips = false;
         });
+
+        // Start auto-scroll timer after tips are loaded
+        _startTipAutoScroll();
       } else {
         setState(() {
           tips = [];
@@ -108,6 +113,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
         isLoadingTips = false;
       });
     }
+  }
+
+  void _startTipAutoScroll() {
+    _tipAutoScrollTimer?.cancel();
+    if (tips.length <= 1) return;
+
+    _tipAutoScrollTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      final nextIndex = (_currentTipIndex + 1) % tips.length.clamp(0, 4);
+      _tipCarouselController.animateToPage(
+        nextIndex,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  void _stopTipAutoScroll() {
+    _tipAutoScrollTimer?.cancel();
+    _tipAutoScrollTimer = null;
   }
 
   Future<void> _loadClimateNews() async {
@@ -761,6 +790,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             height: 180,
             child: PageView.builder(
               controller: _tipCarouselController,
+              padEnds: false,
               itemCount: tips.length.clamp(0, 4),
               onPageChanged: (index) {
                 setState(() {
@@ -1021,20 +1051,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            if (_climateNews.isNotEmpty)
-              TextButton(
-                onPressed: () {
-                  // TODO: Navigate to full news page
-                },
-                child: Text(
-                  'See All',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 14,
-                    color: context.dashboardEcoTipText,
-                  ),
-                ),
-              ),
           ],
         ),
 
@@ -1109,6 +1125,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    _stopTipAutoScroll();
     _tipCarouselController.dispose();
     super.dispose();
   }

@@ -207,6 +207,7 @@ export const createPost = async (req, res) => {
       createdAt: new Date(),
       likesCount: 0,
       commentsCount: 0,
+      sharesCount: 0,
       likedBy: [],
     };
 
@@ -654,6 +655,36 @@ export const toggleLike = async (req, res) => {
   } catch (error) {
     console.error("toggleLike error:", error);
     res.status(500).json({ message: "Failed to toggle like" });
+  }
+};
+
+// Track share on a post
+export const trackShare = async (req, res) => {
+  try {
+    const { postId } = req.params;
+
+    const postRef = db.collection("posts").doc(postId);
+    const postDoc = await postRef.get();
+
+    if (!postDoc.exists) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
+    // Increment share count
+    await postRef.update({
+      sharesCount: admin.firestore.FieldValue.increment(1),
+    });
+
+    const updatedDoc = await postRef.get();
+    const newSharesCount = updatedDoc.data().sharesCount || 1;
+
+    return res.status(200).json({
+      message: "Share tracked successfully",
+      sharesCount: newSharesCount
+    });
+  } catch (error) {
+    console.error("trackShare error:", error);
+    res.status(500).json({ message: "Failed to track share" });
   }
 };
 

@@ -437,60 +437,83 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     const SizedBox(height: 20),
 
                     // Text Input Area
-                    Container(
-                      decoration: BoxDecoration(
-                        color: context.challengeCardBackground,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _moderationError != null
-                              ? AppColors.postLikedColor
-                              : context.trackCardBorder,
-                          width: _moderationError != null ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          TextField(
-                            controller: _postController,
-                            focusNode: _focusNode,
-                            maxLines: 6,
-                            maxLength: _maxChars,
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              fontSize: 16,
-                              color: context.signUpTextHeader,
-                              height: 1.5,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: "What's your eco story today?",
-                              hintStyle: TextStyle(
-                                fontFamily: 'Lexend',
-                                color: context.dashboardEcoTipText.withValues(alpha: 0.6),
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                              counterText: '', // Hide default counter
+                    Builder(
+                      builder: (context) {
+                        final isDark = Theme.of(context).brightness == Brightness.dark;
+                        final backgroundColor =
+                            isDark ? const Color(0xFF1E3322) : Colors.white;
+                        return Container(
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            color: backgroundColor,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: _moderationError != null
+                                  ? AppColors.postLikedColor
+                                  : isDark ? const Color(0xFF3A5A40) : const Color(0xFFE0E0E0),
+                              width: _moderationError != null ? 2 : 1,
                             ),
                           ),
-                          // Character count inside the box
-                          Padding(
-                            padding: const EdgeInsets.only(right: 16, bottom: 12),
-                            child: Text(
-                              '$_charCount / $_maxChars',
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 12,
-                                color: _charCount > _maxChars
-                                    ? AppColors.postLikedColor
-                                    : _charCount >= _minChars
-                                        ? context.signUpWithEmailButtonColor
-                                        : context.dashboardEcoTipText.withValues(alpha: 0.7),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              TextField(
+                                controller: _postController,
+                                focusNode: _focusNode,
+                                maxLines: 6,
+                                maxLength: _maxChars,
+                                buildCounter: (
+                                  context, {
+                                  required int currentLength,
+                                  required bool isFocused,
+                                  required int? maxLength,
+                                }) {
+                                  return null;
+                                },
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 16,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                  height: 1.5,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: "What's your eco story today?",
+                                  hintStyle: TextStyle(
+                                    fontFamily: 'Lexend',
+                                    color: isDark
+                                        ? Colors.white.withAlpha(128)
+                                        : Colors.grey[500],
+                                  ),
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  errorBorder: InputBorder.none,
+                                  focusedErrorBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                                ),
                               ),
-                            ),
+                              // Character count inside the box
+                              Padding(
+                                padding: const EdgeInsets.only(right: 16, bottom: 12),
+                                child: Text(
+                                  '$_charCount / $_maxChars',
+                                  style: TextStyle(
+                                    fontFamily: 'Lexend',
+                                    fontSize: 12,
+                                    color: _charCount > _maxChars
+                                        ? AppColors.postLikedColor
+                                        : _charCount >= _minChars
+                                            ? context.signUpWithEmailButtonColor
+                                            : isDark ? Colors.white.withAlpha(128) : Colors.grey[500],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
 
                     // Moderation error message
@@ -611,12 +634,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: context.dashboardBackground,
-                border: Border(
-                  top: BorderSide(color: context.trackCardBorder),
-                ),
-              ),
+              color: context.dashboardBackground,
               child: ElevatedButton(
                 onPressed: canPost ? _createPost : null,
                 style: ElevatedButton.styleFrom(

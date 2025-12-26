@@ -772,58 +772,63 @@ Future<void> _deleteComment(CommentDetail comment) async {
               ),
 
             // Free text input field
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _commentController,
-                    maxLines: 3,
-                    minLines: 1,
-                    maxLength: 500,
-                    enabled: !isSubmittingComment && !isCheckingModeration,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 14,
-                      color: context.communityPostContent,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Write a comment...',
-                      hintStyle: TextStyle(
-                        fontFamily: 'Lexend',
-                        color: context.communityPostContent.withAlpha(102),
-                      ),
-                      filled: true,
-                      fillColor: context.profileTextFieldBackground,
-                      counterText: '',
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide(
-                          color: Colors.grey.withAlpha(51),
+            Builder(
+              builder: (context) {
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _commentController,
+                        maxLines: 3,
+                        minLines: 1,
+                        maxLength: 500,
+                        enabled: !isSubmittingComment && !isCheckingModeration,
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 14,
+                          color: isDark ? Colors.white : context.signUpTextHeader,
                         ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).primaryColor,
+                        decoration: InputDecoration(
+                          hintText: 'Write a comment...',
+                          hintStyle: TextStyle(
+                            fontFamily: 'Lexend',
+                            color: isDark
+                                ? Colors.white.withAlpha(128)
+                                : context.communityPostContent.withAlpha(102),
+                          ),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF1E3322) : context.profileTextFieldBackground,
+                          counterText: '',
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide(
+                              color: Colors.grey.withAlpha(51),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide(
+                              color: Theme.of(context).primaryColor,
+                            ),
+                          ),
                         ),
+                        onChanged: (_) {
+                          if (moderationError != null) {
+                            setState(() => moderationError = null);
+                          }
+                        },
                       ),
                     ),
-                    onChanged: (_) {
-                      if (moderationError != null) {
-                        setState(() => moderationError = null);
-                      }
-                    },
-                  ),
-                ),
                 const SizedBox(width: 12),
                 // Send button
                 GestureDetector(
@@ -855,7 +860,9 @@ Future<void> _deleteComment(CommentDetail comment) async {
                     ),
                   ),
                 ),
-              ],
+                  ],
+                );
+              },
             ),
 
           ],

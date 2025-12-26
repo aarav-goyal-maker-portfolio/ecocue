@@ -131,14 +131,14 @@ class TextPostContentBox extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'Lexend',
           fontSize: 16,
-          color: Colors.black,
+          color: context.signUpTextHeader,
         ),
         decoration: InputDecoration(
           hintText: "What's on your mind?",
           hintStyle: TextStyle(
             fontFamily: 'Lexend',
             fontSize: 16,
-            color: Colors.black.withAlpha(150),
+            color: context.dashboardEcoTipText.withAlpha(150),
           ),
           filled: true,
           fillColor: context.fieldFillColor,

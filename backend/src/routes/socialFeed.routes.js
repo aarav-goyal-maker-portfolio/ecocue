@@ -5,6 +5,7 @@ import { verifyAdmin } from "../middlewares/admin.middleware.js";
 import {
   createPost,
   toggleLike as likePost,
+  trackShare,
   addComment,
   getAllPosts,
   getPostComments,
@@ -885,6 +886,7 @@ router.get("/onboarding-posts", getOnboardingPosts);
 
 router.get("/posts", verifyToken, getAllPosts);
 router.post("/:postId/like", verifyToken, likePost);
+router.post("/:postId/share", verifyToken, trackShare);
 
 router.post("/:postId/comment", verifyToken, addComment);
 

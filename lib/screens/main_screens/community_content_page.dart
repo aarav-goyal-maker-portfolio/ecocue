@@ -24,6 +24,7 @@ class Post {
   final DateTime createdAt;
   final int likesCount;
   final int commentsCount;
+  int sharesCount;
   final List<String> likedBy;
   final String? imageUrl;
   final String? profilePictureUrl;
@@ -41,6 +42,7 @@ class Post {
     required this.createdAt,
     required this.likesCount,
     required this.commentsCount,
+    this.sharesCount = 0,
     required this.likedBy,
     this.imageUrl,
     this.profilePictureUrl,
@@ -72,6 +74,7 @@ class Post {
       ),
       likesCount: json['likesCount'] ?? 0,
       commentsCount: json['commentsCount'] ?? 0,
+      sharesCount: json['sharesCount'] ?? 0,
       likedBy: List<String>.from(json['likedBy'] ?? []),
       imageUrl: json['imageUrl'],
       profilePictureUrl: json['userProfilePicture'],
@@ -487,7 +490,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
   }
 
-  void _sharePost(Post post, BuildContext context) {
+  Future<void> _sharePost(Post post, BuildContext context) async {
     final String shareText = '${post.userName} on EcoCue:\n\n"${post.textContent}"\n\nJoin EcoCue to connect with eco-conscious people!';
 
     // Get the render box for iOS share sheet positioning
@@ -496,11 +499,50 @@ class _CommunityScreenState extends State<CommunityScreen> {
         ? box.localToGlobal(Offset.zero) & box.size
         : null;
 
-    Share.share(
+    // Show the share sheet
+    final result = await Share.share(
       shareText,
       subject: 'Check out this post on EcoCue',
       sharePositionOrigin: sharePositionOrigin,
     );
+
+    // Track the share on the backend if user actually shared
+    if (result.status == ShareResultStatus.success || result.status == ShareResultStatus.dismissed) {
+      // Even if dismissed, we consider it an intent to share and track it
+      // This avoids issues where the share action completed but we couldn't detect it
+      _trackShareOnBackend(post);
+    }
+  }
+
+  Future<void> _trackShareOnBackend(Post post) async {
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) return;
+
+      final response = await http.post(
+        Uri.parse('https://bckn.bytespheredigital.com/api/feed/${post.postId}/share'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final newSharesCount = data['sharesCount'] ?? (post.sharesCount + 1);
+
+        // Update the local post state
+        setState(() {
+          final postIndex = posts.indexWhere((p) => p.postId == post.postId);
+          if (postIndex != -1) {
+            posts[postIndex].sharesCount = newSharesCount;
+          }
+        });
+      }
+    } catch (e) {
+      // Silently fail - sharing worked, just tracking failed
+      print('Failed to track share: $e');
+    }
   }
 
   VideoPlayerController? _getVideoController(Post post) {
@@ -849,7 +891,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               // Animated Share button
               Builder(
                 builder: (buttonContext) => AnimatedShareButton(
-                  shareCount: 0,
+                  shareCount: post.sharesCount,
                   onTap: () => _sharePost(post, buttonContext),
                 ),
               ),

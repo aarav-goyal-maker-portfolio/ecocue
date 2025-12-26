@@ -141,7 +141,7 @@ class UserInfoStuff extends StatelessWidget {
             child:
                 (profilePictureUrl != null && profilePictureUrl.isNotEmpty)
                     ? Image.network(
-                      '$profilePictureUrl?v=${DateTime.now().millisecondsSinceEpoch}',
+                      profilePictureUrl,
                       fit: BoxFit.cover,
                       width: 100,
                       height: 100,
