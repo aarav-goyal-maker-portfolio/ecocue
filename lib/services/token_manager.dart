@@ -370,14 +370,12 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🍎 Display Name: $displayName');
       print('🍎 Email: $email');
 
+      // Backend only accepts idToken - it extracts user info from Firebase token
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'idToken': idToken,
-          'provider': 'apple',
-          if (displayName != null) 'displayName': displayName,
-          if (email != null) 'email': email,
         }),
       );
 

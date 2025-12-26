@@ -389,19 +389,32 @@ export const socialLogin = async (req, res, next) => {
       isNewUser = true;
       console.log("Creating new user with email:", email);
 
-      const firebaseUser = await admin.auth().createUser({
-        email,
-        emailVerified: true,
-        displayName: displayName || email.split("@")[0],
-        photoURL: photoUrl || null,
-      });
+      // First, try to get existing Firebase Auth user (may exist from client-side sign-in)
+      let firebaseUser;
+      try {
+        firebaseUser = await admin.auth().getUserByEmail(email);
+        console.log("Found existing Firebase Auth user:", firebaseUser.uid);
+      } catch (authError) {
+        // User doesn't exist in Firebase Auth, create new one
+        if (authError.code === 'auth/user-not-found') {
+          console.log("Creating new Firebase Auth user");
+          firebaseUser = await admin.auth().createUser({
+            email,
+            emailVerified: true,
+            displayName: displayName || email.split("@")[0],
+            photoURL: photoUrl || null,
+          });
+        } else {
+          throw authError;
+        }
+      }
 
       const newUser = {
         uid: firebaseUser.uid,
         email,
-        name: displayName || email.split("@")[0],
+        name: displayName || firebaseUser.displayName || email.split("@")[0],
         role: "user",
-        profilePictureUrl: photoUrl || null,
+        profilePictureUrl: photoUrl || firebaseUser.photoURL || null,
         profileComplete: false, // New users need to complete their profile
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
