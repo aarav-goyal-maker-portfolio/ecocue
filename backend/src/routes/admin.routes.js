@@ -40,9 +40,6 @@ const router = express.Router();
  *           type: string
  *           enum: [user, admin]
  *           example: "user"
- *         age:
- *           type: number
- *           example: 25
  *         gender:
  *           type: string
  *           example: "male"

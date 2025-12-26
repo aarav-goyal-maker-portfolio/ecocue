@@ -27,12 +27,6 @@ export const signupSchema = Joi.object({
     "any.required": "Display name is required",
   }),
 
-  age: Joi.number().integer().min(10).max(100).optional().messages({
-    "number.min": "Age must be between 10 and 100",
-    "number.max": "Age must be between 10 and 100",
-    "number.integer": "Age must be a valid number",
-  }),
-
   gender: Joi.string()
     .valid("Male", "Female", "Prefer not to say", "Other")
     .optional()
@@ -89,13 +83,6 @@ export const profileSchema = Joi.object({
     "string.min": "Name must be at least 3 characters",
     "string.max": "Name cannot exceed 50 characters",
     "any.required": "Name is required",
-  }),
-
-  age: Joi.number().integer().min(10).max(100).required().messages({
-    "number.min": "Age must be between 10 and 100",
-    "number.max": "Age must be between 10 and 100",
-    "number.integer": "Age must be a valid number",
-    "any.required": "Age is required",
   }),
 
   gender: Joi.string()

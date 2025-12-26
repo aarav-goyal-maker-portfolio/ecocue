@@ -82,7 +82,6 @@ export const getUserProfile = async (req, res) => {
     // Check if profile is complete
     const profileComplete = !!(
       userData.name &&
-      userData.age &&
       userData.gender
     );
 
@@ -119,7 +118,7 @@ export const updateUserProfile = async (req, res, next) => {
     const data = await updateUserData(req.user.uid, req.body);
 
     // Check if profile is now complete
-    const profileComplete = !!(data.name && data.age && data.gender);
+    const profileComplete = !!(data.name && data.gender);
 
     return sendSuccessResponse(res, 200, "Profile updated successfully", {
       ...data,
@@ -134,7 +133,7 @@ export const updateUserProfile = async (req, res, next) => {
 export const upsertUserProfile = async (req, res) => {
   const uid = req.user.uid;
   const email = req.user.email;
-  const { name, age, gender, country, referredBy } = req.body;
+  const { name, gender, country, referredBy } = req.body;
 
   try {
     const userRef = db.collection("users").doc(uid);
@@ -147,7 +146,6 @@ export const upsertUserProfile = async (req, res) => {
     const data = {
       uid,
       name,
-      age: parseInt(age),
       gender,
       email,
       country: country || "India",
@@ -254,7 +252,6 @@ export const upsertUserProfile = async (req, res) => {
     // Profile is complete after upsert
     const profileComplete = !!(
       name &&
-      age &&
       gender &&
       existingData?.profilePictureUrl
     );
@@ -263,7 +260,6 @@ export const upsertUserProfile = async (req, res) => {
     const responseData = {
       uid: data.uid,
       name: data.name,
-      age: data.age,
       gender: data.gender,
       email: data.email,
       country: data.country,
@@ -304,12 +300,12 @@ export const checkProfileCompletion = async (req, res) => {
     if (!userDoc.exists) {
       return sendSuccessResponse(res, 200, "Profile completion status", {
         profileComplete: false,
-        missingFields: ["name", "age", "gender"],
+        missingFields: ["name", "gender"],
       });
     }
 
     const userData = userDoc.data();
-    const requiredFields = ["name", "age", "gender", "profilePictureUrl"];
+    const requiredFields = ["name", "gender", "profilePictureUrl"];
     const missingFields = requiredFields.filter((field) => !userData[field]);
     const profileComplete = missingFields.length === 0;
 
@@ -492,7 +488,6 @@ export const resetProgress = async (req, res) => {
         uid: userData.uid,
         email: userData.email,
         name: userData.name,
-        age: userData.age,
         gender: userData.gender,
         role: userData.role,
         country: userData.country,

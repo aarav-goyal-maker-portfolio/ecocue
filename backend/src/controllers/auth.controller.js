@@ -67,7 +67,7 @@ const getTimezoneByCountry = (country) => {
 
 export const signup = async (req, res, next) => {
   try {
-    const { email, password, name, age, gender, role, country, referredBy } =
+    const { email, password, name, gender, role, country, referredBy } =
       req.body;
 
     const existingUser = await checkUserExists(email);
@@ -123,7 +123,6 @@ export const signup = async (req, res, next) => {
       email,
       password,
       name,
-      age,
       gender,
       userRole,
       country || "India",
@@ -291,7 +290,6 @@ export const login = async (req, res, next) => {
 
     const profileComplete = !!(
       user.name &&
-      user.age &&
       user.gender &&
       user.profilePictureUrl
     );
@@ -303,7 +301,6 @@ export const login = async (req, res, next) => {
         uid: user.uid,
         email: user.email,
         name: user.name,
-        age: user.age,
         gender: user.gender,
         role: user.role || "user", // Include role in response
         profilePictureUrl: user.profilePictureUrl || null,
@@ -451,14 +448,12 @@ export const socialLogin = async (req, res, next) => {
     // Calculate profile complete status based on required fields
     const profileComplete = !!(
       userDoc.name &&
-      userDoc.age &&
       userDoc.gender &&
       userDoc.country
     );
 
     console.log("Profile complete check:", {
       name: userDoc.name,
-      age: userDoc.age,
       gender: userDoc.gender,
       country: userDoc.country,
       profileComplete,
@@ -487,7 +482,6 @@ export const socialLogin = async (req, res, next) => {
         uid: userDoc.uid,
         email: userDoc.email,
         name: userDoc.name,
-        age: userDoc.age,
         gender: userDoc.gender,
         country: userDoc.country,
         profilePictureUrl: userDoc.profilePictureUrl || null,

@@ -26,7 +26,6 @@ export const createUser = async (
   email,
   password,
   name,
-  age,
   gender,
   role = "user",
   country = "India",
@@ -64,7 +63,6 @@ export const createUser = async (
   }
 
   // Only add optional fields if they exist
-  if (age) userData.age = Number(age);
   if (gender) userData.gender = gender;
 
   // Clean undefined/null fields

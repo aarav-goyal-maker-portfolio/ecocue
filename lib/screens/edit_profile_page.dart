@@ -48,7 +48,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   ];
 
   Map<String, dynamic>? userProfile;
-  int? userAge;
 
   @override
   void initState() {
@@ -344,7 +343,6 @@ Future<void> _uploadProfilePicture() async {
       userProfile = profile;
       _nameController.text = profile['name'] ?? '';
 
-      userAge = profile['age'];
       selectedGender = profile['gender'];
 
       // Set country from profile, default to first in list if not in countries list
@@ -389,18 +387,8 @@ Future<void> _uploadProfilePicture() async {
         return;
       }
 
-      // Validate age
-      if (userAge == null || userAge! < 1 || userAge! > 120) {
-        _showErrorSnackBar('Please enter a valid age (1-120)');
-        setState(() {
-          isSaving = false;
-        });
-        return;
-      }
-
       final updateData = {
         'name': _nameController.text.trim(),
-        'age': userAge!,
         'gender': selectedGender ?? 'Male',
         'country': selectedCountry ?? '',
       };
@@ -654,40 +642,16 @@ Future<void> _uploadProfilePicture() async {
                     ),
                     SizedBox(height: 20),
 
-                    // Age and Gender in a Row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildFormField(
-                            label: 'Age',
-                            icon: Icons.cake_outlined,
-                            child: _buildTextField(
-                              TextEditingController(text: userAge?.toString() ?? ''),
-                              keyboardType: TextInputType.number,
-                              hintText: 'Age',
-                              onChanged: (value) {
-                                setState(() {
-                                  userAge = int.tryParse(value);
-                                });
-                              },
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          flex: 2,
-                          child: _buildFormField(
-                            label: 'Gender',
-                            icon: Icons.wc_outlined,
-                            child: _buildDropdownField(
-                              value: selectedGender,
-                              items: genders,
-                              hintText: 'Select gender',
-                              onChanged: (value) => setState(() => selectedGender = value),
-                            ),
-                          ),
-                        ),
-                      ],
+                    // Gender Field
+                    _buildFormField(
+                      label: 'Gender',
+                      icon: Icons.wc_outlined,
+                      child: _buildDropdownField(
+                        value: selectedGender,
+                        items: genders,
+                        hintText: 'Select gender',
+                        onChanged: (value) => setState(() => selectedGender = value),
+                      ),
                     ),
                     SizedBox(height: 20),
 
@@ -931,18 +895,6 @@ Future<void> _uploadProfilePicture() async {
           }
           if (value.trim().length > 50) {
             return 'Name cannot exceed 50 characters';
-          }
-        }
-
-        // Age validation
-        if (keyboardType == TextInputType.number &&
-            controller.text.isNotEmpty) {
-          final age = int.tryParse(value ?? '');
-          if (age == null) {
-            return 'Please enter a valid number';
-          }
-          if (age < 1 || age > 120) {
-            return 'Age must be between 1 and 120';
           }
         }
 

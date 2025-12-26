@@ -58,7 +58,7 @@ export default router;
  *         application/json:
  *           schema:
  *             type: object
- *             required: [email, password, name, age, gender]
+ *             required: [email, password, name, gender]
  *             properties:
  *               email:
  *                 type: string
@@ -69,9 +69,6 @@ export default router;
  *               name:
  *                 type: string
  *                 example: John Doe
- *               age:
- *                 type: integer
- *                 example: 30
  *               gender:
  *                 type: string
  *                 enum: [Male, Female, Other]
@@ -117,9 +114,6 @@ export default router;
  *                     name:
  *                       type: string
  *                       example: John Doe
- *                     age:
- *                       type: integer
- *                       example: 30
  *                     gender:
  *                       type: string
  *                       example: Male

@@ -122,7 +122,6 @@ class UserInfoStuff extends StatelessWidget {
 
     // Default values if no profile data
     String name = userProfile?['name'] ?? 'User';
-    int age = userProfile?['age'] ?? 'Age';
     String gender = userProfile?['gender'] ?? 'Unknown';
     String? profilePictureUrl = userProfile?['profilePictureUrl'];
 
@@ -184,7 +183,7 @@ class UserInfoStuff extends StatelessWidget {
               ),
               SizedBox(height: MediaQuery.of(context).size.height * 0.0045),
               Text(
-                '$age, $gender',
+                gender,
                 style: TextStyle(
                   color: context.communityPostContent,
                   fontSize: 16,

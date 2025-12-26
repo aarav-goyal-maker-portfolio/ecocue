@@ -20,7 +20,6 @@ class _RegisterPageState extends State<RegisterPage>
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final _ageController = TextEditingController();
   final _referredByController = TextEditingController();
 
   String? _selectedGender;
@@ -60,7 +59,6 @@ class _RegisterPageState extends State<RegisterPage>
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _ageController.dispose();
     _referredByController.dispose();
     _entryController.dispose();
     super.dispose();
@@ -245,16 +243,6 @@ class _RegisterPageState extends State<RegisterPage>
                                       ),
                                     ),
                                     const SizedBox(height: 14),
-                                    _ModernTextField(
-                                      controller: _ageController,
-                                      hintText: 'Age',
-                                      icon: Icons.cake_outlined,
-                                      keyboardType: TextInputType.number,
-                                      textColor: textColor,
-                                      accentGreen: accentGreen,
-                                      isDark: isDark,
-                                    ),
-                                    const SizedBox(height: 14),
                                     _ModernDropdown(
                                       value: _selectedGender,
                                       hintText: 'Gender',
@@ -376,17 +364,9 @@ class _RegisterPageState extends State<RegisterPage>
         _emailController.text.isEmpty ||
         _passwordController.text.isEmpty ||
         _confirmPasswordController.text.isEmpty ||
-        _ageController.text.isEmpty ||
         _selectedGender == null ||
         _selectedCountry == null) {
       _showSnackBar('Please fill in all required fields', isError: true);
-      return;
-    }
-
-    // Validate age is a number
-    final age = int.tryParse(_ageController.text.trim());
-    if (age == null || age < 1 || age > 120) {
-      _showSnackBar('Please enter a valid age', isError: true);
       return;
     }
 
@@ -403,7 +383,6 @@ class _RegisterPageState extends State<RegisterPage>
         "email": _emailController.text.trim(),
         "password": _passwordController.text,
         "name": _nameController.text.trim(),
-        "age": age,
         "gender": _selectedGender,
         "country": _selectedCountry,
         "role": "user",

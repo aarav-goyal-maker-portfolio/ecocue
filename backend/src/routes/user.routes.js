@@ -52,8 +52,6 @@ import { generalLimiter } from "../middlewares/rateLimiter.middleware.js";
  *                   type: string
  *                 email:
  *                   type: string
- *                 age:
- *                   type: integer
  *                 gender:
  *                   type: string
  *                 profilePictureUrl:
@@ -80,9 +78,6 @@ import { generalLimiter } from "../middlewares/rateLimiter.middleware.js";
  *               name:
  *                 type: string
  *                 example: John Doe
- *               age:
- *                 type: integer
- *                 example: 25
  *               gender:
  *                 type: string
  *                 example: Male
@@ -111,15 +106,11 @@ import { generalLimiter } from "../middlewares/rateLimiter.middleware.js";
  *             type: object
  *             required:
  *               - name
- *               - age
  *               - gender
  *             properties:
  *               name:
  *                 type: string
  *                 example: Amit Sharma
- *               age:
- *                 type: integer
- *                 example: 24
  *               gender:
  *                 type: string
  *                 example: Male
@@ -152,8 +143,6 @@ import { generalLimiter } from "../middlewares/rateLimiter.middleware.js";
  *                       type: string
  *                     email:
  *                       type: string
- *                     age:
- *                       type: integer
  *                     gender:
  *                       type: string
  *                     country:

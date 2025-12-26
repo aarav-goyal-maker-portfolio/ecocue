@@ -20,7 +20,6 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _ageController = TextEditingController();
   final _referredByController = TextEditingController();
 
   String? _selectedGender;
@@ -74,7 +73,6 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
   @override
   void dispose() {
     _nameController.dispose();
-    _ageController.dispose();
     _referredByController.dispose();
     _entryController.dispose();
     super.dispose();
@@ -225,16 +223,6 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
                                       enabled: !_isLoadingName,
                                     ),
                                     const SizedBox(height: 14),
-                                    _ModernTextField(
-                                      controller: _ageController,
-                                      hintText: 'Age',
-                                      icon: Icons.cake_outlined,
-                                      keyboardType: TextInputType.number,
-                                      textColor: textColor,
-                                      accentGreen: accentGreen,
-                                      isDark: isDark,
-                                    ),
-                                    const SizedBox(height: 14),
                                     _ModernDropdown(
                                       value: _selectedGender,
                                       hintText: 'Gender',
@@ -315,17 +303,9 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
 
     // Validate required fields
     if (_nameController.text.trim().isEmpty ||
-        _ageController.text.trim().isEmpty ||
         _selectedGender == null ||
         _selectedCountry == null) {
       _showSnackBar('Please fill in all required fields', isError: true);
-      return;
-    }
-
-    // Validate age is a number
-    final age = int.tryParse(_ageController.text.trim());
-    if (age == null || age < 1 || age > 120) {
-      _showSnackBar('Please enter a valid age', isError: true);
       return;
     }
 
@@ -334,7 +314,6 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
     try {
       final Map<String, dynamic> requestBody = {
         "name": _nameController.text.trim(),
-        "age": age,
         "gender": _selectedGender,
         "country": _selectedCountry,
       };
