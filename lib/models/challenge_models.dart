@@ -317,15 +317,28 @@ class Challenge {
           .toList();
     }
 
+    // Parse duration first as we need it for progress calculation
+    final duration = json['duration'] as int? ?? 7;
+
+    // Parse progress - backend stores raw count (0, 1, 2...) for user challenges
+    // but may return percentage for some endpoints. If progress <= duration, treat as raw count.
+    double progress = (json['progress'] as num?)?.toDouble() ?? 0;
+    if (progress <= duration && duration > 0) {
+      // Convert raw progress to percentage
+      progress = (progress / duration) * 100;
+    }
+
     return Challenge(
       id: json['id']?.toString() ?? json['challengeId']?.toString() ?? '',
       name: json['name']?.toString() ?? json['challengeName']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
-      type: ChallengeType.fromString(json['type']?.toString()),
+      type: ChallengeType.fromString(
+        json['type']?.toString() ?? json['challengeType']?.toString(),
+      ),
       difficulty: ChallengeDifficulty.fromString(json['difficulty']?.toString()),
-      duration: json['duration'] as int? ?? 7,
+      duration: duration,
       pointsAwarded: json['pointsAwarded'] as int? ?? 0,
-      progress: (json['progress'] as num?)?.toDouble() ?? 0,
+      progress: progress,
       isCompleted: json['isCompleted'] as bool? ?? false,
       pointsEarned: json['pointsEarned'] as int? ?? 0,
       joinedAt: joinedAt,

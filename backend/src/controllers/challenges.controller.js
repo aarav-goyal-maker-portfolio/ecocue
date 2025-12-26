@@ -208,9 +208,14 @@ export const joinChallenge = async (req, res) => {
     }
 
     const challengeData = challengeDoc.data();
+    const joinedAt = new Date();
+    const duration = challengeData.duration || 7; // Default to 7 days if not set
+    // Calculate endDate based on when user joins + challenge duration
+    const endDate = new Date(joinedAt.getTime() + duration * 24 * 60 * 60 * 1000);
+
     const userChallengeData = {
       challengeId,
-      joinedAt: new Date(),
+      joinedAt,
       progress: 0,
       isCompleted: false,
       completedAt: null,
@@ -221,7 +226,8 @@ export const joinChallenge = async (req, res) => {
       pointsAwarded: challengeData.pointsAwarded,
       badgeAwarded: challengeData.badgeAwarded,
       criteria: challengeData.criteria,
-      endDate: challengeData.endDate,
+      duration,
+      endDate,
     };
 
     await db

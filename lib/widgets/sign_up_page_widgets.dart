@@ -78,7 +78,9 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Image.asset(
-                    'assets/images/google_logo.png',
+                    widget.isDark
+                        ? 'assets/images/google_logo.png'
+                        : 'assets/images/google_logo_white.png',
                     width: 24,
                     height: 24,
                     errorBuilder: (_, __, ___) => Icon(
@@ -259,7 +261,7 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
                 children: [
                   Icon(
                     Icons.apple,
-                    size: 24,
+                    size: 28,
                     color: widget.isDark ? Colors.black : Colors.white,
                   ),
                   const SizedBox(width: 12),

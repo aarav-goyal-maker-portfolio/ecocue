@@ -90,16 +90,26 @@ class ChallengeService {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        List<dynamic> challengesList;
+        List<dynamic> challengesList = [];
 
         if (data is List) {
           challengesList = data;
-        } else if (data is Map && data['challenges'] != null) {
-          challengesList = data['challenges'] as List;
-        } else if (data is Map && data['data'] != null) {
-          challengesList = data['data'] as List;
-        } else {
-          challengesList = [];
+        } else if (data is Map) {
+          // Backend returns { activeChallenges: [...], completedChallenges: [...] }
+          if (data['activeChallenges'] != null) {
+            challengesList.addAll(data['activeChallenges'] as List);
+          }
+          if (data['completedChallenges'] != null) {
+            challengesList.addAll(data['completedChallenges'] as List);
+          }
+          // Fallback for other response formats
+          if (challengesList.isEmpty) {
+            if (data['challenges'] != null) {
+              challengesList = data['challenges'] as List;
+            } else if (data['data'] != null) {
+              challengesList = data['data'] as List;
+            }
+          }
         }
 
         _cachedMyChallenges = challengesList
