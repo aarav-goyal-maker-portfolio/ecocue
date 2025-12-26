@@ -12,9 +12,9 @@ class Header extends StatelessWidget {
       padding: const EdgeInsets.all(16.0),
       child: Row(
         children: [
-          // Balance the close button
+          // Close button
           GestureDetector(
-            onTap: () => context.pop(), // Replace with your actual route
+            onTap: () => context.pop(),
             child: Icon(Icons.close, size: 24, color: context.signUpTextHeader),
           ),
           const Spacer(),
@@ -27,8 +27,7 @@ class Header extends StatelessWidget {
               color: context.signUpTextHeader,
             ),
           ),
-          const Spacer(),
-          const SizedBox(width: 24), // Balance the close button
+          const SizedBox(width: 24), // Balance the close button on the left
         ],
       ),
     );

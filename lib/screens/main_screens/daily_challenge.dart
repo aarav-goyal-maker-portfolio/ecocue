@@ -16,6 +16,8 @@ class ChallengesScreen extends StatefulWidget {
 }
 
 class _ChallengesScreenState extends State<ChallengesScreen> {
+  String? _joiningChallengeId;
+
   @override
   void initState() {
     super.initState();
@@ -29,10 +31,20 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   }
 
   Future<void> _handleJoinChallenge(Challenge challenge) async {
+    if (_joiningChallengeId != null) return; // Prevent double-tap
+
+    setState(() {
+      _joiningChallengeId = challenge.id;
+    });
+
     final provider = context.read<ChallengeProvider>();
     final result = await provider.joinChallenge(challenge.id);
 
     if (!mounted) return;
+
+    setState(() {
+      _joiningChallengeId = null;
+    });
 
     if (result.success) {
       // Update EcoPoints if gamification data present
@@ -92,9 +104,10 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Title Row
+                      // Title row with EcoPoints inline
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Text(
                             'Daily Challenges',
@@ -105,7 +118,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                               color: context.signUpTextHeader,
                             ),
                           ),
-                          const PointsWidget(compact: true),
+                          const AnimatedEcoPointsWidget(showFloatingPoints: false),
                         ],
                       ),
                       const SizedBox(height: 20),
@@ -140,15 +153,17 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                       itemBuilder: (context, index) {
                         final challenge = provider.availableChallenges[index];
                         final isJoined = provider.isJoined(challenge.id);
+                        final isJoining = _joiningChallengeId == challenge.id;
                         return ModernChallengeCard(
                           challenge: challenge,
                           isJoined: isJoined,
+                          isLoading: isJoining,
                           showCountdown: false,
                           onTap: isJoined
                               ? () => _navigateToDetails(challenge)
                               : null,
-                          onActionPressed: isJoined
-                              ? () => _navigateToDetails(challenge)
+                          onActionPressed: isJoined || isJoining
+                              ? (isJoined ? () => _navigateToDetails(challenge) : null)
                               : () => _handleJoinChallenge(challenge),
                           actionLabel: isJoined ? 'View' : 'Start',
                         );

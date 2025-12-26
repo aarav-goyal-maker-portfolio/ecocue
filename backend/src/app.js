@@ -18,6 +18,7 @@ import aiTipsRoutes from "./routes/aiTips.routes.js";
 import socialFeedRoutes from "./routes/socialFeed.routes.js";
 import challengesRoutes from "./routes/challenges.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import climateNewsRoutes from "./routes/climateNews.routes.js";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -41,6 +42,7 @@ app.use("/api/gamification", gamificationRoutes);
 app.use("/api/feed", socialFeedRoutes);
 app.use("/api/challenges", challengesRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/news", climateNewsRoutes);
 
 // Error handler
 app.use(errorHandler);

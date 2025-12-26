@@ -47,30 +47,30 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
     // Scale animation (pop effect)
     _scaleController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 600),
     );
 
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 1.15).chain(CurveTween(curve: Curves.easeOutCubic)),
-        weight: 40,
+        tween: Tween(begin: 1.0, end: 1.2).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 35,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 1.15, end: 1.0).chain(CurveTween(curve: Curves.elasticOut)),
-        weight: 60,
+        tween: Tween(begin: 1.2, end: 1.0).chain(CurveTween(curve: Curves.elasticOut)),
+        weight: 65,
       ),
     ]).animate(_scaleController);
 
     // Color animation (flash effect)
     _colorController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 500),
     );
 
     // Float animation (for +points text)
     _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 2200),
     );
 
     _floatAnimation = Tween<double>(begin: 0, end: -40).animate(

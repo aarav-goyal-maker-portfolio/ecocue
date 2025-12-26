@@ -1,4 +1,3 @@
-import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/services/content_moderation_service.dart';
 import 'package:ecohealth/widgets/create_post_page_widgets.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +8,6 @@ import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/services/post_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
-import 'package:provider/provider.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -154,15 +152,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       if (result['success']) {
         final responseData = result['data'] as Map<String, dynamic>?;
-        if (mounted && responseData != null && responseData['gamification'] != null) {
-          context.read<EcoPointsProvider>().updateFromApiResponse(responseData);
-        }
+        final gamificationData = responseData?['gamification'];
 
         HapticFeedback.lightImpact();
         _showSnackBar('Post shared successfully!');
         _postController.clear();
-        // Return true to signal the community page to refresh
-        if (mounted) context.pop(true);
+        // Return data to community page - animation will trigger there
+        if (mounted) {
+          context.pop({
+            'created': true,
+            'gamification': gamificationData,
+          });
+        }
       } else {
         _showSnackBar(result['error'] ?? 'Failed to share post', isError: true);
       }

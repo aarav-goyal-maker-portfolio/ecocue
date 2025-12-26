@@ -1,22 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/models/climate_news_models.dart';
 import 'package:ecohealth/services/api_service.dart';
+import 'package:ecohealth/services/climate_news_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/climate_news_card.dart';
 import 'package:ecohealth/widgets/custom_fab.dart';
-import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:http/http.dart' as http;
-import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/models/ai_tip_models.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/services/ai_tips_service.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
-import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -26,56 +25,41 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Initialize the state variable to 0.0 directly.
-  // This ensures the UI builds immediately with a zero value.
+  // Carbon footprint data
   double _carbonFootprint = 0.0;
-  List<Map<String, dynamic>> myChallenges = [];
-  List<Map<String, dynamic>> availableChallenges = [];
-  bool isChallengesLoading = false;
+
+  // Eco tips
   List<MapEntry<String, String>> tips = [];
   bool isLoadingTips = false;
-  int _currentTipIndex = 0;
-  Timer? _autoScrollTimer;
+
+  // User profile
   Map<String, dynamic>? userProfile;
   bool isLoading = false;
-  
-  // Add weekly summary caching
+
+  // Weekly summary for chart
   WeeklySummary? _weeklySummary;
   bool _isLoadingWeeklySummary = false;
-  
+
   // Global statistics
   Map<String, dynamic>? _globalStats;
   bool _isLoadingGlobalStats = false;
 
-  static const Map<String, int> countryTimezoneOffsets = {
-    'India': 330, // UTC+5:30 (in minutes)
-    'United States': -300, // UTC-5 (EST, in minutes)
-    'United Kingdom': 0, // UTC+0 (GMT, in minutes)
-    'United Arab Emirates': 240, // UTC+4 (in minutes)
-    'Canada': -300, // UTC-5 (EST, in minutes)
-    'Australia': 600, // UTC+10 (AEST, in minutes)
-    'Germany': 60, // UTC+1 (CET, in minutes)
-    'France': 60, // UTC+1 (CET, in minutes)
-    'Netherlands': 60, // UTC+1 (CET, in minutes)
-    'Singapore': 480, // UTC+8 (in minutes)
-  };
+  // Chart time range selector
+  int _selectedTimeRange = 7; // 7, 14, or 30 days
 
-  PageController _tipCarouselController = PageController();
-
-  // final TextEditingController _hydrationController = TextEditingController();
-  // String _hydrationValue = '1.8';
+  // Climate news
+  List<ClimateNewsArticle> _climateNews = [];
+  bool _isLoadingNews = false;
 
   @override
   void initState() {
     super.initState();
-    // Load the data in the background.
-    // The UI will already be visible with '0.0'.
     _loadUserProfile();
     _loadTips();
-    _loadDashboardChallenges();
     _loadInitialData();
     _loadWeeklySummary();
     _loadGlobalStats();
+    _loadClimateNews();
   }
 
   Future<void> _loadWeeklySummary() async {
@@ -101,10 +85,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  // Add method to refresh chart data when returning from daily log
   Future<void> _refreshChartData() async {
     await _loadWeeklySummary();
-    await _loadInitialData(); // Also refresh carbon footprint
+    await _loadInitialData();
   }
 
   Future<void> _loadGlobalStats() async {
@@ -141,7 +124,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
       }
     } catch (e) {
-      print('Error loading global stats: $e');
+      debugPrint('Error loading global stats: $e');
       if (mounted) {
         setState(() {
           _globalStats = null;
@@ -151,179 +134,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _fetchMyChallenges() async {
-    final accessToken = await TokenManager.getValidAccessToken();
-    if (accessToken == null) return;
-
-    try {
-      final response = await http.get(
-        Uri.parse(
-          'https://bckn.bytespheredigital.com/api/challenges/my-challenges',
-        ),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          myChallenges = List<Map<String, dynamic>>.from(
-            data['activeChallenges'] ?? data['challenges'] ?? [],
-          );
-        });
-      }
-    } catch (e) {
-      // Handle error silently for dashboard
-    }
-  }
-
-  Future<void> _fetchAvailableChallenges() async {
-    final accessToken = await TokenManager.getValidAccessToken();
-    if (accessToken == null) return;
-
-    try {
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/challenges'),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          availableChallenges = List<Map<String, dynamic>>.from(
-            data['challenges'] ?? [],
-          );
-        });
-      }
-    } catch (e) {
-      // Handle error silently for dashboard
-    }
-  }
-
-  Future<void> _loadDashboardChallenges() async {
-    setState(() {
-      isChallengesLoading = true;
-    });
-
-    await Future.wait([_fetchMyChallenges(), _fetchAvailableChallenges()]);
-
-    setState(() {
-      isChallengesLoading = false;
-    });
-  }
-
-  String _getChallengeTypeIcon(String type) {
-    switch (type.toLowerCase()) {
-      case 'electricity':
-        return '⚡';
-      case 'digital':
-        return '📱';
-      case 'transport':
-        return '🚲';
-      case 'diet':
-        return '🥗';
-      case 'lifestyle':
-        return '🌱';
-      default:
-        return '🌱';
-    }
-  }
-
-  bool _isChallengeJoined(String challengeId) {
-    return myChallenges.any(
-      (challenge) =>
-          challenge['challengeId'] == challengeId ||
-          challenge['id'] == challengeId,
-    );
-  }
-
-  List<Map<String, dynamic>> _getDisplayChallenges() {
-    List<Map<String, dynamic>> displayChallenges = [];
-
-    // Add active challenges first
-    displayChallenges.addAll(myChallenges);
-
-    // Fill remaining slots with available challenges (not joined)
-    final availableNotJoined =
-        availableChallenges.where((challenge) {
-          final challengeId = challenge['challengeId'] ?? challenge['id'];
-          return !_isChallengeJoined(challengeId.toString());
-        }).toList();
-
-    // Shuffle and take up to 4 total challenges
-    final remainingSlots = 4 - displayChallenges.length;
-    if (remainingSlots > 0 && availableNotJoined.isNotEmpty) {
-      availableNotJoined.shuffle(); // This randomizes the list
-      displayChallenges.addAll(availableNotJoined.take(remainingSlots));
-    }
-
-    return displayChallenges;
-  }
-
-  // This method runs in the background and updates the UI when it's done.
   Future<void> _loadInitialData() async {
-    // Load carbon footprint data
     final loadedFootprint =
         await CarbonFootprintData.getCurrentCarbonFootprint();
 
-    // Load hydration value
-    // final prefs = await SharedPreferences.getInstance();
-    // final loadedHydration = prefs.getString('hydration') ?? '1.8';
-
-    // Use setState once after all data is loaded to trigger a single UI rebuild.
     if (mounted) {
-      // Check if the widget is still in the widget tree
       setState(() {
         _carbonFootprint = loadedFootprint;
-        // _hydrationValue = loadedHydration;
-        // _hydrationController.text = _hydrationValue;
       });
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      floatingActionButton: InfoFAB(),
-      backgroundColor: context.dashboardBackground, // Assuming theme extension
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: PointsWidgetDashboard(),
-              ),
-              // Pass the current state variable to the build methods
-              _buildCarbonFootprintSection(context, _carbonFootprint),
-              const SizedBox(height: 30),
-
-              _buildChartSection(context),
-              const SizedBox(height: 30),
-
-              // _buildHealthSummarySection(context),
-              // const SizedBox(height: 30),
-
-              _buildEcoTipsSection(context),
-              const SizedBox(height: 30),
-
-              _buildQuickAccessSection(context),
-              const SizedBox(height: 30),
-
-              _buildChallengesSection(),
-              const SizedBox(height: 30),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Future<void> _loadTips() async {
@@ -332,22 +151,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         isLoadingTips = true;
       });
 
-      // Get today's tips from the service
       final tipResponse = await AiTipsService.getTodaysTip();
 
       if (tipResponse != null && tipResponse.success) {
-        // Convert the tips map to a list of tip entries
         final tipEntries = tipResponse.tips.entries.toList();
 
         setState(() {
-          tips = tipEntries; // Store as list of MapEntry<String, String>
+          tips = tipEntries;
           isLoadingTips = false;
         });
-
-        // Enable carousel if we have multiple tips
-        if (tips.length > 1) {
-          _startAutoScroll();
-        }
       } else {
         setState(() {
           tips = [];
@@ -362,315 +174,293 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  void _startAutoScroll() {
-    _autoScrollTimer?.cancel();
-    _autoScrollTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      if (_tipCarouselController.hasClients && tips.length > 1) {
-        _currentTipIndex = (_currentTipIndex + 1) % tips.length;
-        _tipCarouselController.animateToPage(
-          _currentTipIndex,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
+  Future<void> _loadClimateNews() async {
+    setState(() {
+      _isLoadingNews = true;
+    });
+
+    try {
+      final articles = await ClimateNewsService.getClimateNews();
+      if (mounted) {
+        setState(() {
+          _climateNews = articles;
+          _isLoadingNews = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading climate news: $e');
+      if (mounted) {
+        setState(() {
+          _climateNews = [];
+          _isLoadingNews = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadUserProfile() async {
+    try {
+      setState(() {
+        isLoading = true;
+      });
+
+      final cachedUserData = await TokenManager.getUserData();
+      if (cachedUserData != null) {
+        setState(() {
+          userProfile = cachedUserData;
+          isLoading = false;
+        });
+      }
+
+      final freshProfile = await ApiService.getUserProfile();
+      if (freshProfile != null) {
+        setState(() {
+          userProfile = freshProfile;
+          isLoading = false;
+        });
+
+        await TokenManager.saveTokens(
+          accessToken: await TokenManager.getAccessToken() ?? '',
+          refreshToken: await TokenManager.getRefreshToken() ?? '',
+          userData: freshProfile,
+        );
+      } else {
+        if (cachedUserData == null) {
+          setState(() {
+            isLoading = false;
+          });
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Failed to load profile data'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error loading profile: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
-    });
-  }
-
-  void _stopAutoScroll() {
-    _autoScrollTimer?.cancel();
-  }
-
-  IconData _getCategoryIcon(String category) {
-    switch (category.toLowerCase()) {
-      case 'transport':
-      case 'transportation':
-        return Icons.directions_car;
-      case 'lifestyle':
-        return Icons.eco;
-      case 'energy':
-        return Icons.flash_on;
-      case 'food':
-        return Icons.restaurant;
-      case 'water':
-        return Icons.water_drop;
-      case 'waste':
-        return Icons.recycling;
-      default:
-        return Icons.lightbulb;
     }
   }
 
-  Color _getImpactColor(BuildContext context, String category) {
-    // Since we don't have impact levels anymore, we'll use category-based colors
-    switch (category.toLowerCase()) {
-      case 'transport':
-      case 'transportation':
-        return Colors.red; // High impact category
-      case 'energy':
-        return Colors.orange; // Medium impact category
-      case 'food':
-      case 'water':
-      case 'waste':
-        return Colors.green; // Lower impact categories
-      case 'lifestyle':
-      default:
-        return Colors.blue; // Default color
-    }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      floatingActionButton: InfoFAB(),
+      backgroundColor: context.dashboardBackground,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Spacer for global EcoPoints widget overlay
+              const SizedBox(height: 50),
+
+              // 1. EcoPoints Banner Section (NEW)
+              _buildEcoPointsBanner(context),
+              const SizedBox(height: 30),
+
+              // 2. Carbon Footprint Progress Bars
+              _buildCarbonFootprintSection(context, _carbonFootprint),
+              const SizedBox(height: 30),
+
+              // 3. Line Chart with Time Range Selector
+              _buildChartSection(context),
+              const SizedBox(height: 30),
+
+              // 4. Eco Tips Cards (Redesigned)
+              _buildEcoTipsSection(context),
+              const SizedBox(height: 30),
+
+              // 5. Climate News Section (NEW)
+              _buildClimateNewsSection(context),
+              const SizedBox(height: 30),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
-  // Updated _buildEcoTipsSection method
-  Widget _buildEcoTipsSection(BuildContext context) {
+  // =====================================================
+  // 1. EcoPoints Banner Section
+  // =====================================================
+  Widget _buildEcoPointsBanner(BuildContext context) {
+    return Consumer<EcoPointsProvider>(
+      builder: (context, provider, child) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                context.ecoPointsGradientStart,
+                context.ecoPointsGradientEnd,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: context.ecoPointsGlow.withOpacity(0.3),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: context.ecoPointsGlow.withOpacity(0.15),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              // Large Points Display
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ShaderMask(
+                    shaderCallback: (bounds) => LinearGradient(
+                      colors: [
+                        context.ecoPointsGold,
+                        context.ecoPointsGlow,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ).createShader(bounds),
+                    child: const Icon(
+                      Icons.eco_rounded,
+                      color: Colors.white,
+                      size: 40,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  provider.isLoading
+                      ? SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: context.signUpTextHeader,
+                          ),
+                        )
+                      : Text(
+                          '${provider.currentPoints}',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 42,
+                            fontWeight: FontWeight.bold,
+                            color: context.signUpTextHeader,
+                          ),
+                        ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'points',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                      color: context.dashboardEcoTipText,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              // Streak Badges Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildStreakBadge(
+                    context: context,
+                    icon: Icons.calendar_today_rounded,
+                    label: 'Daily Log',
+                    value: provider.dailyLogStreak,
+                    color: context.postLikedColor,
+                  ),
+                  Container(
+                    width: 1,
+                    height: 40,
+                    color: context.dashboardEcoTipText.withOpacity(0.2),
+                  ),
+                  _buildStreakBadge(
+                    context: context,
+                    icon: Icons.forum_rounded,
+                    label: 'Posts',
+                    value: provider.communityPostStreak,
+                    color: context.startButtonChallengesPage,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStreakBadge({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required int value,
+    required Color color,
+  }) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 6),
+            Text(
+              '$value',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: context.signUpTextHeader,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
         Text(
-          'Eco Tips of the Day',
+          '$label Streak',
           style: TextStyle(
             fontFamily: 'Lexend',
-            color: context.signUpTextHeader,
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: context.dashboardEcoTipText,
           ),
         ),
-        const SizedBox(height: 20),
-
-        if (isLoadingTips)
-          _buildLoadingTipCard(context)
-        else if (tips.isEmpty)
-          _buildEmptyTipCard(context)
-        else if (tips.length == 1)
-          _buildSingleTipCard(context, tips.first)
-        else
-          _buildCarouselTipCards(context),
       ],
     );
   }
 
-  Widget _buildLoadingTipCard(BuildContext context) {
-    return Container(
-      height: 120,
-      decoration: BoxDecoration(
-        color: context.dashboardEcoTipCard,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyTipCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.dashboardEcoTipCard,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'No tips available',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.signUpTextHeader,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Check back later for personalized eco tips!',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.dashboardEcoTipText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: context.dashboardEcoTipIconBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.eco, color: Colors.white, size: 40),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSingleTipCard(
-    BuildContext context,
-    MapEntry<String, String> tipEntry,
-  ) {
-    final category = tipEntry.key;
-    final tipMessage = tipEntry.value;
-
-    return Container(
-      padding: const EdgeInsets.only(left: 12, right: 12, top: 16),
-      decoration: BoxDecoration(
-        color: context.dashboardEcoTipCard,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _getImpactColor(context, category).withAlpha(26),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _getImpactColor(
-                            context,
-                            category,
-                          ).withAlpha(80),
-                        ),
-                      ),
-                      child: Text(
-                        category.toUpperCase(),
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          color: _getImpactColor(context, category),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  tipMessage,
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.signUpTextHeader,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                  ),
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Icon(Icons.eco, size: 16, color: Colors.green),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Eco-friendly tip',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        color: Colors.green,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: context.dashboardEcoTipIconBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              _getCategoryIcon(category),
-              color: Colors.white,
-              size: 40,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCarouselTipCards(BuildContext context) {
-    return Column(
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: 250, // adapt this if needed
-          ),
-          child: GestureDetector(
-            onPanDown: (details) => _stopAutoScroll(),
-            onPanCancel: () => _startAutoScroll(),
-            child: PageView.builder(
-              controller: _tipCarouselController,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentTipIndex = index;
-                });
-              },
-              itemCount: tips.length,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _buildSingleTipCard(context, tips[index]),
-                );
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (tips.length > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children:
-                tips.asMap().entries.map((entry) {
-                  return Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color:
-                          _currentTipIndex == entry.key
-                              ? Colors.green
-                              : Colors.grey.shade300,
-                    ),
-                  );
-                }).toList(),
-          ),
-      ],
-    );
-  }
-
+  // =====================================================
+  // 2. Carbon Footprint Progress Section
+  // =====================================================
   Widget _buildCarbonFootprintSection(
     BuildContext context,
     double currentFootprint,
   ) {
-    // Get global statistics from API or use defaults
-    final double globalAverage = _globalStats != null 
+    final double globalAverage = _globalStats != null
         ? (_globalStats!['summary']?['averageCarbonFootprint'] ?? 22.04).toDouble()
         : 22.04;
     final double userFootprint = currentFootprint;
-    
-    // Calculate progress (assuming max scale of 50 kg CO2e for visualization)
+
     final double maxScale = 50.0;
     final double globalProgress = (globalAverage / maxScale).clamp(0.0, 1.0);
     final double userProgress = (userFootprint / maxScale).clamp(0.0, 1.0);
@@ -682,21 +472,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Global Emission',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.signUpTextHeader.withOpacity(0.7),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Global Average',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: context.signUpTextHeader.withOpacity(0.7),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  '${globalAverage.toStringAsFixed(1)} kg CO2e',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: context.dashboardEcoTipText,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             Container(
-              height: 12,
+              height: 10,
               width: double.infinity,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(5),
                 color: context.dashboardProgressBarBg,
               ),
               child: Stack(
@@ -706,8 +510,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     widthFactor: globalProgress,
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        color: const Color(0xFF4CAF50), // Green color
+                        borderRadius: BorderRadius.circular(5),
+                        color: const Color(0xFF4CAF50),
                       ),
                     ),
                   ),
@@ -716,27 +520,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 24),
-        
+        const SizedBox(height: 20),
+
         // Your Emission Section
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Your Emission',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.signUpTextHeader.withOpacity(0.7),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Your Emission',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: context.signUpTextHeader.withOpacity(0.7),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  '${userFootprint.toStringAsFixed(1)} kg CO2e',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: context.dashboardEcoTipText,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             Container(
-              height: 12,
+              height: 10,
               width: double.infinity,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(5),
                 color: context.dashboardProgressBarBg,
               ),
               child: Stack(
@@ -746,8 +564,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     widthFactor: userProgress,
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        color: const Color(0xFF4CAF50), // Green color
+                        borderRadius: BorderRadius.circular(5),
+                        color: userFootprint <= globalAverage
+                            ? const Color(0xFF4CAF50)
+                            : Colors.orange,
                       ),
                     ),
                   ),
@@ -760,148 +580,179 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // =====================================================
+  // 3. Line Chart Section with Time Range Selector
+  // =====================================================
   Widget _buildChartSection(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: MediaQuery.of(context).size.height * 0.35,
-      padding: const EdgeInsets.symmetric(
-        vertical: 15,
-        horizontal: 24,
-      ),
+      height: MediaQuery.of(context).size.height * 0.42,
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
       decoration: BoxDecoration(
         color: context.trackCardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.signUpTextHeader, width: 1),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: context.trackCardBorder, width: 1),
       ),
       child: _isLoadingWeeklySummary
           ? const Center(child: CircularProgressIndicator())
-          : _buildChart(context),
+          : _buildLineChart(context),
     );
   }
 
-  Widget _buildChart(BuildContext context) {
-    // Generate past 7 days ending with today
-    final List<DateTime> past7Days = List.generate(7, (index) {
-      return DateTime.now().subtract(Duration(days: 6 - index));
+  Widget _buildLineChart(BuildContext context) {
+    // Generate days based on selected time range
+    final List<DateTime> days = List.generate(_selectedTimeRange, (index) {
+      return DateTime.now().subtract(Duration(days: _selectedTimeRange - 1 - index));
     });
 
-    // Calculate total weekly carbon footprint and prepare chart data
-    double totalWeekly = 0.0;
-    List<double> dailyValues = [];
+    // Calculate chart data
+    double totalFootprint = 0.0;
+    List<FlSpot> spots = [];
 
-    for (int i = 0; i < past7Days.length; i++) {
-      final currentDate = past7Days[i];
+    for (int i = 0; i < days.length; i++) {
+      final currentDate = days[i];
       final dateString =
           "${currentDate.year}-${currentDate.month.toString().padLeft(2, '0')}-${currentDate.day.toString().padLeft(2, '0')}";
 
       double carbonFootprint = 0.0;
 
-      // Find matching log data if available
       if (_weeklySummary != null) {
         try {
           final matchingLog = _weeklySummary!.dailyLogsSorted
               .firstWhere((log) => log.date == dateString);
           carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
         } catch (e) {
-          // No matching log found, keep carbonFootprint as 0.0
+          // No matching log found
         }
       }
 
-      dailyValues.add(carbonFootprint);
-      totalWeekly += carbonFootprint;
+      spots.add(FlSpot(i.toDouble(), carbonFootprint));
+      totalFootprint += carbonFootprint;
     }
 
-    // Calculate percentage change (using dummy previous week data for now)
-    final previousWeekTotal =
-        280.0; // You can implement this based on your needs
-    final percentageChange = totalWeekly > 0
-        ? ((totalWeekly - previousWeekTotal) / previousWeekTotal * 100)
-        : -100.0; // If current week is 0 and previous had data, it's -100%
+    // Calculate percentage change
+    final previousPeriodTotal = 280.0; // Placeholder
+    final percentageChange = totalFootprint > 0
+        ? ((totalFootprint - previousPeriodTotal) / previousPeriodTotal * 100)
+        : -100.0;
     final isPositive = percentageChange >= 0;
+
+    // Calculate max Y value
+    double maxY = spots.isNotEmpty
+        ? spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 10
+        : 50;
+    maxY = maxY.clamp(30.0, double.infinity);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Carbon Footprint',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: context.signUpTextHeader,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          '${totalWeekly.toStringAsFixed(1)} kg CO2e',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            fontSize: 36,
-            fontWeight: FontWeight.bold,
-            color: context.signUpTextHeader,
-          ),
-        ),
-        const SizedBox(height: 8),
+        // Header with title and time range selector
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Past 7 Days ',
+              'Carbon Footprint',
               style: TextStyle(
                 fontFamily: 'Lexend',
-                fontSize: 16,
-                color: context.dashboardEcoTipText,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: context.signUpTextHeader,
               ),
             ),
+            _buildTimeRangeSelector(context),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // Total and percentage change
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
             Text(
-              '${isPositive ? '+' : ''}${percentageChange.toStringAsFixed(1)}%',
+              '${totalFootprint.toStringAsFixed(1)}',
               style: TextStyle(
                 fontFamily: 'Lexend',
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: isPositive ? Colors.red : context.postLikedColor,
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+                color: context.signUpTextHeader,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                'kg CO2e',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 14,
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: (isPositive ? Colors.red : context.postLikedColor)
+                    .withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isPositive ? Icons.arrow_upward : Icons.arrow_downward,
+                    size: 14,
+                    color: isPositive ? Colors.red : context.postLikedColor,
+                  ),
+                  const SizedBox(width: 2),
+                  Text(
+                    '${percentageChange.abs().toStringAsFixed(1)}%',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: isPositive ? Colors.red : context.postLikedColor,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
 
-        // Bar Chart with past 7 days data
+        // Line Chart
         Expanded(
-          child: BarChart(
-            BarChartData(
-              alignment: BarChartAlignment.spaceAround,
-              maxY: dailyValues.isEmpty
-                  ? 50
-                  : (dailyValues.reduce(
-                            (a, b) => a > b ? a : b,
-                          ) +
-                          10)
-                      .clamp(50.0, double.infinity),
-              minY: 0,
-              gridData: const FlGridData(show: false),
-              titlesData: FlTitlesData(
+          child: LineChart(
+            LineChartData(
+              gridData: FlGridData(
                 show: true,
+                drawVerticalLine: false,
+                horizontalInterval: maxY / 4,
+                getDrawingHorizontalLine: (value) => FlLine(
+                  color: context.trackCardBorder.withOpacity(0.5),
+                  strokeWidth: 1,
+                  dashArray: [5, 5],
+                ),
+              ),
+              titlesData: FlTitlesData(
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
                     reservedSize: 30,
+                    interval: _getBottomTitleInterval(),
                     getTitlesWidget: (value, meta) {
-                      if (value.toInt() >= 0 &&
-                          value.toInt() < past7Days.length) {
-                        final date = past7Days[value.toInt()];
-                        final dayName = _getDayName(
-                          date.weekday,
-                        );
+                      final index = value.toInt();
+                      if (index >= 0 && index < days.length) {
                         return Padding(
-                          padding: const EdgeInsets.only(
-                            top: 8.0,
-                          ),
+                          padding: const EdgeInsets.only(top: 8.0),
                           child: Text(
-                            dayName,
+                            _getDateLabel(days[index]),
                             style: TextStyle(
                               fontFamily: 'Lexend',
-                              fontSize: 12,
-                              color: context.challengeCardText,
+                              fontSize: 10,
+                              color: context.dashboardEcoTipText,
                             ),
                           ),
                         );
@@ -921,231 +772,375 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               borderData: FlBorderData(show: false),
-              barGroups: dailyValues.asMap().entries.map((entry) {
-                return _buildBarGroup(
-                  context,
-                  entry.key,
-                  entry.value,
-                );
-              }).toList(),
+              minX: 0,
+              maxX: (_selectedTimeRange - 1).toDouble(),
+              minY: 0,
+              maxY: maxY,
+              lineBarsData: [
+                LineChartBarData(
+                  spots: spots,
+                  isCurved: true,
+                  curveSmoothness: 0.3,
+                  color: context.trackPageGraphColor,
+                  barWidth: 3,
+                  isStrokeCapRound: true,
+                  dotData: FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) {
+                      return FlDotCirclePainter(
+                        radius: 4,
+                        color: context.trackPageGraphColor,
+                        strokeWidth: 2,
+                        strokeColor: context.trackCardBackground,
+                      );
+                    },
+                  ),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        context.trackPageGraphColor.withOpacity(0.3),
+                        context.trackPageGraphColor.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              lineTouchData: LineTouchData(
+                enabled: true,
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipColor: (spot) => context.trackCardBackground,
+                  tooltipBorder: BorderSide(color: context.trackCardBorder),
+                  getTooltipItems: (touchedSpots) {
+                    return touchedSpots.map((spot) {
+                      final index = spot.x.toInt();
+                      final date = index < days.length ? days[index] : DateTime.now();
+                      return LineTooltipItem(
+                        '${_getFullDateLabel(date)}\n${spot.y.toStringAsFixed(1)} kg',
+                        TextStyle(
+                          fontFamily: 'Lexend',
+                          color: context.signUpTextHeader,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      );
+                    }).toList();
+                  },
+                ),
+                handleBuiltInTouches: true,
+              ),
             ),
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
           ),
         ),
       ],
     );
   }
 
-  BarChartGroupData _buildBarGroup(BuildContext context, int x, double value) {
-    return BarChartGroupData(
-      x: x,
-      barRods: [
-        BarChartRodData(
-          toY: value,
-          color: context.trackPageGraphColor,
-          width: 24,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(4),
-            topRight: Radius.circular(4),
-          ),
-        ),
-      ],
+  Widget _buildTimeRangeSelector(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: context.dashboardProgressBarBg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [7, 14, 30].map((days) {
+          final isSelected = _selectedTimeRange == days;
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedTimeRange = days;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? context.startButtonChallengesPage
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '${days}D',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected
+                      ? Colors.white
+                      : context.dashboardEcoTipText,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
     );
   }
 
-  // Helper function to get day name
-  String _getDayName(int weekday) {
-    switch (weekday) {
-      case 1:
-        return 'Mon';
-      case 2:
-        return 'Tue';
-      case 3:
-        return 'Wed';
-      case 4:
-        return 'Thu';
-      case 5:
-        return 'Fri';
-      case 6:
-        return 'Sat';
-      case 7:
-        return 'Sun';
-      default:
-        return '';
+  double _getBottomTitleInterval() {
+    if (_selectedTimeRange <= 7) return 1;
+    if (_selectedTimeRange <= 14) return 2;
+    return 5;
+  }
+
+  String _getDateLabel(DateTime date) {
+    if (_selectedTimeRange <= 7) {
+      return _getDayName(date.weekday);
+    } else {
+      return '${date.day}/${date.month}';
     }
   }
 
-  Widget _buildQuickAccessSection(BuildContext context) {
+  String _getFullDateLabel(DateTime date) {
+    return '${_getDayName(date.weekday)}, ${date.day}/${date.month}';
+  }
+
+  String _getDayName(int weekday) {
+    switch (weekday) {
+      case 1: return 'Mon';
+      case 2: return 'Tue';
+      case 3: return 'Wed';
+      case 4: return 'Thu';
+      case 5: return 'Fri';
+      case 6: return 'Sat';
+      case 7: return 'Sun';
+      default: return '';
+    }
+  }
+
+  // =====================================================
+  // 4. Eco Tips Section (Redesigned - Vertical Cards)
+  // =====================================================
+  Widget _buildEcoTipsSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Quick Access',
+          'Eco Tips of the Day',
           style: TextStyle(
             fontFamily: 'Lexend',
             color: context.signUpTextHeader,
-            fontSize: 24,
+            fontSize: 22,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            GestureDetector(
-              onTap: () => _handleDailyLogTap(context),
-              child: _buildQuickAccessButton(context, 'Daily Log'),
-            ),
-          ],
-        ),
+        const SizedBox(height: 16),
+
+        if (isLoadingTips)
+          _buildLoadingTipCard(context)
+        else if (tips.isEmpty)
+          _buildEmptyTipCard(context)
+        else
+          Column(
+            children: tips.take(3).map((tipEntry) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildEcoTipCard(context, tipEntry),
+              );
+            }).toList(),
+          ),
       ],
     );
   }
 
-  void _handleDailyLogTap(BuildContext context) {
-    // Get user's country
-    final userCountry = userProfile?['country'] ?? "India";
-
-    // Get the timezone offset for the user's country
-    final timezoneOffsetMinutes =
-        countryTimezoneOffsets[userCountry] ??
-        330; // Default to India if country not found
-
-    // Get current time in user's timezone
-    final now = DateTime.now().toUtc().add(
-      Duration(minutes: timezoneOffsetMinutes),
-    );
-    final currentHour = now.hour;
-
-    debugPrint('User country: $userCountry');
-    debugPrint('Timezone offset: $timezoneOffsetMinutes minutes');
-    debugPrint('Current local time: $now');
-    debugPrint('Current hour: $currentHour');
-
-    if (currentHour >= 21) {
-      // 9 PM or later in user's local time
-      // Direct navigation without popup
-      debugPrint('Navigating to daily log with steps: 0');
-      context.push('/daily-log', extra: 0).then((_) {
-        // Refresh data when returning from daily log
-        _refreshChartData();
-      });
-    } else {
-      // Show restriction dialog
-      _showTimeRestrictionDialog(context, userCountry);
-    }
-  }
-
-  // Updated restriction dialog to show user's local time
-  void _showTimeRestrictionDialog(BuildContext context, String userCountry) {
-    final timezoneOffsetMinutes = countryTimezoneOffsets[userCountry] ?? 330;
-    final localTime = DateTime.now().toUtc().add(
-      Duration(minutes: timezoneOffsetMinutes),
-    );
-    final localTimeString =
-        "${localTime.hour.toString().padLeft(2, '0')}:${localTime.minute.toString().padLeft(2, '0')}";
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            'Daily Log Restricted',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Lexend',
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Daily log is only available from 9:00 PM onwards in your local time.',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Your current local time: $localTimeString',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-              Text(
-                'Country: $userCountry',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                'OK',
-                style: TextStyle(
-                  color: context.logOutButtonTextColor,
-                  fontFamily: 'Lexend',
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildQuickAccessButton(BuildContext context, String title) {
+  Widget _buildLoadingTipCard(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+      height: 100,
       decoration: BoxDecoration(
-        color: context.bgColor,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: context.borderColor, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: context.shadowColor,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        color: context.trackCardBackground,
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.eco, color: context.iconColor, size: 22),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  color: context.textColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
+      child: const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
         ),
       ),
     );
   }
 
-  Widget _buildChallengesSection() {
-    if (isChallengesLoading) {
-      return Container(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      );
+  Widget _buildEmptyTipCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.trackCardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.trackCardBorder),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: context.dashboardEcoTipIconBg.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.eco,
+              color: context.dashboardEcoTipIconBg,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No tips available',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: context.signUpTextHeader,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Check back later for personalized eco tips!',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    color: context.dashboardEcoTipText,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEcoTipCard(BuildContext context, MapEntry<String, String> tipEntry) {
+    final category = tipEntry.key;
+    final tipMessage = tipEntry.value;
+    final categoryColor = _getImpactColor(context, category);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.trackCardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: categoryColor.withOpacity(0.3),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Category icon container
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: categoryColor.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              _getCategoryIcon(category),
+              color: categoryColor,
+              size: 24,
+            ),
+          ),
+
+          const SizedBox(width: 16),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Category label
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: categoryColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    category.toUpperCase(),
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: categoryColor,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                // Tip message
+                Text(
+                  tipMessage,
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: context.signUpTextHeader,
+                    height: 1.4,
+                  ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _getCategoryIcon(String category) {
+    switch (category.toLowerCase()) {
+      case 'transport':
+      case 'transportation':
+        return Icons.directions_car_rounded;
+      case 'lifestyle':
+        return Icons.eco_rounded;
+      case 'energy':
+        return Icons.flash_on_rounded;
+      case 'food':
+        return Icons.restaurant_rounded;
+      case 'water':
+        return Icons.water_drop_rounded;
+      case 'waste':
+        return Icons.recycling_rounded;
+      default:
+        return Icons.lightbulb_rounded;
     }
+  }
 
-    final displayChallenges = _getDisplayChallenges();
+  Color _getImpactColor(BuildContext context, String category) {
+    switch (category.toLowerCase()) {
+      case 'transport':
+      case 'transportation':
+        return Colors.red;
+      case 'energy':
+        return Colors.orange;
+      case 'food':
+      case 'water':
+      case 'waste':
+        return const Color(0xFF4CAF50);
+      case 'lifestyle':
+      default:
+        return Colors.blue;
+    }
+  }
 
+  // =====================================================
+  // 5. Climate News Section (NEW)
+  // =====================================================
+  Widget _buildClimateNewsSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1153,232 +1148,102 @@ class _DashboardScreenState extends State<DashboardScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              myChallenges.isNotEmpty
-                  ? 'Your Challenges'
-                  : 'Available Challenges',
+              'Climate News',
               style: TextStyle(
                 fontFamily: 'Lexend',
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            InkWell(
-              onTap: () {
-                context.go('/challenges');
-              },
-              child: Text(
-                'View More...',
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 14,
-                  color: context.dashboardEcoTipText,
-                  fontWeight: FontWeight.w500,
+            if (_climateNews.isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  // TODO: Navigate to full news page
+                },
+                child: Text(
+                  'See All',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 14,
+                    color: context.dashboardEcoTipText,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
+
         const SizedBox(height: 16),
-        if (displayChallenges.isEmpty)
-          Container(
-            height: 100,
+
+        if (_isLoadingNews)
+          const SizedBox(
+            height: 180,
             child: Center(
-              child: Text(
-                'No challenges available',
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  color: context.dashboardEcoTipText,
-                ),
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
               ),
             ),
           )
+        else if (_climateNews.isEmpty)
+          _buildNewsPlaceholder(context)
         else
-          ...displayChallenges.map((challenge) {
-            final isJoined = _isChallengeJoined(
-              (challenge['challengeId'] ?? challenge['id']).toString(),
-            );
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildDashboardChallengeCard(
-                context: context,
-                challenge: challenge,
-                isJoined: isJoined,
-              ),
-            );
-          }).toList(),
+          SizedBox(
+            height: 260,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: _climateNews.length.clamp(0, 5),
+              itemBuilder: (context, index) {
+                return ClimateNewsCard(article: _climateNews[index]);
+              },
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildDashboardChallengeCard({
-    required BuildContext context,
-    required Map<String, dynamic> challenge,
-    required bool isJoined,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        if (isJoined) {
-          context.push('/challenge-details', extra: challenge);
-        } else {
-          context.go('/challenges');
-        }
-      },
-      child: Container(
-        height: 100,
-        decoration: BoxDecoration(
-          color: context.challengeCardBackground,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            // Icon section
-            Container(
-              width: 80,
-              height: 80,
-              margin: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: context.imageFallbackGradientColor3,
-              ),
-              child: Center(
-                child: Text(
-                  _getChallengeTypeIcon(
-                    challenge['challengeType'] ?? challenge['type'] ?? '',
-                  ),
-                  style: TextStyle(fontSize: 30),
-                ),
-              ),
+  Widget _buildNewsPlaceholder(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: context.trackCardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.trackCardBorder),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.newspaper_rounded,
+            size: 48,
+            color: context.dashboardEcoTipText.withOpacity(0.5),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Climate news coming soon',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              color: context.dashboardEcoTipText,
             ),
-
-            // Content section
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      challenge['challengeName'] ?? challenge['name'] ?? '',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: context.signUpTextHeader,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    if (isJoined) ...[
-                      Text(
-                        'Progress: ${((challenge['progress'] ?? 0)).toInt()}%',
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 12,
-                          color: context.dashboardEcoTipText,
-                        ),
-                      ),
-                    ] else ...[
-                      Text(
-                        '${challenge['pointsAwarded'] ?? 0} points • ${challenge['duration'] ?? 0} days',
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 12,
-                          color: context.dashboardEcoTipText,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Stay tuned for the latest environmental updates',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 12,
+              color: context.dashboardEcoTipText.withOpacity(0.7),
             ),
-
-            // Arrow icon
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Icon(
-                Icons.arrow_forward_ios,
-                size: 16,
-                color: context.dashboardEcoTipText,
-              ),
-            ),
-          ],
-        ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
 
-  Future<void> _loadUserProfile() async {
-    try {
-      // Set loading state
-      setState(() {
-        isLoading = true;
-      });
-
-      // First try to get cached user data
-      final cachedUserData = await TokenManager.getUserData();
-      if (cachedUserData != null) {
-        setState(() {
-          userProfile = cachedUserData;
-          isLoading = false;
-        });
-      }
-
-      // Then fetch fresh data from API
-      final freshProfile = await ApiService.getUserProfile();
-      if (freshProfile != null) {
-        setState(() {
-          userProfile = freshProfile;
-          isLoading = false;
-        });
-
-        // Update cached data
-        await TokenManager.saveTokens(
-          accessToken: await TokenManager.getAccessToken() ?? '',
-          refreshToken: await TokenManager.getRefreshToken() ?? '',
-          userData: freshProfile,
-        );
-      } else {
-        // If API call fails but we have cached data, that's ok
-        if (cachedUserData == null) {
-          setState(() {
-            isLoading = false;
-          });
-
-          // Check mounted before using context
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Failed to load profile data'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-      }
-    } catch (e) {
-      // Check mounted before using context
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading profile: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
   @override
   void dispose() {
-    _autoScrollTimer?.cancel();
-    _tipCarouselController.dispose();
     super.dispose();
   }
 }

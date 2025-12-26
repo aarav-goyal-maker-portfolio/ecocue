@@ -8,6 +8,7 @@ import 'package:ecohealth/widgets/countdown_timer.dart';
 class ModernChallengeCard extends StatelessWidget {
   final Challenge challenge;
   final bool isJoined;
+  final bool isLoading;
   final bool showCountdown;
   final VoidCallback? onTap;
   final VoidCallback? onActionPressed;
@@ -18,6 +19,7 @@ class ModernChallengeCard extends StatelessWidget {
     super.key,
     required this.challenge,
     this.isJoined = false,
+    this.isLoading = false,
     this.showCountdown = false,
     this.onTap,
     this.onActionPressed,
@@ -218,29 +220,40 @@ class ModernChallengeCard extends StatelessWidget {
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            onTap: onActionPressed ?? onTap,
+                            onTap: isLoading ? null : (onActionPressed ?? onTap),
                             borderRadius: BorderRadius.circular(12),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 12,
                               ),
-                              child: Text(
-                                actionLabel ??
-                                    (isJoined
-                                        ? 'View'
-                                        : challenge.isCompleted
-                                            ? 'Results'
-                                            : 'Start'),
-                                style: TextStyle(
-                                  fontFamily: 'Lexend',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: isJoined
-                                      ? context.startButtonChallengesPage
-                                      : Colors.white,
-                                ),
-                              ),
+                              child: isLoading
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                  : Text(
+                                      actionLabel ??
+                                          (isJoined
+                                              ? 'View'
+                                              : challenge.isCompleted
+                                                  ? 'Results'
+                                                  : 'Start'),
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: isJoined
+                                            ? context.startButtonChallengesPage
+                                            : Colors.white,
+                                      ),
+                                    ),
                             ),
                           ),
                         ),

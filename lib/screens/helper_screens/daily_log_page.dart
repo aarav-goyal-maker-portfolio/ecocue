@@ -1,6 +1,7 @@
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:go_router/go_router.dart';
@@ -210,6 +211,13 @@ class _DailyLogPageState extends State<DailyLogPage> {
           onPressed: () => Navigator.pop(context),
         ),
         elevation: 0,
+        actions: const [
+          // EcoPoints widget with animations
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: AnimatedEcoPointsWidget(showFloatingPoints: true),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

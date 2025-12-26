@@ -4,7 +4,10 @@ import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/animated_post_actions.dart';
+import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:ecohealth/widgets/report_dialog.dart';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
@@ -615,12 +618,25 @@ class _CommunityScreenState extends State<CommunityScreen> {
           ),
         ),
         actions: [
+          // EcoPoints widget with animations
+          const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: AnimatedEcoPointsWidget(showFloatingPoints: true),
+          ),
           IconButton(
             icon: Icon(Icons.add, color: context.communityPostContent),
             onPressed: () async {
-              final result = await context.push<bool>('/create-post');
-              // If a post was created, refresh to show it at the top
-              if (result == true) {
+              final ecoPointsProvider = context.read<EcoPointsProvider>();
+              final result = await context.push<Map<String, dynamic>>('/create-post');
+              // If a post was created, refresh and trigger animation
+              if (result != null && result['created'] == true) {
+                // Trigger animation with gamification data after returning
+                if (result['gamification'] != null && mounted) {
+                  ecoPointsProvider.updateFromApiResponse({
+                    'gamification': result['gamification'],
+                  });
+                }
+
                 lastPostId = null;
                 await _loadPosts();
                 // Scroll to top to show the new post

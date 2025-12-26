@@ -2,11 +2,11 @@ import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/models/challenge_models.dart';
-import 'package:ecohealth/services/challenge_service.dart';
 import 'package:ecohealth/widgets/activity_timeline.dart';
 import 'package:ecohealth/widgets/check_in_button.dart';
 import 'package:ecohealth/widgets/countdown_timer.dart';
 import 'package:ecohealth/widgets/difficulty_badge.dart';
+import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
@@ -25,7 +25,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
   Challenge? _challenge;
   bool _isLoading = true;
   String? _error;
-  List<EarnedBadge> _earnedBadges = [];
 
   @override
   void initState() {
@@ -43,7 +42,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
 
     if (_challenge != null) {
       _loadChallengeProgress();
-      _loadEarnedBadges();
     } else {
       setState(() {
         _isLoading = false;
@@ -75,19 +73,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           // Keep using the initial challenge data on error
         });
       }
-    }
-  }
-
-  Future<void> _loadEarnedBadges() async {
-    try {
-      final badges = await ChallengeService.getEarnedBadges();
-      if (mounted) {
-        setState(() {
-          _earnedBadges = badges;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error loading badges: $e');
     }
   }
 
@@ -371,21 +356,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
 
               const SizedBox(height: 32),
 
-              // Achievements Section
-              Text(
-                'Your Achievements',
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: context.signUpTextHeader,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _buildAchievementsSection(context),
-
-              const SizedBox(height: 32),
-
               // Leave Challenge Button
               if (!challenge.isCompleted)
                 Center(
@@ -436,6 +406,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             )
           : null,
       centerTitle: true,
+      actions: const [
+        // EcoPoints widget - shows animation when check-in awards points
+        Padding(
+          padding: EdgeInsets.only(right: 16),
+          child: AnimatedEcoPointsWidget(showFloatingPoints: true),
+        ),
+      ],
     );
   }
 
@@ -625,129 +602,4 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     );
   }
 
-  Widget _buildAchievementsSection(BuildContext context) {
-    if (_earnedBadges.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: context.challengeCardBackground,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              Icons.emoji_events_outlined,
-              size: 48,
-              color: context.dashboardEcoTipText.withOpacity(0.5),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No achievements yet',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: context.dashboardEcoTipText,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Complete challenges to earn badges!',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 13,
-                color: context.dashboardEcoTipText.withOpacity(0.7),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      height: 100,
-      decoration: BoxDecoration(
-        color: context.challengeCardBackground,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        itemCount: _earnedBadges.length,
-        itemBuilder: (context, index) {
-          final badge = _earnedBadges[index];
-          return Container(
-            margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  _getBadgeColor(badge.challengeType).withOpacity(0.2),
-                  _getBadgeColor(badge.challengeType).withOpacity(0.1),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _getBadgeColor(badge.challengeType).withOpacity(0.3),
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  _getBadgeIcon(badge.challengeType),
-                  color: _getBadgeColor(badge.challengeType),
-                  size: 24,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  badge.name,
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: context.signUpTextHeader,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  IconData _getBadgeIcon(String type) {
-    switch (type.toLowerCase()) {
-      case 'electricity':
-        return Icons.flash_on;
-      case 'diet':
-        return Icons.restaurant;
-      case 'transport':
-        return Icons.directions_bike;
-      case 'digital':
-        return Icons.phone_android;
-      case 'lifestyle':
-        return Icons.eco;
-      default:
-        return Icons.emoji_events;
-    }
-  }
-
-  Color _getBadgeColor(String type) {
-    switch (type.toLowerCase()) {
-      case 'electricity':
-        return Colors.amber;
-      case 'diet':
-        return Colors.orange;
-      case 'transport':
-        return Colors.green;
-      case 'digital':
-        return Colors.blue;
-      case 'lifestyle':
-        return Colors.teal;
-      default:
-        return Colors.purple;
-    }
-  }
 }

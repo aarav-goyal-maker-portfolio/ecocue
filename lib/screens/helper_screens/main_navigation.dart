@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/points_widget.dart';
 
 class MainNavigation extends StatefulWidget {
   final Widget child;
@@ -115,10 +116,26 @@ class _MainNavigationState extends State<MainNavigation> {
 
   @override
   Widget build(BuildContext context) {
+    // Show overlay only for Dashboard (index 0) which doesn't have AppBar
+    // Community (3), Daily Log (1), and Challenges (2) have their own AppBars/headers with points widget
+    final showPointsOverlay = _currentIndex == 0;
+
     return Scaffold(
       backgroundColor: context.dashboardBackground,
       body: SafeArea(
-        child: widget.child,
+        child: Stack(
+          children: [
+            // Main content
+            widget.child,
+            // Global EcoPoints overlay (top right) - only for screens without AppBar
+            if (showPointsOverlay)
+              Positioned(
+                top: 16,
+                right: 20,
+                child: const AnimatedEcoPointsWidget(showFloatingPoints: true),
+              ),
+          ],
+        ),
       ),
       bottomNavigationBar: _buildBottomNavBar(),
     );
