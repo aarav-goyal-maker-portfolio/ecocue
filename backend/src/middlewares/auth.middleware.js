@@ -147,3 +147,38 @@ export const verifyEmailVerified = async (req, res, next) => {
     return sendErrorResponse(res, 500, "Unable to verify email status.");
   }
 };
+
+/**
+ * Middleware to check if user has admin privileges
+ * @middleware verifyAdmin
+ */
+export const verifyAdmin = async (req, res, next) => {
+  try {
+    const uid = req.user.uid;
+
+    // Get user document from Firestore
+    const userDoc = await admin.firestore().collection("users").doc(uid).get();
+
+    if (!userDoc.exists) {
+      return sendErrorResponse(res, 404, "User not found.");
+    }
+
+    const userData = userDoc.data();
+
+    // Check if user has admin role
+    if (!userData.isAdmin && userData.role !== "admin") {
+      return sendErrorResponse(
+        res,
+        403,
+        "Admin access required. You do not have permission to access this resource."
+      );
+    }
+
+    // Add admin flag to request
+    req.user.isAdmin = true;
+    next();
+  } catch (error) {
+    console.error("Admin verification error:", error);
+    return sendErrorResponse(res, 500, "Unable to verify admin status.");
+  }
+};
