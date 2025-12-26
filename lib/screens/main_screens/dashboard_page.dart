@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/models/climate_news_models.dart';
 import 'package:ecohealth/services/api_service.dart';
@@ -8,9 +6,7 @@ import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/climate_news_card.dart';
 import 'package:ecohealth/widgets/custom_fab.dart';
-import 'package:http/http.dart' as http;
 import 'package:ecohealth/models/ai_tip_models.dart';
-import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/services/ai_tips_service.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -25,12 +21,13 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Carbon footprint data
-  double _carbonFootprint = 0.0;
-
   // Eco tips
   List<MapEntry<String, String>> tips = [];
   bool isLoadingTips = false;
+
+  // Tip carousel
+  final PageController _tipCarouselController = PageController(viewportFraction: 0.9);
+  int _currentTipIndex = 0;
 
   // User profile
   Map<String, dynamic>? userProfile;
@@ -39,10 +36,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Weekly summary for chart
   WeeklySummary? _weeklySummary;
   bool _isLoadingWeeklySummary = false;
-
-  // Global statistics
-  Map<String, dynamic>? _globalStats;
-  bool _isLoadingGlobalStats = false;
 
   // Chart time range selector
   int _selectedTimeRange = 7; // 7, 14, or 30 days
@@ -56,9 +49,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _loadUserProfile();
     _loadTips();
-    _loadInitialData();
     _loadWeeklySummary();
-    _loadGlobalStats();
     _loadClimateNews();
   }
 
@@ -87,63 +78,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _refreshChartData() async {
     await _loadWeeklySummary();
-    await _loadInitialData();
   }
 
-  Future<void> _loadGlobalStats() async {
-    setState(() {
-      _isLoadingGlobalStats = true;
-    });
-
-    try {
-      String? accessToken = await TokenManager.getAccessToken();
-      if (accessToken == null) return;
-
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/carbon-data'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (mounted) {
-          setState(() {
-            _globalStats = data;
-            _isLoadingGlobalStats = false;
-          });
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _globalStats = null;
-            _isLoadingGlobalStats = false;
-          });
-        }
-      }
-    } catch (e) {
-      debugPrint('Error loading global stats: $e');
-      if (mounted) {
-        setState(() {
-          _globalStats = null;
-          _isLoadingGlobalStats = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadInitialData() async {
-    final loadedFootprint =
-        await CarbonFootprintData.getCurrentCarbonFootprint();
-
-    if (mounted) {
-      setState(() {
-        _carbonFootprint = loadedFootprint;
-      });
-    }
-  }
 
   Future<void> _loadTips() async {
     try {
@@ -263,18 +199,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Spacer for global EcoPoints widget overlay
-              const SizedBox(height: 50),
-
-              // 1. EcoPoints Banner Section (NEW)
+              // 1. EcoPoints Banner Section
               _buildEcoPointsBanner(context),
               const SizedBox(height: 30),
 
-              // 2. Carbon Footprint Progress Bars
-              _buildCarbonFootprintSection(context, _carbonFootprint),
-              const SizedBox(height: 30),
-
-              // 3. Line Chart with Time Range Selector
+              // 2. Line Chart with Time Range Selector
               _buildChartSection(context),
               const SizedBox(height: 30),
 
@@ -450,138 +379,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // =====================================================
-  // 2. Carbon Footprint Progress Section
-  // =====================================================
-  Widget _buildCarbonFootprintSection(
-    BuildContext context,
-    double currentFootprint,
-  ) {
-    final double globalAverage = _globalStats != null
-        ? (_globalStats!['summary']?['averageCarbonFootprint'] ?? 22.04).toDouble()
-        : 22.04;
-    final double userFootprint = currentFootprint;
-
-    final double maxScale = 50.0;
-    final double globalProgress = (globalAverage / maxScale).clamp(0.0, 1.0);
-    final double userProgress = (userFootprint / maxScale).clamp(0.0, 1.0);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Global Emission Section
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Global Average',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.signUpTextHeader.withOpacity(0.7),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  '${globalAverage.toStringAsFixed(1)} kg CO2e',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.dashboardEcoTipText,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              height: 10,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-                color: context.dashboardProgressBarBg,
-              ),
-              child: Stack(
-                children: [
-                  FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: globalProgress,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
-                        color: const Color(0xFF4CAF50),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // Your Emission Section
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Your Emission',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.signUpTextHeader.withOpacity(0.7),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  '${userFootprint.toStringAsFixed(1)} kg CO2e',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.dashboardEcoTipText,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              height: 10,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-                color: context.dashboardProgressBarBg,
-              ),
-              child: Stack(
-                children: [
-                  FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: userProgress,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
-                        color: userFootprint <= globalAverage
-                            ? const Color(0xFF4CAF50)
-                            : Colors.orange,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // =====================================================
-  // 3. Line Chart Section with Time Range Selector
+  // 2. Line Chart Section with Time Range Selector
   // =====================================================
   Widget _buildChartSection(BuildContext context) {
     return Container(
@@ -915,20 +713,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // =====================================================
-  // 4. Eco Tips Section (Redesigned - Vertical Cards)
+  // 3. Eco Tips Carousel Section
   // =====================================================
   Widget _buildEcoTipsSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Eco Tips of the Day',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            color: context.signUpTextHeader,
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Eco Tips of the Day',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                color: context.signUpTextHeader,
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (tips.isNotEmpty)
+              Row(
+                children: List.generate(
+                  tips.length.clamp(0, 4),
+                  (index) => Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(left: 4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _currentTipIndex == index
+                          ? _getCategoryColors(tips[index].key)['primary']
+                          : context.dashboardEcoTipText.withOpacity(0.3),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 16),
 
@@ -937,13 +757,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         else if (tips.isEmpty)
           _buildEmptyTipCard(context)
         else
-          Column(
-            children: tips.take(3).map((tipEntry) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _buildEcoTipCard(context, tipEntry),
-              );
-            }).toList(),
+          SizedBox(
+            height: 180,
+            child: PageView.builder(
+              controller: _tipCarouselController,
+              itemCount: tips.length.clamp(0, 4),
+              onPageChanged: (index) {
+                setState(() {
+                  _currentTipIndex = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                return _buildCarouselTipCard(context, tips[index], index);
+              },
+            ),
           ),
       ],
     );
@@ -951,14 +778,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildLoadingTipCard(BuildContext context) {
     return Container(
-      height: 100,
+      height: 180,
       decoration: BoxDecoration(
-        color: context.trackCardBackground,
-        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFF4CAF50).withOpacity(0.3),
+            const Color(0xFF81C784).withOpacity(0.2),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
         ),
       ),
     );
@@ -966,51 +800,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildEmptyTipCard(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      height: 180,
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: context.trackCardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.trackCardBorder),
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFF4CAF50),
+            const Color(0xFF81C784),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF4CAF50).withOpacity(0.3),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: context.dashboardEcoTipIconBg.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.eco,
-              color: context.dashboardEcoTipIconBg,
-              size: 24,
+          Icon(
+            Icons.eco_rounded,
+            color: Colors.white.withOpacity(0.9),
+            size: 48,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'No tips available',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'No tips available',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.signUpTextHeader,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Check back later for personalized eco tips!',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.dashboardEcoTipText,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 4),
+          Text(
+            'Check back later for personalized eco tips!',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              color: Colors.white.withOpacity(0.8),
+              fontSize: 13,
             ),
           ),
         ],
@@ -1018,86 +852,132 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildEcoTipCard(BuildContext context, MapEntry<String, String> tipEntry) {
+  Widget _buildCarouselTipCard(BuildContext context, MapEntry<String, String> tipEntry, int index) {
     final category = tipEntry.key;
     final tipMessage = tipEntry.value;
-    final categoryColor = _getImpactColor(context, category);
+    final colors = _getCategoryColors(category);
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: context.trackCardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: categoryColor.withOpacity(0.3),
-          width: 1,
+        gradient: LinearGradient(
+          colors: [colors['primary']!, colors['secondary']!],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: colors['primary']!.withOpacity(0.3),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Category icon container
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: categoryColor.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              _getCategoryIcon(category),
-              color: categoryColor,
-              size: 24,
-            ),
+          // Header row with icon and category
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.25),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  _getCategoryIcon(category),
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  category.toUpperCase(),
+                  style: const TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+            ],
           ),
 
-          const SizedBox(width: 16),
+          const SizedBox(height: 16),
 
+          // Tip message
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Category label
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: categoryColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    category.toUpperCase(),
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: categoryColor,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                // Tip message
-                Text(
-                  tipMessage,
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: context.signUpTextHeader,
-                    height: 1.4,
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+            child: Text(
+              tipMessage,
+              style: const TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+                height: 1.5,
+              ),
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
       ),
     );
+  }
+
+  Map<String, Color> _getCategoryColors(String category) {
+    switch (category.toLowerCase()) {
+      case 'transport':
+      case 'transportation':
+        return {
+          'primary': const Color(0xFFE53935),
+          'secondary': const Color(0xFFFF7043),
+        };
+      case 'energy':
+      case 'electricity':
+        return {
+          'primary': const Color(0xFFFF9800),
+          'secondary': const Color(0xFFFFB74D),
+        };
+      case 'diet':
+      case 'food':
+        return {
+          'primary': const Color(0xFF43A047),
+          'secondary': const Color(0xFF66BB6A),
+        };
+      case 'lifestyle':
+        return {
+          'primary': const Color(0xFF5C6BC0),
+          'secondary': const Color(0xFF7986CB),
+        };
+      case 'water':
+        return {
+          'primary': const Color(0xFF039BE5),
+          'secondary': const Color(0xFF4FC3F7),
+        };
+      case 'waste':
+        return {
+          'primary': const Color(0xFF8E24AA),
+          'secondary': const Color(0xFFBA68C8),
+        };
+      default:
+        return {
+          'primary': const Color(0xFF26A69A),
+          'secondary': const Color(0xFF4DB6AC),
+        };
+    }
   }
 
   IconData _getCategoryIcon(String category) {
@@ -1108,7 +988,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 'lifestyle':
         return Icons.eco_rounded;
       case 'energy':
+      case 'electricity':
         return Icons.flash_on_rounded;
+      case 'diet':
       case 'food':
         return Icons.restaurant_rounded;
       case 'water':
@@ -1117,23 +999,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return Icons.recycling_rounded;
       default:
         return Icons.lightbulb_rounded;
-    }
-  }
-
-  Color _getImpactColor(BuildContext context, String category) {
-    switch (category.toLowerCase()) {
-      case 'transport':
-      case 'transportation':
-        return Colors.red;
-      case 'energy':
-        return Colors.orange;
-      case 'food':
-      case 'water':
-      case 'waste':
-        return const Color(0xFF4CAF50);
-      case 'lifestyle':
-      default:
-        return Colors.blue;
     }
   }
 
@@ -1244,6 +1109,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    _tipCarouselController.dispose();
     super.dispose();
   }
 }

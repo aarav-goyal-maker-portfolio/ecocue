@@ -81,7 +81,7 @@ class AITipsService {
   }
 
   /**
-   * Build prompt for generating 25 diverse tips
+   * Build prompt for generating 25 diverse tips with region tags
    */
   buildTipsGenerationPrompt() {
     return `
@@ -89,14 +89,23 @@ You are an expert sustainability coach. Generate exactly 25 diverse daily eco-ti
 
 Each tip set should contain practical, actionable advice for reducing carbon footprint with specific environmental impact data.
 
-REQUIREMENTS:
+CRITICAL REQUIREMENTS:
 1. Generate exactly 25 tip objects
-2. Each object must have exactly 4 properties: transport, diet, electricity, lifestyle
+2. Each object must have exactly 5 properties: transport, diet, electricity, lifestyle, and regions
 3. Each tip should be specific and actionable
 4. Include quantified environmental benefits (kg CO2e savings when possible)
 5. Tips should be diverse and cover different scenarios
 6. Make them practical for everyday implementation
 7. Use encouraging, positive language
+
+REGION GUIDELINES:
+- "regions" is an array of applicable region types
+- Available region types: "global", "urban", "rural", "coastal", "desert", "tropical", "temperate", "cold"
+- Use "global" for tips that apply everywhere (prefer this when possible)
+- Avoid region-specific tips like fishing (coastal only), snow-related (cold only), etc.
+- Most tips should be "global" to maximize applicability
+- Tips about public transport should include "urban"
+- Tips about gardening/farming should include "rural" or "temperate"
 
 RESPONSE FORMAT (JSON ONLY):
 {
@@ -105,13 +114,15 @@ RESPONSE FORMAT (JSON ONLY):
       "transport": "Walk or bike for trips under 2km to reduce carbon emissions by 1.2kg CO2e per day",
       "diet": "Choose plant-based proteins like lentils or chickpeas for one meal to save 2.5kg CO2e",
       "electricity": "Unplug chargers and electronics when not in use to reduce standby power consumption",
-      "lifestyle": "Use a reusable water bottle instead of buying plastic bottles to prevent 0.5kg CO2e daily"
+      "lifestyle": "Use a reusable water bottle instead of buying plastic bottles to prevent 0.5kg CO2e daily",
+      "regions": ["global"]
     },
     {
       "transport": "Use public transport once this week to reduce your carbon footprint by 4.6kg CO2e per trip",
       "diet": "Try 'Meatless Monday' - replace red meat with vegetables to save 6.1kg CO2e per meal",
       "electricity": "Set your AC to 24°C instead of 20°C to reduce energy consumption by 30%",
-      "lifestyle": "Buy local produce from farmers markets to reduce transportation emissions by 0.8kg CO2e"
+      "lifestyle": "Buy local produce from farmers markets to reduce transportation emissions by 0.8kg CO2e",
+      "regions": ["global", "urban"]
     }
   ]
 }
@@ -123,6 +134,8 @@ IMPORTANT:
 - Include specific carbon savings when possible
 - Return only valid JSON, no additional text
 - Cover a wide range of sustainability topics within each category
+- Prefer globally applicable tips over region-specific ones
+- AVOID tips about: fishing, skiing, snow activities, specific seasonal crops, region-specific transport
 `;
   }
 
@@ -155,7 +168,10 @@ IMPORTANT:
       // Validate each tip has required properties
       const validTips = parsed.tips.filter(
         (tip) => tip.transport && tip.diet && tip.electricity && tip.lifestyle
-      );
+      ).map((tip) => ({
+        ...tip,
+        regions: tip.regions || ["global"] // Default to global if not specified
+      }));
 
       if (validTips.length < 20) {
         console.warn("Less than 20 valid tips generated, using fallback");
@@ -177,234 +193,184 @@ IMPORTANT:
   }
 
   /**
-   * Get fallback tips when Gemini generation fails
+   * Get fallback tips when Gemini generation fails (with region tags)
    */
   getFallbackTips() {
     return [
       {
-        transport:
-          "Walk or bike for trips under 2km to reduce carbon emissions by 1.2kg CO2e per day",
+        transport: "Walk or bike for trips under 2km to reduce carbon emissions by 1.2kg CO2e per day",
         diet: "Choose plant-based proteins like lentils or chickpeas for one meal to save 2.5kg CO2e",
-        electricity:
-          "Unplug chargers and electronics when not in use to reduce standby power consumption",
-        lifestyle:
-          "Use a reusable water bottle instead of buying plastic bottles to prevent 0.5kg CO2e daily",
+        electricity: "Unplug chargers and electronics when not in use to reduce standby power consumption",
+        lifestyle: "Use a reusable water bottle instead of buying plastic bottles to prevent 0.5kg CO2e daily",
+        regions: ["global"]
       },
       {
-        transport:
-          "Use public transport once this week to reduce your carbon footprint by 4.6kg CO2e per trip",
+        transport: "Use public transport once this week to reduce your carbon footprint by 4.6kg CO2e per trip",
         diet: "Try 'Meatless Monday' - replace red meat with vegetables to save 6.1kg CO2e per meal",
-        electricity:
-          "Set your AC to 24°C instead of 20°C to reduce energy consumption by 30%",
-        lifestyle:
-          "Buy local produce from farmers markets to reduce transportation emissions by 0.8kg CO2e",
+        electricity: "Set your AC to 24°C instead of 20°C to reduce energy consumption by 30%",
+        lifestyle: "Buy local produce from farmers markets to reduce transportation emissions by 0.8kg CO2e",
+        regions: ["global", "urban"]
       },
       {
-        transport:
-          "Combine multiple errands into one car trip to reduce fuel consumption and emissions",
+        transport: "Combine multiple errands into one car trip to reduce fuel consumption and emissions",
         diet: "Choose seasonal fruits and vegetables to reduce agricultural carbon footprint by 1.1kg CO2e",
-        electricity:
-          "Switch to LED bulbs which use 75% less energy than incandescent bulbs",
-        lifestyle:
-          "Repair items instead of buying new ones to prevent 2.3kg CO2e from manufacturing",
+        electricity: "Switch to LED bulbs which use 75% less energy than incandescent bulbs",
+        lifestyle: "Repair items instead of buying new ones to prevent 2.3kg CO2e from manufacturing",
+        regions: ["global"]
       },
       {
-        transport:
-          "Work from home one day per week to avoid commute emissions of 4.2kg CO2e",
+        transport: "Work from home one day per week to avoid commute emissions of 4.2kg CO2e",
         diet: "Reduce food waste by planning meals - prevents 1.8kg CO2e from decomposing organic waste",
-        electricity:
-          "Use natural light during day and turn off unnecessary lights to save 0.4kg CO2e daily",
-        lifestyle:
-          "Choose second-hand clothes over new ones to avoid 8.1kg CO2e from textile production",
+        electricity: "Use natural light during day and turn off unnecessary lights to save 0.4kg CO2e daily",
+        lifestyle: "Choose second-hand clothes over new ones to avoid 8.1kg CO2e from textile production",
+        regions: ["global"]
       },
       {
-        transport:
-          "Carpool with colleagues to reduce individual transport emissions by 50% per trip",
+        transport: "Carpool with colleagues to reduce individual transport emissions by 50% per trip",
         diet: "Drink tap water instead of bottled water to prevent 0.3kg CO2e from packaging and transport",
-        electricity:
-          "Wash clothes in cold water to reduce energy use by 90% and save 1.2kg CO2e per load",
-        lifestyle:
-          "Use digital receipts instead of paper to save trees and reduce 0.1kg CO2e per receipt",
+        electricity: "Wash clothes in cold water to reduce energy use by 90% and save 1.2kg CO2e per load",
+        lifestyle: "Use digital receipts instead of paper to save trees and reduce 0.1kg CO2e per receipt",
+        regions: ["global"]
       },
       {
-        transport:
-          "Keep your car tires properly inflated to improve fuel efficiency by 3% and reduce emissions",
-        diet: "Eat locally sourced honey instead of imported sweeteners to reduce transport emissions",
-        electricity:
-          "Air dry clothes instead of using dryer to save 2.3kg CO2e per load",
-        lifestyle:
-          "Bring your own bags when shopping to prevent plastic production emissions of 0.2kg CO2e",
-      },
-      {
-        transport:
-          "Plan routes efficiently using GPS to reduce unnecessary driving and fuel consumption",
-        diet: "Choose grass-fed beef over grain-fed to reduce methane emissions by 1.4kg CO2e per serving",
-        electricity:
-          "Use a programmable thermostat to optimize heating/cooling and save 8% energy consumption",
-        lifestyle:
-          "Share books, tools, and equipment with neighbors instead of buying new items",
-      },
-      {
-        transport:
-          "Use video calls instead of traveling for meetings to prevent 5.7kg CO2e per avoided trip",
-        diet: "Compost food scraps to prevent methane emissions and create natural fertilizer",
-        electricity:
-          "Unplug your TV when not watching to save phantom load energy consumption",
-        lifestyle:
-          "Choose refillable pens over disposable ones to reduce plastic waste by 0.05kg CO2e each",
-      },
-      {
-        transport:
-          "Service your vehicle regularly to maintain optimal fuel efficiency and reduce emissions",
-        diet: "Buy organic produce when possible to support carbon-sequestering farming practices",
-        electricity:
-          "Use energy-efficient appliances rated 5-star to reduce electricity consumption by 25%",
-        lifestyle:
-          "Print double-sided documents to reduce paper consumption and save 0.3kg CO2e per page",
-      },
-      {
-        transport:
-          "Walk up stairs instead of using elevators to save electricity and reduce 0.1kg CO2e per floor",
-        diet: "Choose wild-caught fish over farmed fish to reduce aquaculture carbon emissions",
-        electricity:
-          "Close curtains during hot days to reduce AC load and save 1.5kg CO2e daily",
-        lifestyle:
-          "Use rechargeable batteries instead of disposables to prevent 0.4kg CO2e per battery",
-      },
-      {
-        transport:
-          "Use cruise control on highways to maintain steady speed and improve fuel efficiency by 7%",
-        diet: "Reduce portion sizes to minimize food waste and associated carbon emissions",
-        electricity:
-          "Turn off computer monitors when stepping away to save 0.2kg CO2e per day",
-        lifestyle:
-          "Choose bamboo products over plastic alternatives to support sustainable materials",
-      },
-      {
-        transport:
-          "Remove excess weight from your car to improve fuel efficiency by 1-2% per 45kg removed",
-        diet: "Choose plant-based milk alternatives to reduce dairy farming emissions by 1.9kg CO2e per liter",
-        electricity:
-          "Use fans along with AC to circulate air and reduce cooling energy by 20%",
-        lifestyle:
-          "Buy products with minimal packaging to reduce manufacturing and disposal emissions",
-      },
-      {
-        transport:
-          "Combine car trips with family members to reduce individual carbon footprint per journey",
-        diet: "Preserve food properly to extend shelf life and reduce waste by 0.6kg CO2e per item saved",
-        electricity:
-          "Set water heater to 60°C instead of 70°C to reduce energy consumption by 15%",
-        lifestyle:
-          "Use cloth napkins instead of paper napkins to save 0.08kg CO2e per meal",
-      },
-      {
-        transport:
-          "Check traffic apps before leaving to avoid congestion and reduce idle time emissions",
-        diet: "Cook larger portions and freeze leftovers to reduce cooking energy per meal",
-        electricity:
-          "Clean AC filters monthly to maintain efficiency and reduce energy consumption by 10%",
-        lifestyle:
-          "Choose concentrated cleaning products to reduce packaging and transport emissions",
-      },
-      {
-        transport:
-          "Use bike lanes and cycling infrastructure for safe, emission-free short-distance travel",
-        diet: "Buy imperfect fruits and vegetables to prevent food waste and support efficient farming",
-        electricity:
-          "Use sleep mode on computers and laptops to reduce standby power consumption",
-        lifestyle:
-          "Donate unused items instead of throwing away to extend product lifecycle",
-      },
-      {
-        transport:
-          "Consider electric or hybrid vehicles for your next car purchase to reduce lifetime emissions",
-        diet: "Grow herbs on your windowsill to reduce packaging and transport of store-bought herbs",
-        electricity:
-          "Use timer switches for outdoor lighting to avoid unnecessary energy consumption",
-        lifestyle:
-          "Choose experiences over material gifts to reduce manufacturing and packaging emissions",
-      },
-      {
-        transport:
-          "Walk to nearby destinations instead of driving to reduce emissions and improve health",
+        transport: "Keep your car tires properly inflated to improve fuel efficiency by 3% and reduce emissions",
         diet: "Choose whole grains over processed foods to reduce manufacturing energy consumption",
-        electricity:
-          "Keep refrigerator and freezer well-stocked but not overcrowded for optimal efficiency",
-        lifestyle:
-          "Use library services for books, movies, and resources instead of purchasing new items",
+        electricity: "Air dry clothes instead of using dryer to save 2.3kg CO2e per load",
+        lifestyle: "Bring your own bags when shopping to prevent plastic production emissions of 0.2kg CO2e",
+        regions: ["global"]
       },
       {
-        transport:
-          "Use train travel instead of flights for medium-distance trips to reduce emissions by 80%",
-        diet: "Make coffee at home instead of buying takeaway to reduce cup waste and transport emissions",
-        electricity:
-          "Close doors to unused rooms to reduce heating and cooling energy requirements",
-        lifestyle:
-          "Choose wooden toys over plastic ones for children to support sustainable materials",
+        transport: "Plan routes efficiently using GPS to reduce unnecessary driving and fuel consumption",
+        diet: "Choose plant-based milk alternatives to reduce dairy farming emissions by 1.9kg CO2e per liter",
+        electricity: "Use a programmable thermostat to optimize heating/cooling and save 8% energy consumption",
+        lifestyle: "Share books, tools, and equipment with neighbors instead of buying new items",
+        regions: ["global"]
       },
       {
-        transport:
-          "Maintain steady acceleration and avoid aggressive driving to improve fuel efficiency by 15%",
-        diet: "Use all parts of vegetables including stems and leaves to minimize food waste",
-        electricity:
-          "Use task lighting instead of overhead lighting to reduce energy consumption by 60%",
-        lifestyle:
-          "Choose bar soap over liquid soap to reduce plastic packaging by 0.15kg CO2e per bar",
+        transport: "Use video calls instead of traveling for meetings to prevent 5.7kg CO2e per avoided trip",
+        diet: "Compost food scraps to prevent methane emissions and create natural fertilizer",
+        electricity: "Unplug your TV when not watching to save phantom load energy consumption",
+        lifestyle: "Choose refillable pens over disposable ones to reduce plastic waste by 0.05kg CO2e each",
+        regions: ["global"]
       },
       {
-        transport:
-          "Use park-and-ride facilities to combine car and public transport efficiently",
+        transport: "Service your vehicle regularly to maintain optimal fuel efficiency and reduce emissions",
+        diet: "Buy organic produce when possible to support carbon-sequestering farming practices",
+        electricity: "Use energy-efficient appliances rated 5-star to reduce electricity consumption by 25%",
+        lifestyle: "Print double-sided documents to reduce paper consumption and save 0.3kg CO2e per page",
+        regions: ["global"]
+      },
+      {
+        transport: "Walk up stairs instead of using elevators to save electricity and reduce 0.1kg CO2e per floor",
+        diet: "Reduce portion sizes to minimize food waste and associated carbon emissions",
+        electricity: "Close curtains during hot days to reduce AC load and save 1.5kg CO2e daily",
+        lifestyle: "Use rechargeable batteries instead of disposables to prevent 0.4kg CO2e per battery",
+        regions: ["global"]
+      },
+      {
+        transport: "Use cruise control on highways to maintain steady speed and improve fuel efficiency by 7%",
         diet: "Choose foods with longer shelf life to reduce frequency of shopping trips",
-        electricity:
-          "Install weather stripping around doors and windows to reduce heating/cooling losses",
-        lifestyle:
-          "Use mesh bags for fruits and vegetables instead of plastic bags at grocery stores",
+        electricity: "Turn off computer monitors when stepping away to save 0.2kg CO2e per day",
+        lifestyle: "Choose bamboo products over plastic alternatives to support sustainable materials",
+        regions: ["global"]
       },
       {
-        transport:
-          "Consider car-sharing services for occasional trips instead of owning a second vehicle",
-        diet: "Eat smaller portions of meat and larger portions of vegetables to balance nutrition and emissions",
-        electricity:
-          "Use motion sensor lights in bathrooms and corridors to save electricity automatically",
-        lifestyle:
-          "Choose quality items that last longer over cheap disposable alternatives",
-      },
-      {
-        transport:
-          "Use electric scooters or e-bikes for medium-distance trips in urban areas",
-        diet: "Choose frozen vegetables over fresh when cooking at home to reduce food waste",
-        electricity:
-          "Keep curtains and blinds closed during winter nights to retain heat naturally",
-        lifestyle:
-          "Use refillable containers for bulk shopping to reduce packaging waste",
-      },
-      {
-        transport:
-          "Plan shopping trips to reduce frequency of car use and consolidate errands efficiently",
-        diet: "Choose fish from sustainable fisheries to support ocean conservation and reduce overfishing",
-        electricity:
-          "Use power strips to easily turn off multiple devices and eliminate phantom loads",
-        lifestyle:
-          "Choose digital magazines and newspapers over printed versions to save paper",
-      },
-      {
-        transport:
-          "Use taxi or ride-sharing for occasional trips instead of maintaining a personal vehicle",
+        transport: "Remove excess weight from your car to improve fuel efficiency by 1-2% per 45kg removed",
         diet: "Make your own snacks instead of buying packaged ones to reduce processing emissions",
-        electricity:
-          "Set washing machine to eco-mode to reduce water heating energy by 25%",
-        lifestyle:
-          "Use video streaming instead of buying physical DVDs to reduce manufacturing emissions",
+        electricity: "Use fans along with AC to circulate air and reduce cooling energy by 20%",
+        lifestyle: "Buy products with minimal packaging to reduce manufacturing and disposal emissions",
+        regions: ["global"]
       },
       {
-        transport:
-          "Choose direct routes and avoid unnecessary detours to minimize fuel consumption",
+        transport: "Combine car trips with family members to reduce individual carbon footprint per journey",
+        diet: "Preserve food properly to extend shelf life and reduce waste by 0.6kg CO2e per item saved",
+        electricity: "Set water heater to 60°C instead of 70°C to reduce energy consumption by 15%",
+        lifestyle: "Use cloth napkins instead of paper napkins to save 0.08kg CO2e per meal",
+        regions: ["global"]
+      },
+      {
+        transport: "Check traffic apps before leaving to avoid congestion and reduce idle time emissions",
+        diet: "Cook larger portions and freeze leftovers to reduce cooking energy per meal",
+        electricity: "Clean AC filters monthly to maintain efficiency and reduce energy consumption by 10%",
+        lifestyle: "Choose concentrated cleaning products to reduce packaging and transport emissions",
+        regions: ["global"]
+      },
+      {
+        transport: "Use bike lanes and cycling infrastructure for safe, emission-free short-distance travel",
+        diet: "Buy imperfect fruits and vegetables to prevent food waste and support efficient farming",
+        electricity: "Use sleep mode on computers and laptops to reduce standby power consumption",
+        lifestyle: "Donate unused items instead of throwing away to extend product lifecycle",
+        regions: ["global", "urban"]
+      },
+      {
+        transport: "Consider electric or hybrid vehicles for your next car purchase to reduce lifetime emissions",
+        diet: "Grow herbs on your windowsill to reduce packaging and transport of store-bought herbs",
+        electricity: "Use timer switches for outdoor lighting to avoid unnecessary energy consumption",
+        lifestyle: "Choose experiences over material gifts to reduce manufacturing and packaging emissions",
+        regions: ["global"]
+      },
+      {
+        transport: "Walk to nearby destinations instead of driving to reduce emissions and improve health",
+        diet: "Choose whole grains over processed foods to reduce manufacturing energy consumption",
+        electricity: "Keep refrigerator and freezer well-stocked but not overcrowded for optimal efficiency",
+        lifestyle: "Use library services for books, movies, and resources instead of purchasing new items",
+        regions: ["global"]
+      },
+      {
+        transport: "Use train travel instead of flights for medium-distance trips to reduce emissions by 80%",
+        diet: "Make coffee at home instead of buying takeaway to reduce cup waste and transport emissions",
+        electricity: "Close doors to unused rooms to reduce heating and cooling energy requirements",
+        lifestyle: "Choose wooden toys over plastic ones for children to support sustainable materials",
+        regions: ["global"]
+      },
+      {
+        transport: "Maintain steady acceleration and avoid aggressive driving to improve fuel efficiency by 15%",
+        diet: "Use all parts of vegetables including stems and leaves to minimize food waste",
+        electricity: "Use task lighting instead of overhead lighting to reduce energy consumption by 60%",
+        lifestyle: "Choose bar soap over liquid soap to reduce plastic packaging by 0.15kg CO2e per bar",
+        regions: ["global"]
+      },
+      {
+        transport: "Use park-and-ride facilities to combine car and public transport efficiently",
+        diet: "Choose foods with longer shelf life to reduce frequency of shopping trips",
+        electricity: "Install weather stripping around doors and windows to reduce heating/cooling losses",
+        lifestyle: "Use mesh bags for fruits and vegetables instead of plastic bags at grocery stores",
+        regions: ["global", "urban"]
+      },
+      {
+        transport: "Consider car-sharing services for occasional trips instead of owning a second vehicle",
+        diet: "Eat smaller portions of meat and larger portions of vegetables to balance nutrition and emissions",
+        electricity: "Use motion sensor lights in bathrooms and corridors to save electricity automatically",
+        lifestyle: "Choose quality items that last longer over cheap disposable alternatives",
+        regions: ["global", "urban"]
+      },
+      {
+        transport: "Use electric scooters or e-bikes for medium-distance trips in urban areas",
+        diet: "Choose frozen vegetables over fresh when cooking at home to reduce food waste",
+        electricity: "Keep curtains and blinds closed during hot days to retain heat naturally",
+        lifestyle: "Use refillable containers for bulk shopping to reduce packaging waste",
+        regions: ["global", "urban"]
+      },
+      {
+        transport: "Plan shopping trips to reduce frequency of car use and consolidate errands efficiently",
+        diet: "Choose sustainably sourced products to support responsible production practices",
+        electricity: "Use power strips to easily turn off multiple devices and eliminate phantom loads",
+        lifestyle: "Choose digital magazines and newspapers over printed versions to save paper",
+        regions: ["global"]
+      },
+      {
+        transport: "Use taxi or ride-sharing for occasional trips instead of maintaining a personal vehicle",
+        diet: "Make your own meals instead of ordering takeout to reduce packaging waste",
+        electricity: "Set washing machine to eco-mode to reduce water heating energy by 25%",
+        lifestyle: "Use video streaming instead of buying physical DVDs to reduce manufacturing emissions",
+        regions: ["global", "urban"]
+      },
+      {
+        transport: "Choose direct routes and avoid unnecessary detours to minimize fuel consumption",
         diet: "Choose loose leaf tea over tea bags to reduce packaging and processing emissions",
-        electricity:
-          "Use timers for electrical appliances to prevent accidentally leaving them on",
-        lifestyle:
-          "Choose refurbished electronics over new ones to reduce manufacturing carbon footprint",
+        electricity: "Use timers for electrical appliances to prevent accidentally leaving them on",
+        lifestyle: "Choose refurbished electronics over new ones to reduce manufacturing carbon footprint",
+        regions: ["global"]
       },
     ];
   }
@@ -471,6 +437,7 @@ IMPORTANT:
 
   /**
    * Get a random tip for a specific user from today's pool
+   * Filters tips based on user's country/region
    */
   async getRandomTipForUser(userId) {
     try {
@@ -488,16 +455,34 @@ IMPORTANT:
         return existingTipQuery.docs[0].data();
       }
 
+      // Get user's country for region filtering
+      let userRegions = ["global"];
+      try {
+        const userDoc = await db.collection("users").doc(userId).get();
+        if (userDoc.exists) {
+          const userData = userDoc.data();
+          const country = userData.country || userData.location?.country;
+          if (country) {
+            userRegions = this.getRegionsForCountry(country);
+          }
+        }
+      } catch (e) {
+        console.warn("Could not fetch user country, using global tips:", e.message);
+      }
+
       // Get today's tips pool
       const todaysTips = await this.getTodaysTipsFromDB();
+
+      // Filter tips based on user's region
+      const filteredTips = this.filterTipsByRegion(todaysTips, userRegions);
 
       // Create a better random selection based on userId and date
       const randomIndex = this.getUserSpecificTipIndex(
         userId,
         today,
-        todaysTips.length
+        filteredTips.length
       );
-      const selectedTip = todaysTips[randomIndex];
+      const selectedTip = filteredTips[randomIndex];
 
       // Store the tip for the user
       const userTipData = {
@@ -506,6 +491,7 @@ IMPORTANT:
         date: today,
         tip: selectedTip,
         tipIndex: randomIndex,
+        userRegions: userRegions,
         generatedAt: new Date(),
         isRead: false,
         source: "Gemini Generated Daily Tips",
@@ -582,6 +568,113 @@ IMPORTANT:
    */
   createSeed(str) {
     return this.djb2Hash(str);
+  }
+
+  /**
+   * Get region types for a country
+   * Maps countries to their applicable region types for tip filtering
+   */
+  getRegionsForCountry(country) {
+    if (!country) return ["global"];
+
+    const countryLower = country.toLowerCase().trim();
+
+    // Country to region mapping
+    const countryRegions = {
+      // Desert/Arid regions (Middle East, North Africa)
+      "uae": ["global", "urban", "desert"],
+      "united arab emirates": ["global", "urban", "desert"],
+      "saudi arabia": ["global", "urban", "desert"],
+      "qatar": ["global", "urban", "desert"],
+      "kuwait": ["global", "urban", "desert"],
+      "bahrain": ["global", "urban", "desert"],
+      "oman": ["global", "urban", "desert"],
+      "egypt": ["global", "urban", "desert"],
+      "libya": ["global", "desert"],
+      "algeria": ["global", "desert"],
+      "morocco": ["global", "urban"],
+      "tunisia": ["global", "urban"],
+      "jordan": ["global", "urban", "desert"],
+      "iraq": ["global", "urban", "desert"],
+      "israel": ["global", "urban", "desert"],
+
+      // Tropical regions
+      "india": ["global", "urban", "tropical"],
+      "thailand": ["global", "urban", "tropical"],
+      "indonesia": ["global", "urban", "tropical", "coastal"],
+      "malaysia": ["global", "urban", "tropical", "coastal"],
+      "singapore": ["global", "urban", "tropical", "coastal"],
+      "philippines": ["global", "urban", "tropical", "coastal"],
+      "vietnam": ["global", "urban", "tropical", "coastal"],
+      "brazil": ["global", "urban", "tropical"],
+      "nigeria": ["global", "urban", "tropical"],
+      "kenya": ["global", "urban", "tropical"],
+      "mexico": ["global", "urban", "tropical"],
+
+      // Cold/Temperate regions
+      "canada": ["global", "urban", "cold", "temperate"],
+      "russia": ["global", "urban", "cold"],
+      "norway": ["global", "urban", "cold", "coastal"],
+      "sweden": ["global", "urban", "cold"],
+      "finland": ["global", "urban", "cold"],
+      "iceland": ["global", "cold", "coastal"],
+      "denmark": ["global", "urban", "cold", "coastal"],
+
+      // Temperate regions
+      "usa": ["global", "urban", "temperate"],
+      "united states": ["global", "urban", "temperate"],
+      "uk": ["global", "urban", "temperate", "coastal"],
+      "united kingdom": ["global", "urban", "temperate", "coastal"],
+      "germany": ["global", "urban", "temperate"],
+      "france": ["global", "urban", "temperate", "coastal"],
+      "italy": ["global", "urban", "temperate", "coastal"],
+      "spain": ["global", "urban", "temperate", "coastal"],
+      "netherlands": ["global", "urban", "temperate", "coastal"],
+      "belgium": ["global", "urban", "temperate"],
+      "switzerland": ["global", "urban", "temperate"],
+      "austria": ["global", "urban", "temperate"],
+      "poland": ["global", "urban", "temperate"],
+      "japan": ["global", "urban", "temperate", "coastal"],
+      "south korea": ["global", "urban", "temperate", "coastal"],
+      "australia": ["global", "urban", "temperate", "coastal", "desert"],
+      "new zealand": ["global", "urban", "temperate", "coastal"],
+      "china": ["global", "urban", "temperate"],
+      "ireland": ["global", "urban", "temperate", "coastal"],
+      "portugal": ["global", "urban", "temperate", "coastal"],
+
+      // Coastal regions (island nations)
+      "maldives": ["global", "tropical", "coastal"],
+      "sri lanka": ["global", "tropical", "coastal"],
+      "mauritius": ["global", "tropical", "coastal"],
+      "jamaica": ["global", "tropical", "coastal"],
+      "bahamas": ["global", "tropical", "coastal"],
+      "cuba": ["global", "tropical", "coastal"],
+      "greece": ["global", "urban", "temperate", "coastal"],
+      "croatia": ["global", "urban", "temperate", "coastal"],
+    };
+
+    return countryRegions[countryLower] || ["global"];
+  }
+
+  /**
+   * Filter tips based on user's country/region
+   */
+  filterTipsByRegion(tips, userRegions) {
+    if (!userRegions || userRegions.length === 0) {
+      userRegions = ["global"];
+    }
+
+    // Filter tips that match at least one of the user's regions
+    const filteredTips = tips.filter((tip) => {
+      const tipRegions = tip.regions || ["global"];
+      // A tip matches if it has "global" or any region the user has
+      return tipRegions.some(
+        (region) => region === "global" || userRegions.includes(region)
+      );
+    });
+
+    // If no tips match (shouldn't happen), return all tips
+    return filteredTips.length > 0 ? filteredTips : tips;
   }
 
   /**
