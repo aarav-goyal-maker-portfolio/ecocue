@@ -77,21 +77,14 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
+                  Image.asset(
+                    'assets/images/google_logo.png',
                     width: 24,
                     height: 24,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: Image.network(
-                      'https://www.google.com/favicon.ico',
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.g_mobiledata_rounded,
-                        size: 16,
-                        color: widget.accentGreen,
-                      ),
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.g_mobiledata_rounded,
+                      size: 24,
+                      color: widget.isDark ? Colors.black : Colors.white,
                     ),
                   ),
                   const SizedBox(width: 12),
