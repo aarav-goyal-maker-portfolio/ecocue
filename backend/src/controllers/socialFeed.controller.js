@@ -713,7 +713,7 @@ export const addComment = async (req, res) => {
   }
 };
 
-// Get all posts with pagination
+// Get all posts with pagination - OPTIMIZED
 export const getAllPosts = async (req, res) => {
   try {
     const { limit = 10, lastPostId } = req.query;
@@ -732,86 +732,88 @@ export const getAllPosts = async (req, res) => {
     }
 
     const snapshot = await query.get();
-    const posts = [];
 
-    for (const doc of snapshot.docs) {
-      const postData = doc.data();
-      console.log("Post Data:", postData);
-
-      // Fetch user details for the post author
-      let userName = "Unknown User";
-      let userProfilePicture = null;
-
-      if (postData.userId) {
-        try {
-          const userDoc = await db
-            .collection("users")
-            .doc(postData.userId)
-            .get();
-          if (userDoc.exists) {
-            const userData = userDoc.data();
-            userName =
-              userData.name || userData.displayName || "Anonymous User";
-            userProfilePicture =
-              userData.profilePictureUrl || userData.photoURL || null;
-          }
-        } catch (userError) {
-          console.error("Error fetching user data:", userError);
-          // Keep default values if user fetch fails
-        }
-      }
-
-      // Check if current user liked this post
-      const isLikedByUser = postData.likedBy && postData.likedBy.includes(uid);
-
-      // Get recent comments (limit to 3) with commenter names
-      const commentsSnapshot = await db
+    // Fetch all comments for all posts in parallel
+    const commentsPromises = snapshot.docs.map((doc) =>
+      db
         .collection("posts")
         .doc(doc.id)
         .collection("comments")
         .orderBy("createdAt", "desc")
         .limit(3)
-        .get();
+        .get()
+    );
 
-      const comments = [];
-      for (const commentDoc of commentsSnapshot.docs) {
+    const allCommentsSnapshots = await Promise.all(commentsPromises);
+
+    // Collect all unique commenter userIds that need fetching
+    const commenterUserIds = new Set();
+    allCommentsSnapshots.forEach((commentsSnapshot) => {
+      commentsSnapshot.docs.forEach((commentDoc) => {
         const commentData = commentDoc.data();
-
-        // Fetch commenter's name
-        let commenterName = "Unknown User";
-        if (commentData.userId) {
-          try {
-            const commenterDoc = await db
-              .collection("users")
-              .doc(commentData.userId)
-              .get();
-            if (commenterDoc.exists) {
-              const commenterUserData = commenterDoc.data();
-              commenterName =
-                commenterUserData.name ||
-                commenterUserData.displayName ||
-                "Anonymous User";
-            }
-          } catch (commenterError) {
-            console.error("Error fetching commenter data:", commenterError);
-          }
+        if (commentData.userId && !commentData.userName) {
+          commenterUserIds.add(commentData.userId);
         }
+      });
+    });
 
-        comments.push({
-          ...commentData,
-          userName: commenterName,
+    // Batch fetch all commenter user data in one query (if needed)
+    const userDataMap = new Map();
+    if (commenterUserIds.size > 0) {
+      const userIds = Array.from(commenterUserIds);
+      // Firestore 'in' query supports up to 30 items, batch if needed
+      const batchSize = 30;
+      for (let i = 0; i < userIds.length; i += batchSize) {
+        const batch = userIds.slice(i, i + batchSize);
+        const usersSnapshot = await db
+          .collection("users")
+          .where("__name__", "in", batch)
+          .get();
+        usersSnapshot.docs.forEach((userDoc) => {
+          const userData = userDoc.data();
+          userDataMap.set(userDoc.id, {
+            name: userData.name || userData.displayName || "Anonymous User",
+            profilePictureUrl: userData.profilePictureUrl || userData.photoURL || null,
+          });
         });
       }
+    }
 
-      posts.push({
+    // Build posts array with all data
+    const posts = snapshot.docs.map((doc, index) => {
+      const postData = doc.data();
+      const commentsSnapshot = allCommentsSnapshots[index];
+
+      // Use stored user data from post (already saved during creation)
+      const userName = postData.userName || "Unknown User";
+      const userProfilePicture = postData.userProfilePictureUrl || null;
+
+      // Check if current user liked this post
+      const isLikedByUser = postData.likedBy && postData.likedBy.includes(uid);
+
+      // Process comments with cached user data
+      const comments = commentsSnapshot.docs.map((commentDoc) => {
+        const commentData = commentDoc.data();
+        // Use stored userName if available, otherwise lookup from cache
+        let commenterName = commentData.userName || "Unknown User";
+        if (!commentData.userName && commentData.userId && userDataMap.has(commentData.userId)) {
+          commenterName = userDataMap.get(commentData.userId).name;
+        }
+        return {
+          ...commentData,
+          userName: commenterName,
+        };
+      });
+
+      return {
         ...postData,
         userName,
         userProfilePicture,
         isLikedByUser,
         recentComments: comments,
         hasMoreComments: postData.commentsCount > 3,
-      });
-    }
+      };
+    });
 
     return res.status(200).json({
       posts,
@@ -827,7 +829,7 @@ export const getAllPosts = async (req, res) => {
   }
 };
 
-// Get comments for a specific post
+// Get comments for a specific post - OPTIMIZED
 export const getPostComments = async (req, res) => {
   try {
     const { postId } = req.params;
@@ -853,42 +855,58 @@ export const getPostComments = async (req, res) => {
     }
 
     const snapshot = await query.get();
-    const comments = [];
 
-    // Fetch user details for each comment
-    for (const doc of snapshot.docs) {
+    // Collect all unique userIds that need fetching (only if userName not stored)
+    const userIdsToFetch = new Set();
+    snapshot.docs.forEach((doc) => {
+      const commentData = doc.data();
+      if (commentData.userId && !commentData.userName) {
+        userIdsToFetch.add(commentData.userId);
+      }
+    });
+
+    // Batch fetch all user data in one query
+    const userDataMap = new Map();
+    if (userIdsToFetch.size > 0) {
+      const userIds = Array.from(userIdsToFetch);
+      const batchSize = 30;
+      for (let i = 0; i < userIds.length; i += batchSize) {
+        const batch = userIds.slice(i, i + batchSize);
+        const usersSnapshot = await db
+          .collection("users")
+          .where("__name__", "in", batch)
+          .get();
+        usersSnapshot.docs.forEach((userDoc) => {
+          const userData = userDoc.data();
+          userDataMap.set(userDoc.id, {
+            name: userData.name || userData.displayName || "Anonymous User",
+            profilePictureUrl: userData.profilePictureUrl || userData.photoURL || null,
+          });
+        });
+      }
+    }
+
+    // Build comments array with user data
+    const comments = snapshot.docs.map((doc) => {
       const commentData = doc.data();
 
-      // Fetch commenter's name and profile picture
-      let userName = "Unknown User";
-      let userProfilePicture = null;
+      // Use stored userName if available, otherwise lookup from cache
+      let userName = commentData.userName || "Unknown User";
+      let userProfilePicture = commentData.userProfilePicture || null;
 
-      if (commentData.userId) {
-        try {
-          const userDoc = await db
-            .collection("users")
-            .doc(commentData.userId)
-            .get();
-          if (userDoc.exists) {
-            const userData = userDoc.data();
-            userName =
-              userData.name || userData.displayName || "Anonymous User";
-            userProfilePicture =
-              userData.profilePictureUrl || userData.photoURL || null;
-          }
-        } catch (userError) {
-          console.error("Error fetching commenter data:", userError);
-          // Keep default values if user fetch fails
-        }
+      if (!commentData.userName && commentData.userId && userDataMap.has(commentData.userId)) {
+        const cachedUser = userDataMap.get(commentData.userId);
+        userName = cachedUser.name;
+        userProfilePicture = cachedUser.profilePictureUrl;
       }
 
-      comments.push({
+      return {
         ...commentData,
         userName,
         userProfilePicture,
-        commentId: doc.id, // Include document ID for pagination
-      });
-    }
+        commentId: doc.id,
+      };
+    });
 
     return res.status(200).json({
       comments,

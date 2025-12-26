@@ -161,7 +161,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         HapticFeedback.lightImpact();
         _showSnackBar('Post shared successfully!');
         _postController.clear();
-        if (mounted) context.pop();
+        // Return true to signal the community page to refresh
+        if (mounted) context.pop(true);
       } else {
         _showSnackBar(result['error'] ?? 'Failed to share post', isError: true);
       }

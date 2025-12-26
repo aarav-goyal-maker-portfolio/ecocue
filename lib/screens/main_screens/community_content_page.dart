@@ -266,6 +266,139 @@ class _CommunityScreenState extends State<CommunityScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Widget _buildSkeletonLoading() {
+    return ListView.builder(
+      itemCount: 5,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 24.0),
+          child: _buildSkeletonPost(),
+        );
+      },
+    );
+  }
+
+  Widget _buildSkeletonPost() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header skeleton
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              // Avatar skeleton
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: context.trackCardBorder,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Name skeleton
+                    Container(
+                      width: 120,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: context.trackCardBorder,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    // Time skeleton
+                    Container(
+                      width: 40,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: context.trackCardBorder,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Content skeleton
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: context.trackCardBorder,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: MediaQuery.of(context).size.width * 0.7,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: context.trackCardBorder,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: MediaQuery.of(context).size.width * 0.5,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: context.trackCardBorder,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Actions skeleton
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              Container(
+                width: 60,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: context.trackCardBorder,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              Container(
+                width: 60,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: context.trackCardBorder,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              Container(
+                width: 60,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: context.trackCardBorder,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   String _getTimeAgo(DateTime dateTime) {
     final now = DateTime.now();
     final difference = now.difference(dateTime);
@@ -484,8 +617,21 @@ class _CommunityScreenState extends State<CommunityScreen> {
         actions: [
           IconButton(
             icon: Icon(Icons.add, color: context.communityPostContent),
-            onPressed: () {
-              context.push('/create-post');
+            onPressed: () async {
+              final result = await context.push<bool>('/create-post');
+              // If a post was created, refresh to show it at the top
+              if (result == true) {
+                lastPostId = null;
+                await _loadPosts();
+                // Scroll to top to show the new post
+                if (_scrollController.hasClients) {
+                  _scrollController.animateTo(
+                    0,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOut,
+                  );
+                }
+              }
             },
           ),
         ],
@@ -497,7 +643,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         },
         child:
             posts.isEmpty && isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? _buildSkeletonLoading()
                 : ListView.builder(
                   controller: _scrollController,
                   itemCount: posts.length + (isLoading ? 1 : 0),
