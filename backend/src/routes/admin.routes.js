@@ -12,6 +12,7 @@ import {
   getAutomationHealth,
 } from "../controllers/admin.controller.js";
 import { triggerStreakCheck } from "../controllers/gamification.controller.js";
+import schedulerService from "../services/scheduler.service.js";
 
 const router = express.Router();
 
@@ -537,6 +538,35 @@ router.post(
   verifyToken,
   verifyAdmin,
   triggerStreakCheck
+);
+
+/**
+ * @swagger
+ * /api/admin/notifications/trigger-reminders:
+ *   post:
+ *     summary: Manually trigger daily log reminder notifications (Admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Reminders triggered successfully
+ */
+router.post(
+  "/notifications/trigger-reminders",
+  verifyToken,
+  verifyAdmin,
+  async (req, res) => {
+    try {
+      const result = await schedulerService.runDailyLogReminders();
+      res.status(200).json({
+        message: "Daily log reminders triggered",
+        ...result,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to trigger reminders", error: error.message });
+    }
+  }
 );
 
 export default router;
