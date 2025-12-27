@@ -506,10 +506,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
       sharePositionOrigin: sharePositionOrigin,
     );
 
-    // Track the share on the backend if user actually shared
-    if (result.status == ShareResultStatus.success || result.status == ShareResultStatus.dismissed) {
-      // Even if dismissed, we consider it an intent to share and track it
-      // This avoids issues where the share action completed but we couldn't detect it
+    // Track the share on the backend only if user actually shared
+    if (result.status == ShareResultStatus.success) {
       _trackShareOnBackend(post);
     }
   }

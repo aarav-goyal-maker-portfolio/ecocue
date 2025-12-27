@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 class CarbonFootprintResultPage extends StatefulWidget {
@@ -22,7 +25,10 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
   late AnimationController _countController;
   late AnimationController _pulseController;
   late AnimationController _bgController;
+  late AnimationController _entryController;
   late Animation<double> _countAnimation;
+  final GlobalKey _shareCardKey = GlobalKey();
+  bool _isSharing = false;
 
   @override
   void initState() {
@@ -34,15 +40,21 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
       duration: const Duration(seconds: 20),
     )..repeat();
 
+    // Entry animation for staggered reveals
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+
     // Pulse animation for the value
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 2000),
     )..repeat(reverse: true);
 
     // Count-up animation
     _countController = AnimationController(
-      duration: const Duration(milliseconds: 2500),
+      duration: const Duration(milliseconds: 2000),
       vsync: this,
     );
 
@@ -61,10 +73,13 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
       curve: Curves.easeOutCubic,
     ));
 
-    // Start animation after a short delay
-    Future.delayed(const Duration(milliseconds: 600), () {
+    // Start animations after a short delay
+    Future.delayed(const Duration(milliseconds: 200), () {
       if (mounted) {
-        _countController.forward();
+        _entryController.forward();
+        Future.delayed(const Duration(milliseconds: 400), () {
+          if (mounted) _countController.forward();
+        });
       }
     });
   }
@@ -74,16 +89,17 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
     _countController.dispose();
     _pulseController.dispose();
     _bgController.dispose();
+    _entryController.dispose();
     super.dispose();
   }
 
-  String _getFootprintLevel() {
-    final value = widget.carbonFootprint.isNaN ||
-            widget.carbonFootprint <= 0 ||
-            widget.carbonFootprint.isInfinite
-        ? 30.0
-        : widget.carbonFootprint;
+  double get _footprintValue {
+    final value = widget.carbonFootprint;
+    if (value.isNaN || value <= 0 || value.isInfinite) return 30.0;
+    return value;
+  }
 
+  String _getFootprintLevel(double value) {
     if (value < 20) return 'Excellent';
     if (value < 35) return 'Good';
     if (value < 50) return 'Average';
@@ -91,373 +107,331 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
     return 'Very High';
   }
 
-  Color _getFootprintColor(bool isDark) {
-    final value = widget.carbonFootprint.isNaN ||
-            widget.carbonFootprint <= 0 ||
-            widget.carbonFootprint.isInfinite
-        ? 30.0
-        : widget.carbonFootprint;
-
-    if (value < 20) return const Color(0xFF4CAF50);
-    if (value < 35) return const Color(0xFF8BC34A);
-    if (value < 50) return const Color(0xFFFFC107);
-    if (value < 70) return const Color(0xFFFF9800);
-    return const Color(0xFFF44336);
+  String _getFootprintEmoji(double value) {
+    if (value < 20) return '🌱';
+    if (value < 35) return '🌿';
+    if (value < 50) return '🌳';
+    if (value < 70) return '🌫️';
+    return '⚠️';
   }
 
-  IconData _getFootprintIcon() {
-    final value = widget.carbonFootprint.isNaN ||
-            widget.carbonFootprint <= 0 ||
-            widget.carbonFootprint.isInfinite
-        ? 30.0
-        : widget.carbonFootprint;
+  String _getFootprintSummary(double value) {
+    final level = _getFootprintLevel(value);
+    switch (level) {
+      case 'Excellent':
+        return 'Outstanding! You\'re leading the way in sustainable living.';
+      case 'Good':
+        return 'Great job! You\'re below the global average.';
+      case 'Average':
+        return 'You\'re around the global average—small changes go far.';
+      case 'High':
+        return 'There\'s room to improve—let\'s find easy wins.';
+      default:
+        return 'Let\'s work together to reduce your impact.';
+    }
+  }
 
-    if (value < 20) return Icons.eco;
-    if (value < 35) return Icons.nature;
-    if (value < 50) return Icons.wb_sunny;
-    if (value < 70) return Icons.cloud;
-    return Icons.warning_amber;
+  Color _getFootprintColor(double value) {
+    if (value < 20) return const Color(0xFF00C853);
+    if (value < 35) return const Color(0xFF69F0AE);
+    if (value < 50) return const Color(0xFFFFD600);
+    if (value < 70) return const Color(0xFFFF9100);
+    return const Color(0xFFFF5252);
+  }
+
+  IconData _getFootprintIcon(double value) {
+    if (value < 20) return Icons.eco_rounded;
+    if (value < 35) return Icons.park_rounded;
+    if (value < 50) return Icons.wb_sunny_rounded;
+    if (value < 70) return Icons.cloud_rounded;
+    return Icons.warning_amber_rounded;
+  }
+
+  double _getComparisonPercentage(double value) {
+    const globalAverage = 33.0;
+    return ((globalAverage - value) / globalAverage * 100).clamp(-100, 100);
+  }
+
+  Future<void> _shareResultsCard() async {
+    if (_isSharing) return;
+    HapticFeedback.mediumImpact();
+
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+
+    setState(() => _isSharing = true);
+    try {
+      if (_countController.status != AnimationStatus.completed) {
+        _countController.value = 1.0;
+      }
+      await WidgetsBinding.instance.endOfFrame;
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      final boundary =
+          _shareCardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) {
+        throw StateError('Share card boundary not found');
+      }
+
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) {
+        throw StateError('Failed to encode share image');
+      }
+
+      final pngBytes = byteData.buffer.asUint8List();
+      final file = XFile.fromData(
+        pngBytes,
+        mimeType: 'image/png',
+        name: 'ecocue-carbon-footprint.png',
+      );
+
+      final value = _footprintValue;
+      final level = _getFootprintLevel(value);
+      final emoji = _getFootprintEmoji(value);
+
+      if (!mounted) return;
+
+      // Get render box for iOS share sheet positioning
+      final box = context.findRenderObject() as RenderBox?;
+      final sharePositionOrigin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : null;
+
+      await Share.shareXFiles(
+        [file],
+        text: '$emoji My carbon footprint is ${value.toStringAsFixed(1)} kg CO₂e/day, rated "$level"!\n\nTrack yours with EcoCue now!',
+        subject: 'My EcoCue Carbon Footprint Results',
+        sharePositionOrigin: sharePositionOrigin,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Couldn\'t share right now. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accentColor = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
-    final footprintColor = _getFootprintColor(isDark);
+    final size = MediaQuery.sizeOf(context);
+
+    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF8F8F8);
+    final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
     final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
 
+    final value = _footprintValue;
+    final level = _getFootprintLevel(value);
+    final footprintColor = _getFootprintColor(value);
+    final summary = _getFootprintSummary(value);
+    final comparisonPercent = _getComparisonPercentage(value);
+
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+      backgroundColor: bgColor,
       body: Stack(
         children: [
-          // Animated background
+          // Animated background with floating leaves
           AnimatedBuilder(
             animation: _bgController,
-            builder: (context, child) {
-              return CustomPaint(
-                painter: _ResultBackgroundPainter(
-                  animationValue: _bgController.value,
-                  isDark: isDark,
-                  accentColor: accentColor,
-                ),
-                size: Size.infinite,
+            builder: (context, _) {
+              final t = _bgController.value;
+              return Stack(
+                children: [
+                  // Gradient background
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(
+                          math.sin(t * math.pi * 2) * 0.5,
+                          math.cos(t * math.pi * 2) * 0.3 - 0.3,
+                        ),
+                        radius: 1.8,
+                        colors: [
+                          footprintColor.withAlpha((30 + 20 * math.sin(t * math.pi * 4)).round()),
+                          accentGreen.withAlpha((15 + 10 * math.sin(t * math.pi * 2)).round()),
+                          bgColor,
+                        ],
+                        stops: const [0.0, 0.4, 1.0],
+                      ),
+                    ),
+                  ),
+                  // Floating leaves overlay
+                  CustomPaint(
+                    painter: _FloatingLeavesPainter(
+                      animationValue: t,
+                      isDark: isDark,
+                      accentColor: accentGreen,
+                      footprintColor: footprintColor,
+                    ),
+                    size: Size.infinite,
+                  ),
+                ],
               );
             },
           ),
 
-          // Overlay
-          Container(
-            color: (isDark ? Colors.black : Colors.white).withOpacity(0.7),
-          ),
-
           // Content
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                children: [
-                  const Spacer(flex: 1),
-
-                  // Result card
-                  Container(
-                    padding: const EdgeInsets.all(32),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.05)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : Colors.grey.withOpacity(0.2),
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Row(
+                    children: [
+                      _GlassButton(
+                        icon: Icons.close_rounded,
+                        isDark: isDark,
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          context.go('/dashboard');
+                        },
                       ),
-                      boxShadow: isDark
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.08),
-                                blurRadius: 40,
-                                offset: const Offset(0, 16),
-                              ),
-                            ],
-                    ),
-                    child: Column(
-                      children: [
-                        // Title
-                        Column(
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'YOUR CARBON',
+                              'SURVEY COMPLETE',
                               style: TextStyle(
-                                color: textColor.withAlpha(128),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 3,
+                                fontFamily: 'Lexend',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.5,
+                                color: accentGreen,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 2),
                             Text(
-                              'FOOTPRINT',
+                              'Your Carbon Footprint',
                               style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
                                 color: textColor,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 2,
                               ),
                             ),
                           ],
-                        )
-                            .animate()
-                            .fadeIn(duration: 500.ms)
-                            .slideY(begin: -0.3, duration: 500.ms),
+                        ),
+                      ),
+                      _GlassButton(
+                        icon: Icons.ios_share_rounded,
+                        isDark: isDark,
+                        onPressed: _isSharing ? null : _shareResultsCard,
+                        loading: _isSharing,
+                        accentColor: accentGreen,
+                      ),
+                    ],
+                  ),
+                )
+                    .animate(controller: _entryController)
+                    .fadeIn(duration: 400.ms)
+                    .slideY(begin: -0.2, duration: 400.ms, curve: Curves.easeOut),
 
-                        const SizedBox(height: 32),
-
-                        // Icon with pulse animation
-                        AnimatedBuilder(
-                          animation: _pulseController,
-                          builder: (context, child) {
-                            final scale = 1.0 + (_pulseController.value * 0.08);
-                            return Transform.scale(
-                              scale: scale,
-                              child: Container(
-                                width: 80,
-                                height: 80,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: footprintColor.withOpacity(0.15),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: footprintColor.withOpacity(0.3),
-                                      blurRadius: 20 + (_pulseController.value * 10),
-                                      spreadRadius: 2,
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  _getFootprintIcon(),
-                                  size: 40,
-                                  color: footprintColor,
-                                ),
-                              ),
-                            );
-                          },
-                        )
-                            .animate()
-                            .fadeIn(delay: 300.ms, duration: 500.ms)
-                            .scale(
-                              begin: const Offset(0.5, 0.5),
-                              delay: 300.ms,
-                              duration: 600.ms,
-                              curve: Curves.elasticOut,
-                            ),
-
-                        const SizedBox(height: 32),
-
-                        // Animated value
-                        AnimatedBuilder(
-                          animation: _countAnimation,
-                          builder: (context, child) {
-                            return Column(
-                              children: [
-                                Text(
-                                  _countAnimation.value.toStringAsFixed(1),
-                                  style: TextStyle(
-                                    color: footprintColor,
-                                    fontSize: 72,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -2,
-                                    height: 1,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'kg CO₂e / day',
-                                  style: TextStyle(
-                                    color: textColor.withOpacity(0.5),
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        )
-                            .animate()
-                            .fadeIn(delay: 500.ms, duration: 600.ms)
-                            .scale(
-                              begin: const Offset(0.8, 0.8),
-                              delay: 500.ms,
-                              duration: 700.ms,
-                              curve: Curves.elasticOut,
-                            ),
-
-                        const SizedBox(height: 28),
-
-                        // Status badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: footprintColor.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: footprintColor.withOpacity(0.3),
-                            ),
-                          ),
-                          child: Text(
-                            _getFootprintLevel(),
-                            style: TextStyle(
-                              color: footprintColor,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(24, 8, 24, size.height * 0.04),
+                    child: Column(
+                      children: [
+                        // Share card (captured for screenshot)
+                        RepaintBoundary(
+                          key: _shareCardKey,
+                          child: _ShareableResultCard(
+                            isDark: isDark,
+                            accentGreen: accentGreen,
+                            textColor: textColor,
+                            footprintColor: footprintColor,
+                            level: level,
+                            icon: _getFootprintIcon(value),
+                            summary: summary,
+                            countAnimation: _countAnimation,
+                            pulseAnimation: _pulseController,
+                            comparisonPercent: comparisonPercent,
                           ),
                         )
-                            .animate()
-                            .fadeIn(delay: 1000.ms, duration: 400.ms)
-                            .slideY(begin: 0.3, delay: 1000.ms, duration: 400.ms),
+                            .animate(controller: _entryController)
+                            .fadeIn(delay: 200.ms, duration: 600.ms)
+                            .slideY(begin: 0.1, delay: 200.ms, duration: 600.ms, curve: Curves.easeOutCubic)
+                            .scale(begin: const Offset(0.95, 0.95), delay: 200.ms, duration: 600.ms),
+
+                        const SizedBox(height: 20),
+
+                        // Breakdown cards
+                        _BreakdownSection(
+                          isDark: isDark,
+                          accentGreen: accentGreen,
+                          textColor: textColor,
+                          footprintColor: footprintColor,
+                          value: value,
+                        )
+                            .animate(controller: _entryController)
+                            .fadeIn(delay: 500.ms, duration: 500.ms)
+                            .slideY(begin: 0.15, delay: 500.ms, duration: 500.ms),
+
+                        const SizedBox(height: 20),
+
+                        // Next steps card
+                        _NextStepsCard(
+                          isDark: isDark,
+                          accentGreen: accentGreen,
+                          textColor: textColor,
+                        )
+                            .animate(controller: _entryController)
+                            .fadeIn(delay: 700.ms, duration: 450.ms)
+                            .slideY(begin: 0.12, delay: 700.ms, duration: 450.ms),
 
                         const SizedBox(height: 24),
 
-                        // Comparison info
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? Colors.white.withOpacity(0.03)
-                                : Colors.grey.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.info_outline,
-                                size: 20,
-                                color: textColor.withOpacity(0.5),
+                        // Continue button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: FilledButton(
+                            onPressed: () {
+                              HapticFeedback.mediumImpact();
+                              context.go('/dashboard');
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: accentGreen,
+                              foregroundColor: isDark ? Colors.black : Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Global average: ~33 kg CO₂e/day',
+                              elevation: 0,
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Continue to Dashboard',
                                   style: TextStyle(
-                                    color: textColor.withOpacity(0.6),
-                                    fontSize: 14,
+                                    fontFamily: 'Lexend',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 10),
+                                Icon(Icons.arrow_forward_rounded, size: 20),
+                              ],
+                            ),
                           ),
                         )
-                            .animate()
-                            .fadeIn(delay: 1200.ms, duration: 400.ms),
+                            .animate(controller: _entryController)
+                            .fadeIn(delay: 900.ms, duration: 450.ms)
+                            .slideY(begin: 0.15, delay: 900.ms, duration: 450.ms),
                       ],
                     ),
-                  )
-                      .animate()
-                      .fadeIn(duration: 600.ms)
-                      .scale(
-                        begin: const Offset(0.95, 0.95),
-                        duration: 600.ms,
-                        curve: Curves.easeOut,
-                      ),
-
-                  const Spacer(flex: 1),
-
-                  // Tips teaser
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: accentColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: accentColor.withOpacity(0.2),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: accentColor.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.lightbulb_outline,
-                            color: accentColor,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            'Explore tips and challenges to reduce your footprint!',
-                            style: TextStyle(
-                              color: textColor.withOpacity(0.8),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                      .animate()
-                      .fadeIn(delay: 1500.ms, duration: 400.ms)
-                      .slideY(begin: 0.3, delay: 1500.ms, duration: 400.ms),
-
-                  const SizedBox(height: 24),
-
-                  // Continue button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 58,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        HapticFeedback.mediumImpact();
-                        context.go('/dashboard');
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accentColor,
-                        foregroundColor: isDark ? Colors.black : Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(29),
-                        ),
-                        elevation: 0,
-                        shadowColor: accentColor.withOpacity(0.4),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Continue to Dashboard',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.black : Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Icon(
-                            Icons.arrow_forward,
-                            size: 20,
-                            color: isDark ? Colors.black : Colors.white,
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                      .animate()
-                      .fadeIn(delay: 1800.ms, duration: 400.ms)
-                      .slideY(begin: 0.5, delay: 1800.ms, duration: 400.ms),
-
-                  const SizedBox(height: 16),
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -466,69 +440,876 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
   }
 }
 
-// Background painter with floating particles
-class _ResultBackgroundPainter extends CustomPainter {
+// Glass-style button with blur effect
+class _GlassButton extends StatelessWidget {
+  final IconData icon;
+  final bool isDark;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final Color? accentColor;
+
+  const _GlassButton({
+    required this.icon,
+    required this.isDark,
+    required this.onPressed,
+    this.loading = false,
+    this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = isDark ? Colors.white : Colors.black;
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: baseColor.withOpacity(isDark ? 0.08 : 0.06),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: baseColor.withOpacity(isDark ? 0.12 : 0.08),
+            width: 1.5,
+          ),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+        ),
+        child: Center(
+          child: loading
+              ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      accentColor ?? baseColor.withOpacity(0.7),
+                    ),
+                  ),
+                )
+              : Icon(
+                  icon,
+                  color: onPressed == null
+                      ? baseColor.withOpacity(0.35)
+                      : baseColor.withOpacity(0.85),
+                  size: 22,
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+// Main shareable result card
+class _ShareableResultCard extends StatelessWidget {
+  final bool isDark;
+  final Color accentGreen;
+  final Color textColor;
+  final Color footprintColor;
+  final String level;
+  final IconData icon;
+  final String summary;
+  final Animation<double> countAnimation;
+  final Animation<double> pulseAnimation;
+  final double comparisonPercent;
+
+  const _ShareableResultCard({
+    required this.isDark,
+    required this.accentGreen,
+    required this.textColor,
+    required this.footprintColor,
+    required this.level,
+    required this.icon,
+    required this.summary,
+    required this.countAnimation,
+    required this.pulseAnimation,
+    required this.comparisonPercent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const globalAverage = 33.0;
+    final border = isDark
+        ? Colors.white.withOpacity(0.10)
+        : footprintColor.withOpacity(0.15);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        color: isDark ? const Color(0xFF0D0D0D) : Colors.white,
+        border: Border.all(color: border, width: isDark ? 1.5 : 2),
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: footprintColor.withOpacity(0.15),
+                  blurRadius: 40,
+                  spreadRadius: -10,
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: footprintColor.withOpacity(0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                  spreadRadius: -4,
+                ),
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 40,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Stack(
+          children: [
+            // Gradient overlay - only in dark mode
+            if (isDark)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        footprintColor.withOpacity(0.12),
+                        accentGreen.withOpacity(0.06),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.3, 0.7],
+                    ),
+                  ),
+                ),
+              ),
+            // Light mode: subtle top accent
+            if (!isDark)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 120,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        footprintColor.withOpacity(0.08),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            // Subtle pattern overlay - only in dark mode
+            if (isDark)
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _PatternPainter(
+                    isDark: isDark,
+                    color: footprintColor,
+                  ),
+                ),
+              ),
+
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header row
+                  Row(
+                    children: [
+                      // EcoCue branding
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: accentGreen.withOpacity(isDark ? 0.20 : 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: accentGreen.withOpacity(0.25),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.eco_rounded, size: 16, color: accentGreen),
+                            const SizedBox(width: 6),
+                            Text(
+                              'EcoCue',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: accentGreen,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      // Level badge
+                      AnimatedBuilder(
+                        animation: pulseAnimation,
+                        builder: (context, _) {
+                          final glow = 0.15 + (pulseAnimation.value * 0.1);
+                          return Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: footprintColor.withOpacity(isDark ? 0.20 : 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: footprintColor.withOpacity(0.35)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: footprintColor.withOpacity(glow),
+                                  blurRadius: 12,
+                                  spreadRadius: -2,
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              level.toUpperCase(),
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                                color: footprintColor,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  // Big number display
+                  AnimatedBuilder(
+                    animation: countAnimation,
+                    builder: (context, _) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              AnimatedBuilder(
+                                animation: pulseAnimation,
+                                builder: (context, _) {
+                                  final scale = 1.0 + (pulseAnimation.value * 0.02);
+                                  return Transform.scale(
+                                    scale: scale,
+                                    alignment: Alignment.bottomLeft,
+                                    child: Text(
+                                      countAnimation.value.toStringAsFixed(1),
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 72,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -2,
+                                        color: textColor,
+                                        height: 0.95,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12, left: 6),
+                                child: Text(
+                                  'kg',
+                                  style: TextStyle(
+                                    fontFamily: 'Lexend',
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w600,
+                                    color: footprintColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'CO₂ equivalent per day',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: textColor.withOpacity(0.6),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Animated progress bar
+                  AnimatedBuilder(
+                    animation: countAnimation,
+                    builder: (context, _) {
+                      return Column(
+                        children: [
+                          Stack(
+                            children: [
+                              // Background track
+                              Container(
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  color: (isDark ? Colors.white : Colors.black).withOpacity(0.06),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                              // Progress fill
+                              FractionallySizedBox(
+                                widthFactor: (countAnimation.value / 80.0).clamp(0.0, 1.0),
+                                child: Container(
+                                  height: 12,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        footprintColor,
+                                        footprintColor.withOpacity(0.7),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: footprintColor.withOpacity(0.4),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              // Global average marker
+                              Positioned(
+                                left: (globalAverage / 80.0).clamp(0.0, 1.0) *
+                                    (MediaQuery.of(context).size.width - 96),
+                                top: -4,
+                                child: Container(
+                                  width: 3,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: textColor.withOpacity(0.5),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.public_rounded,
+                                size: 16,
+                                color: textColor.withOpacity(0.5),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Global average: ~${globalAverage.toStringAsFixed(0)} kg/day',
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: textColor.withOpacity(0.5),
+                                ),
+                              ),
+                              const Spacer(),
+                              if (comparisonPercent != 0)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: comparisonPercent > 0
+                                        ? const Color(0xFF00C853).withOpacity(0.15)
+                                        : const Color(0xFFFF5252).withOpacity(0.15),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        comparisonPercent > 0
+                                            ? Icons.arrow_downward_rounded
+                                            : Icons.arrow_upward_rounded,
+                                        size: 12,
+                                        color: comparisonPercent > 0
+                                            ? const Color(0xFF00C853)
+                                            : const Color(0xFFFF5252),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${comparisonPercent.abs().toStringAsFixed(0)}%',
+                                        style: TextStyle(
+                                          fontFamily: 'Lexend',
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: comparisonPercent > 0
+                                              ? const Color(0xFF00C853)
+                                              : const Color(0xFFFF5252),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Summary with icon
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: (isDark ? Colors.white : Colors.black).withOpacity(0.04),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: (isDark ? Colors.white : Colors.black).withOpacity(0.06),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        AnimatedBuilder(
+                          animation: pulseAnimation,
+                          builder: (context, _) {
+                            final scale = 1.0 + (pulseAnimation.value * 0.08);
+                            return Transform.scale(
+                              scale: scale,
+                              child: Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      footprintColor.withOpacity(0.25),
+                                      footprintColor.withOpacity(0.10),
+                                    ],
+                                  ),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: footprintColor.withOpacity(0.25),
+                                      blurRadius: 16,
+                                      spreadRadius: 0,
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(icon, size: 26, color: footprintColor),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            summary,
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: textColor.withOpacity(0.85),
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Breakdown section with category percentages
+class _BreakdownSection extends StatelessWidget {
+  final bool isDark;
+  final Color accentGreen;
+  final Color textColor;
+  final Color footprintColor;
+  final double value;
+
+  const _BreakdownSection({
+    required this.isDark,
+    required this.accentGreen,
+    required this.textColor,
+    required this.footprintColor,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = isDark ? Colors.white : Colors.black;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: baseColor.withOpacity(isDark ? 0.04 : 0.03),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: baseColor.withOpacity(isDark ? 0.08 : 0.06),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: accentGreen.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.pie_chart_rounded,
+                  color: accentGreen,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'What Makes Up Your Footprint',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: textColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _BreakdownItem(
+            icon: Icons.directions_car_rounded,
+            label: 'Transport',
+            percentage: 27,
+            color: const Color(0xFF2196F3),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+          const SizedBox(height: 10),
+          _BreakdownItem(
+            icon: Icons.bolt_rounded,
+            label: 'Home Energy',
+            percentage: 23,
+            color: const Color(0xFFFF9800),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+          const SizedBox(height: 10),
+          _BreakdownItem(
+            icon: Icons.restaurant_rounded,
+            label: 'Food & Diet',
+            percentage: 20,
+            color: const Color(0xFF4CAF50),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+          const SizedBox(height: 10),
+          _BreakdownItem(
+            icon: Icons.shopping_bag_rounded,
+            label: 'Shopping',
+            percentage: 18,
+            color: const Color(0xFF9C27B0),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+          const SizedBox(height: 10),
+          _BreakdownItem(
+            icon: Icons.more_horiz_rounded,
+            label: 'Other',
+            percentage: 12,
+            color: const Color(0xFF607D8B),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BreakdownItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int percentage;
+  final Color color;
+  final bool isDark;
+  final Color textColor;
+
+  const _BreakdownItem({
+    required this.icon,
+    required this.label,
+    required this.percentage,
+    required this.color,
+    required this.isDark,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: color),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: textColor.withOpacity(0.85),
+                    ),
+                  ),
+                  Text(
+                    '$percentage%',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: percentage / 100,
+                  backgroundColor: (isDark ? Colors.white : Colors.black).withOpacity(0.06),
+                  valueColor: AlwaysStoppedAnimation(color),
+                  minHeight: 6,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NextStepsCard extends StatelessWidget {
+  final bool isDark;
+  final Color accentGreen;
+  final Color textColor;
+
+  const _NextStepsCard({
+    required this.isDark,
+    required this.accentGreen,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = isDark ? Colors.white : Colors.black;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accentGreen.withOpacity(isDark ? 0.12 : 0.08),
+            baseColor.withOpacity(isDark ? 0.04 : 0.02),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: accentGreen.withOpacity(0.20),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: accentGreen.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: accentGreen.withOpacity(0.20),
+                  blurRadius: 12,
+                  spreadRadius: -2,
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: accentGreen,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ready to reduce your impact?',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Explore AI-powered tips and daily challenges.',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: textColor.withOpacity(0.65),
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Floating leaves painter
+class _FloatingLeavesPainter extends CustomPainter {
   final double animationValue;
   final bool isDark;
   final Color accentColor;
+  final Color footprintColor;
 
-  _ResultBackgroundPainter({
+  _FloatingLeavesPainter({
     required this.animationValue,
     required this.isDark,
     required this.accentColor,
+    required this.footprintColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Animated gradient
-    final gradientCenter = Offset(
-      size.width / 2 + math.cos(animationValue * 2 * math.pi) * size.width * 0.3,
-      size.height / 2 + math.sin(animationValue * 2 * math.pi) * size.height * 0.2,
-    );
-
-    final gradient = RadialGradient(
-      center: Alignment(
-        (gradientCenter.dx / size.width) * 2 - 1,
-        (gradientCenter.dy / size.height) * 2 - 1,
-      ),
-      radius: 1.5,
-      colors: isDark
-          ? [
-              accentColor.withOpacity(0.15),
-              accentColor.withOpacity(0.05),
-              Colors.black,
-            ]
-          : [
-              accentColor.withOpacity(0.2),
-              accentColor.withOpacity(0.08),
-              const Color(0xFFF5F5F5),
-            ],
-    );
-
-    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
-    final paint = Paint()..shader = gradient.createShader(rect);
-    canvas.drawRect(rect, paint);
-
-    // Floating particles
     final random = math.Random(42);
+
+    // Draw floating leaf particles
     for (int i = 0; i < 12; i++) {
       final baseX = random.nextDouble() * size.width;
       final baseY = random.nextDouble() * size.height;
-      final particleSize = 3 + random.nextDouble() * 5;
-      final speed = 0.5 + random.nextDouble();
-      final offset = math.sin((animationValue + i * 0.1) * 2 * math.pi) * 20;
+      final leafSize = 8 + random.nextDouble() * 12;
+      final speed = 0.3 + random.nextDouble() * 0.5;
+      final wobble = math.sin((animationValue + i * 0.15) * 2 * math.pi) * 25;
+      final rotation = animationValue * math.pi * 2 * (0.5 + random.nextDouble());
 
-      final x = baseX + offset;
-      final y = (baseY + animationValue * size.height * speed * 0.3) % size.height;
+      final x = baseX + wobble;
+      final y = (baseY + animationValue * size.height * speed) % (size.height + 50);
 
-      final particlePaint = Paint()
-        ..color = accentColor.withOpacity(0.2 + random.nextDouble() * 0.2);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(rotation);
 
-      canvas.drawCircle(Offset(x, y), particleSize, particlePaint);
+      // Draw leaf shape
+      final leafPaint = Paint()
+        ..color = accentColor.withOpacity((isDark ? 0.25 : 0.18) + random.nextDouble() * 0.08);
+
+      final path = Path()
+        ..moveTo(0, -leafSize / 2)
+        ..quadraticBezierTo(leafSize / 3, -leafSize / 4, leafSize / 4, 0)
+        ..quadraticBezierTo(leafSize / 3, leafSize / 4, 0, leafSize / 2)
+        ..quadraticBezierTo(-leafSize / 3, leafSize / 4, -leafSize / 4, 0)
+        ..quadraticBezierTo(-leafSize / 3, -leafSize / 4, 0, -leafSize / 2);
+
+      canvas.drawPath(path, leafPaint);
+      canvas.restore();
+    }
+
+    // Draw subtle glow orbs
+    for (int i = 0; i < 5; i++) {
+      final orbX = random.nextDouble() * size.width;
+      final orbY = random.nextDouble() * size.height * 0.7;
+      final orbSize = 60 + random.nextDouble() * 80;
+      final phase = (animationValue + i * 0.2) * 2 * math.pi;
+      final opacity = 0.03 + math.sin(phase).abs() * 0.04;
+
+      final orbPaint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            footprintColor.withOpacity(opacity),
+            footprintColor.withOpacity(0),
+          ],
+        ).createShader(Rect.fromCircle(center: Offset(orbX, orbY), radius: orbSize));
+
+      canvas.drawCircle(Offset(orbX, orbY), orbSize, orbPaint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ResultBackgroundPainter oldDelegate) =>
+  bool shouldRepaint(covariant _FloatingLeavesPainter oldDelegate) =>
       animationValue != oldDelegate.animationValue;
+}
+
+// Subtle pattern painter for card background
+class _PatternPainter extends CustomPainter {
+  final bool isDark;
+  final Color color;
+
+  _PatternPainter({required this.isDark, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withOpacity(isDark ? 0.03 : 0.02)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    // Draw subtle diagonal lines
+    for (double i = -size.height; i < size.width + size.height; i += 40) {
+      canvas.drawLine(
+        Offset(i, 0),
+        Offset(i + size.height, size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

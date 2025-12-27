@@ -50,7 +50,14 @@ class AiTipResponse {
   factory AiTipResponse.fromJson(Map<String, dynamic> json) {
     final data = json['data'] as Map<String, dynamic>;
     final tipsMap = data['tip'] as Map<String, dynamic>;
-    final tips = tipsMap.map((key, value) => MapEntry(key, value.toString()));
+
+    // Only include actual tip categories, exclude metadata like 'regions'
+    final validCategories = ['transport', 'diet', 'electricity', 'lifestyle'];
+    final tips = Map<String, String>.fromEntries(
+      tipsMap.entries
+          .where((entry) => validCategories.contains(entry.key))
+          .map((entry) => MapEntry(entry.key, entry.value.toString())),
+    );
 
     return AiTipResponse(
       success: json['success'] ?? false,

@@ -413,64 +413,116 @@ class _CommentsPageState extends State<CommentsPage> {
     );
   }
 
-Widget _buildCommentItem(CommentDetail comment) {
+Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
+  // If showing header (first comment in a group), show full layout
+  if (showHeader) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildProfileAvatar(
+            profilePictureUrl: comment.userProfilePicture,
+            radius: 16,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      comment.userName,
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: context.communityPostContent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _getTimeAgo(comment.createdAt),
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 11,
+                        color: context.communityPostContent.withAlpha(153),
+                      ),
+                    ),
+                    const Spacer(),
+                    // Only show 3 dots if it's the user's own comment
+                    if (comment.userId == currentUserId)
+                      GestureDetector(
+                        onTap: () => _showCommentOptions(context, comment),
+                        child: Icon(
+                          Icons.more_horiz,
+                          color: context.communityPostContent.withAlpha(153),
+                          size: 16,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  comment.textContent,
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 13,
+                    color: context.communityPostContent,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Continuation comment (same user as previous) - no avatar/name, just aligned text
   return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+    padding: const EdgeInsets.only(left: 60.0, right: 16.0, top: 8.0, bottom: 8.0),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildProfileAvatar(
-          profilePictureUrl: comment.userProfilePicture,
-          radius: 16,
-        ),
-        const SizedBox(width: 12),
         Expanded(
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    comment.userName,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      color: context.communityPostContent,
-                    ),
+              Expanded(
+                child: Text(
+                  comment.textContent,
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 13,
+                    color: context.communityPostContent,
+                    height: 1.3,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _getTimeAgo(comment.createdAt),
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 11,
-                      color: context.communityPostContent.withAlpha(153),
-                    ),
-                  ),
-                  const Spacer(),
-                  // Only show 3 dots if it's the user's own comment
-                  if (comment.userId == currentUserId)
-                    GestureDetector(
-                      onTap: () => _showCommentOptions(context, comment),
-                      child: Icon(
-                        Icons.more_horiz,
-                        color: context.communityPostContent.withAlpha(153),
-                        size: 16,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                comment.textContent,
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 13,
-                  color: context.communityPostContent,
-                  height: 1.3,
                 ),
               ),
+              const SizedBox(width: 8),
+              Text(
+                _getTimeAgo(comment.createdAt),
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 11,
+                  color: context.communityPostContent.withAlpha(153),
+                ),
+              ),
+              // Only show 3 dots if it's the user's own comment
+              if (comment.userId == currentUserId) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _showCommentOptions(context, comment),
+                  child: Icon(
+                    Icons.more_horiz,
+                    color: context.communityPostContent.withAlpha(153),
+                    size: 16,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -708,7 +760,13 @@ Future<void> _deleteComment(CommentDetail comment) async {
                             ),
                           );
                         }
-                        return _buildCommentItem(comments[index]);
+
+                        // Check if this is a consecutive comment from the same user
+                        final currentComment = comments[index];
+                        final bool showHeader = index == 0 ||
+                            comments[index - 1].userId != currentComment.userId;
+
+                        return _buildCommentItem(currentComment, showHeader: showHeader);
                       },
                       childCount: comments.length + (isLoading ? 1 : 0),
                     ),
