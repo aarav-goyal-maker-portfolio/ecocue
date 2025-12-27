@@ -22,46 +22,95 @@ export const sendVerificationEmail = async (email, name, verificationLink) => {
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
-    subject: "Verify Your Email - EcoCue 🌱",
+    subject: "Verify Your Email - EcoCue",
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-          <h1 style="color: white; margin: 0;">🌱 EcoCue</h1>
-        </div>
-        <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
-          <h2 style="color: #333; margin-top: 0;">Welcome to EcoCue, ${name}!</h2>
-          <p style="color: #666; font-size: 16px;">Thank you for joining our community dedicated to sustainable living.</p>
-          
-          <p style="color: #666; font-size: 16px;">Please verify your email address by clicking the button below:</p>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${verificationLink}" style="background-color: #4CAF50; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px; display: inline-block;">
-              Verify Email
-            </a>
-          </div>
-          
-          <p style="color: #999; font-size: 14px;">Or copy this link:</p>
-          <p style="background: #f0f0f0; padding: 10px; border-radius: 5px; word-break: break-all; font-size: 12px; color: #666;">
-            ${verificationLink}
-          </p>
-          
-          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
-          
-          <p style="color: #999; font-size: 12px;">
-            <strong>Link expires in 24 hours.</strong><br>
-            If you didn't create this account, please ignore this email.
-          </p>
-        </div>
-        <div style="background: #f0f0f0; padding: 20px; text-align: center; border-radius: 0 0 10px 10px; font-size: 12px; color: #999;">
-          <p>© 2025 EcoCue. All rights reserved.</p>
-        </div>
-      </div>
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #f4f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f4; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(43, 71, 36, 0.08);">
+                <!-- Header -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #2B4724 0%, #3BB814 100%); padding: 40px 40px; text-align: center;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center">
+                          <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">EcoCue</h1>
+                          <p style="color: rgba(255, 255, 255, 0.85); margin: 12px 0 0 0; font-size: 14px; font-weight: 400;">Sustainable Living Starts Here</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <!-- Body -->
+                <tr>
+                  <td style="padding: 48px 40px;">
+                    <h2 style="color: #2B4724; margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">Welcome, ${name}!</h2>
+                    <p style="color: #5C8A78; margin: 0 0 32px 0; font-size: 16px; line-height: 1.5;">Thank you for joining our community. Let's make a positive impact together.</p>
+
+                    <div style="background: linear-gradient(135deg, #f0f7ec 0%, #e8f5e0 100%); border-radius: 12px; padding: 24px; margin-bottom: 32px; border-left: 4px solid #3BB814;">
+                      <p style="color: #2B4724; margin: 0; font-size: 15px; line-height: 1.6;">
+                        To get started, please verify your email address by clicking the button below.
+                      </p>
+                    </div>
+
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center" style="padding: 8px 0 32px 0;">
+                          <a href="${verificationLink}" style="display: inline-block; background: linear-gradient(135deg, #3BB814 0%, #4CAF50 100%); color: #ffffff; text-decoration: none; padding: 16px 48px; border-radius: 50px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 16px rgba(59, 184, 20, 0.3); transition: all 0.2s;">
+                            Verify My Email
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="color: #9EBAAB; font-size: 13px; margin: 0 0 8px 0;">If the button doesn't work, copy and paste this link:</p>
+                    <p style="background: #f8faf8; padding: 14px 16px; border-radius: 8px; word-break: break-all; font-size: 12px; color: #5C8A78; margin: 0; font-family: 'Courier New', monospace; border: 1px solid #e8f2ed;">
+                      ${verificationLink}
+                    </p>
+                  </td>
+                </tr>
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #f8faf8; padding: 24px 40px; border-top: 1px solid #e8f2ed;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td>
+                          <p style="color: #9EBAAB; font-size: 12px; margin: 0 0 4px 0;">
+                            <strong style="color: #5C8A78;">This link expires in 24 hours.</strong>
+                          </p>
+                          <p style="color: #9EBAAB; font-size: 12px; margin: 0;">
+                            If you didn't create this account, you can safely ignore this email.
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <!-- Copyright -->
+                <tr>
+                  <td style="padding: 20px 40px; text-align: center;">
+                    <p style="color: #9EBAAB; font-size: 11px; margin: 0;">© 2025 EcoCue. All rights reserved.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
     `,
   };
 
   try {
     await transporter.sendMail(mailOptions);
-    console.log(`✅ Verification  email sent to ${email}`);
+    console.log(`✅ Verification email sent to ${email}`);
     return true;
   } catch (error) {
     console.error("❌ Error sending verification email:", error);
@@ -78,39 +127,123 @@ export const sendWelcomeEmail = async (email, name) => {
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
-    subject: "Welcome to EcoCue! 🎉",
+    subject: "Welcome to EcoCue - You're In!",
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-          <h1 style="color: white; margin: 0;">🌱 EcoCue</h1>
-        </div>
-        <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
-          <h2 style="color: #333; margin-top: 0;">Welcome to EcoCue! 🎉</h2>
-          <p style="color: #666; font-size: 16px;">Hi ${name},</p>
-          
-          <p style="color: #666; font-size: 16px;">Your email has been verified successfully! Your account is now fully activated.</p>
-          
-          <h3 style="color: #333;">Get Started:</h3>
-          <ul style="color: #666; font-size: 16px;">
-            <li>Complete your profile with your lifestyle information</li>
-            <li>Calculate your carbon footprint</li>
-            <li>Take on eco-friendly challenges</li>
-            <li>Earn eco points and badges</li>
-            <li>Track your environmental impact</li>
-          </ul>
-          
-          <p style="color: #666; font-size: 16px;">Let's work together to make our planet greener! 🌍</p>
-          
-          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
-          
-          <p style="color: #999; font-size: 12px;">
-            If you have any questions, feel free to contact our support team.
-          </p>
-        </div>
-        <div style="background: #f0f0f0; padding: 20px; text-align: center; border-radius: 0 0 10px 10px; font-size: 12px; color: #999;">
-          <p>© 2025 EcoCue. All rights reserved.</p>
-        </div>
-      </div>
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #f4f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f4; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(43, 71, 36, 0.08);">
+                <!-- Header -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #2B4724 0%, #3BB814 100%); padding: 40px 40px; text-align: center;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center">
+                          <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">You're All Set!</h1>
+                          <p style="color: rgba(255, 255, 255, 0.85); margin: 12px 0 0 0; font-size: 14px; font-weight: 400;">Your EcoCue journey begins now</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <!-- Body -->
+                <tr>
+                  <td style="padding: 48px 40px;">
+                    <h2 style="color: #2B4724; margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">Hey ${name}!</h2>
+                    <p style="color: #5C8A78; margin: 0 0 32px 0; font-size: 16px; line-height: 1.5;">Your email has been verified and your account is ready to go. Welcome to a community dedicated to making sustainable choices easier.</p>
+
+                    <h3 style="color: #2B4724; margin: 0 0 20px 0; font-size: 18px; font-weight: 600;">Here's what you can do:</h3>
+
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 32px;">
+                      <tr>
+                        <td style="padding: 16px; background: #f8faf8; border-radius: 12px; margin-bottom: 12px;">
+                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                            <tr>
+                              <td width="44" valign="top">
+                                <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #3BB814 0%, #4CAF50 100%); border-radius: 10px; text-align: center; line-height: 36px; color: #ffffff; font-weight: 700; font-size: 16px;">
+                                  1
+                                </div>
+                              </td>
+                              <td style="padding-left: 12px;">
+                                <p style="margin: 0; color: #2B4724; font-weight: 600; font-size: 15px;">Calculate Your Footprint</p>
+                                <p style="margin: 4px 0 0 0; color: #5C8A78; font-size: 13px;">Understand your environmental impact</p>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                      <tr><td style="height: 12px;"></td></tr>
+                      <tr>
+                        <td style="padding: 16px; background: #f8faf8; border-radius: 12px;">
+                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                            <tr>
+                              <td width="44" valign="top">
+                                <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #3BB814 0%, #4CAF50 100%); border-radius: 10px; text-align: center; line-height: 36px; color: #ffffff; font-weight: 700; font-size: 16px;">
+                                  2
+                                </div>
+                              </td>
+                              <td style="padding-left: 12px;">
+                                <p style="margin: 0; color: #2B4724; font-weight: 600; font-size: 15px;">Take on Challenges</p>
+                                <p style="margin: 4px 0 0 0; color: #5C8A78; font-size: 13px;">Earn eco points and badges</p>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                      <tr><td style="height: 12px;"></td></tr>
+                      <tr>
+                        <td style="padding: 16px; background: #f8faf8; border-radius: 12px;">
+                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                            <tr>
+                              <td width="44" valign="top">
+                                <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #3BB814 0%, #4CAF50 100%); border-radius: 10px; text-align: center; line-height: 36px; color: #ffffff; font-weight: 700; font-size: 16px;">
+                                  3
+                                </div>
+                              </td>
+                              <td style="padding-left: 12px;">
+                                <p style="margin: 0; color: #2B4724; font-weight: 600; font-size: 15px;">Track Your Progress</p>
+                                <p style="margin: 4px 0 0 0; color: #5C8A78; font-size: 13px;">Watch your positive impact grow</p>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <div style="background: linear-gradient(135deg, #f0f7ec 0%, #e8f5e0 100%); border-radius: 12px; padding: 24px; text-align: center; border-left: 4px solid #3BB814;">
+                      <p style="color: #2B4724; margin: 0; font-size: 16px; font-weight: 500;">
+                        Every small action counts. Let's build a sustainable future together.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #f8faf8; padding: 24px 40px; border-top: 1px solid #e8f2ed;">
+                    <p style="color: #9EBAAB; font-size: 12px; margin: 0;">
+                      Questions? Reach out to our support team anytime.
+                    </p>
+                  </td>
+                </tr>
+                <!-- Copyright -->
+                <tr>
+                  <td style="padding: 20px 40px; text-align: center;">
+                    <p style="color: #9EBAAB; font-size: 11px; margin: 0;">© 2025 EcoCue. All rights reserved.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
     `,
   };
 
@@ -138,36 +271,89 @@ export const sendResendVerificationEmail = async (
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
-    subject: "Resend: Verify Your Email - EcoCue 🌱",
+    subject: "New Verification Link - EcoCue",
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-          <h1 style="color: white; margin: 0;">🌱 EcoCue</h1>
-        </div>
-        <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
-          <h2 style="color: #333; margin-top: 0;">Verify Your Email</h2>
-          <p style="color: #666; font-size: 16px;">Hi ${name},</p>
-          
-          <p style="color: #666; font-size: 16px;">Here's a fresh verification link for your EcoCue account:</p>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${verificationLink}" style="background-color: #4CAF50; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px; display: inline-block;">
-              Verify Email
-            </a>
-          </div>
-          
-          <p style="color: #999; font-size: 14px;">This link expires in 24 hours.</p>
-          
-          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
-          
-          <p style="color: #999; font-size: 12px;">
-            If you didn't request this, please ignore this email.
-          </p>
-        </div>
-        <div style="background: #f0f0f0; padding: 20px; text-align: center; border-radius: 0 0 10px 10px; font-size: 12px; color: #999;">
-          <p>© 2025 EcoCue. All rights reserved.</p>
-        </div>
-      </div>
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #f4f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f4; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(43, 71, 36, 0.08);">
+                <!-- Header -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #2B4724 0%, #3BB814 100%); padding: 40px 40px; text-align: center;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center">
+                          <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">EcoCue</h1>
+                          <p style="color: rgba(255, 255, 255, 0.85); margin: 12px 0 0 0; font-size: 14px; font-weight: 400;">New Verification Link</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <!-- Body -->
+                <tr>
+                  <td style="padding: 48px 40px;">
+                    <h2 style="color: #2B4724; margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">Hi ${name},</h2>
+                    <p style="color: #5C8A78; margin: 0 0 32px 0; font-size: 16px; line-height: 1.5;">Here's a fresh verification link for your EcoCue account.</p>
+
+                    <div style="background: linear-gradient(135deg, #f0f7ec 0%, #e8f5e0 100%); border-radius: 12px; padding: 24px; margin-bottom: 32px; border-left: 4px solid #3BB814;">
+                      <p style="color: #2B4724; margin: 0; font-size: 15px; line-height: 1.6;">
+                        Click the button below to verify your email and activate your account.
+                      </p>
+                    </div>
+
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center" style="padding: 8px 0 32px 0;">
+                          <a href="${verificationLink}" style="display: inline-block; background: linear-gradient(135deg, #3BB814 0%, #4CAF50 100%); color: #ffffff; text-decoration: none; padding: 16px 48px; border-radius: 50px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 16px rgba(59, 184, 20, 0.3);">
+                            Verify My Email
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="color: #9EBAAB; font-size: 13px; margin: 0 0 8px 0;">If the button doesn't work, copy and paste this link:</p>
+                    <p style="background: #f8faf8; padding: 14px 16px; border-radius: 8px; word-break: break-all; font-size: 12px; color: #5C8A78; margin: 0; font-family: 'Courier New', monospace; border: 1px solid #e8f2ed;">
+                      ${verificationLink}
+                    </p>
+                  </td>
+                </tr>
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #f8faf8; padding: 24px 40px; border-top: 1px solid #e8f2ed;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td>
+                          <p style="color: #9EBAAB; font-size: 12px; margin: 0 0 4px 0;">
+                            <strong style="color: #5C8A78;">This link expires in 24 hours.</strong>
+                          </p>
+                          <p style="color: #9EBAAB; font-size: 12px; margin: 0;">
+                            If you didn't request this, you can safely ignore this email.
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <!-- Copyright -->
+                <tr>
+                  <td style="padding: 20px 40px; text-align: center;">
+                    <p style="color: #9EBAAB; font-size: 11px; margin: 0;">© 2025 EcoCue. All rights reserved.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
     `,
   };
 

@@ -521,35 +521,85 @@ export const sendPasswordResetEmail = async (req, res, next) => {
     const link = await admin.auth().generatePasswordResetLink(email);
 
     const mailOptions = {
-      from: `" EcoCue Team" <${process.env.GMAIL_USER}>`,
+      from: `"EcoCue" <${process.env.GMAIL_USER}>`,
       to: email,
-      subject: "🔐 Password Reset Request -  EcoCue",
+      subject: "Reset Your Password - EcoCue",
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
-          <h2 style="color: #28a745;">Reset Your Password -  EcoCue</h2>
-          <p>Hello,</p>
-          <p>We received a request to reset the password for your  EcoCue account. Please click the button below to reset your password:</p>
-          
-          <div style="text-align: center; margin: 20px 0;">
-            <a href="${link}" style="padding: 12px 20px; background-color: #28a745; color: white; text-decoration: none; border-radius: 5px;">Reset Password</a>
-          </div>
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="margin: 0; padding: 0; background-color: #f4f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f4; padding: 40px 20px;">
+            <tr>
+              <td align="center">
+                <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(43, 71, 36, 0.08);">
+                  <!-- Header -->
+                  <tr>
+                    <td style="background: linear-gradient(135deg, #2B4724 0%, #3BB814 100%); padding: 40px 40px; text-align: center;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td align="center">
+                            <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">EcoCue</h1>
+                            <p style="color: rgba(255, 255, 255, 0.85); margin: 12px 0 0 0; font-size: 14px; font-weight: 400;">Password Reset Request</p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <!-- Body -->
+                  <tr>
+                    <td style="padding: 48px 40px;">
+                      <h2 style="color: #2B4724; margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">Reset Your Password</h2>
+                      <p style="color: #5C8A78; margin: 0 0 32px 0; font-size: 16px; line-height: 1.5;">We received a request to reset your password. Click the button below to create a new one.</p>
 
-          <p>If the button doesn't work, copy and paste this link into your browser:</p>
-          <p style="word-break: break-all;">${link}</p>
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td align="center" style="padding: 8px 0 32px 0;">
+                            <a href="${link}" style="display: inline-block; background: linear-gradient(135deg, #3BB814 0%, #4CAF50 100%); color: #ffffff; text-decoration: none; padding: 16px 48px; border-radius: 50px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 16px rgba(59, 184, 20, 0.3);">
+                              Reset Password
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
 
-          <hr style="margin: 30px 0;" />
+                      <p style="color: #9EBAAB; font-size: 13px; margin: 0 0 8px 0;">If the button doesn't work, copy and paste this link:</p>
+                      <p style="background: #f8faf8; padding: 14px 16px; border-radius: 8px; word-break: break-all; font-size: 12px; color: #5C8A78; margin: 0 0 32px 0; font-family: 'Courier New', monospace; border: 1px solid #e8f2ed;">
+                        ${link}
+                      </p>
 
-          <p><strong>Security Notice:</strong></p>
-          <ul>
-            <li>This link will expire in 1 hour for security purposes</li>
-            <li>If you didn't request this password reset, please ignore this email</li>
-            <li>Your password will remain unchanged unless you click the link above</li>
-          </ul>
-
-          <p>If you need help, contact the  EcoCue support team at <a href="mailto:${process.env.ADMIN_SUPPORT_EMAIL}">${process.env.ADMIN_SUPPORT_EMAIL}</a>.</p>
-
-          <p>Best regards,<br/>The  EcoCue Team</p>
-        </div>
+                      <div style="background: linear-gradient(135deg, #fff8f0 0%, #fff5eb 100%); border-radius: 12px; padding: 20px; border-left: 4px solid #E67E22;">
+                        <p style="color: #2B4724; margin: 0 0 12px 0; font-size: 14px; font-weight: 600;">Security Notice</p>
+                        <ul style="color: #5C8A78; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+                          <li>This link expires in 1 hour</li>
+                          <li>If you didn't request this, ignore this email</li>
+                          <li>Your password won't change until you click the link</li>
+                        </ul>
+                      </div>
+                    </td>
+                  </tr>
+                  <!-- Footer -->
+                  <tr>
+                    <td style="background-color: #f8faf8; padding: 24px 40px; border-top: 1px solid #e8f2ed;">
+                      <p style="color: #9EBAAB; font-size: 12px; margin: 0;">
+                        Need help? Contact us at <a href="mailto:${process.env.ADMIN_SUPPORT_EMAIL}" style="color: #3BB814; text-decoration: none;">${process.env.ADMIN_SUPPORT_EMAIL}</a>
+                      </p>
+                    </td>
+                  </tr>
+                  <!-- Copyright -->
+                  <tr>
+                    <td style="padding: 20px 40px; text-align: center;">
+                      <p style="color: #9EBAAB; font-size: 11px; margin: 0;">© 2025 EcoCue. All rights reserved.</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
       `,
     };
 
@@ -876,38 +926,96 @@ export const deleteAccount = async (req, res) => {
       const mailOptions = {
         from: process.env.EMAIL_USER,
         to: email,
-        subject: "Account Deletion Confirmation -  EcoCue",
+        subject: "Account Deleted - EcoCue",
         html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-              <h1 style="color: white; margin: 0;">Account Deleted</h1>
-            </div>
-            <div style="padding: 30px; background: #f5f5f5;">
-              <p style="color: #333; font-size: 16px;">Hi ${
-                userData.name || "User"
-              },</p>
-              <p style="color: #666; line-height: 1.6;">
-                Your  EcoCue account has been successfully deleted. All your data, including profile information, posts, and activity logs have been permanently removed from our servers.
-              </p>
-              <div style="background: white; padding: 20px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #667eea;">
-                <p style="margin: 0; color: #333;"><strong>What was deleted:</strong></p>
-                <ul style="color: #666; margin: 10px 0;">
-                  <li>Profile information and pictures</li>
-                  <li>All posts and media files</li>
-                  <li>Activity logs and daily records</li>
-                  <li>Gamification data</li>
-                  <li>Onboarding responses</li>
-                </ul>
-              </div>
-              <p style="color: #666; line-height: 1.6;">
-                If you have any questions or concerns, please don't hesitate to reach out to our support team.
-              </p>
-              <p style="color: #999; font-size: 12px; margin-top: 30px;">
-                Best regards,<br>
-                The  EcoCue Team
-              </p>
-            </div>
-          </div>
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          </head>
+          <body style="margin: 0; padding: 0; background-color: #f4f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f4; padding: 40px 20px;">
+              <tr>
+                <td align="center">
+                  <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(43, 71, 36, 0.08);">
+                    <!-- Header -->
+                    <tr>
+                      <td style="background: linear-gradient(135deg, #5C8A78 0%, #2B4724 100%); padding: 40px 40px; text-align: center;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                          <tr>
+                            <td align="center">
+                              <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">EcoCue</h1>
+                              <p style="color: rgba(255, 255, 255, 0.85); margin: 12px 0 0 0; font-size: 14px; font-weight: 400;">Account Deleted</p>
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <!-- Body -->
+                    <tr>
+                      <td style="padding: 48px 40px;">
+                        <h2 style="color: #2B4724; margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">Goodbye, ${userData.name || "User"}</h2>
+                        <p style="color: #5C8A78; margin: 0 0 32px 0; font-size: 16px; line-height: 1.5;">Your EcoCue account has been successfully deleted. All your data has been permanently removed from our servers.</p>
+
+                        <div style="background: #f8faf8; border-radius: 12px; padding: 24px; margin-bottom: 32px; border-left: 4px solid #5C8A78;">
+                          <p style="color: #2B4724; margin: 0 0 16px 0; font-size: 15px; font-weight: 600;">What was deleted:</p>
+                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                            <tr>
+                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                                <span style="margin-right: 8px;">•</span> Profile information and pictures
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                                <span style="margin-right: 8px;">•</span> All posts and media files
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                                <span style="margin-right: 8px;">•</span> Activity logs and daily records
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                                <span style="margin-right: 8px;">•</span> Gamification data and badges
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                                <span style="margin-right: 8px;">•</span> Onboarding responses
+                              </td>
+                            </tr>
+                          </table>
+                        </div>
+
+                        <div style="background: linear-gradient(135deg, #f0f7ec 0%, #e8f5e0 100%); border-radius: 12px; padding: 24px; text-align: center;">
+                          <p style="color: #2B4724; margin: 0; font-size: 15px; line-height: 1.6;">
+                            Thank you for being part of our eco-conscious community. We hope to see you again someday.
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                    <!-- Footer -->
+                    <tr>
+                      <td style="background-color: #f8faf8; padding: 24px 40px; border-top: 1px solid #e8f2ed;">
+                        <p style="color: #9EBAAB; font-size: 12px; margin: 0;">
+                          Questions? Reach out to our support team anytime.
+                        </p>
+                      </td>
+                    </tr>
+                    <!-- Copyright -->
+                    <tr>
+                      <td style="padding: 20px 40px; text-align: center;">
+                        <p style="color: #9EBAAB; font-size: 11px; margin: 0;">© 2025 EcoCue. All rights reserved.</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </body>
+          </html>
         `,
       };
 

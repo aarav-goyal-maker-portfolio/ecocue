@@ -245,14 +245,14 @@ class _DailyLogPageState extends State<DailyLogPage> {
       appBar: AppBar(
         backgroundColor: context.dashboardBackground,
         elevation: 0,
-        centerTitle: false,
+        centerTitle: true,
         automaticallyImplyLeading: false,
         title: Text(
           'Daily Log - ${_formatDateForTitle(now)}',
           style: TextStyle(
             fontFamily: 'Lexend',
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
             color: context.communityPostContent,
           ),
         ),
@@ -266,16 +266,16 @@ class _DailyLogPageState extends State<DailyLogPage> {
   }
 
   Widget _buildSubmittedState() {
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
-          const SizedBox(height: 60),
+          const SizedBox(height: 24),
 
-          // Success icon with gradient background
+          // Success icon with gradient background (smaller)
           Container(
-            width: 120,
-            height: 120,
+            width: 80,
+            height: 80,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
@@ -286,28 +286,28 @@ class _DailyLogPageState extends State<DailyLogPage> {
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF4CAF50).withOpacity(0.3),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
-            child: const Icon(Icons.check_rounded, color: Colors.white, size: 60),
+            child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
           ),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 20),
 
           // Main message
           Text(
             "Today's log submitted!",
             style: TextStyle(
               fontFamily: 'Lexend',
-              fontSize: 26,
+              fontSize: 24,
               fontWeight: FontWeight.bold,
               color: context.communityPostContent,
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
           // Sub message
           Text(
@@ -315,17 +315,17 @@ class _DailyLogPageState extends State<DailyLogPage> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Lexend',
-              fontSize: 16,
+              fontSize: 15,
               color: context.communityPostContent.withOpacity(0.7),
             ),
           ),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
 
           // Carbon footprint result card
           if (_todayLog != null) _buildTodayFootprintCard(),
 
-          const SizedBox(height: 40),
+          const Spacer(),
 
           // View History button
           SizedBox(
@@ -354,25 +354,17 @@ class _DailyLogPageState extends State<DailyLogPage> {
           ),
 
           const SizedBox(height: 16),
-
-          // Secondary button to go to dashboard
-          TextButton(
-            onPressed: () => context.go('/dashboard'),
-            child: Text(
-              'Back to Dashboard',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 14,
-                color: context.communityPostContent.withOpacity(0.7),
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
 
   Widget _buildTodayFootprintCard() {
+    final total = _todayLog!.calculatedDailyCarbonFootprint;
+    final transport = _todayLog!.carbonBreakdown.transport;
+    final diet = _todayLog!.carbonBreakdown.diet;
+    final energy = _todayLog!.carbonBreakdown.electricity;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -404,69 +396,116 @@ class _DailyLogPageState extends State<DailyLogPage> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                _todayLog!.calculatedDailyCarbonFootprint.toStringAsFixed(1),
+                total.toStringAsFixed(1),
                 style: TextStyle(
                   fontFamily: 'Lexend',
-                  fontSize: 48,
+                  fontSize: 44,
                   fontWeight: FontWeight.bold,
                   color: context.communityPostContent,
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   ' kg CO₂',
                   style: TextStyle(
                     fontFamily: 'Lexend',
-                    fontSize: 18,
+                    fontSize: 16,
                     color: context.communityPostContent.withOpacity(0.7),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          // Breakdown row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _buildBreakdownItem('Transport', _todayLog!.carbonBreakdown.transport, const Color(0xFF4CAF50)),
-              _buildBreakdownItem('Diet', _todayLog!.carbonBreakdown.diet, const Color(0xFFFF9800)),
-              _buildBreakdownItem('Energy', _todayLog!.carbonBreakdown.electricity, const Color(0xFF2196F3)),
-            ],
+          const SizedBox(height: 20),
+          // Breakdown bars
+          _buildBreakdownBar(
+            icon: Icons.directions_car_rounded,
+            label: 'Transport',
+            value: transport,
+            total: total,
+            color: const Color(0xFF4CAF50),
+          ),
+          const SizedBox(height: 12),
+          _buildBreakdownBar(
+            icon: Icons.restaurant_rounded,
+            label: 'Diet',
+            value: diet,
+            total: total,
+            color: const Color(0xFFFF9800),
+          ),
+          const SizedBox(height: 12),
+          _buildBreakdownBar(
+            icon: Icons.bolt_rounded,
+            label: 'Energy',
+            value: energy,
+            total: total,
+            color: const Color(0xFF2196F3),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBreakdownItem(String label, double value, Color color) {
-    return Column(
+  Widget _buildBreakdownBar({
+    required IconData icon,
+    required String label,
+    required double value,
+    required double total,
+    required Color color,
+  }) {
+    final percentage = total > 0 ? (value / total * 100) : 0.0;
+
+    return Row(
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
+            color: color.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(8),
           ),
+          child: Icon(icon, size: 16, color: color),
         ),
-        const SizedBox(height: 4),
-        Text(
-          '${value.toStringAsFixed(1)} kg',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: context.communityPostContent,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            fontSize: 12,
-            color: context.communityPostContent.withOpacity(0.6),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: context.communityPostContent.withOpacity(0.85),
+                    ),
+                  ),
+                  Text(
+                    '${value.toStringAsFixed(1)} kg',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: percentage / 100,
+                  backgroundColor: context.communityPostContent.withOpacity(0.08),
+                  valueColor: AlwaysStoppedAnimation(color),
+                  minHeight: 6,
+                ),
+              ),
+            ],
           ),
         ),
       ],
