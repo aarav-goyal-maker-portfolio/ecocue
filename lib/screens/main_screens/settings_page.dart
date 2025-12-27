@@ -31,11 +31,18 @@ class _SettingsPageState extends State<SettingsPage> {
   Map<String, dynamic>? userProfile;
   bool isLoading = true;
 
+  // Notification preferences
+  bool _dailyLogReminders = true;
+  bool _challengeUpdates = true;
+  bool _gamificationMilestones = true;
+  bool _prefsLoading = false;
+
   @override
   void initState() {
     super.initState();
     _loadUserProfile();
     _loadNotificationPreference();
+    _loadNotificationPreferences();
   }
 
   Future<void> _loadNotificationPreference() async {
@@ -55,6 +62,87 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     } catch (e) {
       // Default to true if we can't load preference
+    }
+  }
+
+  /// Load notification preferences from backend
+  Future<void> _loadNotificationPreferences() async {
+    try {
+      setState(() => _prefsLoading = true);
+      final prefs = await ApiService.getNotificationPreferences();
+      if (prefs != null && mounted) {
+        setState(() {
+          _dailyLogReminders = prefs['dailyLogReminders'] ?? true;
+          _challengeUpdates = prefs['challengeUpdates'] ?? true;
+          _gamificationMilestones = prefs['gamificationMilestones'] ?? true;
+          _prefsLoading = false;
+        });
+      } else {
+        setState(() => _prefsLoading = false);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _prefsLoading = false);
+    }
+  }
+
+  /// Update a specific notification preference
+  Future<void> _updateNotificationPreference(String key, bool value) async {
+    // Optimistically update UI
+    setState(() {
+      switch (key) {
+        case 'dailyLogReminders':
+          _dailyLogReminders = value;
+          break;
+        case 'challengeUpdates':
+          _challengeUpdates = value;
+          break;
+        case 'gamificationMilestones':
+          _gamificationMilestones = value;
+          break;
+      }
+    });
+
+    try {
+      final success = await ApiService.updateNotificationPreferences({key: value});
+      if (!success && mounted) {
+        // Revert on failure
+        setState(() {
+          switch (key) {
+            case 'dailyLogReminders':
+              _dailyLogReminders = !value;
+              break;
+            case 'challengeUpdates':
+              _challengeUpdates = !value;
+              break;
+            case 'gamificationMilestones':
+              _gamificationMilestones = !value;
+              break;
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update preference', style: TextStyle(fontFamily: 'Lexend')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      // Revert on error
+      if (mounted) {
+        setState(() {
+          switch (key) {
+            case 'dailyLogReminders':
+              _dailyLogReminders = !value;
+              break;
+            case 'challengeUpdates':
+              _challengeUpdates = !value;
+              break;
+            case 'gamificationMilestones':
+              _gamificationMilestones = !value;
+              break;
+          }
+        });
+      }
     }
   }
 
@@ -872,7 +960,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
               // Notifications Toggle
               Container(
-                margin: EdgeInsets.only(bottom: 20),
+                margin: EdgeInsets.only(bottom: 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -894,6 +982,65 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
               ),
+
+              // Notification Preferences (shown when notifications are enabled)
+              if (notificationsEnabled) ...[
+                Container(
+                  margin: EdgeInsets.only(bottom: 20),
+                  padding: EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white.withOpacity(0.05)
+                        : Colors.black.withOpacity(0.03),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: _prefsLoading
+                      ? Center(
+                          child: SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Notification Types',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                                color: context.communityPostContent.withOpacity(0.7),
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            _buildNotificationPrefRow(
+                              'Daily Log Reminders',
+                              'Remind me if I forget to log',
+                              _dailyLogReminders,
+                              (value) => _updateNotificationPreference('dailyLogReminders', value),
+                            ),
+                            SizedBox(height: 12),
+                            _buildNotificationPrefRow(
+                              'Challenge Updates',
+                              'New challenges and completions',
+                              _challengeUpdates,
+                              (value) => _updateNotificationPreference('challengeUpdates', value),
+                            ),
+                            SizedBox(height: 12),
+                            _buildNotificationPrefRow(
+                              'Achievements',
+                              'Level ups and badges earned',
+                              _gamificationMilestones,
+                              (value) => _updateNotificationPreference('gamificationMilestones', value),
+                            ),
+                          ],
+                        ),
+                ),
+              ] else ...[
+                SizedBox(height: 8),
+              ],
 
               // Theme Toggle
               ThemToggleSection(),
@@ -936,6 +1083,58 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildNotificationPrefRow(
+    String title,
+    String subtitle,
+    bool value,
+    Function(bool) onChanged,
+  ) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.w500,
+                  fontSize: 15,
+                  color: context.communityPostContent,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 12,
+                  color: context.communityPostContent.withAlpha(153),
+                ),
+              ),
+            ],
+          ),
+        ),
+        FlutterSwitch(
+          value: value,
+          onToggle: onChanged,
+          width: 44,
+          height: 26,
+          toggleSize: 22,
+          activeColor: context.switchActiveColor,
+          inactiveColor: context.switchInactiveColor,
+          activeToggleColor: Colors.white,
+          inactiveToggleColor: Colors.white,
+          borderRadius: 13,
+          padding: 2,
+          duration: Duration(milliseconds: 200),
+        ),
+      ],
     );
   }
 

@@ -2044,7 +2044,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   Widget _buildModernNumberInput(
       Map<String, dynamic> question, int questionIndex) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    int currentValue = selectedAnswers[questionIndex] ?? 0;
 
     // Determine if this is an electricity/kWh question or a simple number question
     final field = (question['field'] ?? '').toString().toLowerCase();
@@ -2053,6 +2052,15 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         field.contains('kwh') ||
         questionText.contains('electricity') ||
         questionText.contains('kwh');
+
+    // Determine if this is a household members question (should default to 1, not 0)
+    final isHouseholdQuestion = field.contains('household') ||
+        questionText.contains('household') ||
+        questionText.contains('people') ||
+        questionText.contains('members');
+
+    // Default to 1 for household questions, 0 for others
+    int currentValue = selectedAnswers[questionIndex] ?? (isHouseholdQuestion ? 1 : 0);
 
     return SingleChildScrollView(
       child: Column(
@@ -2090,6 +2098,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           else
             _SimpleNumberStepper(
               value: currentValue,
+              min: isHouseholdQuestion ? 1 : 0,
               accentColor: accentColor,
               onChanged: (value) {
                 setState(() {

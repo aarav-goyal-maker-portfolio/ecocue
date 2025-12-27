@@ -199,7 +199,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
     try {
       final response = await http.post(
         Uri.parse(
-          'https://bckn.bytespheredigital.com/api/auth/resend-verification',
+          'https://bckn.bytespheredigital.com/api/auth/resend-verification-email',
         ),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'email': widget.email}),

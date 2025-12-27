@@ -1,3 +1,4 @@
+import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/core/provider/connectivity_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/challenge_provider.dart';
@@ -80,7 +81,10 @@ class _AppWithRouter extends StatelessWidget {
     // Get AuthProvider once - don't recreate router on theme changes
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final router = AppRouter.createRouter(authProvider);
-    
+
+    // Store router reference globally for deep linking from notifications
+    globalRouter = router;
+
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return MaterialApp.router(

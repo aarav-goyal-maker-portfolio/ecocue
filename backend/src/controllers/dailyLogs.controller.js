@@ -4,6 +4,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { calculateCarbonFootprintFromDailyLog } from "../utils/carbonLogic.js";
 import { updateGamificationAfterDailyLog } from "./gamification.controller.js";
 import { updateChallengeProgressFixed } from "./challenges.controller.fixed.js";
+import NotificationService from "../services/notification.service.js";
 
 const db = getFirestore();
 
@@ -505,7 +506,9 @@ const updateDailyLogStreak = async (uid, currentDate) => {
     }
 
     // Update level based on new points
+    const previousLevel = gamificationData.level || 1;
     updateData.level = Math.floor(finalEcoPoints / 100) + 1;
+    const leveledUp = updateData.level > previousLevel;
 
     // Add new badge to general badges list if earned
     if (badgeAwarded) {
@@ -547,6 +550,65 @@ const updateDailyLogStreak = async (uid, currentDate) => {
         badgeAwarded || "none"
       }`
     );
+
+    // Reset reminder counters when user submits a daily log
+    try {
+      await db.collection("users").doc(uid).update({
+        remindersSentCount: 0,
+        lastReminderSent: null,
+      });
+      console.log(`🔄 Reset reminder counters for ${uid}`);
+    } catch (resetError) {
+      // Don't fail the submission if reset fails
+      console.log(`⚠️ Could not reset reminder counters: ${resetError.message}`);
+    }
+
+    // Send notifications for gamification milestones (async, don't block)
+    try {
+      // Check notification preferences
+      const userDoc = await db.collection("users").doc(uid).get();
+      const prefs = userDoc.exists
+        ? userDoc.data().notificationPreferences || {}
+        : {};
+
+      if (prefs.enabled !== false && prefs.gamificationMilestones !== false) {
+        // Level up notification
+        if (leveledUp) {
+          const content = NotificationService.getNotificationContent("level_up", {
+            level: updateData.level,
+          });
+          NotificationService.sendNotification(uid, {
+            title: content.title,
+            body: content.body,
+            deepLink: content.deepLink,
+            data: { type: "level_up", level: String(updateData.level) },
+          }).catch((err) =>
+            console.log(`⚠️ Level-up notification failed: ${err.message}`)
+          );
+          console.log(`🎉 Level up notification queued for ${uid}: Level ${updateData.level}`);
+        }
+
+        // Badge earned notification
+        if (badgeAwarded) {
+          const badgeName = NotificationService.formatBadgeName(badgeAwarded);
+          const content = NotificationService.getNotificationContent("badge_earned", {
+            badgeName,
+          });
+          NotificationService.sendNotification(uid, {
+            title: content.title,
+            body: content.body,
+            deepLink: content.deepLink,
+            data: { type: "badge_earned", badge: badgeAwarded },
+          }).catch((err) =>
+            console.log(`⚠️ Badge notification failed: ${err.message}`)
+          );
+          console.log(`🏆 Badge notification queued for ${uid}: ${badgeName}`);
+        }
+      }
+    } catch (notifError) {
+      // Don't fail the submission if notification fails
+      console.log(`⚠️ Notification error: ${notifError.message}`);
+    }
 
     return {
       success: true,

@@ -208,4 +208,107 @@ class ApiService {
     }
     return responseData;
   }
+
+  // ==================== Notification API Methods ====================
+
+  /// Register FCM token with the backend
+  static Future<bool> registerFcmToken(String token) async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/notifications/token',
+        method: 'POST',
+        body: {'token': token},
+      );
+
+      if (response != null && response.statusCode == 200) {
+        print('FCM token registered successfully');
+        return true;
+      }
+      print('Failed to register FCM token: ${response?.statusCode}');
+      return false;
+    } catch (e) {
+      print('Error registering FCM token: $e');
+      return false;
+    }
+  }
+
+  /// Remove FCM token from the backend (on logout)
+  static Future<bool> removeFcmToken() async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/notifications/token',
+        method: 'DELETE',
+      );
+
+      if (response != null && response.statusCode == 200) {
+        print('FCM token removed successfully');
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('Error removing FCM token: $e');
+      return false;
+    }
+  }
+
+  /// Get notification preferences from the backend
+  static Future<Map<String, dynamic>?> getNotificationPreferences() async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/notifications/preferences',
+        method: 'GET',
+      );
+
+      if (response != null && response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+        return responseData['preferences'];
+      }
+      return null;
+    } catch (e) {
+      print('Error getting notification preferences: $e');
+      return null;
+    }
+  }
+
+  /// Update notification preferences on the backend
+  static Future<bool> updateNotificationPreferences(
+    Map<String, bool> preferences,
+  ) async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/notifications/preferences',
+        method: 'PUT',
+        body: {'preferences': preferences},
+      );
+
+      if (response != null && response.statusCode == 200) {
+        print('Notification preferences updated successfully');
+        return true;
+      }
+      print('Failed to update notification preferences: ${response?.statusCode}');
+      return false;
+    } catch (e) {
+      print('Error updating notification preferences: $e');
+      return false;
+    }
+  }
+
+  /// Send a test notification (for debugging)
+  static Future<bool> sendTestNotification() async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/notifications/test',
+        method: 'POST',
+      );
+
+      if (response != null && response.statusCode == 200) {
+        print('Test notification sent successfully');
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('Error sending test notification: $e');
+      return false;
+    }
+  }
 }

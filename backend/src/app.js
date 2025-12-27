@@ -19,6 +19,7 @@ import socialFeedRoutes from "./routes/socialFeed.routes.js";
 import challengesRoutes from "./routes/challenges.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import climateNewsRoutes from "./routes/climateNews.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -43,6 +44,7 @@ app.use("/api/feed", socialFeedRoutes);
 app.use("/api/challenges", challengesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/news", climateNewsRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // Email verification success page
 app.get("/email-verified", (req, res) => {

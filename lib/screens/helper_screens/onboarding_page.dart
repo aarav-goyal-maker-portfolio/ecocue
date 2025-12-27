@@ -508,35 +508,41 @@ class _Page2 extends StatelessWidget {
                           height: 0.9,
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16, left: 4),
-                        child: Text(
-                          't',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 48,
-                            fontWeight: FontWeight.w700,
-                            color: accentGreen,
-                            height: 1,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
               ),
+
+              // Unit label
+              Transform.translate(
+                offset: Offset(0, 20 * (1 - textT)),
+                child: Opacity(
+                  opacity: textT,
+                  child: Text(
+                    'tonnes of CO\u2082 equivalent',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 24,
+                      fontWeight: FontWeight.w500,
+                      color: textColor.withAlpha(180),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 8),
 
               Transform.translate(
                 offset: Offset(0, 20 * (1 - textT)),
                 child: Opacity(
                   opacity: textT,
                   child: Text(
-                    'CO\u2082e per person, per year',
+                    'per person, per year',
                     style: TextStyle(
                       fontFamily: 'Lexend',
                       fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      color: textColor.withAlpha(150),
+                      fontWeight: FontWeight.w400,
+                      color: textColor.withAlpha(120),
                     ),
                   ),
                 ),
