@@ -308,8 +308,7 @@ export const login = async (req, res, next) => {
       user.profilePictureUrl
     );
 
-    // DEBUG: Log token for testing notifications (remove in production)
-    console.log(`\n🔑 ACCESS TOKEN FOR ${user.email}:\n${access_Token}\n`);
+    // NOTE: Do not log access tokens.
 
     return sendSuccessResponse(res, 200, "Login successful!", {
       accessToken: access_Token,
@@ -489,8 +488,7 @@ export const socialLogin = async (req, res, next) => {
 
     const { idToken: accessToken, refreshToken, expiresIn } = response.data;
 
-    // DEBUG: Log token for testing notifications (remove in production)
-    console.log(`\n🔑 ACCESS TOKEN FOR ${userDoc.email}:\n${accessToken}\n`);
+    // NOTE: Do not log access tokens.
 
     return res.status(200).json({
       success: true,
