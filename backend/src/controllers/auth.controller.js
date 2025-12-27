@@ -288,6 +288,20 @@ export const login = async (req, res, next) => {
     );
     const user = await getUserByEmail(email);
 
+    // Check if this is the first login after email verification
+    // If Firestore doesn't have emailVerified=true yet, update it and send welcome email
+    if (!user.emailVerified) {
+      await updateEmailVerificationStatus(userRecord.uid, true);
+
+      // Send welcome email (don't fail login if email fails)
+      try {
+        await sendWelcomeEmail(user.email, user.name);
+        console.log(`✅ Welcome email sent to ${user.email}`);
+      } catch (welcomeEmailError) {
+        console.error("Error sending welcome email:", welcomeEmailError);
+      }
+    }
+
     const profileComplete = !!(
       user.name &&
       user.gender &&
@@ -924,7 +938,7 @@ export const deleteAccount = async (req, res) => {
       });
 
       const mailOptions = {
-        from: process.env.GMAIL_USER,
+        from: `"EcoCue" <${process.env.GMAIL_USER}>`,
         to: email,
         subject: "Account Deleted - EcoCue",
         html: `
