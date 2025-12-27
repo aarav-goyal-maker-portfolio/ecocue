@@ -73,9 +73,9 @@ class SchedulerService {
       }
     );
 
-    // Daily log reminder job (runs at 10:45 PM Dubai time daily)
+    // Daily log reminder job (runs at 1:50 AM Dubai time daily)
     const dailyLogReminderJob = cron.schedule(
-      "45 22 * * *",
+      "50 1 * * *",
       async () => {
         await this.runDailyLogReminders();
       },
@@ -113,7 +113,7 @@ class SchedulerService {
       {
         name: "Daily Log Reminders",
         job: dailyLogReminderJob,
-        schedule: "10:45 PM Dubai time daily",
+        schedule: "1:50 AM Dubai time daily",
         isActive: true,
       }
     );
