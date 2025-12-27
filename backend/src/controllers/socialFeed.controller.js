@@ -773,7 +773,7 @@ export const getAllPosts = async (req, res) => {
       }
     });
 
-    // Fetch all comments for all posts in parallel
+    // Fetch the 3 most recent comments for each post (will be reversed for chronological display)
     const commentsPromises = snapshot.docs.map((doc) =>
       db
         .collection("posts")
@@ -858,7 +858,7 @@ export const getAllPosts = async (req, res) => {
         userName,
         userProfilePicture,
         isLikedByUser,
-        recentComments: comments,
+        recentComments: comments.reverse(), // Reverse for chronological order (oldest first)
         hasMoreComments: postData.commentsCount > 3,
       };
     });
@@ -887,7 +887,7 @@ export const getPostComments = async (req, res) => {
       .collection("posts")
       .doc(postId)
       .collection("comments")
-      .orderBy("createdAt", "desc")
+      .orderBy("createdAt", "asc")
       .limit(parseInt(limit));
 
     if (lastCommentId) {
