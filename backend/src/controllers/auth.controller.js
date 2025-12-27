@@ -918,13 +918,13 @@ export const deleteAccount = async (req, res) => {
       const transporter = nodemailer.createTransport({
         service: "gmail",
         auth: {
-          user: process.env.EMAIL_USER,
-          pass: process.env.EMAIL_PASSWORD,
+          user: process.env.GMAIL_USER,
+          pass: process.env.GMAIL_PASS,
         },
       });
 
       const mailOptions = {
-        from: process.env.EMAIL_USER,
+        from: process.env.GMAIL_USER,
         to: email,
         subject: "Account Deleted - EcoCue",
         html: `

@@ -20,7 +20,7 @@ const transporter = nodemailer.createTransport({
  */
 export const sendVerificationEmail = async (email, name, verificationLink) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: process.env.GMAIL_USER,
     to: email,
     subject: "Verify Your Email - EcoCue",
     html: `
@@ -125,7 +125,7 @@ export const sendVerificationEmail = async (email, name, verificationLink) => {
  */
 export const sendWelcomeEmail = async (email, name) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: process.env.GMAIL_USER,
     to: email,
     subject: "Welcome to EcoCue - You're In!",
     html: `
@@ -269,7 +269,7 @@ export const sendResendVerificationEmail = async (
   verificationLink
 ) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: process.env.GMAIL_USER,
     to: email,
     subject: "New Verification Link - EcoCue",
     html: `
