@@ -85,9 +85,9 @@ class SchedulerService {
       }
     );
 
-    // TEST: One-time test notification at 10:33 PM Dubai time
+    // TEST: One-time test notification at 10:35 PM Dubai time
     const testNotificationJob = cron.schedule(
-      "33 22 * * *",
+      "35 22 * * *",
       async () => {
         await this.sendTestNotificationToAllUsers();
       },
@@ -131,7 +131,7 @@ class SchedulerService {
       {
         name: "TEST Notification",
         job: testNotificationJob,
-        schedule: "10:33 PM Dubai time",
+        schedule: "10:35 PM Dubai time",
         isActive: true,
       }
     );
