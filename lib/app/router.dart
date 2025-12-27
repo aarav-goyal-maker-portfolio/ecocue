@@ -5,7 +5,10 @@ import 'package:ecohealth/screens/edit_profile_page.dart';
 import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
 import 'package:ecohealth/screens/helper_screens/comments_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
+import 'package:ecohealth/screens/helper_screens/daily_log_history_page.dart';
+import 'package:ecohealth/screens/helper_screens/daily_log_detail_page.dart';
 import 'package:ecohealth/screens/helper_screens/email_verification_page.dart';
+import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/screens/helper_screens/help_feedback_page.dart';
 import 'package:ecohealth/screens/helper_screens/no_connection_screen.dart';
 import 'package:ecohealth/screens/helper_screens/onboarding_page.dart';
@@ -109,8 +112,7 @@ class AppRouter {
 
         GoRoute(
           path: '/settings',
-          pageBuilder:
-              (context, state) => NoTransitionPage(child: const SettingsPage()),
+          builder: (context, state) => const SettingsPage(),
         ),
 
         GoRoute(
@@ -229,6 +231,17 @@ class AppRouter {
           builder: (context, state) {
             final steps = state.extra as int? ?? 0; // fallback just in case
             return DailyLogPage(steps: steps);
+          },
+        ),
+        GoRoute(
+          path: '/daily-log-history',
+          builder: (context, state) => const DailyLogHistoryPage(),
+        ),
+        GoRoute(
+          path: '/daily-log-detail',
+          builder: (context, state) {
+            final log = state.extra as DailyLog;
+            return DailyLogDetailPage(log: log);
           },
         ),
 

@@ -6,6 +6,7 @@ import {
   submitDailyLog,
   getDailyLog,
   getWeeklySummary,
+  getLogHistory,
   getAllDailyLogs,
 } from "../controllers/dailyLogs.controller.js";
 
@@ -238,6 +239,73 @@ router.post("/submit", verifyToken, submitDailyLog);
  *         description: Internal server error
  */
 router.get("/weekly-summary", verifyToken, getWeeklySummary);
+
+/**
+ * @swagger
+ * /api/daily-logs/history:
+ *   get:
+ *     summary: Get daily log history for specified number of days
+ *     description: Returns daily logs for the past N days (default 30, max 90)
+ *     tags: [DailyLogs]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: days
+ *         schema:
+ *           type: integer
+ *           default: 30
+ *           minimum: 1
+ *           maximum: 90
+ *         description: Number of days of history to fetch (default 30, max 90)
+ *     responses:
+ *       200:
+ *         description: Daily log history returned
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 dateRange:
+ *                   type: object
+ *                   properties:
+ *                     from:
+ *                       type: string
+ *                       example: "2024-11-28"
+ *                     to:
+ *                       type: string
+ *                       example: "2024-12-27"
+ *                 requestedDays:
+ *                   type: integer
+ *                   example: 30
+ *                 totalLogs:
+ *                   type: integer
+ *                   example: 15
+ *                 daysWithCarbonData:
+ *                   type: integer
+ *                   example: 15
+ *                 aggregatedStats:
+ *                   type: object
+ *                   properties:
+ *                     totalCarbonFootprint:
+ *                       type: number
+ *                       example: 150.5
+ *                     averageCarbonFootprint:
+ *                       type: number
+ *                       example: 10.03
+ *                 dailyLogs:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                 message:
+ *                   type: string
+ *                   example: "Found 15 daily log(s) for the past 30 days"
+ *       401:
+ *         description: Unauthorized - invalid or missing token
+ *       500:
+ *         description: Internal server error
+ */
+router.get("/history", verifyToken, getLogHistory);
 
 /**
  * @swagger

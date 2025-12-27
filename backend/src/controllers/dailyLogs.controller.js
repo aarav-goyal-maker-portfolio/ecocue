@@ -276,6 +276,72 @@ export const getWeeklySummary = async (req, res) => {
   }
 };
 
+// GET /api/daily-logs/history?days=30
+export const getLogHistory = async (req, res) => {
+  const { uid } = req.user;
+  const days = parseInt(req.query.days) || 30; // Default to 30 days
+
+  // Limit to max 90 days for performance
+  const limitedDays = Math.min(Math.max(days, 1), 90);
+
+  const today = new Date();
+  const startDate = new Date();
+  startDate.setDate(today.getDate() - (limitedDays - 1)); // -29 for 30 days including today
+
+  try {
+    const snapshot = await db
+      .collection("users")
+      .doc(uid)
+      .collection("dailyLogs")
+      .where("date", ">=", startDate.toISOString().split("T")[0])
+      .orderBy("date", "desc")
+      .get();
+
+    const logs = [];
+    let totalCarbonFootprint = 0;
+    let daysWithData = 0;
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      logs.push(data);
+
+      if (data.calculatedDailyCarbonFootprint) {
+        totalCarbonFootprint += data.calculatedDailyCarbonFootprint;
+        daysWithData++;
+      }
+    });
+
+    const averageCarbonFootprint =
+      daysWithData > 0
+        ? parseFloat((totalCarbonFootprint / daysWithData).toFixed(2))
+        : 0;
+
+    const response = {
+      dateRange: {
+        from: startDate.toISOString().split("T")[0],
+        to: today.toISOString().split("T")[0],
+      },
+      requestedDays: limitedDays,
+      totalLogs: logs.length,
+      daysWithCarbonData: daysWithData,
+      aggregatedStats: {
+        totalCarbonFootprint: parseFloat(totalCarbonFootprint.toFixed(2)),
+        averageCarbonFootprint,
+      },
+      dailyLogs: logs,
+      message:
+        logs.length === 0
+          ? `No daily logs found for the past ${limitedDays} days`
+          : `Found ${logs.length} daily log(s) for the past ${limitedDays} days`,
+    };
+
+    res.status(200).json(response);
+  } catch (err) {
+    console.error("Error fetching log history:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 // GET /api/daily-logs/all (Debug endpoint)
 export const getAllDailyLogs = async (req, res) => {
   const { uid } = req.user;

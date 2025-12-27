@@ -1,7 +1,7 @@
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
-import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +9,6 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:intl/intl.dart';
 
 class CarbonFootprintData {
   static const String _carbonFootprintKey = 'daily_carbon_footprint';
@@ -122,9 +121,46 @@ class _DailyLogPageState extends State<DailyLogPage> {
   bool segregatedWaste = false;
   bool isLoading = false;
 
+  // New state for submission check
+  bool _isCheckingSubmission = true;
+  bool _hasSubmittedToday = false;
+  DailyLog? _todayLog;
+
   @override
   void initState() {
     super.initState();
+    _checkTodaySubmission();
+  }
+
+  String _getCurrentDateString() {
+    final now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    return "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+  }
+
+  Future<void> _checkTodaySubmission() async {
+    try {
+      final today = _getCurrentDateString();
+      final log = await WeeklySummaryService.getDailyLog(today);
+      if (mounted) {
+        setState(() {
+          _hasSubmittedToday = log != null;
+          _todayLog = log;
+          _isCheckingSubmission = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isCheckingSubmission = false;
+        });
+      }
+    }
+  }
+
+  String _formatDateForTitle(DateTime date) {
+    final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return '${days[date.weekday - 1]}, ${date.day} ${months[date.month - 1]}';
   }
 
   // Distance options
@@ -202,24 +238,243 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+
     return Scaffold(
       backgroundColor: context.dashboardBackground,
       appBar: AppBar(
         backgroundColor: context.dashboardBackground,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.communityPostContent),
-          onPressed: () => Navigator.pop(context),
-        ),
         elevation: 0,
-        actions: const [
-          // EcoPoints widget with animations
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: AnimatedEcoPointsWidget(showFloatingPoints: true),
+        centerTitle: false,
+        automaticallyImplyLeading: false,
+        title: Text(
+          'Daily Log - ${_formatDateForTitle(now)}',
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: context.communityPostContent,
+          ),
+        ),
+      ),
+      body: _isCheckingSubmission
+          ? const Center(child: CircularProgressIndicator())
+          : _hasSubmittedToday
+              ? _buildSubmittedState()
+              : _buildLogForm(),
+    );
+  }
+
+  Widget _buildSubmittedState() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          const SizedBox(height: 60),
+
+          // Success icon with gradient background
+          Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF4CAF50), Color(0xFF81C784)],
+              ),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF4CAF50).withOpacity(0.3),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: const Icon(Icons.check_rounded, color: Colors.white, size: 60),
+          ),
+
+          const SizedBox(height: 32),
+
+          // Main message
+          Text(
+            "Today's log submitted!",
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: context.communityPostContent,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Sub message
+          Text(
+            'Check back tomorrow to log your next day',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 16,
+              color: context.communityPostContent.withOpacity(0.7),
+            ),
+          ),
+
+          const SizedBox(height: 32),
+
+          // Carbon footprint result card
+          if (_todayLog != null) _buildTodayFootprintCard(),
+
+          const SizedBox(height: 40),
+
+          // View History button
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton.icon(
+              onPressed: () => context.push('/daily-log-history'),
+              icon: const Icon(Icons.history_rounded, size: 22),
+              label: const Text(
+                'View Previous Logs',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: context.communityPostContent,
+                foregroundColor: context.dashboardBackground,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 0,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Secondary button to go to dashboard
+          TextButton(
+            onPressed: () => context.go('/dashboard'),
+            child: Text(
+              'Back to Dashboard',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                color: context.communityPostContent.withOpacity(0.7),
+              ),
+            ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
+    );
+  }
+
+  Widget _buildTodayFootprintCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: context.trackCardBackground,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.trackCardBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            "Today's Carbon Footprint",
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              color: context.communityPostContent.withOpacity(0.7),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _todayLog!.calculatedDailyCarbonFootprint.toStringAsFixed(1),
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 48,
+                  fontWeight: FontWeight.bold,
+                  color: context.communityPostContent,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  ' kg CO₂',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 18,
+                    color: context.communityPostContent.withOpacity(0.7),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Breakdown row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildBreakdownItem('Transport', _todayLog!.carbonBreakdown.transport, const Color(0xFF4CAF50)),
+              _buildBreakdownItem('Diet', _todayLog!.carbonBreakdown.diet, const Color(0xFFFF9800)),
+              _buildBreakdownItem('Energy', _todayLog!.carbonBreakdown.electricity, const Color(0xFF2196F3)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBreakdownItem(String label, double value, Color color) {
+    return Column(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${value.toStringAsFixed(1)} kg',
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: context.communityPostContent,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 12,
+            color: context.communityPostContent.withOpacity(0.6),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLogForm() {
+    return SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,7 +574,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
             const SizedBox(height: 20),
           ],
         ),
-      ),
     );
   }
 
@@ -390,22 +644,20 @@ class _DailyLogPageState extends State<DailyLogPage> {
         if (!mounted) {
           return;
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Log submitted successfully! Carbon footprint: ${(responseData['carbonFootprint'] as num).toDouble().toStringAsFixed(2)} kg CO2',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
+
+        // Clear cache and refresh to show submitted state
+        WeeklySummaryService.clearCache();
+        await _checkTodaySubmission();
 
       } else {
         throw Exception('Failed to submit log: ${response.statusCode}');
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
     } finally {
       setState(() => isLoading = false);
     }

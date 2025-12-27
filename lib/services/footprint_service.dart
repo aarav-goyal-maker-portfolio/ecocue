@@ -418,4 +418,35 @@ class WeeklySummaryService {
 
   // Get cached data without making API call
   static WeeklySummary? get cachedSummary => _cachedSummary;
+
+  // Get log history for specified number of days (default 30, max 90)
+  static Future<List<DailyLog>> getLogHistory({int days = 30}) async {
+    try {
+      final token = await TokenManager.getValidAccessToken();
+
+      if (token == null) {
+        return [];
+      }
+
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/history?days=$days'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final jsonData = json.decode(response.body);
+        final logs = (jsonData['dailyLogs'] as List?)
+            ?.map((log) => DailyLog.fromJson(log))
+            .toList() ?? [];
+        return logs;
+      } else {
+        return [];
+      }
+    } catch (e) {
+      return [];
+    }
+  }
 }
