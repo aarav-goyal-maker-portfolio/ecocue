@@ -705,6 +705,37 @@ export const allCarbonData = async (req, res) => {
   }
 };
 
+// Get current user's baseline carbon profile
+export const getCarbonProfile = async (req, res) => {
+  try {
+    const { uid } = req.user;
+    const db = admin.firestore();
+
+    const carbonRef = db.doc(`users/${uid}/carbonProfile/baseline`);
+    const carbonDoc = await carbonRef.get();
+
+    if (!carbonDoc.exists) {
+      return res.status(404).json({
+        error: "Carbon profile not found",
+        message: "User has not completed onboarding survey",
+      });
+    }
+
+    const carbonData = carbonDoc.data();
+
+    return res.status(200).json({
+      totalCarbonFootprint: carbonData.totalCarbonFootprint || 0,
+      breakdown: carbonData.breakdown || {},
+      unit: carbonData.unit || "kg CO2e per day",
+      category: carbonData.category || "Unknown",
+      calculatedAt: carbonData.calculatedAt || null,
+    });
+  } catch (error) {
+    console.error("Error fetching carbon profile:", error);
+    return res.status(500).json({ error: "Failed to fetch carbon profile." });
+  }
+};
+
 export const getDashboardData = async (req, res) => {
   try {
     const uid = req.user.uid;

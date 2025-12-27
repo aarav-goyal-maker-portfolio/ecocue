@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/models/climate_news_models.dart';
 import 'package:ecohealth/services/api_service.dart';
@@ -12,6 +13,7 @@ import 'package:ecohealth/services/ai_tips_service.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -46,6 +48,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<ClimateNewsArticle> _climateNews = [];
   bool _isLoadingNews = false;
 
+  // Baseline footprint from survey
+  double? _baselineFootprint;
+  bool _isLoadingBaseline = false;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +59,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _loadTips();
     _loadWeeklySummary();
     _loadClimateNews();
+    _loadBaselineFootprint();
   }
 
   Future<void> _loadWeeklySummary() async {
@@ -217,6 +224,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  Future<void> _loadBaselineFootprint() async {
+    setState(() {
+      _isLoadingBaseline = true;
+    });
+
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) return;
+
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/carbon-profile'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (mounted) {
+          setState(() {
+            _baselineFootprint = (data['totalCarbonFootprint'] ?? 0).toDouble();
+            _isLoadingBaseline = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _isLoadingBaseline = false;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading baseline footprint: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingBaseline = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -228,6 +277,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 0. Welcome Header with Profile
+              _buildWelcomeHeader(context),
+              const SizedBox(height: 24),
+
               // 1. EcoPoints Banner Section
               _buildEcoPointsBanner(context),
               const SizedBox(height: 30),
@@ -247,6 +300,89 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // =====================================================
+  // 0. Welcome Header with Profile Picture
+  // =====================================================
+  Widget _buildWelcomeHeader(BuildContext context) {
+    final userName = userProfile?['name'] ?? userProfile?['displayName'] ?? 'there';
+    final firstName = userName.split(' ').first;
+    final profilePictureUrl = userProfile?['profilePictureUrl'];
+
+    return Row(
+      children: [
+        // Profile Picture
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: context.ecoPointsGlow.withOpacity(0.5),
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: context.ecoPointsGlow.withOpacity(0.2),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: ClipOval(
+            child: profilePictureUrl != null && profilePictureUrl.isNotEmpty
+                ? Image.network(
+                    profilePictureUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: context.ecoPointsGradientStart,
+                      child: Icon(
+                        Icons.person,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                  )
+                : Container(
+                    color: context.ecoPointsGradientStart,
+                    child: Icon(
+                      Icons.person,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 16),
+
+        // Greeting Text
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Welcome back,',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 14,
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+              Text(
+                firstName,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  color: context.signUpTextHeader,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -434,6 +570,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     // Calculate chart data
     double totalFootprint = 0.0;
+    int daysWithData = 0;
     List<FlSpot> spots = [];
 
     for (int i = 0; i < days.length; i++) {
@@ -448,6 +585,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final matchingLog = _weeklySummary!.dailyLogsSorted
               .firstWhere((log) => log.date == dateString);
           carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
+          daysWithData++;
         } catch (e) {
           // No matching log found
         }
@@ -457,11 +595,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       totalFootprint += carbonFootprint;
     }
 
-    // Calculate percentage change
-    final previousPeriodTotal = 280.0; // Placeholder
-    final percentageChange = totalFootprint > 0
-        ? ((totalFootprint - previousPeriodTotal) / previousPeriodTotal * 100)
-        : -100.0;
+    // Calculate average daily footprint from logged days
+    final averageDailyFootprint = daysWithData > 0 ? totalFootprint / daysWithData : 0.0;
+
+    // Calculate percentage change from baseline (only if we have data and baseline)
+    final hasValidData = daysWithData > 0 && _baselineFootprint != null && _baselineFootprint! > 0;
+    final percentageChange = hasValidData
+        ? ((averageDailyFootprint - _baselineFootprint!) / _baselineFootprint! * 100)
+        : 0.0;
     final isPositive = percentageChange >= 0;
 
     // Calculate max Y value
@@ -491,6 +632,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 12),
 
+        // Baseline footprint (from survey)
+        if (_baselineFootprint != null && _baselineFootprint! > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Text(
+                  'Baseline: ',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 13,
+                    color: context.dashboardEcoTipText,
+                  ),
+                ),
+                Text(
+                  '${_baselineFootprint!.toStringAsFixed(1)} kg CO2e/day',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: context.dashboardEcoTipText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
         // Total and percentage change
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -516,35 +684,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: (isPositive ? Colors.red : context.postLikedColor)
-                    .withOpacity(0.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isPositive ? Icons.arrow_upward : Icons.arrow_downward,
-                    size: 14,
-                    color: isPositive ? Colors.red : context.postLikedColor,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '${percentageChange.abs().toStringAsFixed(1)}%',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            // Only show percentage change if we have daily log data
+            if (hasValidData) ...[
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (isPositive ? Colors.red : context.postLikedColor)
+                      .withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isPositive ? Icons.arrow_upward : Icons.arrow_downward,
+                      size: 14,
                       color: isPositive ? Colors.red : context.postLikedColor,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 2),
+                    Text(
+                      '${percentageChange.abs().toStringAsFixed(1)}%',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isPositive ? Colors.red : context.postLikedColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
         const SizedBox(height: 24),

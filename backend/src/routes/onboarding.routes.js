@@ -7,7 +7,8 @@ import {
   getOnboardingProgress,
   submitOnboarding,
   getDashboardData,
-  allCarbonData
+  allCarbonData,
+  getCarbonProfile
 } from "../controllers/onboarding.controller.js";
 
 const router = express.Router();
@@ -937,6 +938,7 @@ router.get("/progress", verifyToken, getOnboardingProgress);
  *                   example: "Failed to fetch carbon data."
  */
 router.get("/carbon-data", verifyToken, allCarbonData);
+router.get("/carbon-profile", verifyToken, getCarbonProfile);
 router.post("/submit", verifyToken, submitOnboarding);
 router.get("/dashboard", verifyToken, getDashboardData);
 router.get("/dashboard", verifyToken, allCarbonData);
