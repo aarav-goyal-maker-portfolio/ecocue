@@ -44,6 +44,88 @@ app.use("/api/challenges", challengesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/news", climateNewsRoutes);
 
+// Email verification success page
+app.get("/email-verified", (req, res) => {
+  res.send(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Email Verified - EcoCue</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          background: linear-gradient(135deg, #f4f7f4 0%, #e8f5e0 100%);
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+        }
+        .container {
+          background: white;
+          border-radius: 24px;
+          padding: 48px;
+          max-width: 420px;
+          width: 100%;
+          text-align: center;
+          box-shadow: 0 4px 24px rgba(43, 71, 36, 0.1);
+        }
+        .icon {
+          width: 80px;
+          height: 80px;
+          background: linear-gradient(135deg, #3BB814 0%, #4CAF50 100%);
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 auto 24px;
+        }
+        .icon svg {
+          width: 40px;
+          height: 40px;
+          color: white;
+        }
+        h1 {
+          color: #2B4724;
+          font-size: 28px;
+          font-weight: 700;
+          margin-bottom: 12px;
+        }
+        p {
+          color: #5C8A78;
+          font-size: 16px;
+          line-height: 1.6;
+          margin-bottom: 32px;
+        }
+        .logo {
+          color: #9EBAAB;
+          font-size: 14px;
+          font-weight: 600;
+        }
+        .logo span {
+          color: #3BB814;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="icon">
+          <svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+          </svg>
+        </div>
+        <h1>Email Verified!</h1>
+        <p>Your email has been successfully verified. You can now close this page and return to the EcoCue app to continue.</p>
+        <div class="logo">Eco<span>Cue</span></div>
+      </div>
+    </body>
+    </html>
+  `);
+});
+
 // Error handler
 app.use(errorHandler);
 
