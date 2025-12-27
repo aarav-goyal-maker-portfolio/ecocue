@@ -115,13 +115,6 @@ class NotificationService {
 
   static Future<void> _registerTokenWithBackend(String token) async {
     try {
-      // Debug: log token length to verify it's a real FCM token (should be ~150+ chars)
-      log('Registering FCM token with backend. Token length: ${token.length}');
-
-      if (token.length < 100) {
-        log('WARNING: Token seems too short to be a valid FCM token!');
-      }
-
       final success = await ApiService.registerFcmToken(token);
       if (success) {
         _isTokenRegistered = true;
