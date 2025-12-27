@@ -41,6 +41,10 @@ class NotificationService {
         return { success: false, reason: "no_token" };
       }
 
+      // DEBUG: Log token info
+      console.log(`📱 FCM Token for ${uid}: ${fcmToken.substring(0, 20)}...${fcmToken.substring(fcmToken.length - 20)} (length: ${fcmToken.length})`);
+
+
       // Build the message payload
       const message = {
         token: fcmToken,
@@ -121,11 +125,14 @@ class NotificationService {
    */
   static async updateUserToken(uid, token) {
     try {
+      // DEBUG: Log token being registered
+      console.log(`📱 Registering FCM token for ${uid}: ${token.substring(0, 20)}...${token.substring(token.length - 20)} (length: ${token.length})`);
+
       await db.collection("users").doc(uid).update({
         fcmToken: token,
         fcmTokenUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-      console.log(`📱 FCM token updated for user ${uid}`);
+      console.log(`✅ FCM token saved for user ${uid}`);
       return { success: true };
     } catch (error) {
       console.error(`❌ Failed to update FCM token for ${uid}:`, error.message);

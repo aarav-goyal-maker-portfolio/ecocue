@@ -126,7 +126,11 @@ export const sendTestNotification = async (req, res) => {
     if (result.success) {
       return res.status(200).json({ message: "Test notification sent", messageId: result.messageId });
     } else {
-      return res.status(400).json({ message: "Failed to send notification", reason: result.reason });
+      return res.status(400).json({
+        message: "Failed to send notification",
+        reason: result.reason,
+        error: result.error || null
+      });
     }
   } catch (error) {
     console.error("sendTestNotification error:", error);
