@@ -85,6 +85,18 @@ class SchedulerService {
       }
     );
 
+    // TEST: One-time test notification at 10:33 PM Dubai time
+    const testNotificationJob = cron.schedule(
+      "33 22 * * *",
+      async () => {
+        await this.sendTestNotificationToAllUsers();
+      },
+      {
+        scheduled: true,
+        timezone: "Asia/Dubai",
+      }
+    );
+
     this.jobs.push(
       {
         name: "Daily Tips Generation",
@@ -114,6 +126,12 @@ class SchedulerService {
         name: "Daily Log Reminders",
         job: dailyLogReminderJob,
         schedule: "7:00 PM daily",
+        isActive: true,
+      },
+      {
+        name: "TEST Notification",
+        job: testNotificationJob,
+        schedule: "10:33 PM Dubai time",
         isActive: true,
       }
     );
@@ -330,6 +348,43 @@ class SchedulerService {
     } catch (error) {
       console.error("💥 Critical error in daily log reminders:", error);
       return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * TEST: Send test notification to all users with FCM tokens
+   * REMOVE THIS AFTER TESTING
+   */
+  async sendTestNotificationToAllUsers() {
+    console.log(`🧪 [${new Date().toISOString()}] SENDING TEST NOTIFICATION TO ALL USERS...`);
+
+    try {
+      // Get all users with FCM tokens
+      const usersSnapshot = await db.collection("users").get();
+      let sent = 0;
+
+      for (const doc of usersSnapshot.docs) {
+        const userData = doc.data();
+        if (userData.fcmToken && userData.fcmToken.length > 50) {
+          const result = await NotificationService.sendNotification(doc.id, {
+            title: "🎉 TEST NOTIFICATION",
+            body: "If you see this, notifications are working! 10:33 PM Dubai time.",
+            deepLink: "/dashboard",
+            data: { type: "test" },
+          });
+
+          if (result.success) {
+            sent++;
+            console.log(`  ✅ Sent to user ${doc.id}`);
+          } else {
+            console.log(`  ❌ Failed for user ${doc.id}: ${result.reason}`);
+          }
+        }
+      }
+
+      console.log(`🧪 TEST COMPLETE: Sent ${sent} notifications`);
+    } catch (error) {
+      console.error("💥 Test notification error:", error);
     }
   }
 
