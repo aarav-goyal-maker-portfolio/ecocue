@@ -147,6 +147,9 @@ export const socialLoginSchema = Joi.object({
   displayName: Joi.string().max(100).optional().allow(null, '').messages({
     "string.max": "Display name cannot exceed 100 characters",
   }),
+  timezone: Joi.string().max(50).optional().messages({
+    "string.max": "Timezone cannot exceed 50 characters",
+  }),
   fcmToken: Joi.string().trim().min(20).max(4096).optional().messages({
     "string.min": "FCM token looks invalid",
     "string.max": "FCM token looks invalid",
