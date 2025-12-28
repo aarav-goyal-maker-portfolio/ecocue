@@ -8,6 +8,7 @@ import {
   updateNotificationPreferences,
   getNotificationPreferences,
   sendTestNotification,
+  sendTestToAllUsers,
 } from "../controllers/notification.controller.js";
 
 const router = express.Router();
@@ -152,5 +153,36 @@ router.put("/preferences", verifyToken, updateNotificationPreferences);
  *         description: Unauthorized
  */
 router.post("/test", verifyToken, sendTestNotification);
+
+/**
+ * @swagger
+ * /api/notifications/test-all:
+ *   post:
+ *     summary: Send a test notification to ALL users (dev/testing only)
+ *     tags: [Notifications]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 description: Custom notification title (optional)
+ *               body:
+ *                 type: string
+ *                 description: Custom notification body (optional)
+ *               deepLink:
+ *                 type: string
+ *                 description: Deep link path (optional)
+ *     responses:
+ *       200:
+ *         description: Broadcast complete with summary
+ *       401:
+ *         description: Unauthorized
+ */
+router.post("/test-all", verifyToken, sendTestToAllUsers);
 
 export default router;

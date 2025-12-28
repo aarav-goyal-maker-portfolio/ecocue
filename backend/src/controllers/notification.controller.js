@@ -137,3 +137,33 @@ export const sendTestNotification = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
+
+/**
+ * Send a test notification to ALL users (for dev/testing only)
+ * POST /api/notifications/test-all
+ */
+export const sendTestToAllUsers = async (req, res) => {
+  try {
+    const { title, body, deepLink } = req.body;
+
+    const result = await NotificationService.sendToAllUsers({
+      title: title || "Test Broadcast",
+      body: body || "This is a test notification sent to all users!",
+      deepLink: deepLink || "/dashboard",
+    });
+
+    return res.status(200).json({
+      message: "Broadcast complete",
+      summary: {
+        totalUsers: result.totalUsers,
+        successful: result.successful,
+        failed: result.failed,
+        skipped: result.skipped,
+      },
+      details: result.results,
+    });
+  } catch (error) {
+    console.error("sendTestToAllUsers error:", error);
+    return res.status(500).json({ message: "Internal server error", error: error.message });
+  }
+};

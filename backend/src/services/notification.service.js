@@ -289,6 +289,76 @@ class NotificationService {
     };
     return badgeNames[badgeId] || badgeId.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   }
+
+  /**
+   * Send a notification to ALL users (for testing/broadcast)
+   * @param {Object} notification - Notification details
+   * @param {string} notification.title - Notification title
+   * @param {string} notification.body - Notification body text
+   * @param {string} [notification.deepLink] - Deep link path
+   */
+  static async sendToAllUsers({ title, body, deepLink }) {
+    console.log(`📢 Broadcasting notification to all users: "${title}"`);
+
+    try {
+      // Get all users with FCM tokens
+      const usersSnapshot = await db.collection("users").get();
+
+      const results = [];
+      let successful = 0;
+      let failed = 0;
+      let skipped = 0;
+
+      for (const doc of usersSnapshot.docs) {
+        const uid = doc.id;
+        const userData = doc.data();
+
+        // Skip users without FCM tokens
+        if (!userData.fcmToken || userData.fcmToken.length < 50) {
+          skipped++;
+          results.push({ uid, status: "skipped", reason: "no_token" });
+          continue;
+        }
+
+        // Skip users with notifications disabled
+        const prefs = userData.notificationPreferences || {};
+        if (prefs.enabled === false) {
+          skipped++;
+          results.push({ uid, status: "skipped", reason: "notifications_disabled" });
+          continue;
+        }
+
+        // Send notification
+        const result = await this.sendNotification(uid, {
+          title,
+          body,
+          deepLink,
+          data: { type: "broadcast_test" },
+        });
+
+        if (result.success) {
+          successful++;
+          results.push({ uid, status: "sent", messageId: result.messageId });
+        } else {
+          failed++;
+          results.push({ uid, status: "failed", reason: result.reason });
+        }
+      }
+
+      console.log(`📬 Broadcast complete: ${successful} sent, ${failed} failed, ${skipped} skipped`);
+
+      return {
+        totalUsers: usersSnapshot.size,
+        successful,
+        failed,
+        skipped,
+        results,
+      };
+    } catch (error) {
+      console.error("❌ Broadcast failed:", error.message);
+      throw error;
+    }
+  }
 }
 
 export default NotificationService;

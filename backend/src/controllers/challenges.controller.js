@@ -1,6 +1,7 @@
 import { getFirestore } from "firebase-admin/firestore";
 import GeminiService from "../services/gemini.service.js";
 import challengeCacheService from "../services/challengeCache.service.js";
+import NotificationService from "../services/notification.service.js";
 
 const db = getFirestore();
 
@@ -236,6 +237,17 @@ export const joinChallenge = async (req, res) => {
       .collection("challenges")
       .doc(challengeId)
       .set(userChallengeData);
+
+    // Send notification for joining challenge (non-blocking)
+    const notificationContent = NotificationService.getNotificationContent("challenge_joined", {
+      challengeTitle: challengeData.name,
+    });
+    NotificationService.sendNotification(uid, {
+      title: notificationContent.title,
+      body: notificationContent.body,
+      deepLink: notificationContent.deepLink,
+      data: { type: "challenge_joined", challengeId },
+    }).catch((err) => console.error("Failed to send challenge joined notification:", err.message));
 
     res.status(200).json({
       message: "Successfully joined challenge",
@@ -1543,6 +1555,20 @@ export const checkInChallenge = async (req, res) => {
 
       await gamificationRef.update(gamificationUpdate);
 
+      // Send challenge completed notification (non-blocking)
+      if (challengeCompleted) {
+        const notificationContent = NotificationService.getNotificationContent("challenge_completed", {
+          challengeTitle: challengeData.challengeName,
+          points: challengeData.pointsAwarded,
+        });
+        NotificationService.sendNotification(uid, {
+          title: notificationContent.title,
+          body: notificationContent.body,
+          deepLink: notificationContent.deepLink,
+          data: { type: "challenge_completed", challengeId, pointsEarned: challengeData.pointsAwarded },
+        }).catch((err) => console.error("Failed to send challenge completed notification:", err.message));
+      }
+
       // Return response with gamification data
       res.status(200).json({
         success: true,
@@ -1585,6 +1611,20 @@ export const checkInChallenge = async (req, res) => {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
+
+      // Send challenge completed notification (non-blocking)
+      if (challengeCompleted) {
+        const notificationContent = NotificationService.getNotificationContent("challenge_completed", {
+          challengeTitle: challengeData.challengeName,
+          points: challengeData.pointsAwarded,
+        });
+        NotificationService.sendNotification(uid, {
+          title: notificationContent.title,
+          body: notificationContent.body,
+          deepLink: notificationContent.deepLink,
+          data: { type: "challenge_completed", challengeId, pointsEarned: challengeData.pointsAwarded },
+        }).catch((err) => console.error("Failed to send challenge completed notification:", err.message));
+      }
 
       res.status(200).json({
         success: true,
