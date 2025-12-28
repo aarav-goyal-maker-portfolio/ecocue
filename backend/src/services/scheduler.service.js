@@ -73,9 +73,9 @@ class SchedulerService {
       }
     );
 
-    // Daily log reminder job (runs at 1:50 AM Dubai time daily)
+    // Daily log reminder job (runs at 12:41 PM Dubai time daily) - TEST MODE
     const dailyLogReminderJob = cron.schedule(
-      "50 1 * * *",
+      "41 12 * * *",
       async () => {
         await this.runDailyLogReminders();
       },
@@ -205,119 +205,44 @@ class SchedulerService {
   }
 
   /**
-   * Daily log reminder job - sends smart escalating reminders
-   * Runs at 7:00 PM daily
+   * Daily log reminder job - TEST MODE: sends to ALL users with valid FCM tokens
    */
   async runDailyLogReminders() {
     const startTime = new Date();
     console.log(
-      `📬 [${startTime.toISOString()}] Running daily log reminder check...`
+      `📬 [${startTime.toISOString()}] Running daily log reminder (TEST MODE - sending to all users)...`
     );
 
     try {
-      const today = new Date();
-      const todayStr = today.toISOString().split("T")[0];
-
-      // Get all users with gamification data to check lastDailyLogDate
-      const gamificationSnapshot = await db.collectionGroup("gamification").get();
+      // TEST MODE: Get all users with FCM tokens and send to everyone
+      const usersSnapshot = await db.collection("users").get();
 
       let remindersSent = 0;
       let usersChecked = 0;
 
-      for (const doc of gamificationSnapshot.docs) {
-        // Only process the "data" documents
-        if (doc.id !== "data") continue;
-
+      for (const doc of usersSnapshot.docs) {
         usersChecked++;
-        const data = doc.data();
-        const lastDailyLogDate = data.lastDailyLogDate;
+        const userData = doc.data();
 
-        // Skip if no log history (new user)
-        if (!lastDailyLogDate) continue;
-
-        // Calculate days since last log
-        const lastLogDate = new Date(lastDailyLogDate + "T00:00:00");
-        const daysSinceLog = Math.floor(
-          (today - lastLogDate) / (1000 * 60 * 60 * 24)
-        );
-
-        // Skip if logged recently (within 2 days)
-        if (daysSinceLog < 2) continue;
-
-        // Get the user ID from the document path
-        const uid = doc.ref.parent.parent.id;
-
-        // Get user document to check notification preferences
-        const userDoc = await db.collection("users").doc(uid).get();
-        if (!userDoc.exists) continue;
-
-        const userData = userDoc.data();
-        const prefs = userData.notificationPreferences || {};
-
-        // Skip if notifications disabled or daily log reminders disabled
-        if (prefs.enabled === false || prefs.dailyLogReminders === false) continue;
-
-        // Skip if no FCM token
-        if (!userData.fcmToken) continue;
-
-        // Get reminder tracking info
-        const remindersSentCount = userData.remindersSentCount || 0;
-        const lastReminderSent = userData.lastReminderSent?.toDate
-          ? userData.lastReminderSent.toDate()
-          : null;
-
-        // Smart escalating logic:
-        // - 1st reminder: 2+ days missed
-        // - 2nd reminder: 4+ days missed (after 1st reminder sent)
-        // - 3rd+ reminders: every 7 days max
-        let shouldSendReminder = false;
-        let reminderType = "daily_log_reminder_1";
-
-        if (remindersSentCount === 0 && daysSinceLog >= 2) {
-          // First reminder after 2 days
-          shouldSendReminder = true;
-          reminderType = "daily_log_reminder_1";
-        } else if (remindersSentCount === 1 && daysSinceLog >= 4) {
-          // Second reminder after 4 days
-          // Check if at least 2 days since last reminder
-          if (!lastReminderSent || (today - lastReminderSent) >= 2 * 24 * 60 * 60 * 1000) {
-            shouldSendReminder = true;
-            reminderType = "daily_log_reminder_2";
-          }
-        } else if (remindersSentCount >= 2 && daysSinceLog >= 7) {
-          // Subsequent reminders every 7 days max
-          if (!lastReminderSent || (today - lastReminderSent) >= 7 * 24 * 60 * 60 * 1000) {
-            shouldSendReminder = true;
-            reminderType = "daily_log_reminder_3";
-          }
+        // Only check for valid FCM token (skip all other logic for testing)
+        if (!userData.fcmToken || userData.fcmToken.length < 50) {
+          console.log(`  ⏭️ Skipping user ${doc.id}: no valid FCM token`);
+          continue;
         }
 
-        if (shouldSendReminder) {
-          // Get notification content
-          const content = NotificationService.getNotificationContent(reminderType, {
-            daysMissed: daysSinceLog,
-          });
+        // Send test reminder to everyone
+        const result = await NotificationService.sendNotification(doc.id, {
+          title: "📝 Daily Log Reminder",
+          body: "Don't forget to log your daily carbon footprint!",
+          deepLink: "/daily-log",
+          data: { type: "daily_log_reminder" },
+        });
 
-          // Send the notification
-          const result = await NotificationService.sendNotification(uid, {
-            title: content.title,
-            body: content.body,
-            deepLink: content.deepLink,
-            data: { type: "daily_log_reminder" },
-          });
-
-          if (result.success) {
-            // Update reminder tracking
-            await db.collection("users").doc(uid).update({
-              remindersSentCount: remindersSentCount + 1,
-              lastReminderSent: new Date(),
-            });
-
-            remindersSent++;
-            console.log(
-              `  📤 Sent reminder to user (${daysSinceLog} days inactive, reminder #${remindersSentCount + 1})`
-            );
-          }
+        if (result.success) {
+          remindersSent++;
+          console.log(`  ✅ Sent reminder to user ${doc.id}`);
+        } else {
+          console.log(`  ❌ Failed for user ${doc.id}: ${result.reason}`);
         }
       }
 
