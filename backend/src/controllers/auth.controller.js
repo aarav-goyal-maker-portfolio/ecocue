@@ -275,9 +275,29 @@ export const login = async (req, res, next) => {
       );
     }
 
-    // Check if email is verified
+    // Check if user signed up via social login (Google/Apple)
     const userRecord = await admin.auth().getUser(userExists.uid);
-    if (!userRecord.emailVerified) {
+    const providerIds = userRecord.providerData.map(p => p.providerId);
+    const hasPasswordProvider = providerIds.includes('password');
+    const hasGoogleProvider = providerIds.includes('google.com');
+    const hasAppleProvider = providerIds.includes('apple.com');
+
+    // If user only has social providers and no password, tell them to use social login
+    if (!hasPasswordProvider && (hasGoogleProvider || hasAppleProvider)) {
+      const provider = hasGoogleProvider ? 'Google' : 'Apple';
+      return sendErrorResponse(
+        res,
+        400,
+        `This account was created using ${provider} Sign-In. Please use "Continue with ${provider}" to log in.`,
+        {
+          socialLoginRequired: true,
+          provider: provider.toLowerCase(),
+        }
+      );
+    }
+
+    // Check if email is verified (only for password-based accounts)
+    if (hasPasswordProvider && !userRecord.emailVerified) {
       return sendErrorResponse(
         res,
         403,
@@ -297,6 +317,15 @@ export const login = async (req, res, next) => {
       password
     );
     const user = await getUserByEmail(email);
+
+    // Handle case where user document doesn't exist in Firestore
+    if (!user) {
+      return sendErrorResponse(
+        res,
+        500,
+        "Account configuration error. Please contact support."
+      );
+    }
 
     // Best-effort: register/update FCM token on login if provided
     if (fcmToken && user?.uid) {
