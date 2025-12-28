@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ecohealth/constants/global_secrets.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -379,6 +380,7 @@ class _RegisterPageState extends State<RegisterPage>
     setState(() => _isLoading = true);
 
     try {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
       final Map<String, dynamic> requestBody = {
         "email": _emailController.text.trim(),
         "password": _passwordController.text,
@@ -387,6 +389,10 @@ class _RegisterPageState extends State<RegisterPage>
         "country": _selectedCountry,
         "role": "user",
       };
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        requestBody["fcmToken"] = fcmToken;
+      }
 
       if (_referredByController.text.trim().isNotEmpty) {
         requestBody['referredBy'] = _referredByController.text.trim();

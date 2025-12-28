@@ -19,6 +19,7 @@ import {
 } from "../utils/emailService.js";
 import dotenv from "dotenv";
 import nodemailer from "nodemailer";
+import NotificationService from "../services/notification.service.js";
 
 dotenv.config();
 
@@ -67,8 +68,16 @@ const getTimezoneByCountry = (country) => {
 
 export const signup = async (req, res, next) => {
   try {
-    const { email, password, name, gender, role, country, referredBy } =
-      req.body;
+    const {
+      email,
+      password,
+      name,
+      gender,
+      role,
+      country,
+      referredBy,
+      fcmToken,
+    } = req.body;
 
     const existingUser = await checkUserExists(email);
     if (existingUser) {
@@ -128,7 +137,8 @@ export const signup = async (req, res, next) => {
       country || "India",
       timezone,
       referralCode,
-      referredBy
+      referredBy,
+      fcmToken
     );
 
     // If user was referred, update referrer's referral count and give bonus points to both users
@@ -254,7 +264,7 @@ const isAdminEmail = (email) => {
 
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, fcmToken } = req.body;
 
     const userExists = await checkUserExists(email);
     if (!userExists) {
@@ -287,6 +297,15 @@ export const login = async (req, res, next) => {
       password
     );
     const user = await getUserByEmail(email);
+
+    // Best-effort: register/update FCM token on login if provided
+    if (fcmToken && user?.uid) {
+      try {
+        await NotificationService.updateUserToken(user.uid, fcmToken);
+      } catch (tokenError) {
+        console.error("FCM token update failed during login:", tokenError?.message || tokenError);
+      }
+    }
 
     // Check if this is the first login after email verification
     // If Firestore doesn't have emailVerified=true yet, update it and send welcome email
@@ -374,7 +393,7 @@ export const extractEmailFromIdToken = (idToken) => {
 
 export const socialLogin = async (req, res, next) => {
   try {
-    const { idToken, photoUrl, displayName } = req.body;
+    const { idToken, photoUrl, displayName, fcmToken } = req.body;
     if (!idToken) {
       return res
         .status(400)
@@ -489,6 +508,18 @@ export const socialLogin = async (req, res, next) => {
     const { idToken: accessToken, refreshToken, expiresIn } = response.data;
 
     // NOTE: Do not log access tokens.
+
+    // Best-effort: register/update FCM token on social login if provided
+    if (fcmToken && userDoc?.uid) {
+      try {
+        await NotificationService.updateUserToken(userDoc.uid, fcmToken);
+      } catch (tokenError) {
+        console.error(
+          "FCM token update failed during social login:",
+          tokenError?.message || tokenError
+        );
+      }
+    }
 
     return res.status(200).json({
       success: true,

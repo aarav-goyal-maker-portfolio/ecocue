@@ -62,6 +62,11 @@ export const signupSchema = Joi.object({
     .messages({
       "any.only": "Role must be either 'user' or 'admin'",
     }),
+
+  fcmToken: Joi.string().trim().min(20).max(4096).optional().messages({
+    "string.min": "FCM token looks invalid",
+    "string.max": "FCM token looks invalid",
+  }),
 });
 
 export const loginSchema = Joi.object({
@@ -75,6 +80,11 @@ export const loginSchema = Joi.object({
 
   password: Joi.string().required().messages({
     "any.required": "Password is required",
+  }),
+
+  fcmToken: Joi.string().trim().min(20).max(4096).optional().messages({
+    "string.min": "FCM token looks invalid",
+    "string.max": "FCM token looks invalid",
   }),
 });
 
@@ -136,6 +146,10 @@ export const socialLoginSchema = Joi.object({
   }),
   displayName: Joi.string().max(100).optional().allow(null, '').messages({
     "string.max": "Display name cannot exceed 100 characters",
+  }),
+  fcmToken: Joi.string().trim().min(20).max(4096).optional().messages({
+    "string.min": "FCM token looks invalid",
+    "string.max": "FCM token looks invalid",
   }),
 });
 

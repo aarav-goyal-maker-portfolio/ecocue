@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -344,12 +345,18 @@ class _SignInPageState extends State<SignInPage>
     setState(() => _isLoading = true);
 
     try {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      final requestBody = <String, dynamic>{
+        "email": _emailController.text.trim(),
+        "password": _passwordController.text,
+        if (fcmToken != null && fcmToken.isNotEmpty) "fcmToken": fcmToken,
+      };
+
       final response = await http.post(
         Uri.parse(GlobalSecrets.backendUrlLogin),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
-          "email": _emailController.text.trim(),
-          "password": _passwordController.text,
+          ...requestBody,
         }),
       );
 

@@ -126,10 +126,17 @@ class NotificationService {
     try {
       // NOTE: Do not log FCM tokens (sensitive).
 
-      await db.collection("users").doc(uid).update({
-        fcmToken: token,
-        fcmTokenUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      await db
+        .collection("users")
+        .doc(uid)
+        .set(
+          {
+            fcmToken: token,
+            fcmTokenUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
       console.log(`✅ FCM token saved for user ${uid}`);
       return { success: true };
     } catch (error) {
@@ -144,10 +151,17 @@ class NotificationService {
    */
   static async removeUserToken(uid) {
     try {
-      await db.collection("users").doc(uid).update({
-        fcmToken: admin.firestore.FieldValue.delete(),
-        fcmTokenUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      await db
+        .collection("users")
+        .doc(uid)
+        .set(
+          {
+            fcmToken: admin.firestore.FieldValue.delete(),
+            fcmTokenUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
       console.log(`🗑️ FCM token removed for user ${uid}`);
       return { success: true };
     } catch (error) {

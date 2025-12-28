@@ -9,7 +9,7 @@ import NotificationService from "../services/notification.service.js";
 export const registerFcmToken = async (req, res) => {
   try {
     const { uid } = req.user;
-    const { token } = req.body;
+    const token = req.body?.token || req.body?.fcmToken;
 
     if (!token) {
       return res.status(400).json({ message: "FCM token is required" });

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:provider/provider.dart';
 
 class EmailVerificationPage extends StatefulWidget {
@@ -114,10 +115,15 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
     });
 
     try {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
       final response = await http.post(
         Uri.parse(GlobalSecrets.backendUrlLogin),
         headers: {'Content-Type': 'application/json'},
-        body: json.encode({'email': widget.email, 'password': widget.password}),
+        body: json.encode({
+          'email': widget.email,
+          'password': widget.password,
+          if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
+        }),
       );
 
       if (!mounted) return;

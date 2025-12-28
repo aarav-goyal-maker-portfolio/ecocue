@@ -31,7 +31,8 @@ export const createUser = async (
   country = "India",
   timezone = "Asia/Kolkata",
   referralCode,
-  referredBy = null
+  referredBy = null,
+  fcmToken = null
 ) => {
   const firestore = admin.firestore();
 
@@ -53,6 +54,10 @@ export const createUser = async (
     referralCount: 0,
     emailVerified: false,
     emailVerifiedAt: null,
+    fcmToken: fcmToken || undefined,
+    fcmTokenUpdatedAt: fcmToken
+      ? admin.firestore.FieldValue.serverTimestamp()
+      : undefined,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
     lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
   };
