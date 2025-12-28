@@ -1,4 +1,5 @@
 import 'package:ecohealth/constants/globals.dart';
+import 'package:ecohealth/core/provider/connectivity_provider.dart';
 import 'package:ecohealth/screens/carbon_footprint_result_page.dart';
 import 'package:ecohealth/screens/create_post.dart';
 import 'package:ecohealth/screens/edit_profile_page.dart';
@@ -34,19 +35,38 @@ import '../screens/sign_up_page.dart';
 import '../screens/register_page.dart';
 
 class AppRouter {
-  static GoRouter createRouter(AuthProvider authProvider) {
+  static GoRouter createRouter(
+    AuthProvider authProvider,
+    ConnectivityProvider connectivityProvider,
+  ) {
     return GoRouter(
-      refreshListenable: authProvider,
+      refreshListenable: Listenable.merge([authProvider, connectivityProvider]),
       // Always start with welcome page to avoid token validation issues
       initialLocation: '/welcome',
       redirect: (context, state) {
-        final isSignedIn = authProvider.isSignedIn;
         final location = state.matchedLocation;
         final uri = state.uri;
+        final isConnected = connectivityProvider.isConnected;
+
+        if (!isConnected && location != '/no-connection') {
+          final from = Uri.encodeComponent(uri.toString());
+          return '/no-connection?from=$from';
+        }
+
+        if (isConnected && location == '/no-connection') {
+          final from = uri.queryParameters['from'];
+          if (from != null && from.isNotEmpty) {
+            return Uri.decodeComponent(from);
+          }
+          return '/welcome';
+        }
+
+        final isSignedIn = authProvider.isSignedIn;
 
         // Define public routes
         final publicRoutes = {
           '/welcome',
+          '/no-connection',
           '/onboarding',
           '/signup',
           '/email-verification',
@@ -78,6 +98,26 @@ class AppRouter {
         return null;
       },
       routes: [
+        GoRoute(
+          path: '/no-connection',
+          pageBuilder:
+              (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: NoConnectionScreen(
+                  onReconnect: () async {
+                    final ok = await connectivityProvider.checkConnection();
+                    if (!context.mounted || !ok) return;
+
+                    final from = state.uri.queryParameters['from'];
+                    if (from != null && from.isNotEmpty) {
+                      context.go(Uri.decodeComponent(from));
+                    } else {
+                      context.go('/welcome');
+                    }
+                  },
+                ),
+              ),
+        ),
         ShellRoute(
           builder: (context, state, child) {
             return MainNavigation(child: child);
@@ -117,40 +157,11 @@ class AppRouter {
 
         GoRoute(
           path: '/welcome',
-          pageBuilder: (context, state) {
-            return CustomTransitionPage(
-              key: state.pageKey,
-              transitionDuration: const Duration(milliseconds: 650),
-              reverseTransitionDuration: const Duration(milliseconds: 650),
-              child: const WelcomePage(),
-              transitionsBuilder: (
-                context,
-                animation,
-                secondaryAnimation,
-                child,
-              ) {
-                final curved = CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                  reverseCurve: Curves.easeInCubic,
-                );
-
-                return FadeTransition(
-                  opacity: curved,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 1.06, end: 1.0).animate(curved),
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, -0.02),
-                        end: Offset.zero,
-                      ).animate(curved),
-                      child: child,
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+          pageBuilder:
+              (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: const WelcomePage(),
+              ),
         ),
         GoRoute(
           path: '/onboarding',
@@ -248,9 +259,8 @@ class AppRouter {
         GoRoute(
           path: '/challenge-details',
           builder:
-              (context, state) => ChallengeDetailsScreen(
-                challengeData: state.extra,
-              ),
+              (context, state) =>
+                  ChallengeDetailsScreen(challengeData: state.extra),
         ),
         GoRoute(
           path: '/comments',

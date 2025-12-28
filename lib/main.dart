@@ -1,9 +1,8 @@
 import 'package:ecohealth/app/app.dart';
+import 'package:ecohealth/app/app_startup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
-import 'package:ecohealth/services/notification_service.dart'; // Add this import
+import 'dart:async';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,13 +13,9 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Initialize Firebase
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  // Start Firebase + notifications initialization in background.
+  // WelcomePage provides the visible splash while this runs.
+  unawaited(AppStartup.ensureInitialized());
 
-  // Initialize Notification Service
-  await NotificationService.initialize();
-
-  runApp(MyApp());
+  runApp(const MyApp());
 }

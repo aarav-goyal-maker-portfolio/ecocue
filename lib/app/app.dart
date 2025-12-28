@@ -5,6 +5,7 @@ import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/screens/helper_screens/no_connection_screen.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'router.dart';
 import '../core/theme/app_theme.dart';
@@ -18,58 +19,19 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (context) => ThemeProvider()),
-        ChangeNotifierProvider(create: (context) => ConnectivityProvider()..initialize()),
+        ChangeNotifierProvider(
+          create: (context) => ConnectivityProvider()..initialize(),
+        ),
         ChangeNotifierProvider(create: (context) => AuthProvider()),
-        ChangeNotifierProvider(create: (context) => EcoPointsProvider()..initialize()),
-        ChangeNotifierProvider(create: (context) => ChallengeProvider()..initialize()),
+        ChangeNotifierProvider(
+          create: (context) => EcoPointsProvider()..initialize(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ChallengeProvider()..initialize(),
+        ),
       ],
-      child: Consumer<ConnectivityProvider>(
-        builder: (context, connectivityProvider, child) {
-          // Show loading while checking initial connection
-          if (!connectivityProvider.hasInitialized) {
-            return Consumer<ThemeProvider>(
-              builder: (context, themeProvider, _) {
-                return MaterialApp(
-                  home: Scaffold(
-                    body: Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          themeProvider.isDarkTheme ? Colors.white : Colors.green,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            );
-          }
-
-          // Show no connection screen if offline
-          if (!connectivityProvider.isConnected) {
-            return Consumer<ThemeProvider>(
-              builder: (context, themeProvider, _) {
-                return MaterialApp(
-                  debugShowCheckedModeBanner: false,
-                  title: 'EcoHealth',
-                  theme: AppTheme.lightTheme,
-                  darkTheme: AppTheme.darkTheme,
-                  themeMode: themeProvider.useSystemTheme
-                      ? ThemeMode.system
-                      : (themeProvider.isDarkTheme ? ThemeMode.dark : ThemeMode.light),
-                  home: NoConnectionScreen(
-                    onReconnect: () async {
-                      await connectivityProvider.checkConnection();
-                    },
-                  ),
-                );
-              },
-            );
-          }
-
-          // Normal app with router - THEME CONSUMER ONLY WRAPS THE MaterialApp.router
-          return _AppWithRouter();
-        },
-      ),
+      // Show the app immediately - splash screen handles all loading
+      child: _AppWithRouter(),
     );
   }
 }
@@ -78,11 +40,12 @@ class MyApp extends StatelessWidget {
 class _AppWithRouter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // Get AuthProvider once - don't recreate router on theme changes
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final router = AppRouter.createRouter(authProvider);
-
-    // Store router reference globally for deep linking from notifications
+    final connectivityProvider = Provider.of<ConnectivityProvider>(
+      context,
+      listen: false,
+    );
+    final router = AppRouter.createRouter(authProvider, connectivityProvider);
     globalRouter = router;
 
     return Consumer<ThemeProvider>(
@@ -90,15 +53,15 @@ class _AppWithRouter extends StatelessWidget {
         return MaterialApp.router(
           debugShowCheckedModeBanner: false,
           title: 'EcoHealth',
-          
-          // Theme configuration - only this rebuilds on theme change
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
-          themeMode: themeProvider.useSystemTheme
-              ? ThemeMode.system
-              : (themeProvider.isDarkTheme ? ThemeMode.dark : ThemeMode.light),
-          
-          routerConfig: router, // Router stays the same
+          themeMode:
+              themeProvider.useSystemTheme
+                  ? ThemeMode.system
+                  : (themeProvider.isDarkTheme
+                      ? ThemeMode.dark
+                      : ThemeMode.light),
+          routerConfig: router,
         );
       },
     );

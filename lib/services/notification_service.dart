@@ -19,7 +19,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 class NotificationService {
-  static final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
+  static FirebaseMessaging get _firebaseMessaging => FirebaseMessaging.instance;
   static String? _lastRegisteredToken;
 
   static Future<void> initialize() async {
@@ -32,21 +32,23 @@ class NotificationService {
       );
 
       // Request permission (iOS only, Android 13+ will show system dialog)
-      NotificationSettings settings = await _firebaseMessaging.requestPermission(
-        alert: true,
-        announcement: false,
-        badge: true,
-        carPlay: false,
-        criticalAlert: false,
-        provisional: false,
-        sound: true,
-      );
+      NotificationSettings settings = await _firebaseMessaging
+          .requestPermission(
+            alert: true,
+            announcement: false,
+            badge: true,
+            carPlay: false,
+            criticalAlert: false,
+            provisional: false,
+            sound: true,
+          );
 
       log('User granted permission: ${settings.authorizationStatus}');
 
       if (settings.authorizationStatus == AuthorizationStatus.authorized) {
         log('User granted permission');
-      } else if (settings.authorizationStatus == AuthorizationStatus.provisional) {
+      } else if (settings.authorizationStatus ==
+          AuthorizationStatus.provisional) {
         log('User granted provisional permission');
       } else {
         log('User declined or has not accepted permission');
@@ -57,7 +59,9 @@ class NotificationService {
       await _getAndLogToken();
 
       // Set up background message handler
-      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      FirebaseMessaging.onBackgroundMessage(
+        _firebaseMessagingBackgroundHandler,
+      );
 
       // Handle foreground messages (just log them, no local notification)
       FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
@@ -66,7 +70,8 @@ class NotificationService {
       FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageOpenedApp);
 
       // Handle notification opened app from terminated state
-      RemoteMessage? initialMessage = await _firebaseMessaging.getInitialMessage();
+      RemoteMessage? initialMessage =
+          await _firebaseMessaging.getInitialMessage();
       if (initialMessage != null) {
         log('App opened from terminated state via notification');
         _handleMessageOpenedApp(initialMessage);
@@ -74,7 +79,6 @@ class NotificationService {
 
       // Listen for token refresh
       _firebaseMessaging.onTokenRefresh.listen(_onTokenRefresh);
-
     } catch (e) {
       log('Error initializing notifications: $e');
     }
@@ -234,7 +238,8 @@ class NotificationService {
   // Check if notifications are enabled
   static Future<bool> areNotificationsEnabled() async {
     try {
-      NotificationSettings settings = await _firebaseMessaging.getNotificationSettings();
+      NotificationSettings settings =
+          await _firebaseMessaging.getNotificationSettings();
       return settings.authorizationStatus == AuthorizationStatus.authorized;
     } catch (e) {
       log('Error checking notification settings: $e');
