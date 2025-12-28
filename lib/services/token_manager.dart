@@ -8,6 +8,7 @@ import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -370,12 +371,15 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🍎 Display Name: $displayName');
       print('🍎 Email: $email');
 
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+
       // Backend only accepts idToken - it extracts user info from Firebase token
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'idToken': idToken,
+          if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
         }),
       );
 
@@ -421,6 +425,8 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🔵 Photo URL: $photoUrl');
       print('🔵 Display Name: $displayName');
 
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
@@ -428,6 +434,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           'idToken': idToken,
           if (photoUrl != null) 'photoUrl': photoUrl,
           if (displayName != null) 'displayName': displayName,
+          if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
         }),
       );
 

@@ -78,6 +78,7 @@ export const signup = async (req, res, next) => {
       referredBy,
       fcmToken,
     } = req.body;
+    console.log(`📲 Signup received fcmToken: ${!!(fcmToken && String(fcmToken).trim())}`);
 
     const existingUser = await checkUserExists(email);
     if (existingUser) {
@@ -265,6 +266,7 @@ const isAdminEmail = (email) => {
 export const login = async (req, res, next) => {
   try {
     const { email, password, fcmToken } = req.body;
+    console.log(`📲 Login received fcmToken: ${!!(fcmToken && String(fcmToken).trim())}`);
 
     const userExists = await checkUserExists(email);
     if (!userExists) {
@@ -394,6 +396,7 @@ export const extractEmailFromIdToken = (idToken) => {
 export const socialLogin = async (req, res, next) => {
   try {
     const { idToken, photoUrl, displayName, fcmToken } = req.body;
+    console.log(`📲 Social login received fcmToken: ${!!(fcmToken && String(fcmToken).trim())}`);
     if (!idToken) {
       return res
         .status(400)

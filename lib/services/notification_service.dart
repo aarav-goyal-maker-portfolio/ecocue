@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'dart:async';
 import 'dart:developer';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:ecohealth/constants/globals.dart';
@@ -19,7 +20,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 class NotificationService {
   static final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
-  static bool _isTokenRegistered = false;
+  static String? _lastRegisteredToken;
 
   static Future<void> initialize() async {
     try {
@@ -94,18 +95,21 @@ class NotificationService {
   /// Called when FCM token is refreshed
   static void _onTokenRefresh(String newToken) {
     log('FCM token refreshed: $newToken');
-    // Re-register with backend if already registered
-    if (_isTokenRegistered) {
-      _registerTokenWithBackend(newToken);
-    }
+    unawaited(_registerTokenWithBackend(newToken));
   }
 
   /// Register FCM token with the backend
   /// Call this after user authentication
   static Future<void> registerTokenWithBackend() async {
     try {
-      final token = await _firebaseMessaging.getToken();
-      if (token != null) {
+      // On iOS, the FCM token can be null briefly until APNs registration completes.
+      String? token;
+      for (int attempt = 0; attempt < 3; attempt++) {
+        token = await _firebaseMessaging.getToken();
+        if (token != null && token.isNotEmpty) break;
+        await Future.delayed(const Duration(seconds: 2));
+      }
+      if (token != null && token.isNotEmpty) {
         await _registerTokenWithBackend(token);
       }
     } catch (e) {
@@ -115,9 +119,13 @@ class NotificationService {
 
   static Future<void> _registerTokenWithBackend(String token) async {
     try {
+      if (_lastRegisteredToken == token) {
+        return;
+      }
+
       final success = await ApiService.registerFcmToken(token);
       if (success) {
-        _isTokenRegistered = true;
+        _lastRegisteredToken = token;
         log('FCM token registered with backend successfully');
       } else {
         log('Failed to register FCM token with backend');
@@ -131,7 +139,7 @@ class NotificationService {
   static Future<void> unregisterToken() async {
     try {
       await ApiService.removeFcmToken();
-      _isTokenRegistered = false;
+      _lastRegisteredToken = null;
       log('FCM token unregistered from backend');
     } catch (e) {
       log('Error unregistering FCM token: $e');
