@@ -76,7 +76,8 @@ class AuthProvider extends ChangeNotifier {
     await _validateAuthInBackground();
 
     // Register FCM token with backend after successful sign-in
-    NotificationService.registerTokenWithBackend();
+    // IMPORTANT: Await this to ensure token is registered before navigation
+    await NotificationService.registerTokenWithBackend();
   }
 
   // Call this when user logs out

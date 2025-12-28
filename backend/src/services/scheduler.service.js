@@ -73,15 +73,16 @@ class SchedulerService {
       }
     );
 
-    // Daily log reminder job (runs at 12:41 PM Dubai time daily) - TEST MODE
+    // Daily log reminder job - runs every hour to check users in different timezones
+    // Sends reminders at 7 PM local time for each user based on their timezone
     const dailyLogReminderJob = cron.schedule(
-      "41 12 * * *",
+      "0 * * * *", // Run every hour at minute 0
       async () => {
         await this.runDailyLogReminders();
       },
       {
         scheduled: true,
-        timezone: "Asia/Dubai",
+        timezone: "UTC", // Use UTC, we'll calculate local time for each user
       }
     );
 
@@ -113,7 +114,7 @@ class SchedulerService {
       {
         name: "Daily Log Reminders",
         job: dailyLogReminderJob,
-        schedule: "1:50 AM Dubai time daily",
+        schedule: "Every hour (7 PM user local time)",
         isActive: true,
       }
     );
@@ -205,56 +206,170 @@ class SchedulerService {
   }
 
   /**
-   * Daily log reminder job - TEST MODE: sends to ALL users with valid FCM tokens
+   * Daily log reminder job - sends smart escalating reminders at 7 PM user local time
+   * Runs every hour and checks each user's timezone
    */
   async runDailyLogReminders() {
     const startTime = new Date();
+    const currentUtcHour = startTime.getUTCHours();
+
     console.log(
-      `📬 [${startTime.toISOString()}] Running daily log reminder (TEST MODE - sending to all users)...`
+      `📬 [${startTime.toISOString()}] Running daily log reminder check (UTC hour: ${currentUtcHour})...`
     );
 
     try {
-      // TEST MODE: Get all users with FCM tokens and send to everyone
+      const today = new Date();
+
+      // Get all users
       const usersSnapshot = await db.collection("users").get();
 
       let remindersSent = 0;
       let usersChecked = 0;
+      let usersInTargetHour = 0;
 
       for (const doc of usersSnapshot.docs) {
         usersChecked++;
         const userData = doc.data();
+        const uid = doc.id;
 
-        // Only check for valid FCM token (skip all other logic for testing)
+        // Skip if no FCM token
         if (!userData.fcmToken || userData.fcmToken.length < 50) {
-          console.log(`  ⏭️ Skipping user ${doc.id}: no valid FCM token`);
           continue;
         }
 
-        // Send test reminder to everyone
-        const result = await NotificationService.sendNotification(doc.id, {
-          title: "📝 Daily Log Reminder",
-          body: "Don't forget to log your daily carbon footprint!",
-          deepLink: "/daily-log",
-          data: { type: "daily_log_reminder" },
-        });
+        // Get user's timezone (default to Asia/Kolkata if not set)
+        const userTimezone = userData.timezone || "Asia/Kolkata";
 
-        if (result.success) {
-          remindersSent++;
-          console.log(`  ✅ Sent reminder to user ${doc.id}`);
-        } else {
-          console.log(`  ❌ Failed for user ${doc.id}: ${result.reason}`);
+        // Check if it's 7 PM (19:00) in the user's timezone
+        const userLocalHour = this.getLocalHour(userTimezone);
+        if (userLocalHour !== 19) {
+          continue; // Not 7 PM for this user, skip
+        }
+
+        usersInTargetHour++;
+
+        // Check notification preferences
+        const prefs = userData.notificationPreferences || {};
+        if (prefs.enabled === false || prefs.dailyLogReminders === false) {
+          continue;
+        }
+
+        // Get gamification data to check last daily log date
+        const gamificationDoc = await db
+          .collection("users")
+          .doc(uid)
+          .collection("gamification")
+          .doc("data")
+          .get();
+
+        if (!gamificationDoc.exists) {
+          continue; // No gamification data, skip
+        }
+
+        const gamificationData = gamificationDoc.data();
+        const lastDailyLogDate = gamificationData.lastDailyLogDate;
+
+        // Skip if no log history (new user who hasn't logged yet)
+        if (!lastDailyLogDate) {
+          continue;
+        }
+
+        // Calculate days since last log
+        const lastLogDate = new Date(lastDailyLogDate + "T00:00:00");
+        const daysSinceLog = Math.floor(
+          (today - lastLogDate) / (1000 * 60 * 60 * 24)
+        );
+
+        // Skip if logged recently (within 2 days)
+        if (daysSinceLog < 2) {
+          continue;
+        }
+
+        // Get reminder tracking info
+        const remindersSentCount = userData.remindersSentCount || 0;
+        const lastReminderSent = userData.lastReminderSent?.toDate
+          ? userData.lastReminderSent.toDate()
+          : null;
+
+        // Smart escalating logic:
+        // - 1st reminder: 2+ days missed
+        // - 2nd reminder: 4+ days missed (after 1st reminder sent)
+        // - 3rd+ reminders: every 7 days max
+        let shouldSendReminder = false;
+        let reminderType = "daily_log_reminder_1";
+
+        if (remindersSentCount === 0 && daysSinceLog >= 2) {
+          // First reminder after 2 days
+          shouldSendReminder = true;
+          reminderType = "daily_log_reminder_1";
+        } else if (remindersSentCount === 1 && daysSinceLog >= 4) {
+          // Second reminder after 4 days
+          // Check if at least 2 days since last reminder
+          if (!lastReminderSent || (today - lastReminderSent) >= 2 * 24 * 60 * 60 * 1000) {
+            shouldSendReminder = true;
+            reminderType = "daily_log_reminder_2";
+          }
+        } else if (remindersSentCount >= 2 && daysSinceLog >= 7) {
+          // Subsequent reminders every 7 days max
+          if (!lastReminderSent || (today - lastReminderSent) >= 7 * 24 * 60 * 60 * 1000) {
+            shouldSendReminder = true;
+            reminderType = "daily_log_reminder_3";
+          }
+        }
+
+        if (shouldSendReminder) {
+          // Get notification content
+          const content = NotificationService.getNotificationContent(reminderType, {
+            daysMissed: daysSinceLog,
+          });
+
+          // Send the notification
+          const result = await NotificationService.sendNotification(uid, {
+            title: content.title,
+            body: content.body,
+            deepLink: content.deepLink,
+            data: { type: "daily_log_reminder" },
+          });
+
+          if (result.success) {
+            // Update reminder tracking
+            await db.collection("users").doc(uid).update({
+              remindersSentCount: remindersSentCount + 1,
+              lastReminderSent: new Date(),
+            });
+
+            remindersSent++;
+            console.log(
+              `  📤 Sent reminder to user ${uid} (${daysSinceLog} days inactive, reminder #${remindersSentCount + 1}, tz: ${userTimezone})`
+            );
+          }
         }
       }
 
       const duration = Math.round((new Date() - startTime) / 1000);
       console.log(
-        `✅ Daily log reminders complete: ${remindersSent} reminders sent to ${usersChecked} users checked in ${duration}s\n`
+        `✅ Daily log reminders complete: ${remindersSent} sent, ${usersInTargetHour} users at 7PM, ${usersChecked} total checked in ${duration}s\n`
       );
 
-      return { success: true, remindersSent, usersChecked };
+      return { success: true, remindersSent, usersChecked, usersInTargetHour };
     } catch (error) {
       console.error("💥 Critical error in daily log reminders:", error);
       return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Get the current hour in a specific timezone
+   */
+  getLocalHour(timezone) {
+    try {
+      const now = new Date();
+      const options = { timeZone: timezone, hour: "numeric", hour12: false };
+      const localHour = parseInt(new Intl.DateTimeFormat("en-US", options).format(now), 10);
+      return localHour;
+    } catch (e) {
+      console.error(`Error getting local hour for timezone ${timezone}:`, e);
+      return -1; // Return invalid hour on error
     }
   }
 

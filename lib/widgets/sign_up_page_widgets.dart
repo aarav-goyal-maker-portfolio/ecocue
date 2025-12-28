@@ -118,7 +118,7 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
 
       if (result?['success'] == true) {
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
-        authProvider.signIn();
+        await authProvider.signIn(); // Await to ensure FCM token is registered
 
         print('Google Sign-In successful');
 
@@ -293,7 +293,7 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
 
       if (result?['success'] == true) {
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
-        authProvider.signIn();
+        await authProvider.signIn(); // Await to ensure FCM token is registered
 
         print('Apple Sign-In successful');
 
