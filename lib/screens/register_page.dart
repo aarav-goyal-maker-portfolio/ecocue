@@ -380,7 +380,12 @@ class _RegisterPageState extends State<RegisterPage>
     setState(() => _isLoading = true);
 
     try {
-      final fcmToken = await FirebaseMessaging.instance.getToken();
+      String? fcmToken;
+      try {
+        fcmToken = await FirebaseMessaging.instance.getToken();
+      } catch (_) {
+        fcmToken = null;
+      }
       final Map<String, dynamic> requestBody = {
         "email": _emailController.text.trim(),
         "password": _passwordController.text,

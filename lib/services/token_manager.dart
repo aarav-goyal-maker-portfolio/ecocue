@@ -27,6 +27,16 @@ class TokenManager {
   static const String googleServerClientId =
       '1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com';
 
+  static Future<String?> _getFcmTokenBestEffort() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null || token.isEmpty) return null;
+      return token;
+    } catch (e) {
+      return null;
+    }
+  }
+
   static Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,
@@ -371,7 +381,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🍎 Display Name: $displayName');
       print('🍎 Email: $email');
 
-      final fcmToken = await FirebaseMessaging.instance.getToken();
+      final fcmToken = await _getFcmTokenBestEffort();
 
       // Backend only accepts idToken - it extracts user info from Firebase token
       final response = await http.post(
@@ -425,7 +435,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🔵 Photo URL: $photoUrl');
       print('🔵 Display Name: $displayName');
 
-      final fcmToken = await FirebaseMessaging.instance.getToken();
+      final fcmToken = await _getFcmTokenBestEffort();
 
       final response = await http.post(
         Uri.parse(backendUrl),

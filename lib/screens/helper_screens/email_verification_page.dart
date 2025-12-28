@@ -115,7 +115,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
     });
 
     try {
-      final fcmToken = await FirebaseMessaging.instance.getToken();
+      String? fcmToken;
+      try {
+        fcmToken = await FirebaseMessaging.instance.getToken();
+      } catch (_) {
+        fcmToken = null;
+      }
       final response = await http.post(
         Uri.parse(GlobalSecrets.backendUrlLogin),
         headers: {'Content-Type': 'application/json'},

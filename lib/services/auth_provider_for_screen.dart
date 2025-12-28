@@ -1,4 +1,5 @@
 // lib/core/provider/auth_provider.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/services/notification_service.dart';
@@ -6,7 +7,6 @@ import '../../services/token_manager.dart';
 
 class AuthProvider extends ChangeNotifier {
   bool _isSignedIn = false;
-  SharedPreferences? _prefs;
 
   bool get isSignedIn {
     return _isSignedIn;
@@ -25,7 +25,6 @@ class AuthProvider extends ChangeNotifier {
   // Load auth state synchronously from cache
   void _loadSyncAuthState() {
     SharedPreferences.getInstance().then((prefs) {
-      _prefs = prefs;
       // Check if we have tokens stored (instant check)
       final hasAccessToken = prefs.getString('access_token')?.isNotEmpty ?? false;
       final hasRefreshToken = prefs.getString('refresh_token')?.isNotEmpty ?? false;
@@ -76,8 +75,8 @@ class AuthProvider extends ChangeNotifier {
     await _validateAuthInBackground();
 
     // Register FCM token with backend after successful sign-in
-    // IMPORTANT: Await this to ensure token is registered before navigation
-    await NotificationService.registerTokenWithBackend();
+    // Do not block navigation on token registration.
+    unawaited(NotificationService.registerTokenWithBackend());
   }
 
   // Call this when user logs out

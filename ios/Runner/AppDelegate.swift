@@ -1,6 +1,7 @@
 import UIKit
 import Flutter
 import Firebase
+import FirebaseMessaging
 import UserNotifications
 
 @main
@@ -84,9 +85,17 @@ import UserNotifications
     _ application: UIApplication,
     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
   ) {
-    print("APNs token retrieved: \(deviceToken)")
-    
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+
     // With swizzling disabled you must set the APNs token here
-    // Messaging.messaging().apnsToken = deviceToken
+    Messaging.messaging().apnsToken = deviceToken
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+    print("Failed to register for remote notifications: \(error)")
   }
 }

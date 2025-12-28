@@ -137,7 +137,6 @@ class NotificationService {
           },
           { merge: true }
         );
-      console.log(`✅ FCM token saved for user ${uid}`);
       return { success: true };
     } catch (error) {
       console.error(`❌ Failed to update FCM token for ${uid}:`, error.message);
@@ -162,7 +161,6 @@ class NotificationService {
           },
           { merge: true }
         );
-      console.log(`🗑️ FCM token removed for user ${uid}`);
       return { success: true };
     } catch (error) {
       console.error(`❌ Failed to remove FCM token for ${uid}:`, error.message);

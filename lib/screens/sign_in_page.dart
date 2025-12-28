@@ -345,7 +345,12 @@ class _SignInPageState extends State<SignInPage>
     setState(() => _isLoading = true);
 
     try {
-      final fcmToken = await FirebaseMessaging.instance.getToken();
+      String? fcmToken;
+      try {
+        fcmToken = await FirebaseMessaging.instance.getToken();
+      } catch (_) {
+        fcmToken = null;
+      }
       final requestBody = <String, dynamic>{
         "email": _emailController.text.trim(),
         "password": _passwordController.text,

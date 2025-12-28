@@ -102,12 +102,11 @@ class NotificationService {
   /// Call this after user authentication
   static Future<void> registerTokenWithBackend() async {
     try {
-      // On iOS, the FCM token can be null briefly until APNs registration completes.
       String? token;
-      for (int attempt = 0; attempt < 3; attempt++) {
+      try {
         token = await _firebaseMessaging.getToken();
-        if (token != null && token.isNotEmpty) break;
-        await Future.delayed(const Duration(seconds: 2));
+      } catch (_) {
+        token = null;
       }
       if (token != null && token.isNotEmpty) {
         await _registerTokenWithBackend(token);
