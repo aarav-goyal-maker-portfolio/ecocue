@@ -393,7 +393,7 @@ export const extractEmailFromIdToken = (idToken) => {
 
 export const socialLogin = async (req, res, next) => {
   try {
-    const { idToken, photoUrl, displayName, fcmToken } = req.body;
+    const { idToken, photoUrl, displayName, fcmToken, timezone } = req.body;
     if (!idToken) {
       return res
         .status(400)
@@ -448,6 +448,7 @@ export const socialLogin = async (req, res, next) => {
         role: "user",
         profilePictureUrl: photoUrl || firebaseUser.photoURL || null,
         profileComplete: false, // New users need to complete their profile
+        timezone: timezone || "Asia/Kolkata", // Store device timezone
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
@@ -477,6 +478,16 @@ export const socialLogin = async (req, res, next) => {
         });
         userDoc.name = displayName;
         console.log("Updated user name from Google");
+      }
+
+      // Update timezone if user doesn't have one set
+      if (timezone && !userDoc.timezone) {
+        await userRef.update({
+          timezone: timezone,
+          lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        userDoc.timezone = timezone;
+        console.log("Updated user timezone from device");
       }
     }
 

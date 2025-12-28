@@ -23,6 +23,31 @@ class TokenManager {
 
   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
   static const String backendUrl = 'https://bckn.bytespheredigital.com/api/auth/social-login';
+
+  /// Get the device's IANA timezone identifier based on offset
+  static String _getDeviceTimezone() {
+    final offset = DateTime.now().timeZoneOffset;
+    final hours = offset.inHours;
+    final minutes = offset.inMinutes.abs() % 60;
+
+    // Common timezone mappings based on offset
+    const timezones = {
+      330: 'Asia/Kolkata',      // +5:30
+      240: 'Asia/Dubai',        // +4:00
+      -300: 'America/New_York', // -5:00
+      -480: 'America/Los_Angeles', // -8:00
+      0: 'Europe/London',       // +0:00
+      60: 'Europe/Paris',       // +1:00
+      480: 'Asia/Singapore',    // +8:00
+      540: 'Asia/Tokyo',        // +9:00
+      180: 'Asia/Riyadh',       // +3:00
+      -240: 'America/Toronto',  // -4:00
+      600: 'Australia/Sydney',  // +10:00
+    };
+
+    final offsetMinutes = hours * 60 + (hours >= 0 ? minutes : -minutes);
+    return timezones[offsetMinutes] ?? 'Asia/Kolkata';
+  }
   // Web client ID from google-services.json (client_type 3)
   static const String googleServerClientId =
       '1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com';
@@ -384,11 +409,13 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       final fcmToken = await _getFcmTokenBestEffort();
 
       // Backend only accepts idToken - it extracts user info from Firebase token
+      final timezone = _getDeviceTimezone();
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'idToken': idToken,
+          'timezone': timezone,
           if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
         }),
       );
@@ -437,11 +464,13 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
       final fcmToken = await _getFcmTokenBestEffort();
 
+      final timezone = _getDeviceTimezone();
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'idToken': idToken,
+          'timezone': timezone,
           if (photoUrl != null) 'photoUrl': photoUrl,
           if (displayName != null) 'displayName': displayName,
           if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,

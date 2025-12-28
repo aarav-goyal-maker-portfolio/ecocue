@@ -185,7 +185,4 @@ router.post("/test", verifyToken, sendTestNotification);
  */
 router.post("/test-all", verifyToken, sendTestToAllUsers);
 
-// DEV ONLY: Broadcast without auth (remove in production!)
-router.post("/dev-broadcast", sendTestToAllUsers);
-
 export default router;

@@ -18,14 +18,14 @@ class CarbonFootprintData {
   static double? _carbonFootprint;
   static Map<String, double>? _breakdown;
 
-  static String _getCurrentDateIndia() {
-    final now = DateTime.now().toUtc().add(Duration(hours: 5, minutes: 30));
+  static String _getCurrentDateLocal() {
+    final now = DateTime.now();
     return "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
   }
 
   static Future<void> _loadData() async {
     final prefs = await SharedPreferences.getInstance();
-    final currentDate = _getCurrentDateIndia();
+    final currentDate = _getCurrentDateLocal();
     final lastStoredDate = prefs.getString(_lastStoredDateKey) ?? '';
 
     if (lastStoredDate != currentDate) {
@@ -76,7 +76,7 @@ class CarbonFootprintData {
     _breakdown = breakdownData;
 
     final prefs = await SharedPreferences.getInstance();
-    final currentDate = _getCurrentDateIndia();
+    final currentDate = _getCurrentDateLocal();
 
     await prefs.setDouble(_carbonFootprintKey, footprint);
     await prefs.setString(_breakdownKey, json.encode(breakdownData));
@@ -133,7 +133,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
   }
 
   String _getCurrentDateString() {
-    final now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    final now = DateTime.now();
     return "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
   }
 
@@ -238,7 +238,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    final now = DateTime.now();
 
     return Scaffold(
       backgroundColor: context.dashboardBackground,
