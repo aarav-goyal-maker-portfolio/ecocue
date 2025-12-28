@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:ecohealth/core/provider/challenge_provider.dart';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/theme_provider.dart';
+import 'package:ecohealth/services/climate_news_service.dart';
 import 'package:ecohealth/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
@@ -422,6 +425,16 @@ class _SettingsPageState extends State<SettingsPage> {
       // Use TokenManager.signOut() which already handles both Google and Firebase signout
       await TokenManager.signOut(); // This already calls clearTokens() internally
 
+      // Clear cached data from providers and services to prevent stale data on re-login
+      if (mounted) {
+        Provider.of<EcoPointsProvider>(context, listen: false).clear();
+        Provider.of<ChallengeProvider>(context, listen: false).clear();
+        ClimateNewsService.clearCache();
+        // Clear notification preference from SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('notifications_enabled');
+      }
+
       // Update AuthProvider state
       if (mounted) {
         await Provider.of<AuthProvider>(context, listen: false).signOut();
@@ -450,6 +463,19 @@ class _SettingsPageState extends State<SettingsPage> {
       try {
         await TokenManager.signOut();
       } catch (clearError) {
+      }
+
+      // Clear cached data from providers and services even on error
+      if (mounted) {
+        try {
+          Provider.of<EcoPointsProvider>(context, listen: false).clear();
+          Provider.of<ChallengeProvider>(context, listen: false).clear();
+          ClimateNewsService.clearCache();
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove('notifications_enabled');
+        } catch (cacheError) {
+          // Ignore - best effort cleanup
+        }
       }
 
       if (mounted) {
