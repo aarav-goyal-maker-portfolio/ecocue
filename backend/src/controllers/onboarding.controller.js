@@ -466,9 +466,25 @@ export const submitOnboarding = async (req, res) => {
     const gridEF = electricityEfDoc.exists
       ? electricityEfDoc.data().SUM
       : 0.4; // fallback
+
+    // DEBUG: Log electricity calculation factors
+    console.log("=== ELECTRICITY CALCULATION DEBUG ===");
+    console.log("Country:", country);
+    console.log("Country Doc ID:", countryDocId);
+    console.log("EF Doc exists:", electricityEfDoc.exists);
+    console.log("EF Doc data:", electricityEfDoc.exists ? electricityEfDoc.data() : "N/A");
+    console.log("Grid EF (SUM):", gridEF);
+    console.log("kWh/month:", profileData.electricity.kwhMonth);
+    console.log("DAYS_PER_MONTH:", DAYS_PER_MONTH);
+    console.log("Household size:", householdSize);
+    console.log("Formula: (", profileData.electricity.kwhMonth, "/", DAYS_PER_MONTH, "/", householdSize, ") *", gridEF);
+
     const electricityDaily =
       (profileData.electricity.kwhMonth / DAYS_PER_MONTH / householdSize) *
       gridEF;
+    console.log("Electricity daily result:", electricityDaily);
+    console.log("=====================================");
+
     breakdown.electricity = parseFloat(electricityDaily.toFixed(3));
 
     // 2. HOME FUELS (kg CO2e/day)
@@ -573,12 +589,21 @@ export const submitOnboarding = async (req, res) => {
     const kmPerDay = profileData.transport.kmPerDay;
     const occupancy = profileData.transport.occupancy || 1;
 
+    // DEBUG: Log transport calculation factors
+    console.log("=== TRANSPORT CALCULATION DEBUG ===");
+    console.log("Primary mode:", primaryMode);
+    console.log("Car fuel type:", carFuelType);
+    console.log("km/day:", kmPerDay);
+    console.log("Occupancy:", occupancy);
+    console.log("Mileage bracket:", profileData.transport.mileageBracket);
+
     if (primaryMode === "car") {
       if (carFuelType === "ev") {
         // EV: lookup country-specific EV factor
         const evDocId = `${countryDocId}_car_battery_ev`;
         const evEfDoc = await db.collection("transport_car_efs").doc(evDocId).get();
         const evEF = evEfDoc.exists ? evEfDoc.data().EF_kgCO2e_per_unit : 0.05;
+        console.log("EV Doc ID:", evDocId, "EF:", evEF);
         transportDaily = (kmPerDay * evEF) / occupancy;
       } else if (carFuelType === "hybrid") {
         // Hybrid: use reduced petrol factor
@@ -586,6 +611,7 @@ export const submitOnboarding = async (req, res) => {
         const mileageDocId = `petrol_${mileage}`;
         const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
         const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.15;
+        console.log("Hybrid Doc ID:", mileageDocId, "EF:", carEF);
         transportDaily = (kmPerDay * carEF * 0.7) / occupancy; // 30% reduction for hybrid
       } else if (["petrol", "diesel", "lpg"].includes(carFuelType)) {
         // ICE car: lookup mileage-based factor
@@ -593,6 +619,7 @@ export const submitOnboarding = async (req, res) => {
         const mileageDocId = `${carFuelType}_${mileage}`;
         const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
         const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.2;
+        console.log("ICE Car Doc ID:", mileageDocId, "Doc exists:", carEfDoc.exists, "EF:", carEF);
         transportDaily = (kmPerDay * carEF) / occupancy;
       }
     } else if (primaryMode === "bus") {
@@ -607,12 +634,17 @@ export const submitOnboarding = async (req, res) => {
     }
     // bicycle, walking, work_from_home = 0
 
+    console.log("Transport daily result:", transportDaily);
+    console.log("=====================================");
+
     breakdown.transport = parseFloat(transportDaily.toFixed(3));
 
     // 4. FLIGHTS (kg CO2e/day)
     // Formula: SUM(flights_per_year * EF_avg_flight) / 365
+    console.log("=== FLIGHTS CALCULATION DEBUG ===");
     let flightsAnnual = 0;
     const flightsPerYear = profileData.flights.flightsPerYear || {};
+    console.log("Flights per year data:", JSON.stringify(flightsPerYear));
 
     // Handle both flat format (short_haul_Economy: 2) and nested format ({short_haul: {Economy: 2}})
     for (const [key, value] of Object.entries(flightsPerYear)) {
@@ -624,6 +656,7 @@ export const submitOnboarding = async (req, res) => {
             const flightDocId = `${haul}_${cabinClass.toLowerCase().replace(/\s+/g, "_")}`;
             const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
             const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
+            console.log(`Flight: ${flightDocId}, count: ${count}, EF: ${flightEF}, subtotal: ${count * flightEF}`);
             flightsAnnual += count * flightEF;
           }
         }
@@ -633,18 +666,28 @@ export const submitOnboarding = async (req, res) => {
         const flightDocId = key.toLowerCase();
         const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
         const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
+        console.log(`Flight (flat): ${flightDocId}, count: ${value}, EF: ${flightEF}, subtotal: ${value * flightEF}`);
         flightsAnnual += value * flightEF;
       }
     }
+    console.log("Total flights annual:", flightsAnnual);
+    console.log("Flights daily result:", flightsAnnual / 365);
+    console.log("=====================================");
     breakdown.flights = parseFloat((flightsAnnual / 365).toFixed(3));
 
     // 5. FOOD (kg CO2e/day)
     // Formula: EF_diet_kg_per_day (directly from Food_EFs)
+    console.log("=== FOOD CALCULATION DEBUG ===");
     const dietCategory = profileData.diet.category || "vegetarian";
     const foodEfDoc = await db.collection("food_efs").doc(dietCategory).get();
+    console.log("Diet category:", dietCategory);
+    console.log("Food EF Doc exists:", foodEfDoc.exists);
+    console.log("Food EF Doc data:", foodEfDoc.exists ? foodEfDoc.data() : "N/A");
     const foodDaily = foodEfDoc.exists
       ? foodEfDoc.data().EF_kgCO2e_per_day
       : 3.5;
+    console.log("Food daily result:", foodDaily);
+    console.log("=====================================");
     breakdown.food = parseFloat(foodDaily.toFixed(3));
 
     // Store food per meal for daily logging
@@ -652,6 +695,16 @@ export const submitOnboarding = async (req, res) => {
 
     // TOTAL
     const total = Object.values(breakdown).reduce((sum, val) => sum + val, 0);
+
+    // DEBUG: Final summary
+    console.log("=== FINAL BREAKDOWN SUMMARY ===");
+    console.log("Electricity:", breakdown.electricity, "kg/day");
+    console.log("Home Fuels:", breakdown.homeFuels, "kg/day");
+    console.log("Transport:", breakdown.transport, "kg/day");
+    console.log("Flights:", breakdown.flights, "kg/day");
+    console.log("Food:", breakdown.food, "kg/day");
+    console.log("TOTAL:", total.toFixed(2), "kg/day");
+    console.log("================================");
 
     const carbonData = {
       totalCarbonFootprint: parseFloat(total.toFixed(2)),

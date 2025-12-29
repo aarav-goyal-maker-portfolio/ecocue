@@ -1019,53 +1019,71 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
                   : null,
             ),
             const SizedBox(width: 16),
-            // Input field
+            // Input field with container
             Expanded(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _focusNode,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87,
-                        fontSize: 16,
-                        fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.w500,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: widget.placeholder,
-                        hintStyle: TextStyle(
-                          color: isDark ? Colors.white38 : Colors.grey,
-                          fontSize: 16,
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.08)
+                      : Colors.grey.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: widget.isSelected
+                        ? widget.accentColor.withOpacity(0.5)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.15)
+                            : Colors.grey.withOpacity(0.3)),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 18,
+                          fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.w500,
                         ),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        isDense: true,
+                        decoration: InputDecoration(
+                          hintText: widget.placeholder,
+                          hintStyle: TextStyle(
+                            color: isDark ? Colors.white38 : Colors.grey,
+                            fontSize: 16,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          isDense: true,
+                        ),
+                        onChanged: (value) {
+                          final parsed = int.tryParse(value);
+                          if (parsed != null && parsed > 0) {
+                            widget.onValueChanged(parsed);
+                          }
+                        },
+                        onSubmitted: (_) => _handleSubmit(),
+                        onTapOutside: (_) {
+                          _handleSubmit();
+                          _focusNode.unfocus();
+                        },
                       ),
-                      onChanged: (value) {
-                        final parsed = int.tryParse(value);
-                        if (parsed != null && parsed > 0) {
-                          widget.onValueChanged(parsed);
-                        }
-                      },
-                      onSubmitted: (_) => _handleSubmit(),
-                      onTapOutside: (_) {
-                        _handleSubmit();
-                        _focusNode.unfocus();
-                      },
                     ),
-                  ),
-                  Text(
-                    ' km',
-                    style: TextStyle(
-                      color: isDark ? Colors.white70 : Colors.black54,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                    Text(
+                      'km',
+                      style: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
