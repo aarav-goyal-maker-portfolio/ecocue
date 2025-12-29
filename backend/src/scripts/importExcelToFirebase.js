@@ -201,16 +201,37 @@ async function importCarMileageEFs(workbook) {
   const batch = db.batch();
   let count = 0;
 
+  // Map Excel fuel names to backend fuel types
+  const fuelTypeMap = {
+    "petrol (average biofuel blend)": "petrol",
+    "diesel (average biofuel blend)": "diesel",
+    "lpg": "lpg",
+  };
+
+  // Map Excel mileage brackets to backend format
+  const mileageBracketMap = {
+    "<10 km/l": "under_10",
+    "10-15 km/l": "10_15",
+    "16-25 km/l": "16_25",
+    "25+ km/l": "over_25",
+  };
+
   for (const row of data) {
     const fuel = row["Fuel"];
     const mileageBracket = row["MileageBracket"];
 
     if (fuel && mileageBracket) {
-      const docId = `${sanitizeDocId(fuel)}_${sanitizeDocId(mileageBracket)}`;
+      // Get mapped values
+      const fuelType = fuelTypeMap[fuel.toLowerCase()] || sanitizeDocId(fuel);
+      const mileageKey = mileageBracketMap[mileageBracket] || sanitizeDocId(mileageBracket);
+
+      const docId = `${fuelType}_${mileageKey}`;
       const docRef = collection.doc(docId);
       batch.set(docRef, {
         fuel: fuel,
+        fuelType: fuelType,
         mileageBracket: mileageBracket,
+        mileageKey: mileageKey,
         representative_km_per_l:
           parseFloat(row["Representative_km_per_l"]) || 0,
         TTW_kgCO2e_per_vehicle_km:
@@ -222,6 +243,7 @@ async function importCarMileageEFs(workbook) {
         notes: row["Notes"] || "",
         lastUpdated: FieldValue.serverTimestamp(),
       });
+      console.log(`  Created: ${docId} (EF: ${row["WTW_kgCO2e_per_vehicle_km"]})`);
       count++;
     }
   }
@@ -248,16 +270,41 @@ async function importFlightEFs(workbook) {
   const batch = db.batch();
   let count = 0;
 
+  // Map Excel flight types to backend haul types
+  const flightTypeMap = {
+    "short-range": "short_haul",
+    "short_range": "short_haul",
+    "mid-range": "medium_haul",
+    "mid_range": "medium_haul",
+    "long-range": "long_haul",
+    "long_range": "long_haul",
+  };
+
+  // Map cabin classes (lowercase, underscores)
+  const cabinClassMap = {
+    "economy": "economy",
+    "premium economy": "premium_economy",
+    "premium_economy": "premium_economy",
+    "business": "business",
+    "first": "first",
+  };
+
   for (const row of data) {
     const flightType = row["FlightType"];
     const cabinClass = row["CabinClass"];
 
     if (flightType && cabinClass) {
-      const docId = `${sanitizeDocId(flightType)}_${sanitizeDocId(cabinClass)}`;
+      // Map to backend expected format
+      const haulType = flightTypeMap[flightType.toLowerCase().replace(/-/g, "_")] || sanitizeDocId(flightType);
+      const cabin = cabinClassMap[cabinClass.toLowerCase()] || sanitizeDocId(cabinClass);
+
+      const docId = `${haulType}_${cabin}`;
       const docRef = collection.doc(docId);
       batch.set(docRef, {
         flightType: flightType,
+        haulType: haulType,
         cabinClass: cabinClass,
+        cabinKey: cabin,
         avgDistance_km: parseFloat(row["AvgDistance_km"]) || 0,
         duration: row["Duration"] || "",
         EF_kgCO2e_per_pkm: parseFloat(row["EF_kgCO2e_per_pkm"]) || 0,
@@ -265,6 +312,7 @@ async function importFlightEFs(workbook) {
           parseFloat(row["EF_kgCO2e_per_avg_flight"]) || 0,
         lastUpdated: FieldValue.serverTimestamp(),
       });
+      console.log(`  Created: ${docId} (EF: ${row["EF_kgCO2e_per_avg_flight"]})`);
       count++;
     }
   }
@@ -291,18 +339,34 @@ async function importFoodEFs(workbook) {
   const batch = db.batch();
   let count = 0;
 
+  // Map Excel diet categories to backend diet category keys
+  const dietCategoryMap = {
+    "vegan": "vegan",
+    "vegetarian": "vegetarian",
+    "pescetarian": "pescetarian",
+    "non-veg (but no beef)": "low_meat",
+    "non_veg__but_no_beef_": "low_meat",
+    "non-veg (with beef)": "high_meat",
+    "non_veg__with_beef_": "high_meat",
+  };
+
   for (const row of data) {
     const dietCategory = row["DietCategory"];
 
     if (dietCategory) {
-      const docId = sanitizeDocId(dietCategory);
+      // Map to backend expected format
+      const dietKey = dietCategoryMap[dietCategory.toLowerCase()] || sanitizeDocId(dietCategory);
+
+      const docId = dietKey;
       const docRef = collection.doc(docId);
       batch.set(docRef, {
         dietCategory: dietCategory,
+        dietKey: dietKey,
         EF_kgCO2e_per_day: parseFloat(row["EF_kgCO2e_per_day"]) || 0,
         EF_kgCO2e_per_year: parseFloat(row["EF_kgCO2e_per_year"]) || 0,
         lastUpdated: FieldValue.serverTimestamp(),
       });
+      console.log(`  Created: ${docId} (EF/day: ${row["EF_kgCO2e_per_day"]})`);
       count++;
     }
   }
