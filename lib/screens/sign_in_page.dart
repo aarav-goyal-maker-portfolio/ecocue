@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ecohealth/constants/global_secrets.dart';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -344,6 +345,10 @@ class _SignInPageState extends State<SignInPage>
 
     setState(() => _isLoading = true);
 
+    // Capture providers before async gaps
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final ecoPointsProvider = context.read<EcoPointsProvider>();
+
     try {
       String? fcmToken;
       try {
@@ -383,7 +388,10 @@ class _SignInPageState extends State<SignInPage>
           );
 
           if (!mounted) return;
-          await Provider.of<AuthProvider>(context, listen: false).signIn();
+          await authProvider.signIn();
+
+          // Refresh EcoPoints data after login
+          ecoPointsProvider.refreshProfile(forceRefresh: true);
 
           final userData = data['user'];
           _showSnackBar('Welcome back, ${userData['name']}!');

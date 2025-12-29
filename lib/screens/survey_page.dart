@@ -1746,8 +1746,19 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         final carbonData = responseData['carbonData'];
         final totalFootprint = carbonData['totalCarbonFootprint'];
 
+        // Extract breakdown values from carbonData
+        final breakdown = carbonData['carbonBreakdown'] ?? carbonData;
+
         if (mounted) {
-          context.go('/carbon-footprint-result/${totalFootprint.toDouble()}');
+          context.go(
+            '/carbon-footprint-result/${totalFootprint.toDouble()}',
+            extra: {
+              'transport': breakdown['transport'],
+              'electricity': breakdown['electricity'],
+              'diet': breakdown['diet'],
+              'lifestyle': breakdown['lifestyle'],
+            },
+          );
         }
       } else {
         final errorData = json.decode(response.body);

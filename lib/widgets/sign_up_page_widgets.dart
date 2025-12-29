@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_print
 
 import 'dart:io';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
@@ -109,6 +110,10 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
 
+    // Capture providers before async gaps
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final ecoPointsProvider = context.read<EcoPointsProvider>();
+
     try {
       print('Starting Google Sign-In process...');
 
@@ -117,8 +122,10 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
       bool isProfileComplete = result?['isProfileComplete'] ?? false;
 
       if (result?['success'] == true) {
-        final authProvider = Provider.of<AuthProvider>(context, listen: false);
         await authProvider.signIn(); // Await to ensure FCM token is registered
+
+        // Refresh EcoPoints data after login
+        ecoPointsProvider.refreshProfile(forceRefresh: true);
 
         print('Google Sign-In successful');
 
@@ -284,6 +291,10 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
 
+    // Capture providers before async gaps
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final ecoPointsProvider = context.read<EcoPointsProvider>();
+
     try {
       print('Starting Apple Sign-In process...');
 
@@ -292,8 +303,10 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
       bool isProfileComplete = result?['isProfileComplete'] ?? false;
 
       if (result?['success'] == true) {
-        final authProvider = Provider.of<AuthProvider>(context, listen: false);
         await authProvider.signIn(); // Await to ensure FCM token is registered
+
+        // Refresh EcoPoints data after login
+        ecoPointsProvider.refreshProfile(forceRefresh: true);
 
         print('Apple Sign-In successful');
 

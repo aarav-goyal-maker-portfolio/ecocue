@@ -206,7 +206,15 @@ class AppRouter {
           path: '/carbon-footprint-result/:footprint',
           builder: (context, state) {
             final footprint = double.parse(state.pathParameters['footprint']!);
-            return CarbonFootprintResultPage(carbonFootprint: footprint);
+            // Get breakdown data from extra if available
+            final extra = state.extra as Map<String, dynamic>?;
+            return CarbonFootprintResultPage(
+              carbonFootprint: footprint,
+              transportCarbon: extra?['transport']?.toDouble(),
+              energyCarbon: extra?['electricity']?.toDouble(),
+              dietCarbon: extra?['diet']?.toDouble(),
+              lifestyleCarbon: extra?['lifestyle']?.toDouble(),
+            );
           },
         ),
         GoRoute(

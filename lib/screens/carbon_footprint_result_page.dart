@@ -9,10 +9,18 @@ import 'dart:math' as math;
 
 class CarbonFootprintResultPage extends StatefulWidget {
   final double carbonFootprint;
+  final double? transportCarbon;
+  final double? energyCarbon;
+  final double? dietCarbon;
+  final double? lifestyleCarbon;
 
   const CarbonFootprintResultPage({
     super.key,
     required this.carbonFootprint,
+    this.transportCarbon,
+    this.energyCarbon,
+    this.dietCarbon,
+    this.lifestyleCarbon,
   });
 
   @override
@@ -371,6 +379,10 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                           textColor: textColor,
                           footprintColor: footprintColor,
                           value: value,
+                          transportCarbon: widget.transportCarbon,
+                          energyCarbon: widget.energyCarbon,
+                          dietCarbon: widget.dietCarbon,
+                          lifestyleCarbon: widget.lifestyleCarbon,
                         )
                             .animate(controller: _entryController)
                             .fadeIn(delay: 500.ms, duration: 500.ms)
@@ -948,6 +960,10 @@ class _BreakdownSection extends StatelessWidget {
   final Color textColor;
   final Color footprintColor;
   final double value;
+  final double? transportCarbon;
+  final double? energyCarbon;
+  final double? dietCarbon;
+  final double? lifestyleCarbon;
 
   const _BreakdownSection({
     required this.isDark,
@@ -955,11 +971,62 @@ class _BreakdownSection extends StatelessWidget {
     required this.textColor,
     required this.footprintColor,
     required this.value,
+    this.transportCarbon,
+    this.energyCarbon,
+    this.dietCarbon,
+    this.lifestyleCarbon,
   });
 
   @override
   Widget build(BuildContext context) {
     final baseColor = isDark ? Colors.white : Colors.black;
+
+    // Calculate percentages from actual breakdown values if available
+    final hasBreakdown = transportCarbon != null ||
+                         energyCarbon != null ||
+                         dietCarbon != null ||
+                         lifestyleCarbon != null;
+
+    final transport = transportCarbon ?? 0.0;
+    final energy = energyCarbon ?? 0.0;
+    final diet = dietCarbon ?? 0.0;
+    final lifestyle = lifestyleCarbon ?? 0.0;
+
+    final total = transport + energy + diet + lifestyle;
+
+    // Calculate percentages (avoid division by zero)
+    int transportPercent, energyPercent, dietPercent, lifestylePercent;
+
+    if (hasBreakdown && total > 0) {
+      transportPercent = ((transport / total) * 100).round();
+      energyPercent = ((energy / total) * 100).round();
+      dietPercent = ((diet / total) * 100).round();
+      lifestylePercent = ((lifestyle / total) * 100).round();
+
+      // Ensure percentages add up to 100% by adjusting the largest value
+      final sum = transportPercent + energyPercent + dietPercent + lifestylePercent;
+      if (sum != 100) {
+        final diff = 100 - sum;
+        // Add difference to the largest category
+        final maxVal = [transportPercent, energyPercent, dietPercent, lifestylePercent]
+            .reduce((a, b) => a > b ? a : b);
+        if (transportPercent == maxVal) {
+          transportPercent += diff;
+        } else if (energyPercent == maxVal) {
+          energyPercent += diff;
+        } else if (dietPercent == maxVal) {
+          dietPercent += diff;
+        } else {
+          lifestylePercent += diff;
+        }
+      }
+    } else {
+      // Fallback to default percentages if no breakdown data
+      transportPercent = 27;
+      energyPercent = 23;
+      dietPercent = 20;
+      lifestylePercent = 30;
+    }
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1003,7 +1070,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.directions_car_rounded,
             label: 'Transport',
-            percentage: 27,
+            percentage: transportPercent,
             color: const Color(0xFF2196F3),
             isDark: isDark,
             textColor: textColor,
@@ -1012,7 +1079,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.bolt_rounded,
             label: 'Home Energy',
-            percentage: 23,
+            percentage: energyPercent,
             color: const Color(0xFFFF9800),
             isDark: isDark,
             textColor: textColor,
@@ -1021,7 +1088,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.restaurant_rounded,
             label: 'Food & Diet',
-            percentage: 20,
+            percentage: dietPercent,
             color: const Color(0xFF4CAF50),
             isDark: isDark,
             textColor: textColor,
@@ -1029,18 +1096,9 @@ class _BreakdownSection extends StatelessWidget {
           const SizedBox(height: 10),
           _BreakdownItem(
             icon: Icons.shopping_bag_rounded,
-            label: 'Shopping',
-            percentage: 18,
+            label: 'Lifestyle',
+            percentage: lifestylePercent,
             color: const Color(0xFF9C27B0),
-            isDark: isDark,
-            textColor: textColor,
-          ),
-          const SizedBox(height: 10),
-          _BreakdownItem(
-            icon: Icons.more_horiz_rounded,
-            label: 'Other',
-            percentage: 12,
-            color: const Color(0xFF607D8B),
             isDark: isDark,
             textColor: textColor,
           ),
