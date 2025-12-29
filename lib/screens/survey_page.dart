@@ -1722,11 +1722,16 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           } else if (question['type'] == 'multi_input') {
             final multiInputData = selectedAnswers[i] as Map<String, dynamic>?;
             if (multiInputData != null) {
-              multiInputData.forEach((key, value) {
-                if (value != null && value > 0) {
-                  submissionData[key] = value;
-                }
-              });
+              // For flights, store as nested object instead of flattening
+              if (field == 'flightsPerYear') {
+                submissionData[field] = multiInputData;
+              } else {
+                multiInputData.forEach((key, value) {
+                  if (value != null && value > 0) {
+                    submissionData[key] = value;
+                  }
+                });
+              }
             }
           }
         }
@@ -1746,17 +1751,18 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         final carbonData = responseData['carbonData'];
         final totalFootprint = carbonData['totalCarbonFootprint'];
 
-        // Extract breakdown values from carbonData
-        final breakdown = carbonData['carbonBreakdown'] ?? carbonData;
+        // Extract breakdown values from carbonData (new structure)
+        final breakdown = carbonData['breakdown'] ?? carbonData;
 
         if (mounted) {
           context.go(
             '/carbon-footprint-result/${totalFootprint.toDouble()}',
             extra: {
-              'transport': breakdown['transport'],
               'electricity': breakdown['electricity'],
-              'diet': breakdown['diet'],
-              'lifestyle': breakdown['lifestyle'],
+              'homeFuels': breakdown['homeFuels'],
+              'transport': breakdown['transport'],
+              'flights': breakdown['flights'],
+              'food': breakdown['food'],
             },
           );
         }
@@ -1858,21 +1864,40 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
     final condition = question['condition'];
     final conditionField = condition['field'];
-    final conditionValues = List<String>.from(condition['values']);
 
-    for (int i = 0; i < questions.length; i++) {
-      if (questions[i]['field'] == conditionField) {
-        final answer = selectedAnswers[i];
-        if (answer != null) {
-          String answerValue;
-          if (questions[i]['type'] == 'single_choice') {
-            answerValue = questions[i]['options'][answer]['value'].toString();
-          } else {
-            answerValue = answer.toString();
+    // Support for "contains" condition (for multi-select fields)
+    if (condition['contains'] != null) {
+      final targetValue = condition['contains'].toString();
+      for (int i = 0; i < questions.length; i++) {
+        if (questions[i]['field'] == conditionField) {
+          final answer = selectedAnswers[i];
+          if (answer is List) {
+            return answer.contains(targetValue);
           }
-          return conditionValues.contains(answerValue);
+          break;
         }
-        break;
+      }
+      return false;
+    }
+
+    // Support for "values" condition (for single-choice fields)
+    if (condition['values'] != null) {
+      final conditionValues = List<String>.from(condition['values']);
+
+      for (int i = 0; i < questions.length; i++) {
+        if (questions[i]['field'] == conditionField) {
+          final answer = selectedAnswers[i];
+          if (answer != null) {
+            String answerValue;
+            if (questions[i]['type'] == 'single_choice') {
+              answerValue = questions[i]['options'][answer]['value'].toString();
+            } else {
+              answerValue = answer.toString();
+            }
+            return conditionValues.contains(answerValue);
+          }
+          break;
+        }
       }
     }
 

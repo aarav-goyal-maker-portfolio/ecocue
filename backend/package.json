@@ -8,6 +8,7 @@
     "dev": "nodemon src/index.js",
     "seed:challenges": "node scripts/seedChallenges.js",
     "seed:onboarding": "node src/scripts/seedOnboardingData.js",
+    "import:emission-factors": "node src/scripts/importExcelToFirebase.js",
     "tips:generate": "node scripts/dailyTipsMaintenance.js generate",
     "tips:maintenance": "node scripts/dailyTipsMaintenance.js maintenance",
     "tips:health": "node scripts/dailyTipsMaintenance.js health",
@@ -23,6 +24,7 @@
   "description": "",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "xlsx": "^0.18.5",
     "axios": "^1.10.0",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",

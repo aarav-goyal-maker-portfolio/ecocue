@@ -9,18 +9,20 @@ import 'dart:math' as math;
 
 class CarbonFootprintResultPage extends StatefulWidget {
   final double carbonFootprint;
+  final double? electricityCarbon;
+  final double? homeFuelsCarbon;
   final double? transportCarbon;
-  final double? energyCarbon;
-  final double? dietCarbon;
-  final double? lifestyleCarbon;
+  final double? flightsCarbon;
+  final double? foodCarbon;
 
   const CarbonFootprintResultPage({
     super.key,
     required this.carbonFootprint,
+    this.electricityCarbon,
+    this.homeFuelsCarbon,
     this.transportCarbon,
-    this.energyCarbon,
-    this.dietCarbon,
-    this.lifestyleCarbon,
+    this.flightsCarbon,
+    this.foodCarbon,
   });
 
   @override
@@ -379,10 +381,11 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                           textColor: textColor,
                           footprintColor: footprintColor,
                           value: value,
+                          electricityCarbon: widget.electricityCarbon,
+                          homeFuelsCarbon: widget.homeFuelsCarbon,
                           transportCarbon: widget.transportCarbon,
-                          energyCarbon: widget.energyCarbon,
-                          dietCarbon: widget.dietCarbon,
-                          lifestyleCarbon: widget.lifestyleCarbon,
+                          flightsCarbon: widget.flightsCarbon,
+                          foodCarbon: widget.foodCarbon,
                         )
                             .animate(controller: _entryController)
                             .fadeIn(delay: 500.ms, duration: 500.ms)
@@ -960,10 +963,11 @@ class _BreakdownSection extends StatelessWidget {
   final Color textColor;
   final Color footprintColor;
   final double value;
+  final double? electricityCarbon;
+  final double? homeFuelsCarbon;
   final double? transportCarbon;
-  final double? energyCarbon;
-  final double? dietCarbon;
-  final double? lifestyleCarbon;
+  final double? flightsCarbon;
+  final double? foodCarbon;
 
   const _BreakdownSection({
     required this.isDark,
@@ -971,10 +975,11 @@ class _BreakdownSection extends StatelessWidget {
     required this.textColor,
     required this.footprintColor,
     required this.value,
+    this.electricityCarbon,
+    this.homeFuelsCarbon,
     this.transportCarbon,
-    this.energyCarbon,
-    this.dietCarbon,
-    this.lifestyleCarbon,
+    this.flightsCarbon,
+    this.foodCarbon,
   });
 
   @override
@@ -982,50 +987,56 @@ class _BreakdownSection extends StatelessWidget {
     final baseColor = isDark ? Colors.white : Colors.black;
 
     // Calculate percentages from actual breakdown values if available
-    final hasBreakdown = transportCarbon != null ||
-                         energyCarbon != null ||
-                         dietCarbon != null ||
-                         lifestyleCarbon != null;
+    final hasBreakdown = electricityCarbon != null ||
+                         homeFuelsCarbon != null ||
+                         transportCarbon != null ||
+                         flightsCarbon != null ||
+                         foodCarbon != null;
 
+    final electricity = electricityCarbon ?? 0.0;
+    final homeFuels = homeFuelsCarbon ?? 0.0;
     final transport = transportCarbon ?? 0.0;
-    final energy = energyCarbon ?? 0.0;
-    final diet = dietCarbon ?? 0.0;
-    final lifestyle = lifestyleCarbon ?? 0.0;
+    final flights = flightsCarbon ?? 0.0;
+    final food = foodCarbon ?? 0.0;
 
-    final total = transport + energy + diet + lifestyle;
+    final total = electricity + homeFuels + transport + flights + food;
 
     // Calculate percentages (avoid division by zero)
-    int transportPercent, energyPercent, dietPercent, lifestylePercent;
+    int electricityPercent, homeFuelsPercent, transportPercent, flightsPercent, foodPercent;
 
     if (hasBreakdown && total > 0) {
+      electricityPercent = ((electricity / total) * 100).round();
+      homeFuelsPercent = ((homeFuels / total) * 100).round();
       transportPercent = ((transport / total) * 100).round();
-      energyPercent = ((energy / total) * 100).round();
-      dietPercent = ((diet / total) * 100).round();
-      lifestylePercent = ((lifestyle / total) * 100).round();
+      flightsPercent = ((flights / total) * 100).round();
+      foodPercent = ((food / total) * 100).round();
 
       // Ensure percentages add up to 100% by adjusting the largest value
-      final sum = transportPercent + energyPercent + dietPercent + lifestylePercent;
+      final sum = electricityPercent + homeFuelsPercent + transportPercent + flightsPercent + foodPercent;
       if (sum != 100) {
         final diff = 100 - sum;
         // Add difference to the largest category
-        final maxVal = [transportPercent, energyPercent, dietPercent, lifestylePercent]
-            .reduce((a, b) => a > b ? a : b);
-        if (transportPercent == maxVal) {
+        final percentages = [electricityPercent, homeFuelsPercent, transportPercent, flightsPercent, foodPercent];
+        final maxVal = percentages.reduce((a, b) => a > b ? a : b);
+        if (electricityPercent == maxVal) {
+          electricityPercent += diff;
+        } else if (homeFuelsPercent == maxVal) {
+          homeFuelsPercent += diff;
+        } else if (transportPercent == maxVal) {
           transportPercent += diff;
-        } else if (energyPercent == maxVal) {
-          energyPercent += diff;
-        } else if (dietPercent == maxVal) {
-          dietPercent += diff;
+        } else if (flightsPercent == maxVal) {
+          flightsPercent += diff;
         } else {
-          lifestylePercent += diff;
+          foodPercent += diff;
         }
       }
     } else {
       // Fallback to default percentages if no breakdown data
-      transportPercent = 27;
-      energyPercent = 23;
-      dietPercent = 20;
-      lifestylePercent = 30;
+      electricityPercent = 15;
+      homeFuelsPercent = 15;
+      transportPercent = 25;
+      flightsPercent = 25;
+      foodPercent = 20;
     }
 
     return Container(
@@ -1068,6 +1079,24 @@ class _BreakdownSection extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           _BreakdownItem(
+            icon: Icons.bolt_rounded,
+            label: 'Electricity',
+            percentage: electricityPercent,
+            color: const Color(0xFFFFB300),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+          const SizedBox(height: 10),
+          _BreakdownItem(
+            icon: Icons.local_fire_department_rounded,
+            label: 'Home Fuels',
+            percentage: homeFuelsPercent,
+            color: const Color(0xFFFF7043),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+          const SizedBox(height: 10),
+          _BreakdownItem(
             icon: Icons.directions_car_rounded,
             label: 'Transport',
             percentage: transportPercent,
@@ -1077,28 +1106,19 @@ class _BreakdownSection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _BreakdownItem(
-            icon: Icons.bolt_rounded,
-            label: 'Home Energy',
-            percentage: energyPercent,
-            color: const Color(0xFFFF9800),
+            icon: Icons.flight_rounded,
+            label: 'Flights',
+            percentage: flightsPercent,
+            color: const Color(0xFF9C27B0),
             isDark: isDark,
             textColor: textColor,
           ),
           const SizedBox(height: 10),
           _BreakdownItem(
             icon: Icons.restaurant_rounded,
-            label: 'Food & Diet',
-            percentage: dietPercent,
+            label: 'Food',
+            percentage: foodPercent,
             color: const Color(0xFF4CAF50),
-            isDark: isDark,
-            textColor: textColor,
-          ),
-          const SizedBox(height: 10),
-          _BreakdownItem(
-            icon: Icons.shopping_bag_rounded,
-            label: 'Lifestyle',
-            percentage: lifestylePercent,
-            color: const Color(0xFF9C27B0),
             isDark: isDark,
             textColor: textColor,
           ),

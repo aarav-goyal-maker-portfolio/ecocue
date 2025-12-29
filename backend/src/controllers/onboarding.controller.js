@@ -7,18 +7,173 @@ import {
 
 const FieldValue = admin.firestore.FieldValue;
 
-// Comprehensive Onboarding Questions based on 4 profiles
+// Comprehensive Onboarding Questions based on new carbon footprint spec
+// Sections: Profile > Electricity > Home Fuels > Transport > Flights > Food
 export const getOnboardingQuestions = async (req, res) => {
   try {
     const questions = {
+      // Section A - Profile (Required)
+      profile: [
+        {
+          id: "profile_1",
+          question: "How many people live in your household (including you)?",
+          field: "householdSize",
+          type: "number_input",
+          min: 1,
+          max: 20,
+          required: true,
+        },
+      ],
+
+      // Section B - Home Electricity (Required)
+      electricity: [
+        {
+          id: "electricity_1",
+          question:
+            "What is your average household electricity consumption per month?",
+          field: "electricityKwhMonth",
+          type: "number_input",
+          placeholder: "Enter kWh (check your electricity bill)",
+          min: 0,
+          max: 5000,
+          unit: "kWh/month",
+          required: true,
+        },
+      ],
+
+      // Section C - Home Fuels (Optional but important for accuracy)
+      homeFuels: [
+        {
+          id: "fuels_toggle",
+          question:
+            "Do you use any non-electric fuels at home? (heating/cooking/water heating)",
+          field: "homeFuelsEnabled",
+          type: "single_choice",
+          required: true,
+          options: [
+            { value: "electricity_only", label: "Electricity only", icon: "⚡" },
+            { value: "yes_fuels", label: "Yes, I use other fuels", icon: "🔥" },
+          ],
+        },
+        {
+          id: "fuels_types",
+          question: "Which fuels do you use at home?",
+          field: "selectedFuels",
+          type: "multi_select",
+          condition: { field: "homeFuelsEnabled", values: ["yes_fuels"] },
+          options: [
+            { value: "natural_gas", label: "Natural gas", icon: "🔥" },
+            { value: "lpg", label: "LPG", icon: "🛢️" },
+            { value: "heating_oil", label: "Heating oil", icon: "🛢️" },
+            { value: "coal", label: "Coal", icon: "⚫" },
+            { value: "wood", label: "Wood/biomass", icon: "🪵" },
+            { value: "district_heating", label: "District heating", icon: "🏭" },
+          ],
+        },
+        {
+          id: "gas_usage",
+          question: "What is your average natural gas use per month?",
+          field: "gasKwhMonth",
+          type: "number_input",
+          condition: { field: "selectedFuels", contains: "natural_gas" },
+          placeholder: "Enter kWh or m3",
+          unit: "kWh/month",
+          min: 0,
+          max: 5000,
+        },
+        {
+          id: "gas_unit",
+          question: "What unit is your gas measured in?",
+          field: "gasUnit",
+          type: "single_choice",
+          condition: { field: "selectedFuels", contains: "natural_gas" },
+          options: [
+            { value: "kwh", label: "kWh", icon: "⚡" },
+            { value: "m3", label: "Cubic metres (m3)", icon: "📦" },
+          ],
+        },
+        {
+          id: "lpg_usage",
+          question: "What is your average LPG use per month?",
+          field: "lpgLitresMonth",
+          type: "number_input",
+          condition: { field: "selectedFuels", contains: "lpg" },
+          placeholder: "Enter litres",
+          unit: "litres/month",
+          min: 0,
+          max: 500,
+        },
+        {
+          id: "heating_oil_usage",
+          question: "What is your average heating oil use per month?",
+          field: "heatingOilLitresMonth",
+          type: "number_input",
+          condition: { field: "selectedFuels", contains: "heating_oil" },
+          placeholder: "Enter litres",
+          unit: "litres/month",
+          min: 0,
+          max: 1000,
+        },
+        {
+          id: "coal_usage",
+          question: "How much coal energy do you use per month?",
+          field: "coalKwhMonth",
+          type: "number_input",
+          condition: { field: "selectedFuels", contains: "coal" },
+          placeholder: "Enter kWh",
+          unit: "kWh/month",
+          min: 0,
+          max: 3000,
+        },
+        {
+          id: "wood_usage",
+          question: "Roughly how much wood/biomass energy do you use per month?",
+          field: "woodKwhMonth",
+          type: "number_input",
+          condition: { field: "selectedFuels", contains: "wood" },
+          placeholder: "Enter kWh",
+          unit: "kWh/month",
+          min: 0,
+          max: 3000,
+        },
+        {
+          id: "wood_type",
+          question: "What type of wood/biomass do you use?",
+          field: "woodType",
+          type: "single_choice",
+          condition: { field: "selectedFuels", contains: "wood" },
+          options: [
+            { value: "logs", label: "Wood logs", icon: "🪵" },
+            { value: "chips", label: "Wood chips", icon: "🪓" },
+            { value: "pellets", label: "Wood pellets", icon: "⬤" },
+          ],
+        },
+        {
+          id: "district_heat_usage",
+          question: "What is your average district heating use per month?",
+          field: "districtHeatKwhMonth",
+          type: "number_input",
+          condition: { field: "selectedFuels", contains: "district_heating" },
+          placeholder: "Enter kWh",
+          unit: "kWh/month",
+          min: 0,
+          max: 3000,
+        },
+      ],
+
+      // Section E - Transport (Required)
       transport: [
         {
           id: "transport_1",
-          question: "What is your primary mode of daily commute?",
+          question: "What is your main daily travel mode?",
           field: "primaryMode",
           type: "single_choice",
+          required: true,
           options: [
-            { value: "personal_car", label: "Personal Car", icon: "🚗" },
+            { value: "car_petrol", label: "Car (Petrol)", icon: "🚗" },
+            { value: "car_diesel", label: "Car (Diesel)", icon: "🚗" },
+            { value: "car_lpg", label: "Car (LPG)", icon: "🚗" },
+            { value: "car_ev", label: "Electric car (EV)", icon: "⚡" },
             {
               value: "two_wheeler",
               label: "Two-wheeler (bike/scooter)",
@@ -33,104 +188,79 @@ export const getOnboardingQuestions = async (req, res) => {
         },
         {
           id: "transport_2",
-          question: "What type of fuel does your main vehicle use?",
-          field: "fuelType",
-          type: "single_choice",
-          condition: {
-            field: "primaryMode",
-            values: ["personal_car", "two_wheeler"],
-          },
-          options: [
-            { value: "petrol", label: "Petrol", icon: "⛽" },
-            { value: "diesel", label: "Diesel", icon: "🛢️" },
-            { value: "cng", label: "CNG", icon: "🔥" },
-            { value: "electric", label: "Electric (EV)", icon: "⚡" },
-            { value: "hybrid", label: "Hybrid", icon: "🔋" },
-          ],
+          question: "About how many km do you travel in a typical day?",
+          field: "kmPerDay",
+          type: "number_input",
+          placeholder: "Enter km",
+          min: 0,
+          max: 200,
+          unit: "km/day",
+          required: true,
         },
         {
           id: "transport_3",
-          question: "How do you usually charge your EV?",
-          field: "evChargingSource",
-          type: "single_choice",
-          condition: { field: "fuelType", values: ["electric"] },
-          options: [
-            {
-              value: "home_grid",
-              label: "At home (grid electricity)",
-              icon: "🏠",
-            },
-            {
-              value: "public_stations",
-              label: "At public charging stations",
-              icon: "🔌",
-            },
-            {
-              value: "renewable",
-              label: "Mostly with solar/renewable source",
-              icon: "☀️",
-            },
-          ],
+          question:
+            "When you travel by car, how many people are usually in the car (including you)?",
+          field: "occupancy",
+          type: "number_input",
+          condition: {
+            field: "primaryMode",
+            values: ["car_petrol", "car_diesel", "car_lpg", "car_ev"],
+          },
+          min: 1,
+          max: 8,
+          required: true,
         },
         {
           id: "transport_4",
-          question: "On average, how far do you travel per day (total)?",
-          field: "dailyDistance",
-          type: "single_choice",
-          options: [
-            { value: "0_5km", label: "0–5 km", icon: "📍" },
-            { value: "6_15km", label: "6–15 km", icon: "📍" },
-            { value: "16_30km", label: "16–30 km", icon: "📍" },
-            { value: "31_50km", label: "31–50 km", icon: "📍" },
-            { value: "51plus_km", label: "51+ km", icon: "📍" },
-          ],
-        },
-        {
-          id: "transport_5",
-          question: "What is your vehicle’s approximate mileage (if known)?",
-          field: "mileage",
+          question: "What is your car's mileage?",
+          field: "mileageBracket",
           type: "single_choice",
           condition: {
             field: "primaryMode",
-            values: ["personal_car", "two_wheeler"],
+            values: ["car_petrol", "car_diesel", "car_lpg"],
           },
           options: [
-            { value: "low", label: "<10 km/l (low)", icon: "📉" },
-            { value: "average", label: "10–15 km/l (average)", icon: "📊" },
-            { value: "good", label: "16–25 km/l (good)", icon: "📈" },
-            { value: "excellent", label: "25+ km/l or EV", icon: "⚡" },
+            { value: "less_than_10", label: "<10 km/l (low)", icon: "📉" },
+            { value: "10_15", label: "10-15 km/l (average)", icon: "📊" },
+            { value: "16_25", label: "16-25 km/l (good)", icon: "📈" },
+            { value: "25_plus", label: "25+ km/l (excellent)", icon: "⚡" },
           ],
-        },
-        {
-          id: "transport_6",
-          question: "Approximately how many flights do you take per year?",
-          field: "flightsPerYear",
-          type: "multi_input",
-          description: "Enter number of flights by category and class.",
-          categories: [
-            { name: "Short Haul (1–3 hrs)", field: "shortHaul" },
-            { name: "Medium Haul (4–7 hrs)", field: "mediumHaul" },
-            { name: "Long Haul (8+ hrs)", field: "longHaul" },
-          ],
-          classes: ["Economy", "Premium Economy", "Business", "First"],
         },
       ],
 
+      // Section F - Flights (Required)
+      flights: [
+        {
+          id: "flights_1",
+          question: "How many flights do you take per year?",
+          field: "flightsPerYear",
+          type: "multi_input",
+          description: "Enter number of flights by haul type and cabin class.",
+          categories: [
+            { name: "Short-haul (1-3 hrs)", field: "short_haul" },
+            { name: "Medium-haul (4-7 hrs)", field: "medium_haul" },
+            { name: "Long-haul (8+ hrs)", field: "long_haul" },
+          ],
+          classes: ["Economy", "Premium Economy", "Business", "First"],
+          required: true,
+        },
+      ],
+
+      // Section G - Food (Required)
       diet: [
         {
           id: "diet_1",
-          question: "What best describes your diet?",
-          field: "dietType",
+          question: "Which best describes your diet?",
+          field: "dietCategory",
           type: "single_choice",
+          required: true,
           options: [
-            { value: "vegan", label: "Vegan 🌱" },
-            { value: "vegetarian", label: "Vegetarian 🥗" },
-            { value: "pescetarian", label: "Pescetarian (Fish eater) 🐟" },
-            { value: "non_veg_no_beef", label: "Non-veg (but no beef) 🍗" },
-            {
-              value: "non_veg_with_beef",
-              label: "Non-veg (including beef) 🥩",
-            },
+            { value: "vegan", label: "Vegan", icon: "🌱" },
+            { value: "vegetarian", label: "Vegetarian", icon: "🥗" },
+            { value: "pescetarian", label: "Pescetarian (fish eater)", icon: "🐟" },
+            { value: "low_meat", label: "Low meat eater", icon: "🍗" },
+            { value: "high_meat", label: "High meat eater", icon: "🥩" },
           ],
         },
         {
@@ -138,77 +268,12 @@ export const getOnboardingQuestions = async (req, res) => {
           question: "On average, how many meals do you eat per day?",
           field: "mealsPerDay",
           type: "single_choice",
+          required: true,
           options: [
-            { value: 1, label: "1 🍽️" },
-            { value: 2, label: "2 🍽️🍽️" },
-            { value: 3, label: "3 🍽️🍽️🍽️" },
-            { value: 4, label: "4+ 🍽️+" },
-          ],
-        },
-      ],
-
-      electricity: [
-        {
-          id: "electricity_1",
-          question: "What is your average monthly electricity usage (kWh)?",
-          field: "monthlyKwh",
-          type: "number_input",
-          placeholder: "Enter kWh (check your electricity bill)",
-          min: 0,
-          max: 2000,
-        },
-        {
-          id: "electricity_2",
-          question: "How many people live in your household (including you)?",
-          field: "householdSize",
-          type: "number_input",
-          min: 1,
-          max: 20,
-        },
-      ],
-
-      lifestyle: [
-        {
-          id: "lifestyle_1",
-          question:
-            "How often do you shop for non-essential items (gadgets, fashion, gifts)?",
-          field: "nonEssentialShopping",
-          type: "single_choice",
-          options: [
-            { value: "weekly", label: "Weekly 🛍️" },
-            { value: "few_times_month", label: "Few times a month 🛒" },
-            { value: "monthly", label: "Once a month 📅" },
-            { value: "rarely_never", label: "Rarely/Never 🚫" },
-          ],
-        },
-        {
-          id: "lifestyle_2",
-          question:
-            "How often do you buy clothes, shoes, or fashion accessories?",
-          field: "fashionShopping",
-          type: "single_choice",
-          options: [
-            { value: "more_once_month", label: "More than once a month 👗" },
-            { value: "every_1_2_months", label: "Once every 1–2 months 👕" },
-            { value: "every_3plus_months", label: "Once every 3+ months 👖" },
-            { value: "rarely_never", label: "Rarely/Never 🚫" },
-          ],
-        },
-        {
-          id: "lifestyle_3",
-          question: "How do you manage household waste?",
-          field: "wasteManagement",
-          type: "single_choice",
-          options: [
-            {
-              value: "recycle_compost",
-              label: "Mostly recycle and compost ♻️",
-            },
-            { value: "recycle_some", label: "Recycle some, throw some 🗂️" },
-            {
-              value: "throw_everything",
-              label: "Throw everything together 🗑️",
-            },
+            { value: 1, label: "1", icon: "🍽️" },
+            { value: 2, label: "2", icon: "🍽️" },
+            { value: 3, label: "3", icon: "🍽️" },
+            { value: 4, label: "4+", icon: "🍽️" },
           ],
         },
       ],
@@ -227,77 +292,54 @@ export const getOnboardingQuestions = async (req, res) => {
   }
 };
 
-// Validate onboarding responses for new structure
+// Validate onboarding responses for new carbon footprint structure
 const validateOnboardingData = (onboardingData) => {
-  const requiredFields = {
-    transport: ["primaryMode", "dailyDistance", "passengers", "flightsPerYear"],
-    diet: [
-      "mealsPerDay",
-      "meatPercentage",
-      "dairyPercentage",
-      "plantPercentage",
-      "orderedMealsFreq",
-      "junkFoodFreq",
-      "foodWaste",
-    ],
-    electricity: [
-      "householdSize",
-      "timeAtHome",
-      "appliances",
-      "renewableEnergy",
-    ],
-    lifestyle: [
-      "screenTime",
-      "nonEssentialShopping",
-      "fashionShopping",
-      "onlineOrders",
-      "wasteManagement",
-    ],
-  };
+  const errors = [];
 
-  // Check if we have monthly kWh or estimate
-  const hasElectricityUsage =
-    onboardingData.monthlyKwh || onboardingData.monthlyKwhEstimate;
-  if (!hasElectricityUsage) {
-    requiredFields.electricity.push("monthlyKwhEstimate");
+  // Required fields
+  if (!onboardingData.householdSize || onboardingData.householdSize < 1) {
+    errors.push("Household size is required (minimum 1)");
+  }
+  if (
+    !onboardingData.electricityKwhMonth &&
+    onboardingData.electricityKwhMonth !== 0
+  ) {
+    errors.push("Monthly electricity consumption is required");
+  }
+  if (!onboardingData.primaryMode) {
+    errors.push("Primary transport mode is required");
+  }
+  if (!onboardingData.kmPerDay && onboardingData.kmPerDay !== 0) {
+    errors.push("Daily travel distance is required");
+  }
+  if (!onboardingData.dietCategory) {
+    errors.push("Diet category is required");
+  }
+  if (!onboardingData.mealsPerDay) {
+    errors.push("Meals per day is required");
   }
 
-  // Check conditional fields
-  if (["personal_car", "two_wheeler"].includes(onboardingData.primaryMode)) {
-    requiredFields.transport.push("fuelType");
-    if (onboardingData.fuelType === "electric") {
-      requiredFields.transport.push("evChargingSource");
+  // Conditional validations for cars
+  const carModes = ["car_petrol", "car_diesel", "car_lpg", "car_ev"];
+  if (carModes.includes(onboardingData.primaryMode)) {
+    if (!onboardingData.occupancy || onboardingData.occupancy < 1) {
+      errors.push("Car occupancy is required for car users");
     }
   }
 
-  const missingFields = [];
-  for (const [category, fields] of Object.entries(requiredFields)) {
-    for (const field of fields) {
-      if (!onboardingData[field] && onboardingData[field] !== 0) {
-        missingFields.push(`${category}.${field}`);
-      }
+  // ICE car mileage validation
+  const iceModes = ["car_petrol", "car_diesel", "car_lpg"];
+  if (iceModes.includes(onboardingData.primaryMode)) {
+    if (!onboardingData.mileageBracket) {
+      errors.push("Mileage bracket is required for petrol/diesel/LPG cars");
     }
   }
 
-  if (missingFields.length > 0) {
+  if (errors.length > 0) {
     return {
       isValid: false,
-      missingFields,
-      message: `Missing required fields: ${missingFields.join(", ")}`,
-    };
-  }
-
-  // Validate diet percentages add up to 100%
-  const totalDietPercentage =
-    (onboardingData.meatPercentage || 0) +
-    (onboardingData.dairyPercentage || 0) +
-    (onboardingData.plantPercentage || 0);
-
-  if (Math.abs(totalDietPercentage - 100) > 5) {
-    // Allow 5% tolerance
-    return {
-      isValid: false,
-      message: "Diet percentages must add up to approximately 100%",
+      errors,
+      message: errors.join(", "),
     };
   }
 
@@ -313,41 +355,59 @@ export const submitOnboarding = async (req, res) => {
       return res.status(400).json({ error: "Invalid onboarding data format" });
     }
 
-    // 🧠 Prepare structured onboarding profile
+    const db = admin.firestore();
+    const DAYS_PER_MONTH = 30.4;
+
+    // Prepare structured onboarding profile based on new spec
     const profileData = {
-      transport: {
-        primaryMode: onboardingData.primaryMode,
-        fuelType: onboardingData.fuelType,
-        evChargingSource: onboardingData.evChargingSource,
-        dailyDistance: onboardingData.dailyDistance,
-        mileage: onboardingData.mileage,
-        flightsPerYear: onboardingData.flightsPerYear || {}, // short, medium, long
-      },
-      diet: {
-        dietType: onboardingData.dietType,
-        mealsPerDay: onboardingData.mealsPerDay,
+      profile: {
+        householdSize: parseInt(onboardingData.householdSize) || 1,
+        country: onboardingData.country || "United Kingdom",
       },
       electricity: {
-        monthlyKwh: onboardingData.monthlyKwh,
-        householdSize: onboardingData.householdSize,
-        country: onboardingData.country || "India",
+        kwhMonth: parseFloat(onboardingData.electricityKwhMonth) || 0,
       },
-      lifestyle: {
-        nonEssentialShopping: onboardingData.nonEssentialShopping,
-        fashionShopping: onboardingData.fashionShopping,
-        wasteManagement: onboardingData.wasteManagement,
+      homeFuels: {
+        enabled: onboardingData.homeFuelsEnabled === "yes_fuels",
+        selectedFuels: onboardingData.selectedFuels || [],
+        gasKwhMonth: parseFloat(onboardingData.gasKwhMonth) || 0,
+        gasUnit: onboardingData.gasUnit || "kwh",
+        lpgLitresMonth: parseFloat(onboardingData.lpgLitresMonth) || 0,
+        heatingOilLitresMonth:
+          parseFloat(onboardingData.heatingOilLitresMonth) || 0,
+        coalKwhMonth: parseFloat(onboardingData.coalKwhMonth) || 0,
+        woodKwhMonth: parseFloat(onboardingData.woodKwhMonth) || 0,
+        woodType: onboardingData.woodType || "logs",
+        districtHeatKwhMonth:
+          parseFloat(onboardingData.districtHeatKwhMonth) || 0,
+      },
+      transport: {
+        primaryMode: onboardingData.primaryMode,
+        kmPerDay: parseFloat(onboardingData.kmPerDay) || 0,
+        occupancy: parseInt(onboardingData.occupancy) || 1,
+        mileageBracket: onboardingData.mileageBracket,
+      },
+      flights: {
+        flightsPerYear: onboardingData.flightsPerYear || {},
+      },
+      diet: {
+        category: onboardingData.dietCategory,
+        mealsPerDay: parseInt(onboardingData.mealsPerDay) || 3,
       },
     };
 
-    // 🔹 Sanitize Firestore input
+    // Sanitize for Firestore
     const sanitizeForFirestore = (obj) => {
       const clean = {};
       for (const [k, v] of Object.entries(obj)) {
         if (v !== undefined && v !== null) {
-          clean[k] =
-            typeof v === "object" && !Array.isArray(v)
-              ? sanitizeForFirestore(v)
-              : v;
+          if (Array.isArray(v)) {
+            clean[k] = v;
+          } else if (typeof v === "object") {
+            clean[k] = sanitizeForFirestore(v);
+          } else {
+            clean[k] = v;
+          }
         }
       }
       return clean;
@@ -355,97 +415,216 @@ export const submitOnboarding = async (req, res) => {
 
     const sanitizedProfile = sanitizeForFirestore(profileData);
 
-    // 🔥 Save onboarding profile
-    const onboardingRef = admin
-      .firestore()
-      .doc(`users/${uid}/onboardingProfile/data`);
+    // Save onboarding profile
+    const onboardingRef = db.doc(`users/${uid}/onboardingProfile/data`);
     await onboardingRef.set({
       ...sanitizedProfile,
       completedAt: FieldValue.serverTimestamp(),
-      version: "3.1", // minor version bump
+      version: "4.0", // new spec version
     });
 
-    // ✅ Fetch emission factors from Firestore
-    const db = admin.firestore();
-
-    // 1️⃣ Flight emissions
-    const flightRef = db.collection("flight_emissions");
-    const flightSnap = await flightRef.get();
-    const flightFactors = {};
-    flightSnap.forEach((doc) => (flightFactors[doc.id] = doc.data()));
-
-    // 2️⃣ Electricity emissions
-    const countryRef = db
-      .collection("electricity_emissions")
-      .doc(profileData.electricity.country);
-    const countryDoc = await countryRef.get();
-    const electricityFactor = countryDoc.exists
-      ? countryDoc.data().factor
-      : 0.4;
-
-    // 3️⃣ Food emissions
-    const foodRef = db
-      .collection("food_emission_factors")
-      .doc(profileData.diet.dietType || "average");
-    const foodDoc = await foodRef.get();
-    const foodFactor = foodDoc.exists ? foodDoc.data().factor : 2.0; // fallback
-
-    // 🌍 Calculate Carbon Footprint
+    // ========================================
+    // CALCULATE CARBON FOOTPRINT
+    // Using formulas from spec document
+    // ========================================
     const breakdown = {};
+    const householdSize = profileData.profile.householdSize;
+    const country = profileData.profile.country;
 
-    // ✈️ Flights
-    let flightTotal = 0;
-    const { flightsPerYear } = profileData.transport;
-    for (const [range, data] of Object.entries(flightsPerYear || {})) {
-      const classType = data.class || "Economy";
-      const count = parseFloat(data.count || 0);
-      const factor =
-        flightFactors[range]?.classes?.[classType]?.finalFactor || 0;
-      flightTotal += (count * factor) / 365; // per day
+    // 1. ELECTRICITY (kg CO2e/day)
+    // Formula: (kwhMonth / DAYS_PER_MONTH / householdSize) * grid_EF
+    const countryDocId = country.toLowerCase().replace(/\s+/g, "_");
+    const electricityEfDoc = await db
+      .collection("electricity_efs")
+      .doc(countryDocId)
+      .get();
+    const gridEF = electricityEfDoc.exists
+      ? electricityEfDoc.data().SUM
+      : 0.4; // fallback
+    const electricityDaily =
+      (profileData.electricity.kwhMonth / DAYS_PER_MONTH / householdSize) *
+      gridEF;
+    breakdown.electricity = parseFloat(electricityDaily.toFixed(3));
+
+    // 2. HOME FUELS (kg CO2e/day)
+    let homeFuelsDaily = 0;
+    if (profileData.homeFuels.enabled) {
+      const selectedFuels = profileData.homeFuels.selectedFuels;
+
+      // Natural gas
+      if (selectedFuels.includes("natural_gas") && profileData.homeFuels.gasKwhMonth > 0) {
+        const gasDocId =
+          profileData.homeFuels.gasUnit === "m3"
+            ? "natural_gas_cubic_metres"
+            : "natural_gas_kwh_net_cv";
+        const gasEfDoc = await db.collection("fuel_efs").doc(gasDocId).get();
+        const gasEF = gasEfDoc.exists ? gasEfDoc.data().WTW_kgCO2e : 0.184;
+        homeFuelsDaily +=
+          (profileData.homeFuels.gasKwhMonth / DAYS_PER_MONTH / householdSize) *
+          gasEF;
+      }
+
+      // LPG
+      if (selectedFuels.includes("lpg") && profileData.homeFuels.lpgLitresMonth > 0) {
+        const lpgEfDoc = await db.collection("fuel_efs").doc("lpg_litres").get();
+        const lpgEF = lpgEfDoc.exists ? lpgEfDoc.data().WTW_kgCO2e : 1.55;
+        homeFuelsDaily +=
+          (profileData.homeFuels.lpgLitresMonth /
+            DAYS_PER_MONTH /
+            householdSize) *
+          lpgEF;
+      }
+
+      // Heating oil
+      if (
+        selectedFuels.includes("heating_oil") &&
+        profileData.homeFuels.heatingOilLitresMonth > 0
+      ) {
+        const oilEfDoc = await db
+          .collection("fuel_efs")
+          .doc("burning_oil_litres")
+          .get();
+        const oilEF = oilEfDoc.exists ? oilEfDoc.data().WTW_kgCO2e : 2.96;
+        homeFuelsDaily +=
+          (profileData.homeFuels.heatingOilLitresMonth /
+            DAYS_PER_MONTH /
+            householdSize) *
+          oilEF;
+      }
+
+      // Coal
+      if (selectedFuels.includes("coal") && profileData.homeFuels.coalKwhMonth > 0) {
+        const coalEfDoc = await db
+          .collection("fuel_efs")
+          .doc("coal_domestic_kwh_net_cv")
+          .get();
+        const coalEF = coalEfDoc.exists ? coalEfDoc.data().WTW_kgCO2e : 0.39;
+        homeFuelsDaily +=
+          (profileData.homeFuels.coalKwhMonth /
+            DAYS_PER_MONTH /
+            householdSize) *
+          coalEF;
+      }
+
+      // Wood/biomass
+      if (selectedFuels.includes("wood") && profileData.homeFuels.woodKwhMonth > 0) {
+        const woodType = profileData.homeFuels.woodType || "logs";
+        const woodDocId = `wood_${woodType}_kwh`;
+        const woodEfDoc = await db.collection("fuel_efs").doc(woodDocId).get();
+        const woodEF = woodEfDoc.exists ? woodEfDoc.data().WTW_kgCO2e : 0.015;
+        homeFuelsDaily +=
+          (profileData.homeFuels.woodKwhMonth /
+            DAYS_PER_MONTH /
+            householdSize) *
+          woodEF;
+      }
+
+      // District heating
+      if (
+        selectedFuels.includes("district_heating") &&
+        profileData.homeFuels.districtHeatKwhMonth > 0
+      ) {
+        const districtEfDoc = await db
+          .collection("fuel_efs")
+          .doc("district_heat_and_steam_kwh")
+          .get();
+        const districtEF = districtEfDoc.exists
+          ? districtEfDoc.data().WTW_kgCO2e
+          : 0.08;
+        homeFuelsDaily +=
+          (profileData.homeFuels.districtHeatKwhMonth /
+            DAYS_PER_MONTH /
+            householdSize) *
+          districtEF;
+      }
     }
-    breakdown.flights = flightTotal;
+    breakdown.homeFuels = parseFloat(homeFuelsDaily.toFixed(3));
 
-    // 🚗 Transport
-    const transportDistanceMap = {
-      "0_5km": 2.5,
-      "6_15km": 10,
-      "16_30km": 23,
-      "31_50km": 40,
-      "51plus_km": 60,
-    };
-    const distance =
-      transportDistanceMap[profileData.transport.dailyDistance] || 10;
-    let transportFactor = 0.2;
-    if (profileData.transport.fuelType === "diesel") transportFactor = 0.27;
-    if (profileData.transport.fuelType === "petrol") transportFactor = 0.24;
-    if (profileData.transport.fuelType === "electric") transportFactor = 0.08;
-    breakdown.transport = distance * transportFactor;
+    // 3. TRANSPORT (kg CO2e/day)
+    // Formula: kmPerDay * EF_eff (where EF_eff = EF_vehicle_km / occupancy for cars)
+    let transportDaily = 0;
+    const primaryMode = profileData.transport.primaryMode;
+    const kmPerDay = profileData.transport.kmPerDay;
+    const occupancy = profileData.transport.occupancy || 1;
 
-    // 🍽️ Diet
-    const dietMap = {
-      vegan: 2.0,
-      vegetarian: 2.5,
-      pescetarian: 3.0,
-      non_veg_no_beef: 3.5,
-      non_veg_with_beef: 5.0,
-    };
-    breakdown.diet = dietMap[profileData.diet.dietType] || foodFactor;
+    if (primaryMode === "car_ev") {
+      // EV: lookup country-specific EV factor
+      const evDocId = `${countryDocId}_car_battery_ev`;
+      const evEfDoc = await db.collection("transport_car_efs").doc(evDocId).get();
+      const evEF = evEfDoc.exists ? evEfDoc.data().EF_kgCO2e_per_unit : 0.05;
+      transportDaily = (kmPerDay * evEF) / occupancy;
+    } else if (["car_petrol", "car_diesel", "car_lpg"].includes(primaryMode)) {
+      // ICE car: lookup mileage-based factor
+      const fuelType = primaryMode.replace("car_", "");
+      const mileage = profileData.transport.mileageBracket || "10_15";
+      const mileageDocId = `${fuelType}_${mileage}`;
+      const carEfDoc = await db
+        .collection("car_mileage_efs")
+        .doc(mileageDocId)
+        .get();
+      const carEF = carEfDoc.exists
+        ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km
+        : 0.2;
+      transportDaily = (kmPerDay * carEF) / occupancy;
+    } else if (primaryMode === "bus") {
+      // Bus: per passenger-km
+      transportDaily = kmPerDay * 0.089;
+    } else if (primaryMode === "metro_train") {
+      // Metro/Train: per passenger-km
+      transportDaily = kmPerDay * 0.041;
+    } else if (primaryMode === "two_wheeler") {
+      // Two-wheeler: approximate factor
+      transportDaily = kmPerDay * 0.08;
+    }
+    // bicycle, walking, work_from_home = 0
 
-    // ⚡ Electricity
-    const kwh = profileData.electricity.monthlyKwh || 300;
-    const people = profileData.electricity.householdSize || 3;
-    const dailyElectricity = kwh / people / 30;
-    breakdown.electricity = dailyElectricity * electricityFactor;
+    breakdown.transport = parseFloat(transportDaily.toFixed(3));
 
-    // 🧭 No lifestyle emissions yet
-    breakdown.lifestyle = 0; // placeholder for future integration
+    // 4. FLIGHTS (kg CO2e/day)
+    // Formula: SUM(flights_per_year * EF_avg_flight) / 365
+    let flightsAnnual = 0;
+    const flightsPerYear = profileData.flights.flightsPerYear || {};
 
-    // 🌍 Total carbon
-    const total = Object.values(breakdown).reduce((a, b) => a + b, 0);
+    for (const [haul, classData] of Object.entries(flightsPerYear)) {
+      if (typeof classData === "object") {
+        for (const [cabinClass, count] of Object.entries(classData)) {
+          if (count > 0) {
+            const flightDocId = `${haul}_${cabinClass
+              .toLowerCase()
+              .replace(/\s+/g, "_")}`;
+            const flightEfDoc = await db
+              .collection("flight_efs")
+              .doc(flightDocId)
+              .get();
+            const flightEF = flightEfDoc.exists
+              ? flightEfDoc.data().EF_kgCO2e_per_avg_flight
+              : 500;
+            flightsAnnual += count * flightEF;
+          }
+        }
+      }
+    }
+    breakdown.flights = parseFloat((flightsAnnual / 365).toFixed(3));
+
+    // 5. FOOD (kg CO2e/day)
+    // Formula: EF_diet_kg_per_day (directly from Food_EFs)
+    const dietCategory = profileData.diet.category || "vegetarian";
+    const foodEfDoc = await db.collection("food_efs").doc(dietCategory).get();
+    const foodDaily = foodEfDoc.exists
+      ? foodEfDoc.data().EF_kgCO2e_per_day
+      : 3.5;
+    breakdown.food = parseFloat(foodDaily.toFixed(3));
+
+    // Store food per meal for daily logging
+    const foodPerMeal = foodDaily / profileData.diet.mealsPerDay;
+
+    // TOTAL
+    const total = Object.values(breakdown).reduce((sum, val) => sum + val, 0);
 
     const carbonData = {
-      totalCarbonFootprint: total,
+      totalCarbonFootprint: parseFloat(total.toFixed(2)),
       breakdown,
+      foodPerMeal: parseFloat(foodPerMeal.toFixed(3)),
       unit: "kg CO2e per day",
       category: calculateCarbonCategory(total),
       calculatedAt: FieldValue.serverTimestamp(),
@@ -455,7 +634,7 @@ export const submitOnboarding = async (req, res) => {
     const carbonRef = db.doc(`users/${uid}/carbonProfile/baseline`);
     await carbonRef.set(carbonData);
 
-    // 🎮 Gamification (same logic)
+    // Gamification (award onboarding bonus)
     const gamificationRef = db.doc(`users/${uid}/gamification/data`);
     const gamificationDoc = await gamificationRef.get();
 
