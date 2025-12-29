@@ -378,11 +378,21 @@ export const submitOnboarding = async (req, res) => {
     const db = admin.firestore();
     const DAYS_PER_MONTH = 30.4;
 
+    // Fetch user's country from their profile if not provided in submission
+    let userCountry = onboardingData.country;
+    if (!userCountry) {
+      const userDoc = await db.doc(`users/${uid}`).get();
+      if (userDoc.exists) {
+        userCountry = userDoc.data().country;
+      }
+    }
+    userCountry = userCountry || "United Kingdom"; // Final fallback
+
     // Prepare structured onboarding profile based on new spec
     const profileData = {
       profile: {
         householdSize: parseInt(onboardingData.householdSize) || 1,
-        country: onboardingData.country || "United Kingdom",
+        country: userCountry,
       },
       electricity: {
         kwhMonth: parseFloat(onboardingData.electricityKwhMonth) || 0,

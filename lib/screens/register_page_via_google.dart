@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:ecohealth/constants/countries.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,18 +29,7 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
   bool _isLoadingName = true;
 
   final List<String> _genders = ['Male', 'Female', 'Other'];
-  final List<String> _countries = [
-    'India',
-    'United States',
-    'United Kingdom',
-    'United Arab Emirates',
-    'Canada',
-    'Australia',
-    'Germany',
-    'France',
-    'Netherlands',
-    'Singapore',
-  ];
+  final List<String> _countries = kAllCountries;
 
   late final AnimationController _entryController;
 

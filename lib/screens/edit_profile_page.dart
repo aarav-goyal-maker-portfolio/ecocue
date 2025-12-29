@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as path;
+import '../constants/countries.dart';
 import '../services/api_service.dart';
 import '../services/token_manager.dart';
 import 'package:http/http.dart' as http;
@@ -34,18 +35,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   // Dropdown options
   final List<String> genders = ['Male', 'Female', 'Other'];
-  final List<String> countries = [
-    'India',
-    'United States',
-    'United Kingdom',
-    'United Arab Emirates',
-    'Canada',
-    'Australia',
-    'Germany',
-    'France',
-    'Netherlands',
-    'Singapore',
-  ];
+  final List<String> countries = kAllCountries;
 
   Map<String, dynamic>? userProfile;
 
