@@ -209,10 +209,13 @@ async function importCarMileageEFs(workbook) {
   };
 
   // Map Excel mileage brackets to backend format
+  // Note: Excel uses en-dash "–" (U+2013) not hyphen "-" (U+002D)
   const mileageBracketMap = {
     "<10 km/l": "under_10",
     "10-15 km/l": "10_15",
+    "10–15 km/l": "10_15",  // en-dash version
     "16-25 km/l": "16_25",
+    "16–25 km/l": "16_25",  // en-dash version
     "25+ km/l": "over_25",
   };
 
