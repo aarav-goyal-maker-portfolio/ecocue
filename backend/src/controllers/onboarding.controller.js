@@ -17,10 +17,16 @@ export const getOnboardingQuestions = async (req, res) => {
           id: "profile_1",
           question: "How many people live in your household (including you)?",
           field: "householdSize",
-          type: "number_input",
-          min: 1,
-          max: 20,
+          type: "single_choice",
           required: true,
+          defaultValue: 1,
+          options: [
+            { value: 1, label: "1 (Just me)", icon: "👤" },
+            { value: 2, label: "2", icon: "👥" },
+            { value: 3, label: "3", icon: "👨‍👩‍👦" },
+            { value: 4, label: "4", icon: "👨‍👩‍👧‍👦" },
+            { value: 5, label: "5+", icon: "👨‍👩‍👧‍👦" },
+          ],
         },
       ],
 
@@ -169,15 +175,8 @@ export const getOnboardingQuestions = async (req, res) => {
           type: "single_choice",
           required: true,
           options: [
-            { value: "car_petrol", label: "Car (Petrol)", icon: "🚗" },
-            { value: "car_diesel", label: "Car (Diesel)", icon: "🚗" },
-            { value: "car_lpg", label: "Car (LPG)", icon: "🚗" },
-            { value: "car_ev", label: "Electric car (EV)", icon: "⚡" },
-            {
-              value: "two_wheeler",
-              label: "Two-wheeler (bike/scooter)",
-              icon: "🏍️",
-            },
+            { value: "car", label: "Car", icon: "🚗" },
+            { value: "two_wheeler", label: "Two-wheeler (bike/scooter)", icon: "🏍️" },
             { value: "bus", label: "Bus", icon: "🚌" },
             { value: "metro_train", label: "Metro/Train", icon: "🚇" },
             { value: "bicycle", label: "Bicycle", icon: "🚲" },
@@ -187,38 +186,65 @@ export const getOnboardingQuestions = async (req, res) => {
         },
         {
           id: "transport_2",
-          question: "About how many km do you travel in a typical day?",
-          field: "kmPerDay",
+          question: "What type of car do you drive?",
+          field: "carFuelType",
+          type: "single_choice",
+          condition: { field: "primaryMode", values: ["car"] },
+          required: true,
+          options: [
+            { value: "petrol", label: "Petrol", icon: "⛽" },
+            { value: "diesel", label: "Diesel", icon: "⛽" },
+            { value: "lpg", label: "LPG/CNG", icon: "🛢️" },
+            { value: "hybrid", label: "Hybrid", icon: "🔋" },
+            { value: "ev", label: "Electric (EV)", icon: "⚡" },
+          ],
+        },
+        {
+          id: "transport_3",
+          question: "How far do you usually travel per day?",
+          field: "distanceRange",
+          type: "single_choice",
+          required: true,
+          options: [
+            { value: "0_5", label: "0-5 km", icon: "📍", avgKm: 2.5 },
+            { value: "6_15", label: "6-15 km", icon: "🛣️", avgKm: 10.5 },
+            { value: "16_30", label: "16-30 km", icon: "🛣️", avgKm: 23 },
+            { value: "31_50", label: "31-50 km", icon: "🛣️", avgKm: 40.5 },
+            { value: "51_plus", label: "51+ km", icon: "🌍" },
+          ],
+        },
+        {
+          id: "transport_4",
+          question: "Please enter your exact daily travel distance (km)",
+          field: "exactKmPerDay",
           type: "number_input",
+          condition: { field: "distanceRange", values: ["51_plus"] },
           placeholder: "Enter km",
-          min: 0,
-          max: 200,
+          min: 51,
+          max: 500,
           unit: "km/day",
           required: true,
         },
         {
-          id: "transport_3",
-          question:
-            "When you travel by car, how many people are usually in the car (including you)?",
+          id: "transport_5",
+          question: "When you travel by car, how many people are usually in the car (including you)?",
           field: "occupancy",
-          type: "number_input",
-          condition: {
-            field: "primaryMode",
-            values: ["car_petrol", "car_diesel", "car_lpg", "car_ev"],
-          },
-          min: 1,
-          max: 8,
+          type: "single_choice",
+          condition: { field: "primaryMode", values: ["car"] },
           required: true,
+          options: [
+            { value: 1, label: "Just me", icon: "👤" },
+            { value: 2, label: "2 people", icon: "👥" },
+            { value: 3, label: "3 people", icon: "👥" },
+            { value: 4, label: "4+ people", icon: "👨‍👩‍👧‍👦" },
+          ],
         },
         {
-          id: "transport_4",
-          question: "What is your car's mileage?",
+          id: "transport_6",
+          question: "What is your car's fuel efficiency?",
           field: "mileageBracket",
           type: "single_choice",
-          condition: {
-            field: "primaryMode",
-            values: ["car_petrol", "car_diesel", "car_lpg"],
-          },
+          condition: { field: "carFuelType", values: ["petrol", "diesel", "lpg"] },
           options: [
             { value: "less_than_10", label: "<10 km/l (low)", icon: "📉" },
             { value: "10_15", label: "10-15 km/l (average)", icon: "📊" },
@@ -257,9 +283,9 @@ export const getOnboardingQuestions = async (req, res) => {
           options: [
             { value: "vegan", label: "Vegan", icon: "🌱" },
             { value: "vegetarian", label: "Vegetarian", icon: "🥗" },
-            { value: "pescetarian", label: "Pescetarian (fish eater)", icon: "🐟" },
-            { value: "low_meat", label: "Low meat eater", icon: "🍗" },
-            { value: "high_meat", label: "High meat eater", icon: "🥩" },
+            { value: "pescetarian", label: "Pescetarian (fish only)", icon: "🐟" },
+            { value: "low_meat", label: "Meat (not beef)", icon: "🍗" },
+            { value: "high_meat", label: "Meat (including beef)", icon: "🥩" },
           ],
         },
         {
@@ -308,8 +334,12 @@ const validateOnboardingData = (onboardingData) => {
   if (!onboardingData.primaryMode) {
     errors.push("Primary transport mode is required");
   }
-  if (!onboardingData.kmPerDay && onboardingData.kmPerDay !== 0) {
-    errors.push("Daily travel distance is required");
+  if (!onboardingData.distanceRange) {
+    errors.push("Daily travel distance range is required");
+  }
+  // If 51+ km selected, require exact value
+  if (onboardingData.distanceRange === "51_plus" && !onboardingData.exactKmPerDay) {
+    errors.push("Exact daily km is required for 51+ km range");
   }
   if (!onboardingData.dietCategory) {
     errors.push("Diet category is required");
@@ -319,18 +349,19 @@ const validateOnboardingData = (onboardingData) => {
   }
 
   // Conditional validations for cars
-  const carModes = ["car_petrol", "car_diesel", "car_lpg", "car_ev"];
-  if (carModes.includes(onboardingData.primaryMode)) {
+  if (onboardingData.primaryMode === "car") {
+    if (!onboardingData.carFuelType) {
+      errors.push("Car fuel type is required for car users");
+    }
     if (!onboardingData.occupancy || onboardingData.occupancy < 1) {
       errors.push("Car occupancy is required for car users");
     }
-  }
-
-  // ICE car mileage validation
-  const iceModes = ["car_petrol", "car_diesel", "car_lpg"];
-  if (iceModes.includes(onboardingData.primaryMode)) {
-    if (!onboardingData.mileageBracket) {
-      errors.push("Mileage bracket is required for petrol/diesel/LPG cars");
+    // ICE car mileage validation
+    const iceFuels = ["petrol", "diesel", "lpg"];
+    if (iceFuels.includes(onboardingData.carFuelType)) {
+      if (!onboardingData.mileageBracket) {
+        errors.push("Mileage bracket is required for petrol/diesel/LPG cars");
+      }
     }
   }
 
@@ -343,6 +374,18 @@ const validateOnboardingData = (onboardingData) => {
   }
 
   return { isValid: true };
+};
+
+// Helper function to convert distance range to km
+const getKmFromDistanceRange = (distanceRange, exactKmPerDay) => {
+  const rangeToKm = {
+    "0_5": 2.5,
+    "6_15": 10.5,
+    "16_30": 23,
+    "31_50": 40.5,
+    "51_plus": parseFloat(exactKmPerDay) || 60,
+  };
+  return rangeToKm[distanceRange] || 10;
 };
 
 export const submitOnboarding = async (req, res) => {
@@ -382,7 +425,9 @@ export const submitOnboarding = async (req, res) => {
       },
       transport: {
         primaryMode: onboardingData.primaryMode,
-        kmPerDay: parseFloat(onboardingData.kmPerDay) || 0,
+        carFuelType: onboardingData.carFuelType,
+        distanceRange: onboardingData.distanceRange,
+        kmPerDay: getKmFromDistanceRange(onboardingData.distanceRange, onboardingData.exactKmPerDay),
         occupancy: parseInt(onboardingData.occupancy) || 1,
         mileageBracket: onboardingData.mileageBracket,
       },
@@ -543,28 +588,32 @@ export const submitOnboarding = async (req, res) => {
     // Formula: kmPerDay * EF_eff (where EF_eff = EF_vehicle_km / occupancy for cars)
     let transportDaily = 0;
     const primaryMode = profileData.transport.primaryMode;
+    const carFuelType = profileData.transport.carFuelType;
     const kmPerDay = profileData.transport.kmPerDay;
     const occupancy = profileData.transport.occupancy || 1;
 
-    if (primaryMode === "car_ev") {
-      // EV: lookup country-specific EV factor
-      const evDocId = `${countryDocId}_car_battery_ev`;
-      const evEfDoc = await db.collection("transport_car_efs").doc(evDocId).get();
-      const evEF = evEfDoc.exists ? evEfDoc.data().EF_kgCO2e_per_unit : 0.05;
-      transportDaily = (kmPerDay * evEF) / occupancy;
-    } else if (["car_petrol", "car_diesel", "car_lpg"].includes(primaryMode)) {
-      // ICE car: lookup mileage-based factor
-      const fuelType = primaryMode.replace("car_", "");
-      const mileage = profileData.transport.mileageBracket || "10_15";
-      const mileageDocId = `${fuelType}_${mileage}`;
-      const carEfDoc = await db
-        .collection("car_mileage_efs")
-        .doc(mileageDocId)
-        .get();
-      const carEF = carEfDoc.exists
-        ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km
-        : 0.2;
-      transportDaily = (kmPerDay * carEF) / occupancy;
+    if (primaryMode === "car") {
+      if (carFuelType === "ev") {
+        // EV: lookup country-specific EV factor
+        const evDocId = `${countryDocId}_car_battery_ev`;
+        const evEfDoc = await db.collection("transport_car_efs").doc(evDocId).get();
+        const evEF = evEfDoc.exists ? evEfDoc.data().EF_kgCO2e_per_unit : 0.05;
+        transportDaily = (kmPerDay * evEF) / occupancy;
+      } else if (carFuelType === "hybrid") {
+        // Hybrid: use reduced petrol factor
+        const mileage = profileData.transport.mileageBracket || "16_25";
+        const mileageDocId = `petrol_${mileage}`;
+        const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
+        const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.15;
+        transportDaily = (kmPerDay * carEF * 0.7) / occupancy; // 30% reduction for hybrid
+      } else if (["petrol", "diesel", "lpg"].includes(carFuelType)) {
+        // ICE car: lookup mileage-based factor
+        const mileage = profileData.transport.mileageBracket || "10_15";
+        const mileageDocId = `${carFuelType}_${mileage}`;
+        const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
+        const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.2;
+        transportDaily = (kmPerDay * carEF) / occupancy;
+      }
     } else if (primaryMode === "bus") {
       // Bus: per passenger-km
       transportDaily = kmPerDay * 0.089;
@@ -584,23 +633,26 @@ export const submitOnboarding = async (req, res) => {
     let flightsAnnual = 0;
     const flightsPerYear = profileData.flights.flightsPerYear || {};
 
-    for (const [haul, classData] of Object.entries(flightsPerYear)) {
-      if (typeof classData === "object") {
-        for (const [cabinClass, count] of Object.entries(classData)) {
+    // Handle both flat format (short_haul_Economy: 2) and nested format ({short_haul: {Economy: 2}})
+    for (const [key, value] of Object.entries(flightsPerYear)) {
+      if (typeof value === "object" && value !== null) {
+        // Nested format: {short_haul: {Economy: 2, Business: 1}}
+        const haul = key;
+        for (const [cabinClass, count] of Object.entries(value)) {
           if (count > 0) {
-            const flightDocId = `${haul}_${cabinClass
-              .toLowerCase()
-              .replace(/\s+/g, "_")}`;
-            const flightEfDoc = await db
-              .collection("flight_efs")
-              .doc(flightDocId)
-              .get();
-            const flightEF = flightEfDoc.exists
-              ? flightEfDoc.data().EF_kgCO2e_per_avg_flight
-              : 500;
+            const flightDocId = `${haul}_${cabinClass.toLowerCase().replace(/\s+/g, "_")}`;
+            const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
+            const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
             flightsAnnual += count * flightEF;
           }
         }
+      } else if (typeof value === "number" && value > 0) {
+        // Flat format: short_haul_Economy: 2
+        // Key format: {haul}_{class} e.g., "short_haul_Economy" or "long_haul_Premium_Economy"
+        const flightDocId = key.toLowerCase();
+        const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
+        const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
+        flightsAnnual += value * flightEF;
       }
     }
     breakdown.flights = parseFloat((flightsAnnual / 365).toFixed(3));
