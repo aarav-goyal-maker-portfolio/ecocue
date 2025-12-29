@@ -199,41 +199,27 @@ export const getOnboardingQuestions = async (req, res) => {
           id: "transport_3",
           question: "How far do you usually travel per day?",
           field: "distanceRange",
-          type: "single_choice",
+          type: "single_choice_with_other",
           required: true,
           options: [
-            { value: "0_5", label: "0-5 km", icon: "📍", avgKm: 2.5 },
-            { value: "6_15", label: "6-15 km", icon: "🛣️", avgKm: 10.5 },
-            { value: "16_30", label: "16-30 km", icon: "🛣️", avgKm: 23 },
-            { value: "31_50", label: "31-50 km", icon: "🛣️", avgKm: 40.5 },
-            { value: "51_plus", label: "51+ km", icon: "🌍" },
+            { value: "0_5", label: "0-5 km", icon: "📍", avgKm: 2.5, minKm: 0, maxKm: 5 },
+            { value: "6_15", label: "6-15 km", icon: "🛣️", avgKm: 10.5, minKm: 6, maxKm: 15 },
+            { value: "16_30", label: "16-30 km", icon: "🛣️", avgKm: 23, minKm: 16, maxKm: 30 },
+            { value: "31_50", label: "31-50 km", icon: "🛣️", avgKm: 40.5, minKm: 31, maxKm: 50 },
+            { value: "51_plus", label: "51+ km (enter exact)", icon: "🌍", hasInput: true, inputPlaceholder: "Enter km", minKm: 51 },
           ],
-        },
-        {
-          id: "transport_4",
-          question: "Please enter your exact daily travel distance (km)",
-          field: "exactKmPerDay",
-          type: "number_input",
-          condition: { field: "distanceRange", values: ["51_plus"] },
-          placeholder: "Enter km",
-          min: 51,
-          max: 500,
-          unit: "km/day",
-          required: true,
         },
         {
           id: "transport_5",
           question: "When you travel by car, how many people are usually in the car (including you)?",
           field: "occupancy",
-          type: "single_choice",
+          type: "number_input",
           condition: { field: "primaryMode", values: ["car"] },
           required: true,
-          options: [
-            { value: 1, label: "Just me", icon: "👤" },
-            { value: 2, label: "2 people", icon: "👥" },
-            { value: 3, label: "3 people", icon: "👥" },
-            { value: 4, label: "4+ people", icon: "👨‍👩‍👧‍👦" },
-          ],
+          defaultValue: 1,
+          min: 1,
+          max: 10,
+          placeholder: "Number of people",
         },
         {
           id: "transport_6",
@@ -330,12 +316,8 @@ const validateOnboardingData = (onboardingData) => {
   if (!onboardingData.primaryMode) {
     errors.push("Primary transport mode is required");
   }
-  if (!onboardingData.distanceRange) {
-    errors.push("Daily travel distance range is required");
-  }
-  // If 51+ km selected, require exact value
-  if (onboardingData.distanceRange === "51_plus" && !onboardingData.exactKmPerDay) {
-    errors.push("Exact daily km is required for 51+ km range");
+  if (!onboardingData.distanceRange && !onboardingData.kmPerDay && !onboardingData.exactKmPerDay) {
+    errors.push("Daily travel distance is required");
   }
   if (!onboardingData.dietCategory) {
     errors.push("Diet category is required");
@@ -423,7 +405,10 @@ export const submitOnboarding = async (req, res) => {
         primaryMode: onboardingData.primaryMode,
         carFuelType: onboardingData.carFuelType,
         distanceRange: onboardingData.distanceRange,
-        kmPerDay: getKmFromDistanceRange(onboardingData.distanceRange, onboardingData.exactKmPerDay),
+        // Use directly provided kmPerDay if available, otherwise calculate from distanceRange
+        kmPerDay: onboardingData.kmPerDay
+          ? parseFloat(onboardingData.kmPerDay)
+          : getKmFromDistanceRange(onboardingData.distanceRange, onboardingData.exactKmPerDay),
         occupancy: parseInt(onboardingData.occupancy) || 1,
         mileageBracket: onboardingData.mileageBracket,
       },

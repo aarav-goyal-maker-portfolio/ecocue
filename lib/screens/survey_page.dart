@@ -887,6 +887,195 @@ class _SelectionCardState extends State<_SelectionCard>
 }
 
 // ============================================================================
+// OTHER OPTION CARD WITH INPUT
+// ============================================================================
+class _OtherOptionCard extends StatefulWidget {
+  final bool isSelected;
+  final String label;
+  final String placeholder;
+  final int? value;
+  final VoidCallback onTap;
+  final Function(int) onValueChanged;
+  final Color accentColor;
+
+  const _OtherOptionCard({
+    required this.isSelected,
+    required this.label,
+    required this.placeholder,
+    this.value,
+    required this.onTap,
+    required this.onValueChanged,
+    required this.accentColor,
+  });
+
+  @override
+  State<_OtherOptionCard> createState() => _OtherOptionCardState();
+}
+
+class _OtherOptionCardState extends State<_OtherOptionCard> {
+  late TextEditingController _controller;
+  late FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.value?.toString() ?? '',
+    );
+    _focusNode = FocusNode();
+  }
+
+  @override
+  void didUpdateWidget(_OtherOptionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value && !_focusNode.hasFocus) {
+      _controller.text = widget.value?.toString() ?? '';
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleSubmit() {
+    final parsed = int.tryParse(_controller.text);
+    if (parsed != null && parsed > 0) {
+      widget.onValueChanged(parsed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        widget.onTap();
+        // Focus the input when tapping the card
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _focusNode.requestFocus();
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: widget.isSelected
+              ? widget.accentColor.withOpacity(0.1)
+              : (isDark
+                  ? Colors.white.withOpacity(0.05)
+                  : Colors.white.withOpacity(0.9)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: widget.isSelected
+                ? widget.accentColor
+                : (isDark
+                    ? Colors.white.withOpacity(0.15)
+                    : Colors.grey.withOpacity(0.3)),
+            width: widget.isSelected ? 2 : 1,
+          ),
+          boxShadow: widget.isSelected
+              ? [
+                  BoxShadow(
+                    color: widget.accentColor.withOpacity(0.25),
+                    blurRadius: 12,
+                    spreadRadius: 0,
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          children: [
+            // Radio indicator
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: widget.isSelected
+                      ? widget.accentColor
+                      : (isDark ? Colors.white38 : Colors.grey),
+                  width: 2,
+                ),
+              ),
+              child: widget.isSelected
+                  ? Center(
+                      child: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: widget.accentColor,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 16),
+            // Input field
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 16,
+                        fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: widget.placeholder,
+                        hintStyle: TextStyle(
+                          color: isDark ? Colors.white38 : Colors.grey,
+                          fontSize: 16,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        isDense: true,
+                      ),
+                      onChanged: (value) {
+                        final parsed = int.tryParse(value);
+                        if (parsed != null && parsed > 0) {
+                          widget.onValueChanged(parsed);
+                        }
+                      },
+                      onSubmitted: (_) => _handleSubmit(),
+                      onTapOutside: (_) {
+                        _handleSubmit();
+                        _focusNode.unfocus();
+                      },
+                    ),
+                  ),
+                  Text(
+                    ' km',
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black54,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
 // MODERN CHIP SELECTION
 // ============================================================================
 class _SelectionChip extends StatelessWidget {
@@ -1610,6 +1799,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                           'value': option['value'],
                           'label': option['label'],
                           'icon': option['icon'],
+                          if (option['hasInput'] != null) 'hasInput': option['hasInput'],
+                          if (option['inputPlaceholder'] != null) 'inputPlaceholder': option['inputPlaceholder'],
+                          if (option['minKm'] != null) 'minKm': option['minKm'],
+                          if (option['maxKm'] != null) 'maxKm': option['maxKm'],
+                          if (option['avgKm'] != null) 'avgKm': option['avgKm'],
                         })
                     .toList();
               }
@@ -1739,6 +1933,26 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           if (question['type'] == 'single_choice') {
             final selectedOption = question['options'][selectedAnswers[i]!];
             submissionData[field] = selectedOption['value'];
+          } else if (question['type'] == 'single_choice_with_other') {
+            // Handle single choice with "other" input option
+            // Answer format: {'index': int, 'exactValue': int?}
+            final answer = selectedAnswers[i] as Map;
+            final index = answer['index'] as int;
+            final exactValue = answer['exactValue'] as int?;
+            final options = question['options'] as List;
+            final selectedOption = options[index];
+
+            // Store the selected option value (e.g., "0_5", "6_15", "51_plus")
+            submissionData[field] = selectedOption['value'];
+
+            // Calculate kmPerDay based on selection
+            if (exactValue != null && exactValue > 0) {
+              // User entered exact value
+              submissionData['kmPerDay'] = exactValue;
+            } else if (selectedOption['avgKm'] != null) {
+              // Use average km from the selected range
+              submissionData['kmPerDay'] = selectedOption['avgKm'];
+            }
           } else if (question['type'] == 'slider') {
             submissionData[field] = selectedAnswers[i];
           } else if (question['type'] == 'number_input') {
@@ -1989,6 +2203,26 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       return false;
     }
 
+    if (question['type'] == 'single_choice_with_other') {
+      // Answer format: {'index': int, 'exactValue': int?}
+      if (answer is Map) {
+        final index = answer['index'];
+        if (index == null) return false;
+
+        // If this option has hasInput=true and user selected it, require exactValue
+        final options = question['options'] as List;
+        if (index >= 0 && index < options.length) {
+          final selectedOption = options[index];
+          if (selectedOption['hasInput'] == true) {
+            final exactValue = answer['exactValue'];
+            return exactValue != null && exactValue > 0;
+          }
+        }
+        return true;
+      }
+      return false;
+    }
+
     return true;
   }
 
@@ -2014,6 +2248,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     switch (questionType) {
       case 'single_choice':
         return _buildModernSingleChoice(question, questionIndex);
+      case 'single_choice_with_other':
+        return _buildSingleChoiceWithOther(question, questionIndex);
       case 'slider':
         return _buildModernSlider(question, questionIndex);
       case 'number_input':
@@ -2063,6 +2299,152 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   isSelected: isSelected,
                   label: option['label'],
                   onTap: () => _selectAnswer(optionIndex),
+                  accentColor: accentColor,
+                ),
+              )
+                  .animate()
+                  .fadeIn(
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + optionIndex * 50),
+                  )
+                  .slideX(
+                    begin: 0.2,
+                    end: 0,
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + optionIndex * 50),
+                  );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSingleChoiceWithOther(
+      Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final options = question['options'] as List;
+
+    // Get current answer - can be either an index or a Map with {index, exactValue}
+    final currentAnswer = selectedAnswers[questionIndex];
+    int? selectedIndex;
+    int? exactValue;
+
+    if (currentAnswer is int) {
+      selectedIndex = currentAnswer;
+    } else if (currentAnswer is Map) {
+      selectedIndex = currentAnswer['index'] as int?;
+      exactValue = currentAnswer['exactValue'] as int?;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        Text(
+          question['question'],
+          style: TextStyle(
+            color: isDark ? Colors.white : Colors.black87,
+            fontSize: 26,
+            fontWeight: FontWeight.bold,
+            height: 1.3,
+          ),
+        )
+            .animate()
+            .fadeIn(duration: 300.ms)
+            .slideY(begin: 0.3, end: 0, duration: 300.ms),
+        const SizedBox(height: 32),
+        Expanded(
+          child: ListView.builder(
+            itemCount: options.length,
+            itemBuilder: (context, optionIndex) {
+              final option = options[optionIndex];
+              final bool isSelected = selectedIndex == optionIndex;
+              final bool hasInput = option['hasInput'] == true;
+
+              if (hasInput) {
+                // This is the "other" option with input
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12.0),
+                  child: _OtherOptionCard(
+                    isSelected: isSelected,
+                    label: option['label'] ?? '51+ km',
+                    placeholder: option['inputPlaceholder'] ?? 'Enter km',
+                    value: exactValue,
+                    accentColor: accentColor,
+                    onTap: () {
+                      setState(() {
+                        selectedAnswers[questionIndex] = {
+                          'index': optionIndex,
+                          'exactValue': exactValue ?? 51,
+                        };
+                      });
+                    },
+                    onValueChanged: (value) {
+                      // Check if value fits in another range
+                      int? matchingIndex;
+                      for (int i = 0; i < options.length; i++) {
+                        final opt = options[i];
+                        final minKm = opt['minKm'] as num?;
+                        final maxKm = opt['maxKm'] as num?;
+                        if (minKm != null && maxKm != null) {
+                          if (value >= minKm && value <= maxKm) {
+                            matchingIndex = i;
+                            break;
+                          }
+                        } else if (minKm != null && maxKm == null) {
+                          // This is the 51+ option (no maxKm)
+                          if (value >= minKm) {
+                            matchingIndex = i;
+                          }
+                        }
+                      }
+
+                      setState(() {
+                        if (matchingIndex != null && matchingIndex != optionIndex) {
+                          // Value fits in a predefined range, select that option
+                          selectedAnswers[questionIndex] = {
+                            'index': matchingIndex,
+                            'exactValue': value,
+                          };
+                        } else {
+                          // Keep current selection with exact value
+                          selectedAnswers[questionIndex] = {
+                            'index': optionIndex,
+                            'exactValue': value,
+                          };
+                        }
+                      });
+                    },
+                  ),
+                )
+                    .animate()
+                    .fadeIn(
+                      duration: 250.ms,
+                      delay: Duration(milliseconds: 100 + optionIndex * 50),
+                    )
+                    .slideX(
+                      begin: 0.2,
+                      end: 0,
+                      duration: 250.ms,
+                      delay: Duration(milliseconds: 100 + optionIndex * 50),
+                    );
+              }
+
+              // Regular option
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12.0),
+                child: _SelectionCard(
+                  isSelected: isSelected,
+                  label: option['label'],
+                  onTap: () {
+                    setState(() {
+                      selectedAnswers[questionIndex] = {
+                        'index': optionIndex,
+                        'exactValue': null,
+                      };
+                    });
+                  },
                   accentColor: accentColor,
                 ),
               )
@@ -2151,14 +2533,16 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         questionText.contains('electricity') ||
         questionText.contains('kwh');
 
-    // Determine if this is a household members question (should default to 1, not 0)
-    final isHouseholdQuestion = field.contains('household') ||
+    // Determine if this is a people count question (household or car occupancy)
+    final isPeopleCountQuestion = field.contains('household') ||
+        field.contains('occupancy') ||
         questionText.contains('household') ||
         questionText.contains('people') ||
-        questionText.contains('members');
+        questionText.contains('members') ||
+        questionText.contains('how many people');
 
-    // Default to 1 for household questions, 0 for others
-    int currentValue = selectedAnswers[questionIndex] ?? (isHouseholdQuestion ? 1 : 0);
+    // Default to 1 for people count questions, 0 for others
+    int currentValue = selectedAnswers[questionIndex] ?? (isPeopleCountQuestion ? 1 : 0);
 
     return SingleChildScrollView(
       child: Column(
@@ -2196,7 +2580,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           else
             _SimpleNumberStepper(
               value: currentValue,
-              min: isHouseholdQuestion ? 1 : 0,
+              min: isPeopleCountQuestion ? 1 : 0,
               accentColor: accentColor,
               onChanged: (value) {
                 setState(() {
