@@ -1550,9 +1550,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             return;
           }
 
-          if (data['nextQuestion'] != null) {
-            currentQuestionIndex = (data['nextQuestion'] as int) - 1;
-          }
+          // Temporarily disabled progress restoration - survey structure changed
+          // if (data['nextQuestion'] != null) {
+          //   currentQuestionIndex = (data['nextQuestion'] as int) - 1;
+          // }
+          currentQuestionIndex = 0;
         });
       }
     } catch (e) {
@@ -1616,6 +1618,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 processedQuestion['condition'] = question['condition'];
               }
 
+              if (question['defaultValue'] != null) {
+                processedQuestion['defaultValue'] = question['defaultValue'];
+              }
+
               if (question['type'] == 'slider') {
                 processedQuestion['min'] = question['min'];
                 processedQuestion['max'] = question['max'];
@@ -1657,7 +1663,22 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
         setState(() {
           questions = allQuestions;
-          selectedAnswers = List.filled(questions.length, null);
+          // Initialize selectedAnswers with default values where specified
+          selectedAnswers = List.generate(questions.length, (index) {
+            final question = questions[index];
+            if (question['defaultValue'] != null && question['type'] == 'single_choice') {
+              // For single_choice, find the index of the option with matching value
+              final options = question['options'] as List?;
+              if (options != null) {
+                for (int i = 0; i < options.length; i++) {
+                  if (options[i]['value'] == question['defaultValue']) {
+                    return i; // Return the option index
+                  }
+                }
+              }
+            }
+            return null;
+          });
           isLoading = false;
         });
 

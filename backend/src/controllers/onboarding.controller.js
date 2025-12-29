@@ -793,7 +793,7 @@ export const getOnboardingProgress = async (req, res) => {
       return res.status(200).json({
         isCompleted: false,
         progress: 0,
-        totalQuestions: 25, // Updated total for new structure
+        totalQuestions: 18,
         completedQuestions: 0,
         nextQuestion: 1,
       });
@@ -801,27 +801,31 @@ export const getOnboardingProgress = async (req, res) => {
 
     const onboardingData = onboardingDoc.data();
 
-    // Check completion based on new structure
-    const requiredSections = ["transport", "diet", "electricity", "lifestyle"];
-    const completedSections = requiredSections.filter(
-      (section) =>
-        onboardingData[section] &&
-        Object.keys(onboardingData[section]).length > 0
-    );
+    // Check if survey was completed with the NEW structure (has totalCarbonFootprint from new calculation)
+    // New structure has: profile, electricity, homeFuels, transport, flights, diet
+    const hasNewStructure = onboardingData.completedAt &&
+      (onboardingData.householdSize !== undefined || onboardingData.dietCategory !== undefined);
 
-    const completedQuestions = completedSections.length * 6; // Approximate
-    const totalQuestions = 25;
-    const progress = Math.round((completedQuestions / totalQuestions) * 100);
-    const isCompleted = completedSections.length === requiredSections.length;
+    const isCompleted = hasNewStructure && onboardingData.completedAt;
 
+    if (isCompleted) {
+      return res.status(200).json({
+        isCompleted: true,
+        progress: 100,
+        totalQuestions: 18,
+        completedQuestions: 18,
+        nextQuestion: null,
+        lastUpdated: onboardingData.completedAt || onboardingData.lastUpdated,
+      });
+    }
+
+    // If not completed with new structure, always start fresh
     return res.status(200).json({
-      isCompleted,
-      progress,
-      totalQuestions,
-      completedQuestions,
-      nextQuestion: isCompleted ? null : completedSections.length + 1,
-      completedSections,
-      lastUpdated: onboardingData.completedAt || onboardingData.lastUpdated,
+      isCompleted: false,
+      progress: 0,
+      totalQuestions: 18,
+      completedQuestions: 0,
+      nextQuestion: 1,
     });
   } catch (error) {
     console.error("getOnboardingProgress error:", error);
