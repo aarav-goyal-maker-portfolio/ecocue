@@ -210,10 +210,11 @@ class AppRouter {
             final extra = state.extra as Map<String, dynamic>?;
             return CarbonFootprintResultPage(
               carbonFootprint: footprint,
+              electricityCarbon: extra?['electricity']?.toDouble(),
+              homeFuelsCarbon: extra?['homeFuels']?.toDouble(),
               transportCarbon: extra?['transport']?.toDouble(),
-              energyCarbon: extra?['electricity']?.toDouble(),
-              dietCarbon: extra?['diet']?.toDouble(),
-              lifestyleCarbon: extra?['lifestyle']?.toDouble(),
+              flightsCarbon: extra?['flights']?.toDouble(),
+              foodCarbon: extra?['food']?.toDouble(),
             );
           },
         ),

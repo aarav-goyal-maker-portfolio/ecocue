@@ -1,6 +1,5 @@
 import { admin } from "../config/firebase.js";
 import {
-  calculateCarbonFootprint,
   calculateCarbonCategory,
   generateRecommendations,
 } from "../utils/carbonLogic.js";
