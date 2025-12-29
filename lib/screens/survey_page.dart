@@ -1666,15 +1666,20 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           // Initialize selectedAnswers with default values where specified
           selectedAnswers = List.generate(questions.length, (index) {
             final question = questions[index];
-            if (question['defaultValue'] != null && question['type'] == 'single_choice') {
-              // For single_choice, find the index of the option with matching value
-              final options = question['options'] as List?;
-              if (options != null) {
-                for (int i = 0; i < options.length; i++) {
-                  if (options[i]['value'] == question['defaultValue']) {
-                    return i; // Return the option index
+            if (question['defaultValue'] != null) {
+              if (question['type'] == 'single_choice') {
+                // For single_choice, find the index of the option with matching value
+                final options = question['options'] as List?;
+                if (options != null) {
+                  for (int i = 0; i < options.length; i++) {
+                    if (options[i]['value'] == question['defaultValue']) {
+                      return i; // Return the option index
+                    }
                   }
                 }
+              } else if (question['type'] == 'number_input') {
+                // For number_input, use the default value directly
+                return question['defaultValue'];
               }
             }
             return null;
@@ -1856,8 +1861,13 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     if (currentQuestionIndex > 0) {
       setState(() {
         currentQuestionIndex--;
+        // Skip back over hidden questions
+        while (currentQuestionIndex > 0 && !_shouldShowQuestion(currentQuestionIndex)) {
+          currentQuestionIndex--;
+        }
       });
-      _pageController.previousPage(
+      _pageController.animateToPage(
+        currentQuestionIndex,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
@@ -1876,6 +1886,37 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         duration: const Duration(seconds: 3),
       ),
     );
+  }
+
+  /// Calculate visible question position and total for progress display
+  /// Returns (currentPosition, totalVisible) - 1-indexed for display
+  (int, int) _getVisibleQuestionsProgress() {
+    int visibleBefore = 0; // visible questions before current
+    int totalVisible = 0;  // total visible questions
+
+    for (int i = 0; i < questions.length; i++) {
+      if (_shouldShowQuestion(i)) {
+        totalVisible++;
+        if (i < currentQuestionIndex) {
+          visibleBefore++;
+        }
+      }
+    }
+
+    // Current position is visible questions before + 1 (for current question)
+    final currentPosition = visibleBefore + 1;
+    return (currentPosition, totalVisible);
+  }
+
+  /// Check if current question is the last visible question
+  bool _isLastVisibleQuestion() {
+    // Check if there are any visible questions after the current one
+    for (int i = currentQuestionIndex + 1; i < questions.length; i++) {
+      if (_shouldShowQuestion(i)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   bool _shouldShowQuestion(int questionIndex) {
@@ -2825,7 +2866,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final progress = (currentQuestionIndex + 1) / questions.length;
+
+    // Calculate visible questions for accurate progress
+    final (currentPosition, totalVisible) = _getVisibleQuestionsProgress();
+    final progress = currentPosition / totalVisible;
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
@@ -2890,7 +2934,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                             )
                           : const SizedBox(width: 80),
 
-                      // Question counter
+                      // Question counter (shows visible questions only)
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 8),
@@ -2899,7 +2943,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          '${currentQuestionIndex + 1}/${questions.length}',
+                          '$currentPosition/$totalVisible',
                           style: TextStyle(
                             color: accentColor,
                             fontSize: 14,
@@ -2978,8 +3022,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                       onPressed: _isCurrentQuestionAnswered() && !isSubmitting
                           ? () {
                               HapticFeedback.mediumImpact();
-                              if (currentQuestionIndex ==
-                                  questions.length - 1) {
+                              if (_isLastVisibleQuestion()) {
                                 _submitSurvey();
                               } else {
                                 _nextQuestion();
@@ -3014,7 +3057,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  currentQuestionIndex == questions.length - 1
+                                  _isLastVisibleQuestion()
                                       ? 'Finish'
                                       : 'Next',
                                   style: const TextStyle(
