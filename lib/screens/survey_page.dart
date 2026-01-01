@@ -2195,6 +2195,21 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
     }
 
+    // Support for "greaterThan" condition (for number_input fields)
+    if (condition['greaterThan'] != null) {
+      final threshold = (condition['greaterThan'] as num).toDouble();
+      for (int i = 0; i < questions.length; i++) {
+        if (questions[i]['field'] == conditionField) {
+          final answer = selectedAnswers[i];
+          if (answer != null && answer is num) {
+            return answer > threshold;
+          }
+          break;
+        }
+      }
+      return false;
+    }
+
     return false;
   }
 
@@ -2241,6 +2256,21 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       return false;
     }
 
+    if (question['type'] == 'device_matrix') {
+      // Answer format: {smartphone: {count: 1, replaceYears: 3}, ...}
+      // Device matrix is always considered answered since defaults are set
+      return true;
+    }
+
+    if (question['type'] == 'number_input_with_unit') {
+      // Answer format: {value: 10, unit: 'm3'}
+      // Consider answered if value is set (even 0 is valid for water)
+      if (answer is Map) {
+        return answer['value'] != null;
+      }
+      return false;
+    }
+
     return true;
   }
 
@@ -2276,6 +2306,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         return _buildModernMultiSelect(question, questionIndex);
       case 'multi_input':
         return _buildModernMultiInput(question, questionIndex);
+      case 'device_matrix':
+        return _buildDeviceMatrix(question, questionIndex);
+      case 'number_input_with_unit':
+        return _buildNumberInputWithUnit(question, questionIndex);
       default:
         return _buildModernSingleChoice(question, questionIndex);
     }
@@ -2846,6 +2880,404 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               );
             },
           ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================================
+  // DEVICE MATRIX WIDGET (for lifestyle devices)
+  // ============================================================================
+
+  Widget _buildDeviceMatrix(Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Initialize answer if null
+    if (selectedAnswers[questionIndex] == null) {
+      final devices = question['devices'] as List<dynamic>? ?? [];
+      Map<String, dynamic> initialData = {};
+      for (var device in devices) {
+        final field = device['field'] as String;
+        initialData[field] = {
+          'count': device['defaultCount'] ?? 0,
+          'replaceYears': device['defaultYears'] ?? 3,
+        };
+      }
+      selectedAnswers[questionIndex] = initialData;
+    }
+
+    Map<String, dynamic> answerMap =
+        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+
+    final devices = question['devices'] as List<dynamic>? ?? [];
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Question text
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.3, end: 0, duration: 300.ms),
+          if (question['description'] != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              question['description'],
+              style: TextStyle(
+                color: isDark ? Colors.white60 : Colors.grey[600],
+                fontSize: 15,
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          // Device rows
+          ...List.generate(
+            devices.length,
+            (deviceIdx) {
+              final device = devices[deviceIdx];
+              final field = device['field'] as String;
+              final deviceData = answerMap[field] ?? {
+                'count': device['defaultCount'] ?? 0,
+                'replaceYears': device['defaultYears'] ?? 3,
+              };
+              final count = deviceData['count'] ?? 0;
+              final replaceYears = deviceData['replaceYears'] ?? 3;
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.05)
+                      : Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: count > 0
+                        ? accentColor.withOpacity(0.5)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : Colors.grey.withOpacity(0.2)),
+                    width: count > 0 ? 2 : 1,
+                  ),
+                  boxShadow: count > 0
+                      ? [
+                          BoxShadow(
+                            color: accentColor.withOpacity(0.15),
+                            blurRadius: 8,
+                            spreadRadius: 0,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Device header
+                    Row(
+                      children: [
+                        Text(
+                          device['icon'] ?? '📱',
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            device['name'] ?? 'Device',
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black87,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Count stepper
+                    _ModernStepper(
+                      value: count,
+                      min: 0,
+                      max: 10,
+                      label: 'How many?',
+                      icon: Icons.numbers,
+                      accentColor: accentColor,
+                      onChanged: (value) {
+                        setState(() {
+                          answerMap[field] = {
+                            'count': value,
+                            'replaceYears': replaceYears,
+                          };
+                          selectedAnswers[questionIndex] =
+                              Map<String, dynamic>.from(answerMap);
+                        });
+                      },
+                    ),
+                    if (count > 0) ...[
+                      const SizedBox(height: 12),
+                      // Replacement years stepper
+                      _ModernStepper(
+                        value: replaceYears,
+                        min: 1,
+                        max: 15,
+                        label: 'Replace every (years)',
+                        icon: Icons.update,
+                        accentColor: accentColor,
+                        onChanged: (value) {
+                          setState(() {
+                            answerMap[field] = {
+                              'count': count,
+                              'replaceYears': value,
+                            };
+                            selectedAnswers[questionIndex] =
+                                Map<String, dynamic>.from(answerMap);
+                          });
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              )
+                  .animate()
+                  .fadeIn(
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + deviceIdx * 100),
+                  )
+                  .slideX(
+                    begin: 0.2,
+                    end: 0,
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + deviceIdx * 100),
+                  );
+            },
+          ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================================
+  // NUMBER INPUT WITH UNIT WIDGET (for water usage)
+  // ============================================================================
+
+  Widget _buildNumberInputWithUnit(
+      Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Initialize answer if null
+    if (selectedAnswers[questionIndex] == null) {
+      selectedAnswers[questionIndex] = {
+        'value': question['defaultValue'] ?? 0,
+        'unit': question['defaultUnit'] ?? 'm3',
+      };
+    }
+
+    Map<String, dynamic> answerMap =
+        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+
+    final currentValue = (answerMap['value'] ?? 0) as num;
+    final currentUnit = answerMap['unit'] ?? 'm3';
+    final units = question['units'] as List<dynamic>? ?? [];
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Question text
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.3, end: 0, duration: 300.ms),
+          const SizedBox(height: 32),
+          // Number input
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.white.withOpacity(0.05)
+                  : Colors.white.withOpacity(0.9),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: currentValue > 0
+                    ? accentColor.withOpacity(0.5)
+                    : (isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.grey.withOpacity(0.2)),
+                width: currentValue > 0 ? 2 : 1,
+              ),
+            ),
+            child: Column(
+              children: [
+                // Value input with increment/decrement
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Decrement button
+                    GestureDetector(
+                      onTap: () {
+                        if (currentValue > 0) {
+                          setState(() {
+                            answerMap['value'] = (currentValue - 1).clamp(0, 1000);
+                            selectedAnswers[questionIndex] =
+                                Map<String, dynamic>.from(answerMap);
+                          });
+                        }
+                      },
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: accentColor.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.remove,
+                          color: accentColor,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                    // Value display
+                    Container(
+                      width: 120,
+                      margin: const EdgeInsets.symmetric(horizontal: 20),
+                      child: TextField(
+                        controller: TextEditingController(
+                            text: currentValue.toStringAsFixed(
+                                currentValue == currentValue.toInt() ? 0 : 1)),
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          hintText: '0',
+                          hintStyle: TextStyle(
+                            color: isDark ? Colors.white38 : Colors.grey,
+                          ),
+                        ),
+                        onChanged: (value) {
+                          final parsed = double.tryParse(value) ?? 0;
+                          setState(() {
+                            answerMap['value'] = parsed.clamp(0, 1000);
+                            selectedAnswers[questionIndex] =
+                                Map<String, dynamic>.from(answerMap);
+                          });
+                        },
+                      ),
+                    ),
+                    // Increment button
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          answerMap['value'] = (currentValue + 1).clamp(0, 1000);
+                          selectedAnswers[questionIndex] =
+                              Map<String, dynamic>.from(answerMap);
+                        });
+                      },
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: accentColor.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.add,
+                          color: accentColor,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Unit selector
+                Text(
+                  'Unit',
+                  style: TextStyle(
+                    color: isDark ? Colors.white70 : Colors.grey[600],
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: units.map((unit) {
+                    final isSelected = currentUnit == unit['value'];
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          answerMap['unit'] = unit['value'];
+                          selectedAnswers[questionIndex] =
+                              Map<String, dynamic>.from(answerMap);
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? accentColor
+                              : (isDark
+                                  ? Colors.white.withOpacity(0.1)
+                                  : Colors.grey.withOpacity(0.1)),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: isSelected
+                                ? accentColor
+                                : (isDark
+                                    ? Colors.white.withOpacity(0.2)
+                                    : Colors.grey.withOpacity(0.3)),
+                          ),
+                        ),
+                        child: Text(
+                          unit['label'] ?? unit['value'],
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.white
+                                : (isDark ? Colors.white : Colors.black87),
+                            fontSize: 14,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 400.ms, delay: 150.ms)
+              .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
           const SizedBox(height: 40),
         ],
       ),

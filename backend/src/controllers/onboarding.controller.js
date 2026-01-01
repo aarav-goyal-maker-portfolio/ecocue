@@ -284,6 +284,83 @@ export const getOnboardingQuestions = async (req, res) => {
           ],
         },
       ],
+
+      // Section L - Lifestyle (Devices, Hotels, Water, Clothing)
+      lifestyle: [
+        // L0. Device Matrix
+        {
+          id: "devices_matrix",
+          question: "What personal devices do you own?",
+          field: "devices",
+          type: "device_matrix",
+          required: true,
+          description: "Enter the number of each device you own and how often you replace them.",
+          devices: [
+            { name: "Smartphone", field: "smartphone", defaultCount: 1, defaultYears: 3, icon: "📱" },
+            { name: "Laptop", field: "laptop", defaultCount: 1, defaultYears: 4, icon: "💻" },
+            { name: "TV", field: "tv", defaultCount: 0, defaultYears: 8, icon: "📺" },
+          ],
+        },
+
+        // H0. Hotel nights per year
+        {
+          id: "hotel_nights",
+          question: "About how many hotel nights do you stay per year?",
+          field: "hotelNightsPerYear",
+          type: "number_input",
+          required: true,
+          defaultValue: 0,
+          min: 0,
+          max: 365,
+          placeholder: "Number of nights",
+        },
+
+        // H0.5 Hotel room occupancy (conditional)
+        {
+          id: "hotel_occupancy",
+          question: "When you stay in hotels, how many people usually share your room?",
+          field: "hotelRoomOccupancy",
+          type: "number_input",
+          required: true,
+          defaultValue: 1,
+          min: 1,
+          max: 10,
+          placeholder: "Number of people",
+          condition: { field: "hotelNightsPerYear", greaterThan: 0 },
+        },
+
+        // W0. Water usage
+        {
+          id: "water_usage",
+          question: "What is your average household water use per month?",
+          field: "waterUsage",
+          type: "number_input_with_unit",
+          required: true,
+          defaultValue: 0,
+          min: 0,
+          max: 1000,
+          units: [
+            { value: "m3", label: "Cubic metres (m³)" },
+            { value: "litres", label: "Litres" },
+            { value: "gallons", label: "Imperial gallons" },
+          ],
+          defaultUnit: "m3",
+          placeholder: "Enter amount",
+        },
+
+        // Clothing items per month
+        {
+          id: "clothing_items",
+          question: "How many new clothing items do you buy per month?",
+          field: "clothingItemsPerMonth",
+          type: "number_input",
+          required: true,
+          defaultValue: 0,
+          min: 0,
+          max: 50,
+          placeholder: "Number of items",
+        },
+      ],
     };
 
     return res.status(200).json({
@@ -428,6 +505,33 @@ export const submitOnboarding = async (req, res) => {
       diet: {
         category: onboardingData.dietCategory,
         mealsPerDay: parseInt(onboardingData.mealsPerDay) || 3,
+      },
+      lifestyle: {
+        devices: {
+          smartphone: {
+            count: parseInt(onboardingData.devices?.smartphone?.count) || 1,
+            replaceYears: parseInt(onboardingData.devices?.smartphone?.replaceYears) || 3,
+          },
+          laptop: {
+            count: parseInt(onboardingData.devices?.laptop?.count) || 1,
+            replaceYears: parseInt(onboardingData.devices?.laptop?.replaceYears) || 4,
+          },
+          tv: {
+            count: parseInt(onboardingData.devices?.tv?.count) || 0,
+            replaceYears: parseInt(onboardingData.devices?.tv?.replaceYears) || 8,
+          },
+        },
+        hotel: {
+          nightsPerYear: parseInt(onboardingData.hotelNightsPerYear) || 0,
+          roomOccupancy: parseInt(onboardingData.hotelRoomOccupancy) || 1,
+        },
+        water: {
+          usageValue: parseFloat(onboardingData.waterUsage?.value) || 0,
+          usageUnit: onboardingData.waterUsage?.unit || "m3",
+        },
+        clothing: {
+          itemsPerMonth: parseInt(onboardingData.clothingItemsPerMonth) || 0,
+        },
       },
     };
 
@@ -703,6 +807,63 @@ export const submitOnboarding = async (req, res) => {
     // Store food per meal for daily logging
     const foodPerMeal = foodDaily / profileData.diet.mealsPerDay;
 
+    // 6. LIFESTYLE (kg CO2e/day)
+    // Devices, Hotels, Water, Clothing
+    console.log("=== LIFESTYLE CALCULATION DEBUG ===");
+    let lifestyleDaily = 0;
+
+    // 6a. Devices - amortized embodied emissions
+    const deviceEFs = {
+      smartphone: 55,   // kgCO2e embodied (iPhone 17)
+      laptop: 198,      // kgCO2e embodied (MacBook Pro 14")
+      tv: 1502,         // kgCO2e embodied (Samsung 75" QLED)
+    };
+
+    const devices = profileData.lifestyle.devices;
+    const smartphoneDaily = (devices.smartphone.count * deviceEFs.smartphone) / (devices.smartphone.replaceYears * 365);
+    const laptopDaily = (devices.laptop.count * deviceEFs.laptop) / (devices.laptop.replaceYears * 365);
+    const tvDaily = (devices.tv.count * deviceEFs.tv) / (devices.tv.replaceYears * 365);
+
+    console.log("Smartphone:", devices.smartphone.count, "x", deviceEFs.smartphone, "/", devices.smartphone.replaceYears, "years =", smartphoneDaily.toFixed(4), "kg/day");
+    console.log("Laptop:", devices.laptop.count, "x", deviceEFs.laptop, "/", devices.laptop.replaceYears, "years =", laptopDaily.toFixed(4), "kg/day");
+    console.log("TV:", devices.tv.count, "x", deviceEFs.tv, "/", devices.tv.replaceYears, "years =", tvDaily.toFixed(4), "kg/day");
+
+    lifestyleDaily += smartphoneDaily + laptopDaily + tvDaily;
+
+    // 6b. Hotels - country-specific EF
+    let hotelDaily = 0;
+    if (profileData.lifestyle.hotel.nightsPerYear > 0) {
+      const hotelEfDoc = await db.collection("hotel_efs").doc(countryDocId).get();
+      const hotelEF = hotelEfDoc.exists ? hotelEfDoc.data().kgCO2e_per_room_night : 25; // fallback median
+      hotelDaily = (profileData.lifestyle.hotel.nightsPerYear * hotelEF) /
+                       (365 * profileData.lifestyle.hotel.roomOccupancy);
+      console.log("Hotel:", profileData.lifestyle.hotel.nightsPerYear, "nights x", hotelEF, "kgCO2e /", profileData.lifestyle.hotel.roomOccupancy, "occupancy =", hotelDaily.toFixed(4), "kg/day");
+      lifestyleDaily += hotelDaily;
+    }
+
+    // 6c. Water - UK2025 factors (supply + treatment)
+    const waterEF = 0.1913 + 0.17088; // 0.36218 kgCO2e per m³
+    let waterM3PerMonth = profileData.lifestyle.water.usageValue;
+    // Convert to m³ if needed
+    if (profileData.lifestyle.water.usageUnit === "litres") {
+      waterM3PerMonth = waterM3PerMonth / 1000;
+    } else if (profileData.lifestyle.water.usageUnit === "gallons") {
+      waterM3PerMonth = waterM3PerMonth * 0.00454609;
+    }
+    const waterDaily = (waterM3PerMonth / DAYS_PER_MONTH / householdSize) * waterEF;
+    console.log("Water:", waterM3PerMonth.toFixed(4), "m³/month /", householdSize, "people x", waterEF.toFixed(4), "EF =", waterDaily.toFixed(4), "kg/day");
+    lifestyleDaily += waterDaily;
+
+    // 6d. Clothing - average item EF
+    const clothingEF = 14.18; // Average of T-shirt(7.5), Jeans(21.04), Shoes(14)
+    const clothingDaily = (profileData.lifestyle.clothing.itemsPerMonth * clothingEF) / DAYS_PER_MONTH;
+    console.log("Clothing:", profileData.lifestyle.clothing.itemsPerMonth, "items/month x", clothingEF, "EF =", clothingDaily.toFixed(4), "kg/day");
+    lifestyleDaily += clothingDaily;
+
+    console.log("Lifestyle daily total:", lifestyleDaily.toFixed(4), "kg/day");
+    console.log("=====================================");
+    breakdown.lifestyle = parseFloat(lifestyleDaily.toFixed(3));
+
     // TOTAL
     const total = Object.values(breakdown).reduce((sum, val) => sum + val, 0);
 
@@ -713,6 +874,7 @@ export const submitOnboarding = async (req, res) => {
     console.log("Transport:", breakdown.transport, "kg/day");
     console.log("Flights:", breakdown.flights, "kg/day");
     console.log("Food:", breakdown.food, "kg/day");
+    console.log("Lifestyle:", breakdown.lifestyle, "kg/day");
     console.log("TOTAL:", total.toFixed(2), "kg/day");
     console.log("================================");
 
