@@ -1302,40 +1302,53 @@ class _KwhCounterState extends State<_KwhCounter> {
                   }
                 },
                 child: IntrinsicWidth(
-                  child: _isEditing
-                      ? EditableText(
-                          controller: _textController,
-                          focusNode: _focusNode,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 52,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          cursorColor: widget.accentColor,
-                          backgroundCursorColor: Colors.transparent,
-                          onSubmitted: (value) {
-                            final parsed = int.tryParse(value) ?? widget.value;
-                            final clamped = parsed.clamp(widget.min, widget.max);
-                            widget.onChanged(clamped);
-                            setState(() => _isEditing = false);
-                          },
-                          onTapOutside: (_) {
-                            final parsed = int.tryParse(_textController.text) ?? widget.value;
-                            final clamped = parsed.clamp(widget.min, widget.max);
-                            widget.onChanged(clamped);
-                            setState(() => _isEditing = false);
-                          },
-                        )
-                      : Text(
-                          '${widget.value}',
-                          style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 52,
-                            fontWeight: FontWeight.bold,
-                          ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: _isEditing
+                              ? widget.accentColor
+                              : (isDark ? Colors.white30 : Colors.grey.shade400),
+                          width: _isEditing ? 2 : 1,
                         ),
+                      ),
+                    ),
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: _isEditing
+                        ? EditableText(
+                            controller: _textController,
+                            focusNode: _focusNode,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black87,
+                              fontSize: 52,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            cursorColor: widget.accentColor,
+                            backgroundCursorColor: Colors.transparent,
+                            onSubmitted: (value) {
+                              final parsed = int.tryParse(value) ?? widget.value;
+                              final clamped = parsed.clamp(widget.min, widget.max);
+                              widget.onChanged(clamped);
+                              setState(() => _isEditing = false);
+                            },
+                            onTapOutside: (_) {
+                              final parsed = int.tryParse(_textController.text) ?? widget.value;
+                              final clamped = parsed.clamp(widget.min, widget.max);
+                              widget.onChanged(clamped);
+                              setState(() => _isEditing = false);
+                            },
+                          )
+                        : Text(
+                            '${widget.value}',
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black87,
+                              fontSize: 52,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1533,40 +1546,53 @@ class _WaterInputCounterState extends State<_WaterInputCounter> {
               }
             },
             child: IntrinsicWidth(
-              child: _isEditing
-                  ? EditableText(
-                      controller: _textController,
-                      focusNode: _focusNode,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87,
-                        fontSize: 52,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      cursorColor: widget.accentColor,
-                      backgroundCursorColor: Colors.transparent,
-                      onSubmitted: (value) {
-                        final parsed = double.tryParse(value) ?? widget.value.toDouble();
-                        final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
-                        widget.onChanged(clamped, widget.unit);
-                        setState(() => _isEditing = false);
-                      },
-                      onTapOutside: (_) {
-                        final parsed = double.tryParse(_textController.text) ?? widget.value.toDouble();
-                        final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
-                        widget.onChanged(clamped, widget.unit);
-                        setState(() => _isEditing = false);
-                      },
-                    )
-                  : Text(
-                      _formatValue(widget.value),
-                      style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black87,
-                        fontSize: 52,
-                        fontWeight: FontWeight.bold,
-                      ),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: _isEditing
+                          ? widget.accentColor
+                          : (isDark ? Colors.white30 : Colors.grey.shade400),
+                      width: _isEditing ? 2 : 1,
                     ),
+                  ),
+                ),
+                padding: const EdgeInsets.only(bottom: 4),
+                child: _isEditing
+                    ? EditableText(
+                        controller: _textController,
+                        focusNode: _focusNode,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 52,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        cursorColor: widget.accentColor,
+                        backgroundCursorColor: Colors.transparent,
+                        onSubmitted: (value) {
+                          final parsed = double.tryParse(value) ?? widget.value.toDouble();
+                          final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
+                          widget.onChanged(clamped, widget.unit);
+                          setState(() => _isEditing = false);
+                        },
+                        onTapOutside: (_) {
+                          final parsed = double.tryParse(_textController.text) ?? widget.value.toDouble();
+                          final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
+                          widget.onChanged(clamped, widget.unit);
+                          setState(() => _isEditing = false);
+                        },
+                      )
+                    : Text(
+                        _formatValue(widget.value),
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 52,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),
             ),
           ),
 
@@ -3262,22 +3288,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                       : Colors.white.withOpacity(0.9),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: count > 0
-                        ? accentColor.withOpacity(0.5)
-                        : (isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : Colors.grey.withOpacity(0.2)),
-                    width: count > 0 ? 2 : 1,
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.grey.withOpacity(0.2),
+                    width: 1,
                   ),
-                  boxShadow: count > 0
-                      ? [
-                          BoxShadow(
-                            color: accentColor.withOpacity(0.15),
-                            blurRadius: 8,
-                            spreadRadius: 0,
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3435,22 +3450,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                       : Colors.white.withOpacity(0.9),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: count > 0
-                        ? accentColor.withOpacity(0.5)
-                        : (isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : Colors.grey.withOpacity(0.2)),
-                    width: count > 0 ? 2 : 1,
+                    color: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.grey.withOpacity(0.2),
+                    width: 1,
                   ),
-                  boxShadow: count > 0
-                      ? [
-                          BoxShadow(
-                            color: accentColor.withOpacity(0.15),
-                            blurRadius: 8,
-                            spreadRadius: 0,
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3557,25 +3561,27 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
           const SizedBox(height: 40),
           // Water input counter (like kWh but with unit selection)
-          _WaterInputCounter(
-            value: currentValue,
-            unit: currentUnit,
-            units: units,
-            min: question['min'] ?? 0,
-            max: question['max'] ?? 99999,
-            accentColor: accentColor,
-            onChanged: (value, unit) {
-              setState(() {
-                selectedAnswers[questionIndex] = {
-                  'value': value,
-                  'unit': unit,
-                };
-              });
-            },
-          )
-              .animate()
-              .fadeIn(duration: 400.ms, delay: 150.ms)
-              .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
+          Center(
+            child: _WaterInputCounter(
+              value: currentValue,
+              unit: currentUnit,
+              units: units,
+              min: question['min'] ?? 0,
+              max: question['max'] ?? 99999,
+              accentColor: accentColor,
+              onChanged: (value, unit) {
+                setState(() {
+                  selectedAnswers[questionIndex] = {
+                    'value': value,
+                    'unit': unit,
+                  };
+                });
+              },
+            )
+                .animate()
+                .fadeIn(duration: 400.ms, delay: 150.ms)
+                .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
+          ),
           const SizedBox(height: 40),
         ],
       ),
