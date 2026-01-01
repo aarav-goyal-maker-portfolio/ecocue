@@ -1019,71 +1019,69 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
                   : null,
             ),
             const SizedBox(width: 16),
-            // Input field with container
+            // Inline input - just the number and km, no box
             Expanded(
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.08)
-                      : Colors.grey.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: widget.isSelected
-                        ? widget.accentColor.withOpacity(0.5)
-                        : (isDark
-                            ? Colors.white.withOpacity(0.15)
-                            : Colors.grey.withOpacity(0.3)),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _focusNode,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 18,
-                          fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.w500,
+              child: Row(
+                children: [
+                  // Number input with underline
+                  Container(
+                    width: 80,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: widget.isSelected
+                              ? widget.accentColor
+                              : (isDark ? Colors.white30 : Colors.grey.shade400),
+                          width: widget.isSelected ? 2 : 1,
                         ),
-                        decoration: InputDecoration(
-                          hintText: widget.placeholder,
-                          hintStyle: TextStyle(
-                            color: isDark ? Colors.white38 : Colors.grey,
-                            fontSize: 16,
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                          isDense: true,
-                        ),
-                        onChanged: (value) {
-                          final parsed = int.tryParse(value);
-                          if (parsed != null && parsed > 0) {
-                            widget.onValueChanged(parsed);
-                          }
-                        },
-                        onSubmitted: (_) => _handleSubmit(),
-                        onTapOutside: (_) {
-                          _handleSubmit();
-                          _focusNode.unfocus();
-                        },
                       ),
                     ),
-                    Text(
-                      'km',
+                    child: TextField(
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: isDark ? Colors.white70 : Colors.black54,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
+                        color: widget.isSelected
+                            ? widget.accentColor
+                            : (isDark ? Colors.white : Colors.black87),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
+                      decoration: InputDecoration(
+                        hintText: '51',
+                        hintStyle: TextStyle(
+                          color: isDark ? Colors.white38 : Colors.grey,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        isDense: true,
+                      ),
+                      onChanged: (value) {
+                        final parsed = int.tryParse(value);
+                        if (parsed != null && parsed > 0) {
+                          widget.onValueChanged(parsed);
+                        }
+                      },
+                      onSubmitted: (_) => _handleSubmit(),
+                      onTapOutside: (_) {
+                        _handleSubmit();
+                        _focusNode.unfocus();
+                      },
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'km',
+                    style: TextStyle(
+                      color: isDark ? Colors.white70 : Colors.black54,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -2910,13 +2908,15 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         questionText.contains('electricity') ||
         questionText.contains('kwh');
 
-    // Determine if this is a people count question (household or car occupancy)
-    final isPeopleCountQuestion = field.contains('household') ||
+    // Determine if this is a people count question (household size or car occupancy)
+    // Note: Check for specific patterns to avoid false positives with "household electricity"
+    final isPeopleCountQuestion = !isElectricityQuestion && (
+        field.contains('householdsize') ||
+        field.contains('household_size') ||
         field.contains('occupancy') ||
-        questionText.contains('household') ||
-        questionText.contains('people') ||
-        questionText.contains('members') ||
-        questionText.contains('how many people');
+        questionText.contains('how many people') ||
+        questionText.contains('household members') ||
+        questionText.contains('people in your household'));
 
     // Default to 1 for people count questions, 0 for others
     int currentValue = selectedAnswers[questionIndex] ?? (isPeopleCountQuestion ? 1 : 0);
@@ -3561,27 +3561,25 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
           const SizedBox(height: 40),
           // Water input counter (like kWh but with unit selection)
-          Center(
-            child: _WaterInputCounter(
-              value: currentValue,
-              unit: currentUnit,
-              units: units,
-              min: question['min'] ?? 0,
-              max: question['max'] ?? 99999,
-              accentColor: accentColor,
-              onChanged: (value, unit) {
-                setState(() {
-                  selectedAnswers[questionIndex] = {
-                    'value': value,
-                    'unit': unit,
-                  };
-                });
-              },
-            )
-                .animate()
-                .fadeIn(duration: 400.ms, delay: 150.ms)
-                .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
-          ),
+          _WaterInputCounter(
+            value: currentValue,
+            unit: currentUnit,
+            units: units,
+            min: question['min'] ?? 0,
+            max: question['max'] ?? 99999,
+            accentColor: accentColor,
+            onChanged: (value, unit) {
+              setState(() {
+                selectedAnswers[questionIndex] = {
+                  'value': value,
+                  'unit': unit,
+                };
+              });
+            },
+          )
+              .animate()
+              .fadeIn(duration: 400.ms, delay: 150.ms)
+              .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
           const SizedBox(height: 40),
         ],
       ),
