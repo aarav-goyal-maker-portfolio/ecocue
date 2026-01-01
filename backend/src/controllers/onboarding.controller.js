@@ -44,12 +44,17 @@ export const getOnboardingQuestions = async (req, res) => {
         {
           id: "water_usage",
           question: "What is your average household water use per month?",
-          field: "waterM3Month",
-          type: "number_input",
-          placeholder: "Enter cubic metres (check your water bill)",
+          field: "waterUsage",
+          type: "number_input_with_unit",
+          placeholder: "Tap to enter (check your water bill)",
           min: 0,
-          max: 100,
-          unit: "m³/month",
+          max: 10000,
+          units: [
+            { value: "m3", label: "m³ (cubic metres)" },
+            { value: "litres", label: "Litres" },
+            { value: "gallons", label: "Gallons" },
+          ],
+          defaultUnit: "m3",
           required: true,
           defaultValue: 0,
         },
@@ -325,7 +330,7 @@ export const getOnboardingQuestions = async (req, res) => {
           defaultValue: 0,
           min: 0,
           max: 365,
-          placeholder: "Number of nights",
+          placeholder: "Tap to enter number of nights",
         },
 
         // H0.5 Hotel room occupancy (conditional)
@@ -338,21 +343,23 @@ export const getOnboardingQuestions = async (req, res) => {
           defaultValue: 1,
           min: 1,
           max: 10,
-          placeholder: "Number of people",
+          placeholder: "Tap to enter number of people",
           condition: { field: "hotelNightsPerYear", greaterThan: 0 },
         },
 
-        // Clothing items per month
+        // Clothing items per month - separate items for accurate calculation
         {
-          id: "clothing_items",
+          id: "clothing_matrix",
           question: "How many new clothing items do you buy per month?",
-          field: "clothingItemsPerMonth",
-          type: "number_input",
+          field: "clothing",
+          type: "clothing_matrix",
           required: true,
-          defaultValue: 0,
-          min: 0,
-          max: 50,
-          placeholder: "Number of items",
+          description: "Enter the average number of each item you purchase monthly.",
+          items: [
+            { name: "T-shirts / Tops", field: "tshirts", defaultCount: 0, icon: "👕", ef: 7.5 },
+            { name: "Jeans / Trousers", field: "jeans", defaultCount: 0, icon: "👖", ef: 21.042 },
+            { name: "Shoes (pairs)", field: "shoes", defaultCount: 0, icon: "👟", ef: 14.0 },
+          ],
         },
       ],
     };
@@ -519,12 +526,26 @@ export const submitOnboarding = async (req, res) => {
           nightsPerYear: parseInt(onboardingData.hotelNightsPerYear) || 0,
           roomOccupancy: parseInt(onboardingData.hotelRoomOccupancy) || 1,
         },
-        water: {
-          // Water is now a simple m3/month value from the electricity section
-          usageM3Month: parseFloat(onboardingData.waterM3Month) || 0,
-        },
+        water: (() => {
+          const value = parseFloat(onboardingData.waterUsage?.value) || 0;
+          const unit = onboardingData.waterUsage?.unit || "m3";
+          // Convert to m³ for storage and calculation
+          let m3PerMonth = value;
+          if (unit === "litres") {
+            m3PerMonth = value / 1000;
+          } else if (unit === "gallons") {
+            m3PerMonth = value * 0.00454609;
+          }
+          return {
+            usageValue: value,
+            usageUnit: unit,
+            usageM3Month: m3PerMonth,
+          };
+        })(),
         clothing: {
-          itemsPerMonth: parseInt(onboardingData.clothingItemsPerMonth) || 0,
+          tshirts: parseFloat(onboardingData.clothing?.tshirts) || 0,
+          jeans: parseFloat(onboardingData.clothing?.jeans) || 0,
+          shoes: parseFloat(onboardingData.clothing?.shoes) || 0,
         },
       },
     };
@@ -842,10 +863,21 @@ export const submitOnboarding = async (req, res) => {
     console.log("Water:", waterM3PerMonth.toFixed(4), "m³/month /", householdSize, "people x", waterEF.toFixed(4), "EF =", waterDaily.toFixed(4), "kg/day");
     lifestyleDaily += waterDaily;
 
-    // 6d. Clothing - average item EF
-    const clothingEF = 14.18; // Average of T-shirt(7.5), Jeans(21.04), Shoes(14)
-    const clothingDaily = (profileData.lifestyle.clothing.itemsPerMonth * clothingEF) / DAYS_PER_MONTH;
-    console.log("Clothing:", profileData.lifestyle.clothing.itemsPerMonth, "items/month x", clothingEF, "EF =", clothingDaily.toFixed(4), "kg/day");
+    // 6d. Clothing - separate item EFs
+    const clothingEFs = {
+      tshirts: 7.5,    // kgCO2e per T-shirt/top
+      jeans: 21.042,   // kgCO2e per jeans/trousers
+      shoes: 14.0,     // kgCO2e per pair of shoes
+    };
+    const clothing = profileData.lifestyle.clothing;
+    const tshirtsDaily = (clothing.tshirts * clothingEFs.tshirts) / DAYS_PER_MONTH;
+    const jeansDaily = (clothing.jeans * clothingEFs.jeans) / DAYS_PER_MONTH;
+    const shoesDaily = (clothing.shoes * clothingEFs.shoes) / DAYS_PER_MONTH;
+    const clothingDaily = tshirtsDaily + jeansDaily + shoesDaily;
+    console.log("Clothing T-shirts:", clothing.tshirts, "x", clothingEFs.tshirts, "=", tshirtsDaily.toFixed(4), "kg/day");
+    console.log("Clothing Jeans:", clothing.jeans, "x", clothingEFs.jeans, "=", jeansDaily.toFixed(4), "kg/day");
+    console.log("Clothing Shoes:", clothing.shoes, "x", clothingEFs.shoes, "=", shoesDaily.toFixed(4), "kg/day");
+    console.log("Clothing total:", clothingDaily.toFixed(4), "kg/day");
     lifestyleDaily += clothingDaily;
 
     console.log("Lifestyle daily total:", lifestyleDaily.toFixed(4), "kg/day");

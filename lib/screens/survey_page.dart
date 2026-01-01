@@ -1897,6 +1897,16 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 }
               }
 
+              // Handle clothing_matrix type (for clothing items)
+              if (question['type'] == 'clothing_matrix') {
+                if (question['items'] != null) {
+                  processedQuestion['items'] = question['items'];
+                }
+                if (question['description'] != null) {
+                  processedQuestion['description'] = question['description'];
+                }
+              }
+
               allQuestions.add(processedQuestion);
             }
           }
@@ -2031,6 +2041,12 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             final unitData = selectedAnswers[i] as Map<String, dynamic>?;
             if (unitData != null) {
               submissionData[field] = unitData;
+            }
+          } else if (question['type'] == 'clothing_matrix') {
+            // Clothing matrix: {tshirts: 2, jeans: 1, shoes: 0}
+            final clothingData = selectedAnswers[i] as Map<String, dynamic>?;
+            if (clothingData != null) {
+              submissionData[field] = clothingData;
             }
           }
         }
@@ -2352,6 +2368,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         return _buildDeviceMatrix(question, questionIndex);
       case 'number_input_with_unit':
         return _buildNumberInputWithUnit(question, questionIndex);
+      case 'clothing_matrix':
+        return _buildClothingMatrix(question, questionIndex);
       default:
         return _buildModernSingleChoice(question, questionIndex);
     }
@@ -3100,6 +3118,154 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     end: 0,
                     duration: 250.ms,
                     delay: Duration(milliseconds: 100 + deviceIdx * 100),
+                  );
+            },
+          ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================================
+  // CLOTHING MATRIX WIDGET (for clothing items per month)
+  // ============================================================================
+
+  Widget _buildClothingMatrix(Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Initialize answer if null
+    if (selectedAnswers[questionIndex] == null) {
+      final items = question['items'] as List<dynamic>? ?? [];
+      Map<String, dynamic> initialData = {};
+      for (var item in items) {
+        final field = item['field'] as String;
+        initialData[field] = item['defaultCount'] ?? 0;
+      }
+      selectedAnswers[questionIndex] = initialData;
+    }
+
+    Map<String, dynamic> answerMap =
+        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+
+    final items = question['items'] as List<dynamic>? ?? [];
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Question text
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.3, end: 0, duration: 300.ms),
+          if (question['description'] != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              question['description'],
+              style: TextStyle(
+                color: isDark ? Colors.white60 : Colors.grey[600],
+                fontSize: 15,
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          // Clothing item rows
+          ...List.generate(
+            items.length,
+            (itemIdx) {
+              final item = items[itemIdx];
+              final field = item['field'] as String;
+              final count = (answerMap[field] ?? 0) as num;
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.05)
+                      : Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: count > 0
+                        ? accentColor.withOpacity(0.5)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : Colors.grey.withOpacity(0.2)),
+                    width: count > 0 ? 2 : 1,
+                  ),
+                  boxShadow: count > 0
+                      ? [
+                          BoxShadow(
+                            color: accentColor.withOpacity(0.15),
+                            blurRadius: 8,
+                            spreadRadius: 0,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Item header
+                    Row(
+                      children: [
+                        Text(
+                          item['icon'] ?? '👕',
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            item['name'] ?? 'Item',
+                            style: TextStyle(
+                              color: isDark ? Colors.white : Colors.black87,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Count stepper
+                    _ModernStepper(
+                      value: count.toInt(),
+                      min: 0,
+                      max: 20,
+                      label: 'Items per month',
+                      icon: Icons.shopping_bag_outlined,
+                      accentColor: accentColor,
+                      onChanged: (value) {
+                        setState(() {
+                          answerMap[field] = value;
+                          selectedAnswers[questionIndex] =
+                              Map<String, dynamic>.from(answerMap);
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              )
+                  .animate()
+                  .fadeIn(
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + itemIdx * 100),
+                  )
+                  .slideX(
+                    begin: 0.2,
+                    end: 0,
+                    duration: 250.ms,
+                    delay: Duration(milliseconds: 100 + itemIdx * 100),
                   );
             },
           ),
