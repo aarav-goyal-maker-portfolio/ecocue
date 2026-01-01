@@ -1412,6 +1412,236 @@ class _KwhCounterState extends State<_KwhCounter> {
 }
 
 // ============================================================================
+// WATER INPUT COUNTER - Like kWh counter but with unit selection
+// ============================================================================
+class _WaterInputCounter extends StatefulWidget {
+  final num value;
+  final String unit;
+  final List<dynamic> units;
+  final int min;
+  final int max;
+  final Function(num value, String unit) onChanged;
+  final Color accentColor;
+
+  const _WaterInputCounter({
+    required this.value,
+    required this.unit,
+    required this.units,
+    this.min = 0,
+    this.max = 99999,
+    required this.onChanged,
+    required this.accentColor,
+  });
+
+  @override
+  State<_WaterInputCounter> createState() => _WaterInputCounterState();
+}
+
+class _WaterInputCounterState extends State<_WaterInputCounter> {
+  late TextEditingController _textController;
+  late FocusNode _focusNode;
+  bool _isEditing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: _formatValue(widget.value));
+    _focusNode = FocusNode();
+  }
+
+  String _formatValue(num value) {
+    if (value == value.toInt()) {
+      return value.toInt().toString();
+    }
+    return value.toStringAsFixed(1);
+  }
+
+  @override
+  void didUpdateWidget(_WaterInputCounter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isEditing) {
+      _textController.text = _formatValue(widget.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: widget.value > 0
+              ? widget.accentColor.withOpacity(0.5)
+              : (isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.grey.withOpacity(0.3)),
+          width: widget.value > 0 ? 2 : 1,
+        ),
+        boxShadow: widget.value > 0
+            ? [
+                BoxShadow(
+                  color: widget.accentColor.withOpacity(0.15),
+                  blurRadius: 16,
+                  spreadRadius: 0,
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        children: [
+          // Icon
+          Icon(
+            Icons.water_drop,
+            size: 40,
+            color: widget.accentColor,
+          ),
+          const SizedBox(height: 16),
+
+          // Value display with inline editing
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              if (_isEditing) {
+                // Tap again to finish editing
+                final parsed = double.tryParse(_textController.text) ?? widget.value.toDouble();
+                final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
+                widget.onChanged(clamped, widget.unit);
+                _focusNode.unfocus();
+                setState(() => _isEditing = false);
+              } else {
+                setState(() => _isEditing = true);
+                _textController.selection = TextSelection(
+                  baseOffset: 0,
+                  extentOffset: _textController.text.length,
+                );
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _focusNode.requestFocus();
+                });
+              }
+            },
+            child: IntrinsicWidth(
+              child: _isEditing
+                  ? EditableText(
+                      controller: _textController,
+                      focusNode: _focusNode,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 52,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      cursorColor: widget.accentColor,
+                      backgroundCursorColor: Colors.transparent,
+                      onSubmitted: (value) {
+                        final parsed = double.tryParse(value) ?? widget.value.toDouble();
+                        final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
+                        widget.onChanged(clamped, widget.unit);
+                        setState(() => _isEditing = false);
+                      },
+                      onTapOutside: (_) {
+                        final parsed = double.tryParse(_textController.text) ?? widget.value.toDouble();
+                        final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
+                        widget.onChanged(clamped, widget.unit);
+                        setState(() => _isEditing = false);
+                      },
+                    )
+                  : Text(
+                      _formatValue(widget.value),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 52,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          // Tap to edit hint
+          Text(
+            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            style: TextStyle(
+              color: isDark ? Colors.white38 : Colors.grey,
+              fontSize: 13,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Unit selector
+          Text(
+            'Select unit',
+            style: TextStyle(
+              color: isDark ? Colors.white70 : Colors.grey[600],
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: widget.units.map((unit) {
+              final isSelected = widget.unit == unit['value'];
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onChanged(widget.value, unit['value']);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? widget.accentColor
+                        : (isDark
+                            ? Colors.white.withOpacity(0.1)
+                            : Colors.grey.withOpacity(0.1)),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected
+                          ? widget.accentColor
+                          : (isDark
+                              ? Colors.white.withOpacity(0.2)
+                              : Colors.grey.withOpacity(0.3)),
+                    ),
+                  ),
+                  child: Text(
+                    unit['label'] ?? unit['value'],
+                    style: TextStyle(
+                      color: isSelected
+                          ? Colors.white
+                          : (isDark ? Colors.white : Colors.black87),
+                      fontSize: 14,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
 // SIMPLE NUMBER STEPPER - For household members, etc.
 // ============================================================================
 class _SimpleNumberStepper extends StatefulWidget {
@@ -1645,6 +1875,15 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          // Tap to edit hint
+          Text(
+            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            style: TextStyle(
+              color: isDark ? Colors.white38 : Colors.grey,
+              fontSize: 13,
+            ),
           ),
         ],
       ),
@@ -3241,8 +3480,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     _ModernStepper(
                       value: count.toInt(),
                       min: 0,
-                      max: 20,
-                      label: 'Items per month',
+                      max: 100,
+                      label: 'Items per year',
                       icon: Icons.shopping_bag_outlined,
                       accentColor: accentColor,
                       onChanged: (value) {
@@ -3316,172 +3555,23 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
-          const SizedBox(height: 32),
-          // Number input
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withOpacity(0.05)
-                  : Colors.white.withOpacity(0.9),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: currentValue > 0
-                    ? accentColor.withOpacity(0.5)
-                    : (isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.2)),
-                width: currentValue > 0 ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              children: [
-                // Value input with increment/decrement
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Decrement button
-                    GestureDetector(
-                      onTap: () {
-                        if (currentValue > 0) {
-                          setState(() {
-                            answerMap['value'] = (currentValue - 1).clamp(0, 1000);
-                            selectedAnswers[questionIndex] =
-                                Map<String, dynamic>.from(answerMap);
-                          });
-                        }
-                      },
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: accentColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.remove,
-                          color: accentColor,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                    // Value display
-                    Container(
-                      width: 120,
-                      margin: const EdgeInsets.symmetric(horizontal: 20),
-                      child: TextField(
-                        controller: TextEditingController(
-                            text: currentValue.toStringAsFixed(
-                                currentValue == currentValue.toInt() ? 0 : 1)),
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: '0',
-                          hintStyle: TextStyle(
-                            color: isDark ? Colors.white38 : Colors.grey,
-                          ),
-                        ),
-                        onChanged: (value) {
-                          final parsed = double.tryParse(value) ?? 0;
-                          setState(() {
-                            answerMap['value'] = parsed.clamp(0, 1000);
-                            selectedAnswers[questionIndex] =
-                                Map<String, dynamic>.from(answerMap);
-                          });
-                        },
-                      ),
-                    ),
-                    // Increment button
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          answerMap['value'] = (currentValue + 1).clamp(0, 1000);
-                          selectedAnswers[questionIndex] =
-                              Map<String, dynamic>.from(answerMap);
-                        });
-                      },
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: accentColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.add,
-                          color: accentColor,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                // Unit selector
-                Text(
-                  'Unit',
-                  style: TextStyle(
-                    color: isDark ? Colors.white70 : Colors.grey[600],
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.center,
-                  children: units.map((unit) {
-                    final isSelected = currentUnit == unit['value'];
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          answerMap['unit'] = unit['value'];
-                          selectedAnswers[questionIndex] =
-                              Map<String, dynamic>.from(answerMap);
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? accentColor
-                              : (isDark
-                                  ? Colors.white.withOpacity(0.1)
-                                  : Colors.grey.withOpacity(0.1)),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isSelected
-                                ? accentColor
-                                : (isDark
-                                    ? Colors.white.withOpacity(0.2)
-                                    : Colors.grey.withOpacity(0.3)),
-                          ),
-                        ),
-                        child: Text(
-                          unit['label'] ?? unit['value'],
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : (isDark ? Colors.white : Colors.black87),
-                            fontSize: 14,
-                            fontWeight:
-                                isSelected ? FontWeight.w600 : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
+          const SizedBox(height: 40),
+          // Water input counter (like kWh but with unit selection)
+          _WaterInputCounter(
+            value: currentValue,
+            unit: currentUnit,
+            units: units,
+            min: question['min'] ?? 0,
+            max: question['max'] ?? 99999,
+            accentColor: accentColor,
+            onChanged: (value, unit) {
+              setState(() {
+                selectedAnswers[questionIndex] = {
+                  'value': value,
+                  'unit': unit,
+                };
+              });
+            },
           )
               .animate()
               .fadeIn(duration: 400.ms, delay: 150.ms)

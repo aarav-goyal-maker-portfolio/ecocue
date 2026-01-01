@@ -347,14 +347,14 @@ export const getOnboardingQuestions = async (req, res) => {
           condition: { field: "hotelNightsPerYear", greaterThan: 0 },
         },
 
-        // Clothing items per month - separate items for accurate calculation
+        // Clothing items per year - separate items for accurate calculation
         {
           id: "clothing_matrix",
-          question: "How many new clothing items do you buy per month?",
+          question: "How many new clothing items do you buy per year?",
           field: "clothing",
           type: "clothing_matrix",
           required: true,
-          description: "Enter the average number of each item you purchase monthly.",
+          description: "Enter the average number of each item you purchase yearly.",
           items: [
             { name: "T-shirts / Tops", field: "tshirts", defaultCount: 0, icon: "👕", ef: 7.5 },
             { name: "Jeans / Trousers", field: "jeans", defaultCount: 0, icon: "👖", ef: 21.042 },
@@ -863,20 +863,20 @@ export const submitOnboarding = async (req, res) => {
     console.log("Water:", waterM3PerMonth.toFixed(4), "m³/month /", householdSize, "people x", waterEF.toFixed(4), "EF =", waterDaily.toFixed(4), "kg/day");
     lifestyleDaily += waterDaily;
 
-    // 6d. Clothing - separate item EFs
+    // 6d. Clothing - separate item EFs (yearly input, divide by 365)
     const clothingEFs = {
       tshirts: 7.5,    // kgCO2e per T-shirt/top
       jeans: 21.042,   // kgCO2e per jeans/trousers
       shoes: 14.0,     // kgCO2e per pair of shoes
     };
     const clothing = profileData.lifestyle.clothing;
-    const tshirtsDaily = (clothing.tshirts * clothingEFs.tshirts) / DAYS_PER_MONTH;
-    const jeansDaily = (clothing.jeans * clothingEFs.jeans) / DAYS_PER_MONTH;
-    const shoesDaily = (clothing.shoes * clothingEFs.shoes) / DAYS_PER_MONTH;
+    const tshirtsDaily = (clothing.tshirts * clothingEFs.tshirts) / 365;
+    const jeansDaily = (clothing.jeans * clothingEFs.jeans) / 365;
+    const shoesDaily = (clothing.shoes * clothingEFs.shoes) / 365;
     const clothingDaily = tshirtsDaily + jeansDaily + shoesDaily;
-    console.log("Clothing T-shirts:", clothing.tshirts, "x", clothingEFs.tshirts, "=", tshirtsDaily.toFixed(4), "kg/day");
-    console.log("Clothing Jeans:", clothing.jeans, "x", clothingEFs.jeans, "=", jeansDaily.toFixed(4), "kg/day");
-    console.log("Clothing Shoes:", clothing.shoes, "x", clothingEFs.shoes, "=", shoesDaily.toFixed(4), "kg/day");
+    console.log("Clothing T-shirts:", clothing.tshirts, "/year x", clothingEFs.tshirts, "=", tshirtsDaily.toFixed(4), "kg/day");
+    console.log("Clothing Jeans:", clothing.jeans, "/year x", clothingEFs.jeans, "=", jeansDaily.toFixed(4), "kg/day");
+    console.log("Clothing Shoes:", clothing.shoes, "/year x", clothingEFs.shoes, "=", shoesDaily.toFixed(4), "kg/day");
     console.log("Clothing total:", clothingDaily.toFixed(4), "kg/day");
     lifestyleDaily += clothingDaily;
 
