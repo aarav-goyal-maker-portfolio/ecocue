@@ -1868,6 +1868,35 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 }
               }
 
+              // Handle device_matrix type (for lifestyle devices)
+              if (question['type'] == 'device_matrix') {
+                if (question['devices'] != null) {
+                  processedQuestion['devices'] = question['devices'];
+                }
+                if (question['description'] != null) {
+                  processedQuestion['description'] = question['description'];
+                }
+              }
+
+              // Handle number_input_with_unit type (for water usage)
+              if (question['type'] == 'number_input_with_unit') {
+                if (question['units'] != null) {
+                  processedQuestion['units'] = question['units'];
+                }
+                if (question['defaultUnit'] != null) {
+                  processedQuestion['defaultUnit'] = question['defaultUnit'];
+                }
+                if (question['placeholder'] != null) {
+                  processedQuestion['placeholder'] = question['placeholder'];
+                }
+                if (question['min'] != null) {
+                  processedQuestion['min'] = question['min'];
+                }
+                if (question['max'] != null) {
+                  processedQuestion['max'] = question['max'];
+                }
+              }
+
               allQuestions.add(processedQuestion);
             }
           }
@@ -1991,6 +2020,18 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 });
               }
             }
+          } else if (question['type'] == 'device_matrix') {
+            // Device matrix: {smartphone: {count: 1, replaceYears: 3}, laptop: {...}, tv: {...}}
+            final deviceData = selectedAnswers[i] as Map<String, dynamic>?;
+            if (deviceData != null) {
+              submissionData[field] = deviceData;
+            }
+          } else if (question['type'] == 'number_input_with_unit') {
+            // Number input with unit: {value: 10, unit: 'm3'}
+            final unitData = selectedAnswers[i] as Map<String, dynamic>?;
+            if (unitData != null) {
+              submissionData[field] = unitData;
+            }
           }
         }
       }
@@ -2021,6 +2062,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               'transport': breakdown['transport'],
               'flights': breakdown['flights'],
               'food': breakdown['food'],
+              'lifestyle': breakdown['lifestyle'],
             },
           );
         }

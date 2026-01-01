@@ -40,6 +40,19 @@ export const getOnboardingQuestions = async (req, res) => {
           unit: "kWh/month",
           required: true,
         },
+        // Water usage - placed here so user can check both utility bills together
+        {
+          id: "water_usage",
+          question: "What is your average household water use per month?",
+          field: "waterM3Month",
+          type: "number_input",
+          placeholder: "Enter cubic metres (check your water bill)",
+          min: 0,
+          max: 100,
+          unit: "m³/month",
+          required: true,
+          defaultValue: 0,
+        },
       ],
 
       // Section C - Home Fuels (Optional but important for accuracy)
@@ -329,25 +342,6 @@ export const getOnboardingQuestions = async (req, res) => {
           condition: { field: "hotelNightsPerYear", greaterThan: 0 },
         },
 
-        // W0. Water usage
-        {
-          id: "water_usage",
-          question: "What is your average household water use per month?",
-          field: "waterUsage",
-          type: "number_input_with_unit",
-          required: true,
-          defaultValue: 0,
-          min: 0,
-          max: 1000,
-          units: [
-            { value: "m3", label: "Cubic metres (m³)" },
-            { value: "litres", label: "Litres" },
-            { value: "gallons", label: "Imperial gallons" },
-          ],
-          defaultUnit: "m3",
-          placeholder: "Enter amount",
-        },
-
         // Clothing items per month
         {
           id: "clothing_items",
@@ -526,8 +520,8 @@ export const submitOnboarding = async (req, res) => {
           roomOccupancy: parseInt(onboardingData.hotelRoomOccupancy) || 1,
         },
         water: {
-          usageValue: parseFloat(onboardingData.waterUsage?.value) || 0,
-          usageUnit: onboardingData.waterUsage?.unit || "m3",
+          // Water is now a simple m3/month value from the electricity section
+          usageM3Month: parseFloat(onboardingData.waterM3Month) || 0,
         },
         clothing: {
           itemsPerMonth: parseInt(onboardingData.clothingItemsPerMonth) || 0,
@@ -843,13 +837,7 @@ export const submitOnboarding = async (req, res) => {
 
     // 6c. Water - UK2025 factors (supply + treatment)
     const waterEF = 0.1913 + 0.17088; // 0.36218 kgCO2e per m³
-    let waterM3PerMonth = profileData.lifestyle.water.usageValue;
-    // Convert to m³ if needed
-    if (profileData.lifestyle.water.usageUnit === "litres") {
-      waterM3PerMonth = waterM3PerMonth / 1000;
-    } else if (profileData.lifestyle.water.usageUnit === "gallons") {
-      waterM3PerMonth = waterM3PerMonth * 0.00454609;
-    }
+    const waterM3PerMonth = profileData.lifestyle.water.usageM3Month;
     const waterDaily = (waterM3PerMonth / DAYS_PER_MONTH / householdSize) * waterEF;
     console.log("Water:", waterM3PerMonth.toFixed(4), "m³/month /", householdSize, "people x", waterEF.toFixed(4), "EF =", waterDaily.toFixed(4), "kg/day");
     lifestyleDaily += waterDaily;

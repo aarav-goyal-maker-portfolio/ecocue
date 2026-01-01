@@ -215,6 +215,7 @@ class AppRouter {
               transportCarbon: extra?['transport']?.toDouble(),
               flightsCarbon: extra?['flights']?.toDouble(),
               foodCarbon: extra?['food']?.toDouble(),
+              lifestyleCarbon: extra?['lifestyle']?.toDouble(),
             );
           },
         ),

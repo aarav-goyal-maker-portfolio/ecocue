@@ -14,6 +14,7 @@ class CarbonFootprintResultPage extends StatefulWidget {
   final double? transportCarbon;
   final double? flightsCarbon;
   final double? foodCarbon;
+  final double? lifestyleCarbon;
 
   const CarbonFootprintResultPage({
     super.key,
@@ -23,6 +24,7 @@ class CarbonFootprintResultPage extends StatefulWidget {
     this.transportCarbon,
     this.flightsCarbon,
     this.foodCarbon,
+    this.lifestyleCarbon,
   });
 
   @override
@@ -386,6 +388,7 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                           transportCarbon: widget.transportCarbon,
                           flightsCarbon: widget.flightsCarbon,
                           foodCarbon: widget.foodCarbon,
+                          lifestyleCarbon: widget.lifestyleCarbon,
                         )
                             .animate(controller: _entryController)
                             .fadeIn(delay: 500.ms, duration: 500.ms)
@@ -968,6 +971,7 @@ class _BreakdownSection extends StatelessWidget {
   final double? transportCarbon;
   final double? flightsCarbon;
   final double? foodCarbon;
+  final double? lifestyleCarbon;
 
   const _BreakdownSection({
     required this.isDark,
@@ -980,6 +984,7 @@ class _BreakdownSection extends StatelessWidget {
     this.transportCarbon,
     this.flightsCarbon,
     this.foodCarbon,
+    this.lifestyleCarbon,
   });
 
   @override
@@ -991,18 +996,20 @@ class _BreakdownSection extends StatelessWidget {
                          homeFuelsCarbon != null ||
                          transportCarbon != null ||
                          flightsCarbon != null ||
-                         foodCarbon != null;
+                         foodCarbon != null ||
+                         lifestyleCarbon != null;
 
     final electricity = electricityCarbon ?? 0.0;
     final homeFuels = homeFuelsCarbon ?? 0.0;
     final transport = transportCarbon ?? 0.0;
     final flights = flightsCarbon ?? 0.0;
     final food = foodCarbon ?? 0.0;
+    final lifestyle = lifestyleCarbon ?? 0.0;
 
-    final total = electricity + homeFuels + transport + flights + food;
+    final total = electricity + homeFuels + transport + flights + food + lifestyle;
 
     // Calculate percentages (avoid division by zero)
-    int electricityPercent, homeFuelsPercent, transportPercent, flightsPercent, foodPercent;
+    int electricityPercent, homeFuelsPercent, transportPercent, flightsPercent, foodPercent, lifestylePercent;
 
     if (hasBreakdown && total > 0) {
       electricityPercent = ((electricity / total) * 100).round();
@@ -1010,13 +1017,14 @@ class _BreakdownSection extends StatelessWidget {
       transportPercent = ((transport / total) * 100).round();
       flightsPercent = ((flights / total) * 100).round();
       foodPercent = ((food / total) * 100).round();
+      lifestylePercent = ((lifestyle / total) * 100).round();
 
       // Ensure percentages add up to 100% by adjusting the largest value
-      final sum = electricityPercent + homeFuelsPercent + transportPercent + flightsPercent + foodPercent;
+      final sum = electricityPercent + homeFuelsPercent + transportPercent + flightsPercent + foodPercent + lifestylePercent;
       if (sum != 100) {
         final diff = 100 - sum;
         // Add difference to the largest category
-        final percentages = [electricityPercent, homeFuelsPercent, transportPercent, flightsPercent, foodPercent];
+        final percentages = [electricityPercent, homeFuelsPercent, transportPercent, flightsPercent, foodPercent, lifestylePercent];
         final maxVal = percentages.reduce((a, b) => a > b ? a : b);
         if (electricityPercent == maxVal) {
           electricityPercent += diff;
@@ -1026,17 +1034,20 @@ class _BreakdownSection extends StatelessWidget {
           transportPercent += diff;
         } else if (flightsPercent == maxVal) {
           flightsPercent += diff;
-        } else {
+        } else if (foodPercent == maxVal) {
           foodPercent += diff;
+        } else {
+          lifestylePercent += diff;
         }
       }
     } else {
       // Fallback to default percentages if no breakdown data
-      electricityPercent = 15;
-      homeFuelsPercent = 15;
-      transportPercent = 25;
-      flightsPercent = 25;
-      foodPercent = 20;
+      electricityPercent = 12;
+      homeFuelsPercent = 12;
+      transportPercent = 22;
+      flightsPercent = 22;
+      foodPercent = 17;
+      lifestylePercent = 15;
     }
 
     return Container(
@@ -1119,6 +1130,15 @@ class _BreakdownSection extends StatelessWidget {
             label: 'Food',
             percentage: foodPercent,
             color: const Color(0xFF4CAF50),
+            isDark: isDark,
+            textColor: textColor,
+          ),
+          const SizedBox(height: 10),
+          _BreakdownItem(
+            icon: Icons.devices_rounded,
+            label: 'Lifestyle',
+            percentage: lifestylePercent,
+            color: const Color(0xFF00BCD4),
             isDark: isDark,
             textColor: textColor,
           ),
