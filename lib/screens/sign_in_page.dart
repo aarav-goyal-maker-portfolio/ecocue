@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
@@ -54,251 +55,284 @@ class _SignInPageState extends State<SignInPage>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final size = MediaQuery.sizeOf(context);
 
-    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF8F8F8);
     final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    // Text is white in both modes since we have a dark image background
+    const textColor = Colors.white;
+    // Card colors adapt to theme for readability
+    // Glassmorphism colors
+    final cardColor = isDark
+        ? Colors.white.withAlpha(20)
+        : Colors.white.withAlpha(50);
+    final inputFillColor = isDark
+        ? Colors.white.withAlpha(20)
+        : Colors.white.withAlpha(50);
+    // White text for glass effect readability
+    const cardTextColor = Colors.white;
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      resizeToAvoidBottomInset: true,
-      body: AnimatedBuilder(
-        animation: _entryController,
-        builder: (context, _) {
-          final entryT = Curves.easeOut.transform(_entryController.value);
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        resizeToAvoidBottomInset: true,
+        body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Background image
+          Image.asset(
+            'assets/images/loginbg1.jpg',
+            fit: BoxFit.cover,
+          ),
+          // Gradient overlay for better readability
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: isDark
+                    ? [
+                        Colors.black.withAlpha(120),
+                        Colors.black.withAlpha(180),
+                      ]
+                    : [
+                        Colors.black.withAlpha(80),
+                        Colors.black.withAlpha(140),
+                      ],
+              ),
+            ),
+          ),
+          // Content
+          AnimatedBuilder(
+            animation: _entryController,
+            builder: (context, _) {
+              final entryT = Curves.easeOut.transform(_entryController.value);
 
-          return SafeArea(
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  child: Row(
-                    children: [
-                      _BackButton(
-                        textColor: textColor,
-                        isDark: isDark,
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          context.pop();
-                        },
+              return SafeArea(
+                child: Column(
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      child: Row(
+                        children: [
+                          _BackButton(
+                            textColor: textColor,
+                            isDark: true, // Always use dark style for glass effect
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              context.pop();
+                            },
+                          ),
+                          const Spacer(),
+                          _Logo(textColor: textColor, accentGreen: accentGreen),
+                          const Spacer(),
+                          const SizedBox(width: 44),
+                        ],
                       ),
-                      const Spacer(),
-                      _Logo(textColor: textColor, accentGreen: accentGreen),
-                      const Spacer(),
-                      const SizedBox(width: 44),
-                    ],
-                  ),
-                ),
+                    ),
 
-                // Content
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        SizedBox(height: size.height * 0.06),
+                    // Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Column(
+                          children: [
+                            SizedBox(height: size.height * 0.06),
 
-                        // Title
-                        Transform.translate(
-                          offset: Offset(0, 20 * (1 - entryT)),
-                          child: Opacity(
-                            opacity: entryT,
-                            child: Text(
-                              'Welcome Back',
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 32,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        // Subtitle
-                        Transform.translate(
-                          offset: Offset(0, 20 * (1 - entryT)),
-                          child: Opacity(
-                            opacity: entryT,
-                            child: Text(
-                              'Sign in to continue your\nsustainable journey',
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 15,
-                                fontWeight: FontWeight.w400,
-                                color: textColor.withAlpha(150),
-                                height: 1.5,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(height: size.height * 0.05),
-
-                        // Form card
-                        Transform.translate(
-                          offset: Offset(0, 30 * (1 - entryT)),
-                          child: Opacity(
-                            opacity: entryT,
-                            child: Container(
-                              padding: const EdgeInsets.all(24),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withAlpha(8)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: isDark
-                                      ? Colors.white.withAlpha(15)
-                                      : Colors.black.withAlpha(8),
+                            // Title
+                            Transform.translate(
+                              offset: Offset(0, 20 * (1 - entryT)),
+                              child: Opacity(
+                                opacity: entryT,
+                                child: const Text(
+                                  'Welcome Back',
+                                  style: TextStyle(
+                                    fontFamily: 'Lexend',
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                  ),
+                                  textAlign: TextAlign.center,
                                 ),
-                                boxShadow: isDark
-                                    ? null
-                                    : [
-                                        BoxShadow(
-                                          color: Colors.black.withAlpha(10),
-                                          blurRadius: 30,
-                                          offset: const Offset(0, 10),
-                                        ),
-                                      ],
                               ),
-                              child: Form(
-                                key: _formKey,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    // Email field
-                                    _ModernTextField(
-                                      controller: _emailController,
-                                      focusNode: _emailFocus,
-                                      hintText: 'Email',
-                                      icon: Icons.email_outlined,
-                                      keyboardType: TextInputType.emailAddress,
-                                      textInputAction: TextInputAction.next,
-                                      textColor: textColor,
-                                      accentGreen: accentGreen,
-                                      isDark: isDark,
-                                      onSubmitted: (_) {
-                                        FocusScope.of(context).requestFocus(_passwordFocus);
-                                      },
-                                    ),
+                            ),
 
-                                    const SizedBox(height: 16),
+                            const SizedBox(height: 8),
 
-                                    // Password field
-                                    _ModernTextField(
-                                      controller: _passwordController,
-                                      focusNode: _passwordFocus,
-                                      hintText: 'Password',
-                                      icon: Icons.lock_outline_rounded,
-                                      obscureText: _obscurePassword,
-                                      textInputAction: TextInputAction.done,
-                                      textColor: textColor,
-                                      accentGreen: accentGreen,
-                                      isDark: isDark,
-                                      suffixIcon: GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            _obscurePassword = !_obscurePassword;
-                                          });
-                                        },
-                                        child: Icon(
-                                          _obscurePassword
-                                              ? Icons.visibility_off_outlined
-                                              : Icons.visibility_outlined,
-                                          size: 20,
-                                          color: textColor.withAlpha(150),
-                                        ),
+                            // Subtitle
+                            Transform.translate(
+                              offset: Offset(0, 20 * (1 - entryT)),
+                              child: Opacity(
+                                opacity: entryT,
+                                child: Text(
+                                  'Sign in to continue your\nsustainable journey',
+                                  style: TextStyle(
+                                    fontFamily: 'Lexend',
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w400,
+                                    color: textColor.withAlpha(200),
+                                    height: 1.5,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+
+                            SizedBox(height: size.height * 0.05),
+
+                            // Form card with glassmorphism
+                            Transform.translate(
+                              offset: Offset(0, 30 * (1 - entryT)),
+                              child: Opacity(
+                                opacity: entryT,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(24),
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(24),
+                                      decoration: BoxDecoration(
+                                        color: cardColor,
+                                        borderRadius: BorderRadius.circular(24),
                                       ),
-                                      onSubmitted: (_) => _signIn(),
-                                    ),
+                                      child: Form(
+                                    key: _formKey,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        // Email field
+                                        _ModernTextField(
+                                          controller: _emailController,
+                                          focusNode: _emailFocus,
+                                          hintText: 'Email',
+                                          icon: Icons.email_outlined,
+                                          keyboardType: TextInputType.emailAddress,
+                                          textInputAction: TextInputAction.next,
+                                          textColor: cardTextColor,
+                                          accentGreen: accentGreen,
+                                          isDark: isDark,
+                                          fillColor: inputFillColor,
+                                          onSubmitted: (_) {
+                                            FocusScope.of(context).requestFocus(_passwordFocus);
+                                          },
+                                        ),
 
-                                    const SizedBox(height: 12),
+                                        const SizedBox(height: 16),
 
-                                    // Forgot password
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: GestureDetector(
-                                        onTap: _handleForgotPassword,
-                                        child: Text(
-                                          'Forgot Password?',
-                                          style: TextStyle(
-                                            fontFamily: 'Lexend',
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                            color: accentGreen,
+                                        // Password field
+                                        _ModernTextField(
+                                          controller: _passwordController,
+                                          focusNode: _passwordFocus,
+                                          hintText: 'Password',
+                                          icon: Icons.lock_outline_rounded,
+                                          obscureText: _obscurePassword,
+                                          textInputAction: TextInputAction.done,
+                                          textColor: cardTextColor,
+                                          accentGreen: accentGreen,
+                                          isDark: isDark,
+                                          fillColor: inputFillColor,
+                                          suffixIcon: GestureDetector(
+                                            onTap: () {
+                                              setState(() {
+                                                _obscurePassword = !_obscurePassword;
+                                              });
+                                            },
+                                            child: Icon(
+                                              _obscurePassword
+                                                  ? Icons.visibility_off_outlined
+                                                  : Icons.visibility_outlined,
+                                              size: 20,
+                                              color: cardTextColor.withAlpha(150),
+                                            ),
+                                          ),
+                                          onSubmitted: (_) => _signIn(),
+                                        ),
+
+                                        const SizedBox(height: 12),
+
+                                        // Forgot password
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: GestureDetector(
+                                            onTap: _handleForgotPassword,
+                                            child: Text(
+                                              'Forgot Password?',
+                                              style: TextStyle(
+                                                fontFamily: 'Lexend',
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: accentGreen,
+                                              ),
+                                            ),
                                           ),
                                         ),
+
+                                        const SizedBox(height: 24),
+
+                                        // Sign in button
+                                        _SignInButton(
+                                          isLoading: _isLoading,
+                                          accentGreen: accentGreen,
+                                          isDark: isDark,
+                                          onPressed: _signIn,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            SizedBox(height: size.height * 0.03),
+
+                            // Don't have account
+                            Transform.translate(
+                              offset: Offset(0, 20 * (1 - entryT)),
+                              child: Opacity(
+                                opacity: entryT,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      "Don't have an account? ",
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 14,
+                                        color: textColor.withAlpha(200),
                                       ),
                                     ),
-
-                                    const SizedBox(height: 24),
-
-                                    // Sign in button
-                                    _SignInButton(
-                                      isLoading: _isLoading,
-                                      accentGreen: accentGreen,
-                                      isDark: isDark,
-                                      onPressed: _signIn,
+                                    GestureDetector(
+                                      onTap: () {
+                                        HapticFeedback.lightImpact();
+                                        context.push('/signup');
+                                      },
+                                      child: Text(
+                                        'Sign up',
+                                        style: TextStyle(
+                                          fontFamily: 'Lexend',
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: accentGreen,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                          ),
+
+                            SizedBox(height: size.height * 0.05),
+                          ],
                         ),
-
-                        SizedBox(height: size.height * 0.03),
-
-                        // Don't have account
-                        Transform.translate(
-                          offset: Offset(0, 20 * (1 - entryT)),
-                          child: Opacity(
-                            opacity: entryT,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  "Don't have an account? ",
-                                  style: TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontSize: 14,
-                                    color: textColor.withAlpha(150),
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    HapticFeedback.lightImpact();
-                                    context.push('/signup');
-                                  },
-                                  child: Text(
-                                    'Sign up',
-                                    style: TextStyle(
-                                      fontFamily: 'Lexend',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: accentGreen,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(height: size.height * 0.05),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ],
+      ),
       ),
     );
   }
@@ -502,6 +536,7 @@ class _ModernTextField extends StatelessWidget {
   final Color textColor;
   final Color accentGreen;
   final bool isDark;
+  final Color? fillColor;
 
   const _ModernTextField({
     required this.controller,
@@ -516,6 +551,7 @@ class _ModernTextField extends StatelessWidget {
     required this.textColor,
     required this.accentGreen,
     required this.isDark,
+    this.fillColor,
   });
 
   @override
@@ -546,18 +582,18 @@ class _ModernTextField extends StatelessWidget {
         ),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5),
+        fillColor: fillColor ?? (isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
-            color: accentGreen.withAlpha(40),
+            color: Colors.white.withAlpha(60),
             width: 1,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
-            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
+            color: Colors.white.withAlpha(60),
             width: 1,
           ),
         ),

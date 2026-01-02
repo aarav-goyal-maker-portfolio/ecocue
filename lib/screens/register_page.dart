@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:ui';
 
+import 'package:ecohealth/constants/countries.dart';
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -30,18 +32,7 @@ class _RegisterPageState extends State<RegisterPage>
   bool _obscureConfirmPassword = true;
 
   final List<String> _genders = ['Male', 'Female', 'Other'];
-  final List<String> _countries = [
-    'India',
-    'United States',
-    'United Kingdom',
-    'United Arab Emirates',
-    'Canada',
-    'Australia',
-    'Germany',
-    'France',
-    'Netherlands',
-    'Singapore',
-  ];
+  final List<String> _countries = kAllCountries;
 
   late final AnimationController _entryController;
 
@@ -70,117 +61,141 @@ class _RegisterPageState extends State<RegisterPage>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final size = MediaQuery.sizeOf(context);
 
-    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF8F8F8);
     final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    // White text for glass effect readability
+    const textColor = Colors.white;
+    // Glassmorphism colors
+    final cardColor = isDark
+        ? Colors.white.withAlpha(20)
+        : Colors.white.withAlpha(50);
+    final inputFillColor = isDark
+        ? Colors.white.withAlpha(20)
+        : Colors.white.withAlpha(50);
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: AnimatedBuilder(
-        animation: _entryController,
-        builder: (context, _) {
-          final entryT = Curves.easeOut.transform(_entryController.value);
-
-          return SafeArea(
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  child: Row(
-                    children: [
-                      _BackButton(
-                        textColor: textColor,
-                        isDark: isDark,
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          context.pop();
-                        },
-                      ),
-                      const Spacer(),
-                      _Logo(textColor: textColor, accentGreen: accentGreen),
-                      const Spacer(),
-                      const SizedBox(width: 44),
-                    ],
-                  ),
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        resizeToAvoidBottomInset: true,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Background image
+            Image.asset(
+              'assets/images/loginbg1.jpg',
+              fit: BoxFit.cover,
+            ),
+            // Gradient overlay for better readability
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isDark
+                      ? [
+                          Colors.black.withAlpha(120),
+                          Colors.black.withAlpha(180),
+                        ]
+                      : [
+                          Colors.black.withAlpha(80),
+                          Colors.black.withAlpha(140),
+                        ],
                 ),
+              ),
+            ),
+            // Content
+            AnimatedBuilder(
+              animation: _entryController,
+              builder: (context, _) {
+                final entryT = Curves.easeOut.transform(_entryController.value);
 
-                // Content
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 8),
-
-                        // Title
-                        Transform.translate(
-                          offset: Offset(0, 20 * (1 - entryT)),
-                          child: Opacity(
-                            opacity: entryT,
-                            child: Text(
-                              'Create Account',
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                              textAlign: TextAlign.center,
+                return SafeArea(
+                  child: Column(
+                    children: [
+                      // Header
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        child: Row(
+                          children: [
+                            _BackButton(
+                              textColor: textColor,
+                              isDark: true,
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                context.pop();
+                              },
                             ),
-                          ),
+                            const Spacer(),
+                            _Logo(textColor: textColor, accentGreen: accentGreen),
+                            const Spacer(),
+                            const SizedBox(width: 44),
+                          ],
                         ),
+                      ),
 
-                        const SizedBox(height: 8),
+                      // Content
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Column(
+                            children: [
+                              const SizedBox(height: 8),
 
-                        // Subtitle
-                        Transform.translate(
-                          offset: Offset(0, 20 * (1 - entryT)),
-                          child: Opacity(
-                            opacity: entryT,
-                            child: Text(
-                              'Join thousands making a difference',
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w400,
-                                color: textColor.withAlpha(150),
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 24),
-
-                        // Form card
-                        Transform.translate(
-                          offset: Offset(0, 30 * (1 - entryT)),
-                          child: Opacity(
-                            opacity: entryT,
-                            child: Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withAlpha(8)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: isDark
-                                      ? Colors.white.withAlpha(15)
-                                      : Colors.black.withAlpha(8),
+                              // Title
+                              Transform.translate(
+                                offset: Offset(0, 20 * (1 - entryT)),
+                                child: Opacity(
+                                  opacity: entryT,
+                                  child: const Text(
+                                    'Create Account',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
-                                boxShadow: isDark
-                                    ? null
-                                    : [
-                                        BoxShadow(
-                                          color: Colors.black.withAlpha(10),
-                                          blurRadius: 30,
-                                          offset: const Offset(0, 10),
-                                        ),
-                                      ],
                               ),
-                              child: Form(
+
+                              const SizedBox(height: 8),
+
+                              // Subtitle
+                              Transform.translate(
+                                offset: Offset(0, 20 * (1 - entryT)),
+                                child: Opacity(
+                                  opacity: entryT,
+                                  child: Text(
+                                    'Join thousands making a difference',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w400,
+                                      color: textColor.withAlpha(180),
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 24),
+
+                              // Form card with glassmorphism
+                              Transform.translate(
+                                offset: Offset(0, 30 * (1 - entryT)),
+                                child: Opacity(
+                                  opacity: entryT,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(20),
+                                        decoration: BoxDecoration(
+                                          color: cardColor,
+                                          borderRadius: BorderRadius.circular(24),
+                                        ),
+                                        child: Form(
                                 key: _formKey,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -192,6 +207,7 @@ class _RegisterPageState extends State<RegisterPage>
                                       textColor: textColor,
                                       accentGreen: accentGreen,
                                       isDark: isDark,
+                                      fillColor: inputFillColor,
                                     ),
                                     const SizedBox(height: 14),
                                     _ModernTextField(
@@ -202,6 +218,7 @@ class _RegisterPageState extends State<RegisterPage>
                                       textColor: textColor,
                                       accentGreen: accentGreen,
                                       isDark: isDark,
+                                      fillColor: inputFillColor,
                                     ),
                                     const SizedBox(height: 14),
                                     _ModernTextField(
@@ -212,6 +229,7 @@ class _RegisterPageState extends State<RegisterPage>
                                       textColor: textColor,
                                       accentGreen: accentGreen,
                                       isDark: isDark,
+                                      fillColor: inputFillColor,
                                       suffixIcon: GestureDetector(
                                         onTap: () => setState(() => _obscurePassword = !_obscurePassword),
                                         child: Icon(
@@ -232,6 +250,7 @@ class _RegisterPageState extends State<RegisterPage>
                                       textColor: textColor,
                                       accentGreen: accentGreen,
                                       isDark: isDark,
+                                      fillColor: inputFillColor,
                                       suffixIcon: GestureDetector(
                                         onTap: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                                         child: Icon(
@@ -252,6 +271,7 @@ class _RegisterPageState extends State<RegisterPage>
                                       textColor: textColor,
                                       accentGreen: accentGreen,
                                       isDark: isDark,
+                                      fillColor: inputFillColor,
                                     ),
                                     const SizedBox(height: 14),
                                     _ModernDropdown(
@@ -262,6 +282,7 @@ class _RegisterPageState extends State<RegisterPage>
                                       textColor: textColor,
                                       accentGreen: accentGreen,
                                       isDark: isDark,
+                                      fillColor: inputFillColor,
                                     ),
                                     const SizedBox(height: 14),
                                     _ModernTextField(
@@ -271,6 +292,7 @@ class _RegisterPageState extends State<RegisterPage>
                                       textColor: textColor,
                                       accentGreen: accentGreen,
                                       isDark: isDark,
+                                      fillColor: inputFillColor,
                                     ),
                                     const SizedBox(height: 24),
                                     _RegisterButton(
@@ -282,11 +304,13 @@ class _RegisterPageState extends State<RegisterPage>
                                   ],
                                 ),
                               ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
 
-                        const SizedBox(height: 20),
+                              const SizedBox(height: 20),
 
                         // Already have account
                         Transform.translate(
@@ -324,15 +348,18 @@ class _RegisterPageState extends State<RegisterPage>
                           ),
                         ),
 
-                        SizedBox(height: size.height * 0.04),
-                      ],
-                    ),
+                              SizedBox(height: size.height * 0.04),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -462,10 +489,10 @@ class _BackButton extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(5),
+          color: Colors.white.withAlpha(10),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(8),
+            color: Colors.white.withAlpha(15),
           ),
         ),
         child: Icon(
@@ -513,6 +540,7 @@ class _ModernTextField extends StatelessWidget {
   final Color textColor;
   final Color accentGreen;
   final bool isDark;
+  final Color? fillColor;
 
   const _ModernTextField({
     required this.controller,
@@ -524,6 +552,7 @@ class _ModernTextField extends StatelessWidget {
     required this.textColor,
     required this.accentGreen,
     required this.isDark,
+    this.fillColor,
   });
 
   @override
@@ -551,15 +580,18 @@ class _ModernTextField extends StatelessWidget {
         ),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5),
+        fillColor: fillColor ?? (isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(
+            color: Colors.white.withAlpha(60),
+            width: 1,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
+            color: Colors.white.withAlpha(60),
             width: 1,
           ),
         ),
@@ -587,6 +619,7 @@ class _ModernDropdown extends StatelessWidget {
   final Color textColor;
   final Color accentGreen;
   final bool isDark;
+  final Color? fillColor;
 
   const _ModernDropdown({
     required this.value,
@@ -596,6 +629,7 @@ class _ModernDropdown extends StatelessWidget {
     required this.textColor,
     required this.accentGreen,
     required this.isDark,
+    this.fillColor,
   });
 
   @override
@@ -603,7 +637,7 @@ class _ModernDropdown extends StatelessWidget {
     return DropdownButtonFormField<String>(
       value: value,
       onChanged: onChanged,
-      dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+      dropdownColor: const Color(0xFF2A2A2A),
       hint: Text(
         hintText,
         style: TextStyle(
@@ -623,15 +657,18 @@ class _ModernDropdown extends StatelessWidget {
       ),
       decoration: InputDecoration(
         filled: true,
-        fillColor: isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5),
+        fillColor: fillColor ?? (isDark ? Colors.white.withAlpha(8) : Colors.black.withAlpha(5)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(
+            color: Colors.white.withAlpha(60),
+            width: 1,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
+            color: Colors.white.withAlpha(60),
             width: 1,
           ),
         ),

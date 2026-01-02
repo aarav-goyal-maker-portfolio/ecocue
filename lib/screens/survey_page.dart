@@ -1566,6 +1566,12 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
                           widget.onChanged(clamped);
                           setState(() => _isEditing = false);
                         },
+                        onTapOutside: (_) {
+                          final parsed = int.tryParse(_textController.text) ?? widget.value;
+                          final clamped = parsed.clamp(widget.min, widget.max);
+                          widget.onChanged(clamped);
+                          setState(() => _isEditing = false);
+                        },
                       )
                     : Text(
                         widget.value.toString(),
