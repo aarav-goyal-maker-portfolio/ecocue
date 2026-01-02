@@ -589,9 +589,18 @@ export const submitOnboarding = async (req, res) => {
           };
         })(),
         clothing: {
-          tshirts: parseFloat(onboardingData.clothing?.tshirts) || 0,
-          jeans: parseFloat(onboardingData.clothing?.jeans) || 0,
-          shoes: parseFloat(onboardingData.clothing?.shoes) || 0,
+          tshirts: {
+            count: parseFloat(onboardingData.clothing?.tshirts?.count ?? onboardingData.clothing?.tshirts) || 0,
+            period: onboardingData.clothing?.tshirts?.period || 'yearly',
+          },
+          jeans: {
+            count: parseFloat(onboardingData.clothing?.jeans?.count ?? onboardingData.clothing?.jeans) || 0,
+            period: onboardingData.clothing?.jeans?.period || 'yearly',
+          },
+          shoes: {
+            count: parseFloat(onboardingData.clothing?.shoes?.count ?? onboardingData.clothing?.shoes) || 0,
+            period: onboardingData.clothing?.shoes?.period || 'yearly',
+          },
         },
       },
     };
@@ -955,20 +964,35 @@ export const submitOnboarding = async (req, res) => {
     console.log("Water:", waterM3PerMonth.toFixed(4), "m³/month /", householdSize, "people x", waterEF.toFixed(4), "EF =", waterDaily.toFixed(4), "kg/day");
     lifestyleDaily += waterDaily;
 
-    // 6d. Clothing - separate item EFs (yearly input, divide by 365)
+    // 6d. Clothing - separate item EFs with monthly/yearly conversion
+    // Each item has: { count, period } where period is 'monthly' or 'yearly'
+    // If monthly, multiply by 12 to get yearly count, then divide by 365 for daily
     const clothingEFs = {
       tshirts: 7.5,    // kgCO2e per T-shirt/top
       jeans: 21.042,   // kgCO2e per jeans/trousers
       shoes: 14.0,     // kgCO2e per pair of shoes
     };
     const clothing = profileData.lifestyle.clothing;
-    const tshirtsDaily = (clothing.tshirts * clothingEFs.tshirts) / 365;
-    const jeansDaily = (clothing.jeans * clothingEFs.jeans) / 365;
-    const shoesDaily = (clothing.shoes * clothingEFs.shoes) / 365;
+
+    // Helper function to get yearly count from count and period
+    const getYearlyCount = (item) => {
+      const count = item?.count ?? item ?? 0; // Support both new and legacy format
+      const period = item?.period || 'yearly';
+      return period === 'monthly' ? count * 12 : count;
+    };
+
+    const tshirtsYearly = getYearlyCount(clothing.tshirts);
+    const jeansYearly = getYearlyCount(clothing.jeans);
+    const shoesYearly = getYearlyCount(clothing.shoes);
+
+    const tshirtsDaily = (tshirtsYearly * clothingEFs.tshirts) / 365;
+    const jeansDaily = (jeansYearly * clothingEFs.jeans) / 365;
+    const shoesDaily = (shoesYearly * clothingEFs.shoes) / 365;
     const clothingDaily = tshirtsDaily + jeansDaily + shoesDaily;
-    console.log("Clothing T-shirts:", clothing.tshirts, "/year x", clothingEFs.tshirts, "=", tshirtsDaily.toFixed(4), "kg/day");
-    console.log("Clothing Jeans:", clothing.jeans, "/year x", clothingEFs.jeans, "=", jeansDaily.toFixed(4), "kg/day");
-    console.log("Clothing Shoes:", clothing.shoes, "/year x", clothingEFs.shoes, "=", shoesDaily.toFixed(4), "kg/day");
+
+    console.log("Clothing T-shirts:", clothing.tshirts?.count ?? clothing.tshirts, clothing.tshirts?.period || 'yearly', "→", tshirtsYearly, "/year x", clothingEFs.tshirts, "=", tshirtsDaily.toFixed(4), "kg/day");
+    console.log("Clothing Jeans:", clothing.jeans?.count ?? clothing.jeans, clothing.jeans?.period || 'yearly', "→", jeansYearly, "/year x", clothingEFs.jeans, "=", jeansDaily.toFixed(4), "kg/day");
+    console.log("Clothing Shoes:", clothing.shoes?.count ?? clothing.shoes, clothing.shoes?.period || 'yearly', "→", shoesYearly, "/year x", clothingEFs.shoes, "=", shoesDaily.toFixed(4), "kg/day");
     console.log("Clothing total:", clothingDaily.toFixed(4), "kg/day");
     lifestyleDaily += clothingDaily;
 

@@ -1177,14 +1177,6 @@ class _SelectionChip extends StatelessWidget {
                 fontSize: 14,
               ),
             ),
-            if (isSelected) ...[
-              const SizedBox(width: 8),
-              Icon(
-                Icons.check,
-                size: 16,
-                color: accentColor,
-              ),
-            ],
           ],
         ),
       ),
@@ -2382,7 +2374,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 }
               }
 
-              // Handle number_input_with_unit type (for water usage)
+              // Handle number_input_with_unit type (for water, gas, oil, etc.)
               if (question['type'] == 'number_input_with_unit') {
                 if (question['units'] != null) {
                   processedQuestion['units'] = question['units'];
@@ -2398,6 +2390,25 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 }
                 if (question['max'] != null) {
                   processedQuestion['max'] = question['max'];
+                }
+                if (question['icon'] != null) {
+                  processedQuestion['icon'] = question['icon'];
+                }
+              }
+
+              // Handle kwh_input type (for coal, district heating)
+              if (question['type'] == 'kwh_input') {
+                if (question['placeholder'] != null) {
+                  processedQuestion['placeholder'] = question['placeholder'];
+                }
+                if (question['min'] != null) {
+                  processedQuestion['min'] = question['min'];
+                }
+                if (question['max'] != null) {
+                  processedQuestion['max'] = question['max'];
+                }
+                if (question['icon'] != null) {
+                  processedQuestion['icon'] = question['icon'];
                 }
               }
 
@@ -3631,13 +3642,16 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   Widget _buildClothingMatrix(Map<String, dynamic> question, int questionIndex) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Initialize answer if null
+    // Initialize answer if null - new format with count and period
     if (selectedAnswers[questionIndex] == null) {
       final items = question['items'] as List<dynamic>? ?? [];
       Map<String, dynamic> initialData = {};
       for (var item in items) {
         final field = item['field'] as String;
-        initialData[field] = item['defaultCount'] ?? 0;
+        initialData[field] = {
+          'count': item['defaultCount'] ?? 0,
+          'period': 'yearly', // Default to yearly
+        };
       }
       selectedAnswers[questionIndex] = initialData;
     }
@@ -3682,7 +3696,12 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             (itemIdx) {
               final item = items[itemIdx];
               final field = item['field'] as String;
-              final count = (answerMap[field] ?? 0) as num;
+
+              // Get count and period from answer map
+              final itemData = answerMap[field];
+              final count = (itemData is Map ? itemData['count'] : itemData) ?? 0;
+              final period = (itemData is Map ? itemData['period'] : 'yearly') ?? 'yearly';
+              final isMonthly = period == 'monthly';
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 16),
@@ -3722,18 +3741,122 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    // Period toggle (Monthly / Yearly)
+                    Row(
+                      children: [
+                        Text(
+                          'I buy this:',
+                          style: TextStyle(
+                            color: isDark ? Colors.white60 : Colors.grey[600],
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        // Monthly button
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            setState(() {
+                              answerMap[field] = {
+                                'count': count,
+                                'period': 'monthly',
+                              };
+                              selectedAnswers[questionIndex] =
+                                  Map<String, dynamic>.from(answerMap);
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: isMonthly
+                                  ? accentColor.withOpacity(0.2)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isMonthly
+                                    ? accentColor
+                                    : (isDark
+                                        ? Colors.white30
+                                        : Colors.grey.shade400),
+                                width: isMonthly ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Text(
+                              'Monthly',
+                              style: TextStyle(
+                                color: isMonthly
+                                    ? accentColor
+                                    : (isDark ? Colors.white70 : Colors.grey[700]),
+                                fontSize: 13,
+                                fontWeight:
+                                    isMonthly ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Yearly button
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            setState(() {
+                              answerMap[field] = {
+                                'count': count,
+                                'period': 'yearly',
+                              };
+                              selectedAnswers[questionIndex] =
+                                  Map<String, dynamic>.from(answerMap);
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: !isMonthly
+                                  ? accentColor.withOpacity(0.2)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: !isMonthly
+                                    ? accentColor
+                                    : (isDark
+                                        ? Colors.white30
+                                        : Colors.grey.shade400),
+                                width: !isMonthly ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Text(
+                              'Yearly',
+                              style: TextStyle(
+                                color: !isMonthly
+                                    ? accentColor
+                                    : (isDark ? Colors.white70 : Colors.grey[700]),
+                                fontSize: 13,
+                                fontWeight:
+                                    !isMonthly ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     // Count stepper
                     _ModernStepper(
-                      value: count.toInt(),
+                      value: (count as num).toInt(),
                       min: 0,
                       max: 100,
-                      label: 'Items per year',
+                      label: isMonthly ? 'Items per month' : 'Items per year',
                       icon: Icons.shopping_bag_outlined,
                       accentColor: accentColor,
                       onChanged: (value) {
                         setState(() {
-                          answerMap[field] = value;
+                          answerMap[field] = {
+                            'count': value,
+                            'period': period,
+                          };
                           selectedAnswers[questionIndex] =
                               Map<String, dynamic>.from(answerMap);
                         });
@@ -3769,17 +3892,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   IconData _getIconForQuestion(String? iconName) {
     switch (iconName) {
       case 'flame':
-        return Icons.local_fire_department;
+        return Icons.whatshot; // Natural gas - flame icon
       case 'propane_tank':
-        return Icons.propane_tank;
+        return Icons.local_gas_station; // LPG - gas station icon
       case 'oil_barrel':
-        return Icons.oil_barrel;
+        return Icons.opacity; // Heating oil - oil drop icon
       case 'coal':
-        return Icons.brightness_1; // Filled circle for coal
+        return Icons.circle; // Coal - filled circle
       case 'forest':
-        return Icons.forest;
+        return Icons.park; // Wood/biomass - tree icon
       case 'heat':
-        return Icons.heat_pump;
+        return Icons.thermostat; // District heating - thermostat icon
       case 'water_drop':
         return Icons.water_drop;
       default:
