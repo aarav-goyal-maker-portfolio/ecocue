@@ -1023,10 +1023,11 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
             Expanded(
               child: Row(
                 children: [
-                  // Number input with underline
+                  // Number input with underline only - no background
                   Container(
                     width: 80,
                     decoration: BoxDecoration(
+                      color: Colors.transparent,
                       border: Border(
                         bottom: BorderSide(
                           color: widget.isSelected
@@ -1048,14 +1049,21 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         hintText: '51',
                         hintStyle: TextStyle(
-                          color: isDark ? Colors.white38 : Colors.grey,
+                          color: Colors.grey,
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
                         ),
+                        // Override all theme borders to have NO visible box
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                        filled: false,
                         contentPadding: EdgeInsets.zero,
                         isDense: true,
                       ),
@@ -1487,6 +1495,7 @@ class _WaterInputCounterState extends State<_WaterInputCounter> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
         color: isDark
