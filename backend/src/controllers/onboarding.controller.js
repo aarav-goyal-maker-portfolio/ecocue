@@ -50,7 +50,7 @@ export const getOnboardingQuestions = async (req, res) => {
           min: 0,
           max: 10000,
           units: [
-            { value: "m3", label: "m³ (cubic metres)" },
+            { value: "m3", label: "m³" },
             { value: "litres", label: "Litres" },
             { value: "gallons", label: "Gallons" },
           ],
