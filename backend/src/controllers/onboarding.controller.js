@@ -89,72 +89,81 @@ export const getOnboardingQuestions = async (req, res) => {
             { value: "district_heating", label: "District heating", icon: "🏭" },
           ],
         },
+        // Natural Gas - with unit conversion
         {
           id: "gas_usage",
           question: "What is your average natural gas use per month?",
-          field: "gasKwhMonth",
-          type: "number_input",
+          field: "gasUsage",
+          type: "number_input_with_unit",
+          icon: "flame",
           condition: { field: "selectedFuels", contains: "natural_gas" },
-          placeholder: "Enter kWh or m3",
-          unit: "kWh/month",
+          placeholder: "Tap to enter (check your gas bill)",
           min: 0,
-          max: 5000,
-        },
-        {
-          id: "gas_unit",
-          question: "What unit is your gas measured in?",
-          field: "gasUnit",
-          type: "single_choice",
-          condition: { field: "selectedFuels", contains: "natural_gas" },
-          options: [
-            { value: "kwh", label: "kWh", icon: "⚡" },
-            { value: "m3", label: "Cubic metres (m3)", icon: "📦" },
+          max: 10000,
+          units: [
+            { value: "kwh", label: "kWh" },
+            { value: "m3", label: "m³" },
+            { value: "therms", label: "Therms" },
           ],
+          defaultUnit: "kwh",
+          required: true,
+          defaultValue: 0,
         },
+        // LPG - with unit conversion
         {
           id: "lpg_usage",
           question: "What is your average LPG use per month?",
-          field: "lpgLitresMonth",
-          type: "number_input",
+          field: "lpgUsage",
+          type: "number_input_with_unit",
+          icon: "propane_tank",
           condition: { field: "selectedFuels", contains: "lpg" },
-          placeholder: "Enter litres",
-          unit: "litres/month",
+          placeholder: "Tap to enter",
           min: 0,
-          max: 500,
+          max: 2000,
+          units: [
+            { value: "litres", label: "Litres" },
+            { value: "kg", label: "kg" },
+            { value: "kwh", label: "kWh" },
+          ],
+          defaultUnit: "litres",
+          required: true,
+          defaultValue: 0,
         },
+        // Heating Oil - with unit conversion
         {
           id: "heating_oil_usage",
           question: "What is your average heating oil use per month?",
-          field: "heatingOilLitresMonth",
-          type: "number_input",
+          field: "heatingOilUsage",
+          type: "number_input_with_unit",
+          icon: "oil_barrel",
           condition: { field: "selectedFuels", contains: "heating_oil" },
-          placeholder: "Enter litres",
-          unit: "litres/month",
+          placeholder: "Tap to enter",
           min: 0,
-          max: 1000,
+          max: 2000,
+          units: [
+            { value: "litres", label: "Litres" },
+            { value: "gallons", label: "Gallons" },
+            { value: "kwh", label: "kWh" },
+          ],
+          defaultUnit: "litres",
+          required: true,
+          defaultValue: 0,
         },
+        // Coal - kWh only (electricity-style input)
         {
           id: "coal_usage",
           question: "How much coal energy do you use per month?",
           field: "coalKwhMonth",
-          type: "number_input",
+          type: "kwh_input",
+          icon: "coal",
           condition: { field: "selectedFuels", contains: "coal" },
-          placeholder: "Enter kWh",
+          placeholder: "Tap to enter kWh",
           unit: "kWh/month",
           min: 0,
-          max: 3000,
+          max: 5000,
+          defaultValue: 0,
         },
-        {
-          id: "wood_usage",
-          question: "Roughly how much wood/biomass energy do you use per month?",
-          field: "woodKwhMonth",
-          type: "number_input",
-          condition: { field: "selectedFuels", contains: "wood" },
-          placeholder: "Enter kWh",
-          unit: "kWh/month",
-          min: 0,
-          max: 3000,
-        },
+        // Wood/Biomass - type selection first, then amount with unit conversion
         {
           id: "wood_type",
           question: "What type of wood/biomass do you use?",
@@ -168,15 +177,37 @@ export const getOnboardingQuestions = async (req, res) => {
           ],
         },
         {
+          id: "wood_usage",
+          question: "How much wood/biomass do you use per month?",
+          field: "woodUsage",
+          type: "number_input_with_unit",
+          icon: "forest",
+          condition: { field: "selectedFuels", contains: "wood" },
+          placeholder: "Tap to enter",
+          min: 0,
+          max: 5000,
+          units: [
+            { value: "kg", label: "kg" },
+            { value: "tonnes", label: "Tonnes" },
+            { value: "kwh", label: "kWh" },
+          ],
+          defaultUnit: "kg",
+          required: true,
+          defaultValue: 0,
+        },
+        // District Heating - kWh only (standard unit)
+        {
           id: "district_heat_usage",
           question: "What is your average district heating use per month?",
           field: "districtHeatKwhMonth",
-          type: "number_input",
+          type: "kwh_input",
+          icon: "heat",
           condition: { field: "selectedFuels", contains: "district_heating" },
-          placeholder: "Enter kWh",
+          placeholder: "Tap to enter kWh",
           unit: "kWh/month",
           min: 0,
-          max: 3000,
+          max: 5000,
+          defaultValue: 0,
         },
       ],
 
@@ -478,16 +509,31 @@ export const submitOnboarding = async (req, res) => {
       homeFuels: {
         enabled: onboardingData.homeFuelsEnabled === "yes_fuels",
         selectedFuels: onboardingData.selectedFuels || [],
-        gasKwhMonth: parseFloat(onboardingData.gasKwhMonth) || 0,
-        gasUnit: onboardingData.gasUnit || "kwh",
-        lpgLitresMonth: parseFloat(onboardingData.lpgLitresMonth) || 0,
-        heatingOilLitresMonth:
-          parseFloat(onboardingData.heatingOilLitresMonth) || 0,
+        // Natural Gas - now with value/unit format
+        gas: {
+          value: parseFloat(onboardingData.gasUsage?.value) || 0,
+          unit: onboardingData.gasUsage?.unit || "kwh",
+        },
+        // LPG - now with value/unit format
+        lpg: {
+          value: parseFloat(onboardingData.lpgUsage?.value) || 0,
+          unit: onboardingData.lpgUsage?.unit || "litres",
+        },
+        // Heating Oil - now with value/unit format
+        heatingOil: {
+          value: parseFloat(onboardingData.heatingOilUsage?.value) || 0,
+          unit: onboardingData.heatingOilUsage?.unit || "litres",
+        },
+        // Coal - still kWh only
         coalKwhMonth: parseFloat(onboardingData.coalKwhMonth) || 0,
-        woodKwhMonth: parseFloat(onboardingData.woodKwhMonth) || 0,
-        woodType: onboardingData.woodType || "logs",
-        districtHeatKwhMonth:
-          parseFloat(onboardingData.districtHeatKwhMonth) || 0,
+        // Wood/Biomass - now with value/unit format
+        wood: {
+          value: parseFloat(onboardingData.woodUsage?.value) || 0,
+          unit: onboardingData.woodUsage?.unit || "kg",
+          type: onboardingData.woodType || "logs",
+        },
+        // District Heating - still kWh only
+        districtHeatKwhMonth: parseFloat(onboardingData.districtHeatKwhMonth) || 0,
       },
       transport: {
         primaryMode: onboardingData.primaryMode,
@@ -617,97 +663,143 @@ export const submitOnboarding = async (req, res) => {
     breakdown.electricity = parseFloat(electricityDaily.toFixed(3));
 
     // 2. HOME FUELS (kg CO2e/day)
+    console.log("=== HOME FUELS CALCULATION DEBUG ===");
     let homeFuelsDaily = 0;
     if (profileData.homeFuels.enabled) {
       const selectedFuels = profileData.homeFuels.selectedFuels;
+      console.log("Selected fuels:", selectedFuels);
 
-      // Natural gas
-      if (selectedFuels.includes("natural_gas") && profileData.homeFuels.gasKwhMonth > 0) {
-        const gasDocId =
-          profileData.homeFuels.gasUnit === "m3"
-            ? "natural_gas_cubic_metres"
-            : "natural_gas_kwh_net_cv";
+      // Natural gas - with unit conversion
+      if (selectedFuels.includes("natural_gas") && profileData.homeFuels.gas.value > 0) {
+        const gasValue = profileData.homeFuels.gas.value;
+        const gasUnit = profileData.homeFuels.gas.unit;
+
+        // Convert to kWh for calculation (EF is per kWh)
+        let gasKwh = gasValue;
+        let gasDocId = "natural_gas_kwh_net_cv";
+
+        if (gasUnit === "m3") {
+          // Use m³-specific EF instead of converting
+          gasDocId = "natural_gas_cubic_metres";
+        } else if (gasUnit === "therms") {
+          // 1 therm = 29.3071 kWh
+          gasKwh = gasValue * 29.3071;
+        }
+        // kWh stays as-is
+
         const gasEfDoc = await db.collection("fuel_efs").doc(gasDocId).get();
         const gasEF = gasEfDoc.exists ? gasEfDoc.data().WTW_kgCO2e : 0.184;
-        homeFuelsDaily +=
-          (profileData.homeFuels.gasKwhMonth / DAYS_PER_MONTH / householdSize) *
-          gasEF;
+        const gasDaily = (gasUnit === "m3" ? gasValue : gasKwh) / DAYS_PER_MONTH / householdSize * gasEF;
+
+        console.log("Natural Gas:", gasValue, gasUnit, "→", gasUnit === "m3" ? gasValue + " m³" : gasKwh.toFixed(2) + " kWh", "x", gasEF.toFixed(4), "EF =", gasDaily.toFixed(4), "kg/day");
+        homeFuelsDaily += gasDaily;
       }
 
-      // LPG
-      if (selectedFuels.includes("lpg") && profileData.homeFuels.lpgLitresMonth > 0) {
+      // LPG - with unit conversion
+      if (selectedFuels.includes("lpg") && profileData.homeFuels.lpg.value > 0) {
+        const lpgValue = profileData.homeFuels.lpg.value;
+        const lpgUnit = profileData.homeFuels.lpg.unit;
+
+        // Convert to litres for calculation (EF is per litre)
+        let lpgLitres = lpgValue;
+        if (lpgUnit === "kg") {
+          // 1 kg LPG ≈ 1.96 litres
+          lpgLitres = lpgValue * 1.96;
+        } else if (lpgUnit === "kwh") {
+          // 1 litre LPG ≈ 7.08 kWh
+          lpgLitres = lpgValue / 7.08;
+        }
+        // litres stays as-is
+
         const lpgEfDoc = await db.collection("fuel_efs").doc("lpg_litres").get();
         const lpgEF = lpgEfDoc.exists ? lpgEfDoc.data().WTW_kgCO2e : 1.55;
-        homeFuelsDaily +=
-          (profileData.homeFuels.lpgLitresMonth /
-            DAYS_PER_MONTH /
-            householdSize) *
-          lpgEF;
+        const lpgDaily = lpgLitres / DAYS_PER_MONTH / householdSize * lpgEF;
+
+        console.log("LPG:", lpgValue, lpgUnit, "→", lpgLitres.toFixed(2), "litres x", lpgEF.toFixed(4), "EF =", lpgDaily.toFixed(4), "kg/day");
+        homeFuelsDaily += lpgDaily;
       }
 
-      // Heating oil
-      if (
-        selectedFuels.includes("heating_oil") &&
-        profileData.homeFuels.heatingOilLitresMonth > 0
-      ) {
-        const oilEfDoc = await db
-          .collection("fuel_efs")
-          .doc("burning_oil_litres")
-          .get();
+      // Heating oil - with unit conversion
+      if (selectedFuels.includes("heating_oil") && profileData.homeFuels.heatingOil.value > 0) {
+        const oilValue = profileData.homeFuels.heatingOil.value;
+        const oilUnit = profileData.homeFuels.heatingOil.unit;
+
+        // Convert to litres for calculation (EF is per litre)
+        let oilLitres = oilValue;
+        if (oilUnit === "gallons") {
+          // 1 UK gallon = 4.54609 litres
+          oilLitres = oilValue * 4.54609;
+        } else if (oilUnit === "kwh") {
+          // 1 litre burning oil ≈ 10.35 kWh
+          oilLitres = oilValue / 10.35;
+        }
+        // litres stays as-is
+
+        const oilEfDoc = await db.collection("fuel_efs").doc("burning_oil_litres").get();
         const oilEF = oilEfDoc.exists ? oilEfDoc.data().WTW_kgCO2e : 2.96;
-        homeFuelsDaily +=
-          (profileData.homeFuels.heatingOilLitresMonth /
-            DAYS_PER_MONTH /
-            householdSize) *
-          oilEF;
+        const oilDaily = oilLitres / DAYS_PER_MONTH / householdSize * oilEF;
+
+        console.log("Heating Oil:", oilValue, oilUnit, "→", oilLitres.toFixed(2), "litres x", oilEF.toFixed(4), "EF =", oilDaily.toFixed(4), "kg/day");
+        homeFuelsDaily += oilDaily;
       }
 
-      // Coal
+      // Coal - kWh only (no conversion needed)
       if (selectedFuels.includes("coal") && profileData.homeFuels.coalKwhMonth > 0) {
-        const coalEfDoc = await db
-          .collection("fuel_efs")
-          .doc("coal_domestic_kwh_net_cv")
-          .get();
+        const coalKwh = profileData.homeFuels.coalKwhMonth;
+        const coalEfDoc = await db.collection("fuel_efs").doc("coal_domestic_kwh_net_cv").get();
         const coalEF = coalEfDoc.exists ? coalEfDoc.data().WTW_kgCO2e : 0.39;
-        homeFuelsDaily +=
-          (profileData.homeFuels.coalKwhMonth /
-            DAYS_PER_MONTH /
-            householdSize) *
-          coalEF;
+        const coalDaily = coalKwh / DAYS_PER_MONTH / householdSize * coalEF;
+
+        console.log("Coal:", coalKwh, "kWh x", coalEF.toFixed(4), "EF =", coalDaily.toFixed(4), "kg/day");
+        homeFuelsDaily += coalDaily;
       }
 
-      // Wood/biomass
-      if (selectedFuels.includes("wood") && profileData.homeFuels.woodKwhMonth > 0) {
-        const woodType = profileData.homeFuels.woodType || "logs";
+      // Wood/biomass - with unit conversion
+      if (selectedFuels.includes("wood") && profileData.homeFuels.wood.value > 0) {
+        const woodValue = profileData.homeFuels.wood.value;
+        const woodUnit = profileData.homeFuels.wood.unit;
+        const woodType = profileData.homeFuels.wood.type || "logs";
+
+        // Energy content per kg (kWh/kg) varies by wood type
+        const woodEnergyContent = {
+          logs: 4.1,    // kWh per kg
+          chips: 3.5,   // kWh per kg
+          pellets: 4.8, // kWh per kg
+        };
+
+        // Convert to kWh for calculation
+        let woodKwh = woodValue;
+        if (woodUnit === "kg") {
+          woodKwh = woodValue * (woodEnergyContent[woodType] || 4.1);
+        } else if (woodUnit === "tonnes") {
+          woodKwh = woodValue * 1000 * (woodEnergyContent[woodType] || 4.1);
+        }
+        // kWh stays as-is
+
         const woodDocId = `wood_${woodType}_kwh`;
         const woodEfDoc = await db.collection("fuel_efs").doc(woodDocId).get();
         const woodEF = woodEfDoc.exists ? woodEfDoc.data().WTW_kgCO2e : 0.015;
-        homeFuelsDaily +=
-          (profileData.homeFuels.woodKwhMonth /
-            DAYS_PER_MONTH /
-            householdSize) *
-          woodEF;
+        const woodDaily = woodKwh / DAYS_PER_MONTH / householdSize * woodEF;
+
+        console.log("Wood (" + woodType + "):", woodValue, woodUnit, "→", woodKwh.toFixed(2), "kWh x", woodEF.toFixed(4), "EF =", woodDaily.toFixed(4), "kg/day");
+        homeFuelsDaily += woodDaily;
       }
 
-      // District heating
-      if (
-        selectedFuels.includes("district_heating") &&
-        profileData.homeFuels.districtHeatKwhMonth > 0
-      ) {
-        const districtEfDoc = await db
-          .collection("fuel_efs")
-          .doc("district_heat_and_steam_kwh")
-          .get();
-        const districtEF = districtEfDoc.exists
-          ? districtEfDoc.data().WTW_kgCO2e
-          : 0.08;
-        homeFuelsDaily +=
-          (profileData.homeFuels.districtHeatKwhMonth /
-            DAYS_PER_MONTH /
-            householdSize) *
-          districtEF;
+      // District heating - kWh only (no conversion needed)
+      if (selectedFuels.includes("district_heating") && profileData.homeFuels.districtHeatKwhMonth > 0) {
+        const districtKwh = profileData.homeFuels.districtHeatKwhMonth;
+        const districtEfDoc = await db.collection("fuel_efs").doc("district_heat_and_steam_kwh").get();
+        const districtEF = districtEfDoc.exists ? districtEfDoc.data().WTW_kgCO2e : 0.08;
+        const districtDaily = districtKwh / DAYS_PER_MONTH / householdSize * districtEF;
+
+        console.log("District Heating:", districtKwh, "kWh x", districtEF.toFixed(4), "EF =", districtDaily.toFixed(4), "kg/day");
+        homeFuelsDaily += districtDaily;
       }
+    } else {
+      console.log("Home fuels disabled");
     }
+    console.log("Home Fuels daily total:", homeFuelsDaily.toFixed(4), "kg/day");
+    console.log("=====================================");
     breakdown.homeFuels = parseFloat(homeFuelsDaily.toFixed(3));
 
     // 3. TRANSPORT (kg CO2e/day)

@@ -1431,9 +1431,239 @@ class _KwhCounterState extends State<_KwhCounter> {
 }
 
 // ============================================================================
-// WATER INPUT COUNTER - Like kWh counter but with unit selection
+// FUEL KWH COUNTER - Like kWh counter but with configurable icon (for coal, district heating)
 // ============================================================================
-class _WaterInputCounter extends StatefulWidget {
+class _FuelKwhCounter extends StatefulWidget {
+  final int value;
+  final int min;
+  final int max;
+  final Function(int) onChanged;
+  final Color accentColor;
+  final IconData icon;
+
+  const _FuelKwhCounter({
+    required this.value,
+    this.min = 0,
+    this.max = 9999,
+    required this.onChanged,
+    required this.accentColor,
+    required this.icon,
+  });
+
+  @override
+  State<_FuelKwhCounter> createState() => _FuelKwhCounterState();
+}
+
+class _FuelKwhCounterState extends State<_FuelKwhCounter> {
+  late TextEditingController _textController;
+  late FocusNode _focusNode;
+  bool _isEditing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.value.toString());
+    _focusNode = FocusNode();
+  }
+
+  @override
+  void didUpdateWidget(_FuelKwhCounter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isEditing) {
+      _textController.text = widget.value.toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: widget.value > 0
+              ? widget.accentColor.withOpacity(0.5)
+              : (isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.grey.withOpacity(0.3)),
+          width: widget.value > 0 ? 2 : 1,
+        ),
+        boxShadow: widget.value > 0
+            ? [
+                BoxShadow(
+                  color: widget.accentColor.withOpacity(0.15),
+                  blurRadius: 16,
+                  spreadRadius: 0,
+                ),
+              ]
+            : null,
+      ),
+      child: Column(
+        children: [
+          // Icon
+          Icon(
+            widget.icon,
+            size: 40,
+            color: widget.accentColor,
+          ),
+          const SizedBox(height: 16),
+
+          // Value display with inline editing
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              if (_isEditing) {
+                final parsed = int.tryParse(_textController.text) ?? widget.value;
+                final clamped = parsed.clamp(widget.min, widget.max);
+                widget.onChanged(clamped);
+                _focusNode.unfocus();
+                setState(() => _isEditing = false);
+              } else {
+                setState(() => _isEditing = true);
+                _textController.selection = TextSelection(
+                  baseOffset: 0,
+                  extentOffset: _textController.text.length,
+                );
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _focusNode.requestFocus();
+                });
+              }
+            },
+            child: IntrinsicWidth(
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: _isEditing
+                          ? widget.accentColor
+                          : (isDark ? Colors.white30 : Colors.grey.shade400),
+                      width: _isEditing ? 2 : 1,
+                    ),
+                  ),
+                ),
+                padding: const EdgeInsets.only(bottom: 4),
+                child: _isEditing
+                    ? EditableText(
+                        controller: _textController,
+                        focusNode: _focusNode,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 52,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        cursorColor: widget.accentColor,
+                        backgroundCursorColor: Colors.transparent,
+                        onSubmitted: (value) {
+                          final parsed = int.tryParse(value) ?? widget.value;
+                          final clamped = parsed.clamp(widget.min, widget.max);
+                          widget.onChanged(clamped);
+                          setState(() => _isEditing = false);
+                        },
+                      )
+                    : Text(
+                        widget.value.toString(),
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 52,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          // Tap to edit hint
+          Text(
+            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            style: TextStyle(
+              color: isDark ? Colors.white38 : Colors.grey,
+              fontSize: 13,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          // kWh unit label
+          Text(
+            'kWh per month',
+            style: TextStyle(
+              color: isDark ? Colors.white70 : Colors.grey[600],
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Quick select buttons
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [50, 100, 200, 500].map((value) {
+              final isSelected = widget.value == value;
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onChanged(value);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? widget.accentColor.withOpacity(0.2)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.grey.withOpacity(0.1)),
+                    borderRadius: BorderRadius.circular(25),
+                    border: Border.all(
+                      color: isSelected
+                          ? widget.accentColor
+                          : Colors.transparent,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Text(
+                    '$value',
+                    style: TextStyle(
+                      color: isSelected
+                          ? widget.accentColor
+                          : (isDark ? Colors.white70 : Colors.grey[700]),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// UNIT INPUT COUNTER - Generic input with unit selection (water, gas, etc.)
+// ============================================================================
+class _UnitInputCounter extends StatefulWidget {
   final num value;
   final String unit;
   final List<dynamic> units;
@@ -1441,8 +1671,9 @@ class _WaterInputCounter extends StatefulWidget {
   final int max;
   final Function(num value, String unit) onChanged;
   final Color accentColor;
+  final IconData icon;
 
-  const _WaterInputCounter({
+  const _UnitInputCounter({
     required this.value,
     required this.unit,
     required this.units,
@@ -1450,13 +1681,14 @@ class _WaterInputCounter extends StatefulWidget {
     this.max = 99999,
     required this.onChanged,
     required this.accentColor,
+    this.icon = Icons.water_drop,
   });
 
   @override
-  State<_WaterInputCounter> createState() => _WaterInputCounterState();
+  State<_UnitInputCounter> createState() => _UnitInputCounterState();
 }
 
-class _WaterInputCounterState extends State<_WaterInputCounter> {
+class _UnitInputCounterState extends State<_UnitInputCounter> {
   late TextEditingController _textController;
   late FocusNode _focusNode;
   bool _isEditing = false;
@@ -1476,7 +1708,7 @@ class _WaterInputCounterState extends State<_WaterInputCounter> {
   }
 
   @override
-  void didUpdateWidget(_WaterInputCounter oldWidget) {
+  void didUpdateWidget(_UnitInputCounter oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_isEditing) {
       _textController.text = _formatValue(widget.value);
@@ -1524,7 +1756,7 @@ class _WaterInputCounterState extends State<_WaterInputCounter> {
         children: [
           // Icon
           Icon(
-            Icons.water_drop,
+            widget.icon,
             size: 40,
             color: widget.accentColor,
           ),
@@ -2640,6 +2872,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         return _buildDeviceMatrix(question, questionIndex);
       case 'number_input_with_unit':
         return _buildNumberInputWithUnit(question, questionIndex);
+      case 'kwh_input':
+        return _buildKwhInput(question, questionIndex);
       case 'clothing_matrix':
         return _buildClothingMatrix(question, questionIndex);
       default:
@@ -3531,6 +3765,28 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   // NUMBER INPUT WITH UNIT WIDGET (for water usage)
   // ============================================================================
 
+  // Helper method to get icon for question type
+  IconData _getIconForQuestion(String? iconName) {
+    switch (iconName) {
+      case 'flame':
+        return Icons.local_fire_department;
+      case 'propane_tank':
+        return Icons.propane_tank;
+      case 'oil_barrel':
+        return Icons.oil_barrel;
+      case 'coal':
+        return Icons.brightness_1; // Filled circle for coal
+      case 'forest':
+        return Icons.forest;
+      case 'heat':
+        return Icons.heat_pump;
+      case 'water_drop':
+        return Icons.water_drop;
+      default:
+        return Icons.water_drop; // Default for water
+    }
+  }
+
   Widget _buildNumberInputWithUnit(
       Map<String, dynamic> question, int questionIndex) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -3569,20 +3825,77 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
           const SizedBox(height: 40),
-          // Water input counter (like kWh but with unit selection)
-          _WaterInputCounter(
+          // Unit input counter (water, gas, oil, etc.)
+          _UnitInputCounter(
             value: currentValue,
             unit: currentUnit,
             units: units,
             min: question['min'] ?? 0,
             max: question['max'] ?? 99999,
             accentColor: accentColor,
+            icon: _getIconForQuestion(question['icon']),
             onChanged: (value, unit) {
               setState(() {
                 selectedAnswers[questionIndex] = {
                   'value': value,
                   'unit': unit,
                 };
+              });
+            },
+          )
+              .animate()
+              .fadeIn(duration: 400.ms, delay: 150.ms)
+              .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================================
+  // KWH INPUT WIDGET (for coal, district heating - kWh only, no unit selection)
+  // ============================================================================
+
+  Widget _buildKwhInput(Map<String, dynamic> question, int questionIndex) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Initialize answer if null
+    if (selectedAnswers[questionIndex] == null) {
+      selectedAnswers[questionIndex] = question['defaultValue'] ?? 0;
+    }
+
+    final currentValue = (selectedAnswers[questionIndex] as num?)?.toInt() ?? 0;
+    final icon = _getIconForQuestion(question['icon']);
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 24),
+          // Question text
+          Text(
+            question['question'],
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
+          )
+              .animate()
+              .fadeIn(duration: 300.ms)
+              .slideY(begin: 0.3, end: 0, duration: 300.ms),
+          const SizedBox(height: 40),
+          // kWh input with custom icon
+          _FuelKwhCounter(
+            value: currentValue,
+            icon: icon,
+            accentColor: accentColor,
+            min: question['min'] ?? 0,
+            max: question['max'] ?? 9999,
+            onChanged: (value) {
+              setState(() {
+                selectedAnswers[questionIndex] = value;
               });
             },
           )
