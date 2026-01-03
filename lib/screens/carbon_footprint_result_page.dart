@@ -142,18 +142,23 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
   }
 
   String _getFootprintSummary(double value) {
-    final average = _countryAverage;
-    final countryName = _hasCountryData ? widget.country! : 'global';
+    final countryAvg = _countryAverage;
+    const globalAvg = CountryCO2eAverages.globalAverage;
 
-    if (value < average * 0.5) {
-      return 'Outstanding! You\'re well below the $countryName average.';
-    } else if (value < average) {
-      return 'Great job! You\'re below the $countryName average.';
-    } else if (value < average * 1.3) {
-      return 'You\'re slightly above the $countryName average—small changes can help.';
-    } else {
-      return 'There\'s room to improve—let\'s find easy wins together.';
+    // Below both
+    if (value < countryAvg && value < globalAvg) {
+      return 'Excellent! Below both country & global averages.';
     }
+    // Below country, above global
+    if (value < countryAvg && value >= globalAvg) {
+      return 'Below country avg, but above global—room to improve!';
+    }
+    // Above country, below global
+    if (value >= countryAvg && value < globalAvg) {
+      return 'Above country avg, but below global—keep going!';
+    }
+    // Above both
+    return 'Above both averages—small changes help!';
   }
 
   Color _getFootprintColor(double value) {
@@ -910,44 +915,32 @@ class _ShareableResultCard extends StatelessWidget {
                                   color: textColor.withOpacity(0.5),
                                 ),
                               ),
-                              const Spacer(),
-                              if (comparisonPercent != 0)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: comparisonPercent > 0
-                                        ? const Color(0xFF00C853).withOpacity(0.15)
-                                        : const Color(0xFFFF5252).withOpacity(0.15),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        comparisonPercent > 0
-                                            ? Icons.arrow_downward_rounded
-                                            : Icons.arrow_upward_rounded,
-                                        size: 12,
-                                        color: comparisonPercent > 0
-                                            ? const Color(0xFF00C853)
-                                            : const Color(0xFFFF5252),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '${comparisonPercent.abs().toStringAsFixed(0)}%',
-                                        style: TextStyle(
-                                          fontFamily: 'Lexend',
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: comparisonPercent > 0
-                                              ? const Color(0xFF00C853)
-                                              : const Color(0xFFFF5252),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                             ],
+                          ),
+                          const SizedBox(height: 10),
+                          // Comparison badges row
+                          Builder(
+                            builder: (context) {
+                              final globalCompare = ((globalAverage - countAnimation.value) / globalAverage * 100).clamp(-100.0, 100.0);
+                              return Row(
+                                children: [
+                                  // Country comparison badge (if available)
+                                  if (hasCountryData && comparisonPercent != 0)
+                                    _ComparisonBadge(
+                                      icon: Icons.location_on_rounded,
+                                      percent: comparisonPercent,
+                                    ),
+                                  if (hasCountryData && comparisonPercent != 0)
+                                    const SizedBox(width: 8),
+                                  // Global comparison badge
+                                  if (globalCompare != 0)
+                                    _ComparisonBadge(
+                                      icon: Icons.public_rounded,
+                                      percent: globalCompare,
+                                    ),
+                                ],
+                              );
+                            },
                           ),
                         ],
                       );
@@ -1367,6 +1360,52 @@ class _NextStepsCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Small comparison badge with icon and percentage
+class _ComparisonBadge extends StatelessWidget {
+  final IconData icon;
+  final double percent;
+
+  const _ComparisonBadge({
+    required this.icon,
+    required this.percent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isPositive = percent > 0;
+    final color = isPositive ? const Color(0xFF00C853) : const Color(0xFFFF5252);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Icon(
+            isPositive ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
+            size: 10,
+            color: color,
+          ),
+          Text(
+            '${percent.abs().toStringAsFixed(0)}%',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
             ),
           ),
         ],

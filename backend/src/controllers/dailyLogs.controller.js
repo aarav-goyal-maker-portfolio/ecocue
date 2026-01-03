@@ -2,30 +2,35 @@
 
 import { getFirestore } from "firebase-admin/firestore";
 import { calculateCarbonFootprintFromDailyLog } from "../utils/carbonLogic.js";
+import { calculateDailyLogCarbonFootprint } from "../utils/dailyLogCarbonCalculation.js";
 import { updateGamificationAfterDailyLog } from "./gamification.controller.js";
 import { updateChallengeProgressFixed } from "./challenges.controller.fixed.js";
 import NotificationService from "../services/notification.service.js";
 
 const db = getFirestore();
 
+/**
+ * Check if request is using new API format (v2)
+ * New format has: trips, electricity.overallLevel, meals, water
+ */
+function isNewApiFormat(body) {
+  return (
+    body.trips !== undefined ||
+    body.electricity?.overallLevel !== undefined ||
+    body.meals !== undefined ||
+    body.water !== undefined
+  );
+}
+
 export const submitDailyLog = async (req, res) => {
   const { uid } = req.user;
-  const {
-    date,
-    totalDistanceTraveled,
-    primaryTransportMode,
-    totalMealsToday,
-    mealsWithMeat,
-    ateOutsideOrOrdered,
-    acUsageHours,
-    highPowerAppliances,
-    aiTipId,
-  } = req.body;
+  const body = req.body;
+  const { date, aiTipId } = body;
 
   if (!date) return res.status(400).json({ message: "Date is required" });
 
   try {
-    // ✅ Fetch user profile for response (optional - won't fail if missing)
+    // ✅ Fetch user profile for calculations and defaults
     let userProfile = null;
     try {
       const onboardingRef = db
@@ -42,86 +47,143 @@ export const submitDailyLog = async (req, res) => {
       console.log("User profile not found, continuing without it");
     }
 
-    // ✅ Build daily log data structure for carbon calculation
-    const dailyLogData = {
-      transport: {},
-      diet: {},
-      electricity: {},
-      lifestyle: {},
-    };
+    let carbonFootprint;
+    let documentData;
 
-    // ⬇️ Transport
-    if (totalDistanceTraveled) {
-      dailyLogData.transport.totalDistance = totalDistanceTraveled;
-    }
-    if (primaryTransportMode) {
-      const transportModeMapping = {
-        car: "personal_car",
-        bike: "two_wheeler",
-        metro: "metro_train",
-        bus: "bus",
-        walking: "walking",
-        work_from_home: "work_from_home",
+    // Check if using new API format
+    if (isNewApiFormat(body)) {
+      // ============================================
+      // NEW API FORMAT (v2) - Full daily log spec
+      // ============================================
+      console.log("Processing daily log with NEW API format (v2)");
+
+      // Build new format daily log data
+      const newDailyLogData = {
+        trips: body.trips || [],
+        electricity: body.electricity || { overallLevel: "typical" },
+        homeFuels: body.homeFuels || null,
+        meals: body.meals || { count: 3 },
+        flights: body.flights || [],
+        hotels: body.hotels || [],
+        water: body.water || { level: "typical" },
       };
-      dailyLogData.transport.primaryMode =
-        transportModeMapping[primaryTransportMode] || primaryTransportMode;
-    }
 
-    // ⬇️ Diet
-    if (totalMealsToday !== undefined) {
-      dailyLogData.diet.mealsToday = totalMealsToday;
-    }
-    if (mealsWithMeat !== undefined) {
-      dailyLogData.diet.meatMeals = mealsWithMeat;
-    }
-    if (ateOutsideOrOrdered !== undefined) {
-      dailyLogData.diet.ateOutside = ateOutsideOrOrdered;
-    }
+      // Calculate carbon footprint using new calculation function
+      carbonFootprint = await calculateDailyLogCarbonFootprint(newDailyLogData, userProfile);
 
-    // ⬇️ Electricity
-    if (acUsageHours) {
-      // Map the values to what the carbon logic expects
-      const acUsageMapping = {
-        0: "0",
-        less_than_2: "less_2",
-        "2_to_4": "2_4",
-        "4_plus": "4plus",
+      // Build document data for new format
+      documentData = {
+        date,
+        apiVersion: 2,
+        calculatedDailyCarbonFootprint: carbonFootprint.total,
+        carbonBreakdown: carbonFootprint.breakdown,
+        dailyLogData: {
+          trips: newDailyLogData.trips,
+          electricity: newDailyLogData.electricity,
+          homeFuels: newDailyLogData.homeFuels,
+          meals: newDailyLogData.meals,
+          flights: newDailyLogData.flights,
+          hotels: newDailyLogData.hotels,
+          water: newDailyLogData.water,
+        },
+        updatedAt: new Date(),
       };
-      dailyLogData.electricity.acHours = acUsageMapping[acUsageHours];
-    }
-    if (highPowerAppliances && Array.isArray(highPowerAppliances)) {
-      dailyLogData.electricity.appliances = highPowerAppliances;
+    } else {
+      // ============================================
+      // LEGACY API FORMAT (v1) - Backwards compatible
+      // ============================================
+      console.log("Processing daily log with LEGACY API format (v1)");
+
+      const {
+        totalDistanceTraveled,
+        primaryTransportMode,
+        totalMealsToday,
+        mealsWithMeat,
+        ateOutsideOrOrdered,
+        acUsageHours,
+        highPowerAppliances,
+      } = body;
+
+      // Build legacy daily log data structure
+      const legacyDailyLogData = {
+        transport: {},
+        diet: {},
+        electricity: {},
+        lifestyle: {},
+      };
+
+      // ⬇️ Transport
+      if (totalDistanceTraveled) {
+        legacyDailyLogData.transport.totalDistance = totalDistanceTraveled;
+      }
+      if (primaryTransportMode) {
+        const transportModeMapping = {
+          car: "personal_car",
+          bike: "two_wheeler",
+          metro: "metro_train",
+          bus: "bus",
+          walking: "walking",
+          work_from_home: "work_from_home",
+        };
+        legacyDailyLogData.transport.primaryMode =
+          transportModeMapping[primaryTransportMode] || primaryTransportMode;
+      }
+
+      // ⬇️ Diet
+      if (totalMealsToday !== undefined) {
+        legacyDailyLogData.diet.mealsToday = totalMealsToday;
+      }
+      if (mealsWithMeat !== undefined) {
+        legacyDailyLogData.diet.meatMeals = mealsWithMeat;
+      }
+      if (ateOutsideOrOrdered !== undefined) {
+        legacyDailyLogData.diet.ateOutside = ateOutsideOrOrdered;
+      }
+
+      // ⬇️ Electricity
+      if (acUsageHours) {
+        const acUsageMapping = {
+          0: "0",
+          less_than_2: "less_2",
+          "2_to_4": "2_4",
+          "4_plus": "4plus",
+        };
+        legacyDailyLogData.electricity.acHours = acUsageMapping[acUsageHours];
+      }
+      if (highPowerAppliances && Array.isArray(highPowerAppliances)) {
+        legacyDailyLogData.electricity.appliances = highPowerAppliances;
+      }
+
+      // Calculate carbon footprint using legacy function
+      carbonFootprint = calculateCarbonFootprintFromDailyLog(legacyDailyLogData);
+
+      // Build document data for legacy format
+      documentData = {
+        date,
+        apiVersion: 1,
+        calculatedDailyCarbonFootprint: carbonFootprint.total,
+        carbonBreakdown: carbonFootprint.breakdown,
+        dailyLogAnswers: {
+          transport: { totalDistanceTraveled, primaryTransportMode },
+          diet: { totalMealsToday, mealsWithMeat, ateOutsideOrOrdered },
+          electricity: {
+            acUsageHours,
+            highPowerAppliances: highPowerAppliances || [],
+          },
+          lifestyle: {},
+        },
+        dailyLogData: legacyDailyLogData,
+        updatedAt: new Date(),
+      };
     }
 
-    // ⬇️ Lifestyle
-
-    // ✅ Calculate carbon footprint using dedicated daily log function
-    const carbonFootprint = calculateCarbonFootprintFromDailyLog(dailyLogData);
+    if (aiTipId !== undefined) documentData.aiTipId = aiTipId;
 
     const dailyLogRef = db
       .collection("users")
       .doc(uid)
       .collection("dailyLogs")
       .doc(date);
-
-    const documentData = {
-      date,
-      calculatedDailyCarbonFootprint: carbonFootprint.total,
-      carbonBreakdown: carbonFootprint.breakdown,
-      dailyLogAnswers: {
-        transport: { totalDistanceTraveled, primaryTransportMode },
-        diet: { totalMealsToday, mealsWithMeat, ateOutsideOrOrdered },
-        electricity: {
-          acUsageHours,
-          highPowerAppliances: highPowerAppliances || [],
-        },
-        lifestyle: {},
-      },
-      dailyLogData: dailyLogData, // Store the processed data structure
-      updatedAt: new Date(),
-    };
-
-    if (aiTipId !== undefined) documentData.aiTipId = aiTipId;
 
     await dailyLogRef.set(documentData, { merge: true });
 

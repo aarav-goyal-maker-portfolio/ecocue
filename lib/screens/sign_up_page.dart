@@ -4,6 +4,7 @@ import 'package:ecohealth/widgets/sign_up_page_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -296,7 +297,51 @@ class _SignUpPageState extends State<SignUpPage>
                                 ),
                               ),
 
-                              SizedBox(height: size.height * 0.05),
+                              SizedBox(height: size.height * 0.08),
+
+                              // Photo credit
+                              Opacity(
+                                opacity: entryT,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Photo by Jai Bhandari (',
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 11,
+                                        color: textColor.withAlpha(100),
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () => launchUrl(
+                                        Uri.parse('https://instagram.com/seasalt.jpeg'),
+                                        mode: LaunchMode.externalApplication,
+                                      ),
+                                      child: Text(
+                                        '@seasalt.jpeg',
+                                        style: TextStyle(
+                                          fontFamily: 'Lexend',
+                                          fontSize: 11,
+                                          color: textColor.withAlpha(150),
+                                          decoration: TextDecoration.underline,
+                                          decorationColor: textColor.withAlpha(150),
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      ')',
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 11,
+                                        color: textColor.withAlpha(100),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              SizedBox(height: size.height * 0.03),
                             ],
                           ),
                         ),

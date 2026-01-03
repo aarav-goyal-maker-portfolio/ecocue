@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
@@ -321,7 +322,51 @@ class _SignInPageState extends State<SignInPage>
                               ),
                             ),
 
-                            SizedBox(height: size.height * 0.05),
+                            SizedBox(height: size.height * 0.08),
+
+                            // Photo credit
+                            Opacity(
+                              opacity: entryT,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Photo by Jai Bhandari (',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 11,
+                                      color: textColor.withAlpha(100),
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => launchUrl(
+                                      Uri.parse('https://instagram.com/seasalt.jpeg'),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    child: Text(
+                                      '@seasalt.jpeg',
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 11,
+                                        color: textColor.withAlpha(150),
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: textColor.withAlpha(150),
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    ')',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 11,
+                                      color: textColor.withAlpha(100),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            SizedBox(height: size.height * 0.03),
                           ],
                         ),
                       ),

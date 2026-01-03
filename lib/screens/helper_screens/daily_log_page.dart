@@ -3,7 +3,8 @@ import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_switch/flutter_switch.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -55,17 +56,11 @@ class CarbonFootprintData {
 
   static Future<void> clearDataOnSignOut() async {
     final prefs = await SharedPreferences.getInstance();
-
-    // Remove all related keys from persistent storage
     await prefs.remove(_carbonFootprintKey);
     await prefs.remove(_breakdownKey);
     await prefs.remove(_lastStoredDateKey);
-
-    // Reset the static variables in memory to their initial state
     _carbonFootprint = null;
     _breakdown = null;
-
-    debugPrint('Carbon footprint data cleared on sign-out.');
   }
 
   static Future<void> updateData(
@@ -93,13 +88,12 @@ class CarbonFootprintData {
     return _breakdown ?? <String, double>{};
   }
 
-  // Getters for immediate access
   static double? get carbonFootprint => _carbonFootprint;
   static Map<String, double>? get breakdown => _breakdown;
 }
 
 class DailyLogPage extends StatefulWidget {
-  final int? steps; // 🔥 Pass steps from the previous screen here
+  final int? steps;
 
   const DailyLogPage({super.key, required this.steps});
 
@@ -108,28 +102,96 @@ class DailyLogPage extends StatefulWidget {
 }
 
 class _DailyLogPageState extends State<DailyLogPage> {
-  String selectedDistance = '';
-  String selectedTransportMode = '';
-  final TextEditingController totalMealsController = TextEditingController();
-  final TextEditingController mealsWithMeatController = TextEditingController();
-  bool ateOutside = false;
-  String selectedAcUsage = '';
-  List<String> selectedAppliances = [];
-  bool workedFromHome = false;
-  String selectedScreenTime = '';
-  bool placedOrders = false;
-  bool segregatedWaste = false;
+  // State
   bool isLoading = false;
-
-  // New state for submission check
   bool _isCheckingSubmission = true;
   bool _hasSubmittedToday = false;
   DailyLog? _todayLog;
+  Map<String, dynamic>? _userProfile;
+
+  // D1: Trips
+  List<Map<String, dynamic>> trips = [];
+
+  // D2: Electricity
+  String electricityLevel = 'typical';
+  bool showElectricityDetails = false;
+  int acHours = 0;
+  int acSizeTon = 2;
+  int acSeer = 16;
+  int washCycles = 0;
+  int dishwasherCycles = 0;
+  int dryerHeatPumpCycles = 0;
+  int dryerVentedCycles = 0;
+
+  // D3: Home fuels
+  bool hasHomeFuels = false;
+  Map<String, Map<String, dynamic>> homeFuels = {};
+
+  // D4: Meals
+  int mealsToday = 3;
+  bool dietDifferentToday = false;
+  String? dietOverride;
+
+  // D5: Flights
+  List<Map<String, dynamic>> flights = [];
+
+  // D6: Hotels
+  List<Map<String, dynamic>> hotels = [];
+
+  // D7: Water
+  String waterLevel = 'typical';
+
+  // Transport modes
+  final List<Map<String, dynamic>> transportModes = [
+    {'value': 'car', 'label': 'Car', 'icon': Icons.directions_car_rounded},
+    {'value': 'taxi', 'label': 'Taxi', 'icon': Icons.local_taxi_rounded},
+    {'value': 'bus', 'label': 'Bus', 'icon': Icons.directions_bus_rounded},
+    {'value': 'metro', 'label': 'Metro', 'icon': Icons.subway_rounded},
+    {'value': 'train', 'label': 'Train', 'icon': Icons.train_rounded},
+    {'value': 'tram', 'label': 'Tram', 'icon': Icons.tram_rounded},
+    {'value': 'e_bike', 'label': 'E-Bike', 'icon': Icons.electric_bike_rounded},
+    {'value': 'e_scooter', 'label': 'E-Scooter', 'icon': Icons.electric_scooter_rounded},
+    {'value': 'bike', 'label': 'Bicycle', 'icon': Icons.pedal_bike_rounded},
+    {'value': 'walk', 'label': 'Walk', 'icon': Icons.directions_walk_rounded},
+  ];
+
+  final List<Map<String, dynamic>> flightTypes = [
+    {'value': 'short', 'label': 'Short (1-3 hrs)'},
+    {'value': 'medium', 'label': 'Medium (4-7 hrs)'},
+    {'value': 'long', 'label': 'Long (8+ hrs)'},
+  ];
+
+  final List<Map<String, dynamic>> cabinClasses = [
+    {'value': 'economy', 'label': 'Economy'},
+    {'value': 'premium_economy', 'label': 'Premium Economy'},
+    {'value': 'business', 'label': 'Business'},
+    {'value': 'first', 'label': 'First'},
+  ];
+
+  final List<Map<String, dynamic>> dietOptions = [
+    {'value': 'vegan', 'label': 'Vegan'},
+    {'value': 'vegetarian', 'label': 'Vegetarian'},
+    {'value': 'pescetarian', 'label': 'Pescetarian'},
+    {'value': 'low_meat', 'label': 'Low Meat'},
+    {'value': 'high_meat', 'label': 'High Meat'},
+  ];
+
+  Color get accentColor {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
+  }
 
   @override
   void initState() {
     super.initState();
-    _checkTodaySubmission();
+    _initializeData();
+  }
+
+  Future<void> _initializeData() async {
+    await Future.wait([
+      _checkTodaySubmission(),
+      _fetchUserProfile(),
+    ]);
   }
 
   String _getCurrentDateString() {
@@ -157,88 +219,52 @@ class _DailyLogPageState extends State<DailyLogPage> {
     }
   }
 
+  Future<void> _fetchUserProfile() async {
+    try {
+      final token = await TokenManager.getValidAccessToken();
+      if (token == null) return;
+
+      final response = await http.get(
+        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/profile'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (mounted) {
+          setState(() {
+            _userProfile = data;
+            // Check if user has home fuels enabled
+            hasHomeFuels = data['homeFuels']?['enabled'] == true;
+            // Set default diet from profile
+            if (data['diet']?['category'] != null) {
+              dietOverride = data['diet']['category'];
+            }
+            // Set default meals from profile
+            if (data['diet']?['mealsPerDay'] != null) {
+              mealsToday = data['diet']['mealsPerDay'];
+            }
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching user profile: $e');
+    }
+  }
+
   String _formatDateForTitle(DateTime date) {
     final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return '${days[date.weekday - 1]}, ${date.day} ${months[date.month - 1]}';
   }
 
-  // Distance options
-  final List<String> distanceOptions = [
-    'less_than_5km',
-    '5_to_15km',
-    '16_to_30km',
-    'more_than_30km',
-  ];
-
-  final List<String> distanceLabels = [
-    'Less than 5 km',
-    '5-15 km',
-    '16-30 km',
-    'More than 30 km',
-  ];
-
-  // Transport modes - you can modify these
-  final List<String> transportModes = [
-    'car',
-    'metro',
-    'bus',
-    'bike',
-    'walk',
-    'auto',
-    'taxi',
-  ];
-
-  // AC usage options
-  final List<String> acUsageOptions = [
-    '0',
-    'less_than_2',
-    '2_to_4',
-    '4_plus',
-  ];
-
-  final List<String> acUsageLabels = [
-    '0 hours',
-    '1-2 hours',
-    '2-4 hours',
-    'More than 4 hours',
-  ];
-
-  // Screen time options
-  final List<String> screenTimeOptions = [
-    'less_than_2_hours',
-    '2_to_4_hours',
-    '4_to_6_hours',
-    'more_than_6_hours',
-  ];
-
-  final List<String> screenTimeLabels = [
-    'Less than 2 hours',
-    '2-4 hours',
-    '4-6 hours',
-    'More than 6 hours',
-  ];
-
-  // Appliances
-  final List<String> appliances = [
-    'geyser',
-    'microwave',
-    'washing_machine',
-    'iron',
-    'none',
-  ];
-
-  final List<String> applianceLabels = [
-    'Geyser',
-    'Microwave',
-    'Washing Machine',
-    'Iron',
-    'None',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: context.dashboardBackground,
@@ -247,12 +273,16 @@ class _DailyLogPageState extends State<DailyLogPage> {
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: context.communityPostContent),
+          onPressed: () => context.pop(),
+        ),
         title: Text(
           'Daily Log - ${_formatDateForTitle(now)}',
           style: TextStyle(
             fontFamily: 'Lexend',
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
             color: context.communityPostContent,
           ),
         ),
@@ -261,7 +291,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
           ? const Center(child: CircularProgressIndicator())
           : _hasSubmittedToday
               ? _buildSubmittedState()
-              : _buildLogForm(),
+              : _buildLogForm(isDark),
     );
   }
 
@@ -271,21 +301,19 @@ class _DailyLogPageState extends State<DailyLogPage> {
       child: Column(
         children: [
           const SizedBox(height: 24),
-
-          // Success icon with gradient background (smaller)
           Container(
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF4CAF50), Color(0xFF81C784)],
+                colors: [accentColor, accentColor.withOpacity(0.7)],
               ),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF4CAF50).withOpacity(0.3),
+                  color: accentColor.withOpacity(0.3),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -293,10 +321,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
             ),
             child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
           ),
-
           const SizedBox(height: 20),
-
-          // Main message
           Text(
             "Today's log submitted!",
             style: TextStyle(
@@ -306,10 +331,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
               color: context.communityPostContent,
             ),
           ),
-
           const SizedBox(height: 8),
-
-          // Sub message
           Text(
             'Check back tomorrow to log your next day',
             textAlign: TextAlign.center,
@@ -319,15 +341,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
               color: context.communityPostContent.withOpacity(0.7),
             ),
           ),
-
           const SizedBox(height: 24),
-
-          // Carbon footprint result card
           if (_todayLog != null) _buildTodayFootprintCard(),
-
           const Spacer(),
-
-          // View History button
           SizedBox(
             width: double.infinity,
             height: 56,
@@ -352,7 +368,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
               ),
             ),
           ),
-
           const SizedBox(height: 16),
         ],
       ),
@@ -360,10 +375,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
   }
 
   Widget _buildTodayFootprintCard() {
-    final total = _todayLog!.calculatedDailyCarbonFootprint;
-    final transport = _todayLog!.carbonBreakdown.transport;
-    final diet = _todayLog!.carbonBreakdown.diet;
-    final energy = _todayLog!.carbonBreakdown.electricity;
+    final log = _todayLog!;
+    final total = log.calculatedDailyCarbonFootprint;
+    final breakdown = log.carbonBreakdown;
 
     return Container(
       width: double.infinity,
@@ -372,13 +386,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
         color: context.trackCardBackground,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: context.trackCardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         children: [
@@ -407,7 +414,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  ' kg CO₂',
+                  ' kg CO\u2082',
                   style: TextStyle(
                     fontFamily: 'Lexend',
                     fontSize: 16,
@@ -417,92 +424,790 @@ class _DailyLogPageState extends State<DailyLogPage> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          // Breakdown bars
-          _buildBreakdownBar(
-            icon: Icons.directions_car_rounded,
-            label: 'Transport',
-            value: transport,
-            total: total,
-            color: const Color(0xFF4CAF50),
+          const SizedBox(height: 16),
+          _buildBreakdownRow('Transport', breakdown.transport, total, Icons.directions_car_rounded, accentColor),
+          _buildBreakdownRow('Food', breakdown.food > 0 ? breakdown.food : breakdown.diet, total, Icons.restaurant_rounded, Colors.orange),
+          _buildBreakdownRow('Electricity', breakdown.electricity, total, Icons.bolt_rounded, Colors.blue),
+          if (breakdown.flights > 0) _buildBreakdownRow('Flights', breakdown.flights, total, Icons.flight_rounded, Colors.purple),
+          if (breakdown.hotels > 0) _buildBreakdownRow('Hotels', breakdown.hotels, total, Icons.hotel_rounded, Colors.teal),
+          if (breakdown.water > 0) _buildBreakdownRow('Water', breakdown.water, total, Icons.water_drop_rounded, Colors.cyan),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBreakdownRow(String label, double value, double total, IconData icon, Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 13,
+                color: context.communityPostContent.withOpacity(0.8),
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
-          _buildBreakdownBar(
-            icon: Icons.restaurant_rounded,
-            label: 'Diet',
-            value: diet,
-            total: total,
-            color: const Color(0xFFFF9800),
-          ),
-          const SizedBox(height: 12),
-          _buildBreakdownBar(
-            icon: Icons.bolt_rounded,
-            label: 'Energy',
-            value: energy,
-            total: total,
-            color: const Color(0xFF2196F3),
+          Text(
+            '${value.toStringAsFixed(1)} kg',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBreakdownBar({
-    required IconData icon,
-    required String label,
-    required double value,
-    required double total,
-    required Color color,
-  }) {
-    final percentage = total > 0 ? (value / total * 100) : 0.0;
+  Widget _buildLogForm(bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // D1: Trips
+          _buildSectionHeader('Trips Today', Icons.directions_rounded),
+          const SizedBox(height: 12),
+          _buildTripsSection(isDark),
 
+          const SizedBox(height: 28),
+
+          // D2: Electricity
+          _buildSectionHeader('Home Electricity', Icons.bolt_rounded),
+          const SizedBox(height: 12),
+          _buildElectricitySection(isDark),
+
+          // D3: Home Fuels (conditional)
+          if (hasHomeFuels) ...[
+            const SizedBox(height: 28),
+            _buildSectionHeader('Home Fuels', Icons.local_fire_department_rounded),
+            const SizedBox(height: 12),
+            _buildHomeFuelsSection(isDark),
+          ],
+
+          const SizedBox(height: 28),
+
+          // D4: Meals
+          _buildSectionHeader('Meals', Icons.restaurant_rounded),
+          const SizedBox(height: 12),
+          _buildMealsSection(isDark),
+
+          const SizedBox(height: 28),
+
+          // D5: Flights
+          _buildSectionHeader('Flights', Icons.flight_rounded, optional: true),
+          const SizedBox(height: 12),
+          _buildFlightsSection(isDark),
+
+          const SizedBox(height: 28),
+
+          // D6: Hotels
+          _buildSectionHeader('Hotel Stays', Icons.hotel_rounded, optional: true),
+          const SizedBox(height: 12),
+          _buildHotelsSection(isDark),
+
+          const SizedBox(height: 28),
+
+          // D7: Water
+          _buildSectionHeader('Water Usage', Icons.water_drop_rounded),
+          const SizedBox(height: 12),
+          _buildWaterSection(isDark),
+
+          const SizedBox(height: 40),
+
+          // Submit Button
+          _buildSubmitButton(isDark),
+
+          const SizedBox(height: 24),
+        ],
+      ),
+    ).animate().fadeIn(duration: 300.ms);
+  }
+
+  Widget _buildSectionHeader(String title, IconData icon, {bool optional = false}) {
     return Row(
       children: [
         Container(
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(8),
+            color: accentColor.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 16, color: color),
+          child: Icon(icon, size: 20, color: accentColor),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: context.communityPostContent.withOpacity(0.85),
-                    ),
-                  ),
-                  Text(
-                    '${value.toStringAsFixed(1)} kg',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
-                  ),
-                ],
+          child: Text(
+            title,
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: context.communityPostContent,
+            ),
+          ),
+        ),
+        if (optional)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: context.communityPostContent.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Optional',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 11,
+                color: context.communityPostContent.withOpacity(0.6),
               ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: percentage / 100,
-                  backgroundColor: context.communityPostContent.withOpacity(0.08),
-                  valueColor: AlwaysStoppedAnimation(color),
-                  minHeight: 6,
+            ),
+          ),
+      ],
+    );
+  }
+
+  // D1: Trips Section
+  Widget _buildTripsSection(bool isDark) {
+    return Column(
+      children: [
+        ...trips.asMap().entries.map((entry) => _buildTripCard(entry.key, entry.value, isDark)),
+        const SizedBox(height: 12),
+        _buildAddButton('Add Trip', () {
+          HapticFeedback.lightImpact();
+          setState(() {
+            trips.add({'mode': '', 'distance_km': 0.0, 'occupancy': 1});
+          });
+        }, isDark),
+      ],
+    );
+  }
+
+  Widget _buildTripCard(int index, Map<String, dynamic> trip, bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Trip ${index + 1}',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: context.communityPostContent,
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.close, size: 20, color: Colors.red.withOpacity(0.7)),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  setState(() => trips.removeAt(index));
+                },
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Transport mode chips
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: transportModes.map((mode) {
+              final isSelected = trip['mode'] == mode['value'];
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => trips[index]['mode'] = mode['value']);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isSelected ? accentColor.withOpacity(0.15) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected ? accentColor : context.communityPostContent.withOpacity(0.2),
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(mode['icon'] as IconData, size: 16, color: isSelected ? accentColor : context.communityPostContent.withOpacity(0.7)),
+                      const SizedBox(width: 6),
+                      Text(
+                        mode['label'] as String,
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 13,
+                          color: isSelected ? accentColor : context.communityPostContent.withOpacity(0.8),
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 16),
+          // Distance input
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: TextStyle(fontFamily: 'Lexend', color: context.communityPostContent),
+                  decoration: InputDecoration(
+                    labelText: 'Distance (km)',
+                    labelStyle: TextStyle(fontFamily: 'Lexend', fontSize: 14, color: context.communityPostContent.withOpacity(0.6)),
+                    filled: true,
+                    fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                  onChanged: (value) {
+                    setState(() => trips[index]['distance_km'] = double.tryParse(value) ?? 0.0);
+                  },
+                ),
+              ),
+              // Show occupancy for car/taxi
+              if (trip['mode'] == 'car' || trip['mode'] == 'taxi') ...[
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 80,
+                  child: TextField(
+                    keyboardType: TextInputType.number,
+                    style: TextStyle(fontFamily: 'Lexend', color: context.communityPostContent),
+                    decoration: InputDecoration(
+                      labelText: 'People',
+                      labelStyle: TextStyle(fontFamily: 'Lexend', fontSize: 14, color: context.communityPostContent.withOpacity(0.6)),
+                      filled: true,
+                      fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                    onChanged: (value) {
+                      setState(() => trips[index]['occupancy'] = int.tryParse(value) ?? 1);
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // D2: Electricity Section
+  Widget _buildElectricitySection(bool isDark) {
+    return Column(
+      children: [
+        _buildLevelSelector(
+          'Overall usage today',
+          electricityLevel,
+          (value) => setState(() => electricityLevel = value),
+          isDark,
+        ),
+        const SizedBox(height: 12),
+        // Collapsible details
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => showElectricityDetails = !showElectricityDetails);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Add details (AC, appliances)',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 14,
+                    color: context.communityPostContent.withOpacity(0.7),
+                  ),
+                ),
+                Icon(
+                  showElectricityDetails ? Icons.expand_less : Icons.expand_more,
+                  color: context.communityPostContent.withOpacity(0.5),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (showElectricityDetails) ...[
+          const SizedBox(height: 16),
+          _buildElectricityDetails(isDark),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildElectricityDetails(bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.03) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('AC Usage', style: TextStyle(fontFamily: 'Lexend', fontSize: 14, fontWeight: FontWeight.w600, color: context.communityPostContent)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _buildStepper('Hours', acHours, 0, 24, (v) => setState(() => acHours = v), isDark)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildStepper('Size (ton)', acSizeTon, 1, 5, (v) => setState(() => acSizeTon = v), isDark)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildStepper('SEER', acSeer, 14, 22, (v) => setState(() => acSeer = v), isDark)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text('Appliance Cycles', style: TextStyle(fontFamily: 'Lexend', fontSize: 14, fontWeight: FontWeight.w600, color: context.communityPostContent)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _buildStepper('Wash', washCycles, 0, 10, (v) => setState(() => washCycles = v), isDark)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildStepper('Dishwasher', dishwasherCycles, 0, 10, (v) => setState(() => dishwasherCycles = v), isDark)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _buildStepper('Dryer (HP)', dryerHeatPumpCycles, 0, 10, (v) => setState(() => dryerHeatPumpCycles = v), isDark)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildStepper('Dryer (Vent)', dryerVentedCycles, 0, 10, (v) => setState(() => dryerVentedCycles = v), isDark)),
+            ],
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 200.ms).slideY(begin: -0.1);
+  }
+
+  // D3: Home Fuels Section
+  Widget _buildHomeFuelsSection(bool isDark) {
+    final selectedFuels = _userProfile?['homeFuels']?['selectedFuels'] as List? ?? [];
+    return Column(
+      children: selectedFuels.map<Widget>((fuel) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _formatFuelName(fuel.toString()),
+                  style: TextStyle(fontFamily: 'Lexend', fontSize: 14, color: context.communityPostContent),
+                ),
+              ),
+              SizedBox(
+                width: 100,
+                child: TextField(
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: TextStyle(fontFamily: 'Lexend', fontSize: 14, color: context.communityPostContent),
+                  decoration: InputDecoration(
+                    hintText: 'Amount',
+                    hintStyle: TextStyle(color: context.communityPostContent.withOpacity(0.4)),
+                    filled: true,
+                    fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      homeFuels[fuel.toString()] = {'amount': double.tryParse(value) ?? 0, 'unit': _getFuelUnit(fuel.toString())};
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  String _formatFuelName(String fuel) {
+    return fuel.split('_').map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
+  }
+
+  String _getFuelUnit(String fuel) {
+    switch (fuel) {
+      case 'natural_gas': return 'kwh';
+      case 'lpg': return 'litres';
+      case 'heating_oil': return 'litres';
+      default: return 'kwh';
+    }
+  }
+
+  // D4: Meals Section
+  Widget _buildMealsSection(bool isDark) {
+    return Column(
+      children: [
+        _buildStepper('Meals today', mealsToday, 0, 10, (v) => setState(() => mealsToday = v), isDark),
+        const SizedBox(height: 16),
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => dietDifferentToday = !dietDifferentToday);
+          },
+          child: Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: dietDifferentToday ? accentColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: dietDifferentToday ? accentColor : context.communityPostContent.withOpacity(0.3)),
+                ),
+                child: dietDifferentToday ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Diet different from usual today?',
+                style: TextStyle(fontFamily: 'Lexend', fontSize: 14, color: context.communityPostContent),
+              ),
+            ],
+          ),
+        ),
+        if (dietDifferentToday) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: dietOptions.map((diet) {
+              final isSelected = dietOverride == diet['value'];
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => dietOverride = diet['value'] as String);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isSelected ? accentColor.withOpacity(0.15) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: isSelected ? accentColor : context.communityPostContent.withOpacity(0.2)),
+                  ),
+                  child: Text(
+                    diet['label'] as String,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      color: isSelected ? accentColor : context.communityPostContent.withOpacity(0.8),
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ],
+    );
+  }
+
+  // D5: Flights Section
+  Widget _buildFlightsSection(bool isDark) {
+    return Column(
+      children: [
+        ...flights.asMap().entries.map((entry) => _buildFlightCard(entry.key, entry.value, isDark)),
+        _buildAddButton('Add Flight', () {
+          HapticFeedback.lightImpact();
+          setState(() {
+            flights.add({'flightType': 'short', 'cabinClass': 'economy', 'count': 1});
+          });
+        }, isDark),
+      ],
+    );
+  }
+
+  Widget _buildFlightCard(int index, Map<String, dynamic> flight, bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Flight ${index + 1}', style: TextStyle(fontFamily: 'Lexend', fontSize: 14, fontWeight: FontWeight.w600, color: context.communityPostContent)),
+              IconButton(
+                icon: Icon(Icons.close, size: 18, color: Colors.red.withOpacity(0.7)),
+                onPressed: () => setState(() => flights.removeAt(index)),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: flight['flightType'] as String,
+                  items: flightTypes.map((t) => DropdownMenuItem(value: t['value'] as String, child: Text(t['label'] as String, style: TextStyle(fontFamily: 'Lexend', fontSize: 13, color: context.communityPostContent)))).toList(),
+                  onChanged: (v) => setState(() => flights[index]['flightType'] = v),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                  dropdownColor: context.dashboardBackground,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: flight['cabinClass'] as String,
+                  items: cabinClasses.map((c) => DropdownMenuItem(value: c['value'] as String, child: Text(c['label'] as String, style: TextStyle(fontFamily: 'Lexend', fontSize: 13, color: context.communityPostContent)))).toList(),
+                  onChanged: (v) => setState(() => flights[index]['cabinClass'] = v),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                  dropdownColor: context.dashboardBackground,
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 60,
+                child: _buildStepper('', flight['count'] as int, 1, 10, (v) => setState(() => flights[index]['count'] = v), isDark, compact: true),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // D6: Hotels Section
+  Widget _buildHotelsSection(bool isDark) {
+    return Column(
+      children: [
+        ...hotels.asMap().entries.map((entry) => _buildHotelCard(entry.key, entry.value, isDark)),
+        _buildAddButton('Add Hotel Stay', () {
+          HapticFeedback.lightImpact();
+          setState(() {
+            hotels.add({'nights': 1, 'country': _userProfile?['profile']?['country'] ?? 'United Kingdom', 'peopleInRoom': 1});
+          });
+        }, isDark),
+      ],
+    );
+  }
+
+  Widget _buildHotelCard(int index, Map<String, dynamic> hotel, bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Hotel ${index + 1}', style: TextStyle(fontFamily: 'Lexend', fontSize: 14, fontWeight: FontWeight.w600, color: context.communityPostContent)),
+              IconButton(
+                icon: Icon(Icons.close, size: 18, color: Colors.red.withOpacity(0.7)),
+                onPressed: () => setState(() => hotels.removeAt(index)),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _buildStepper('Nights', hotel['nights'] as int, 1, 30, (v) => setState(() => hotels[index]['nights'] = v), isDark)),
+              const SizedBox(width: 12),
+              Expanded(child: _buildStepper('People', hotel['peopleInRoom'] as int, 1, 10, (v) => setState(() => hotels[index]['peopleInRoom'] = v), isDark)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            initialValue: hotel['country'] as String,
+            style: TextStyle(fontFamily: 'Lexend', fontSize: 14, color: context.communityPostContent),
+            decoration: InputDecoration(
+              labelText: 'Country',
+              labelStyle: TextStyle(fontFamily: 'Lexend', fontSize: 13, color: context.communityPostContent.withOpacity(0.5)),
+              filled: true,
+              fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+            onChanged: (v) => setState(() => hotels[index]['country'] = v),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // D7: Water Section
+  Widget _buildWaterSection(bool isDark) {
+    return _buildLevelSelector(
+      'Water usage today',
+      waterLevel,
+      (value) => setState(() => waterLevel = value),
+      isDark,
+    );
+  }
+
+  // Shared Widgets
+  Widget _buildLevelSelector(String label, String value, Function(String) onChanged, bool isDark) {
+    final levels = ['low', 'typical', 'high'];
+    final labels = ['Low', 'Typical', 'High'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontFamily: 'Lexend', fontSize: 14, color: context.communityPostContent.withOpacity(0.7))),
+        const SizedBox(height: 10),
+        Row(
+          children: List.generate(3, (index) {
+            final isSelected = value == levels[index];
+            return Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onChanged(levels[index]);
+                },
+                child: Container(
+                  margin: EdgeInsets.only(right: index < 2 ? 10 : 0),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: isSelected ? accentColor.withOpacity(0.15) : isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected ? accentColor : isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2),
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      labels[index],
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 14,
+                        color: isSelected ? accentColor : context.communityPostContent.withOpacity(0.8),
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStepper(String label, int value, int min, int max, Function(int) onChanged, bool isDark, {bool compact = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label.isNotEmpty) ...[
+          Text(label, style: TextStyle(fontFamily: 'Lexend', fontSize: 12, color: context.communityPostContent.withOpacity(0.6))),
+          const SizedBox(height: 6),
+        ],
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8, vertical: compact ? 4 : 6),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                onTap: value > min ? () { HapticFeedback.selectionClick(); onChanged(value - 1); } : null,
+                child: Container(
+                  width: compact ? 24 : 32,
+                  height: compact ? 24 : 32,
+                  decoration: BoxDecoration(
+                    color: value > min ? accentColor.withOpacity(0.15) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.remove, size: compact ? 16 : 18, color: value > min ? accentColor : context.communityPostContent.withOpacity(0.3)),
+                ),
+              ),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: compact ? 14 : 16,
+                  fontWeight: FontWeight.w600,
+                  color: context.communityPostContent,
+                ),
+              ),
+              GestureDetector(
+                onTap: value < max ? () { HapticFeedback.selectionClick(); onChanged(value + 1); } : null,
+                child: Container(
+                  width: compact ? 24 : 32,
+                  height: compact ? 24 : 32,
+                  decoration: BoxDecoration(
+                    color: value < max ? accentColor.withOpacity(0.15) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.add, size: compact ? 16 : 18, color: value < max ? accentColor : context.communityPostContent.withOpacity(0.3)),
                 ),
               ),
             ],
@@ -512,135 +1217,88 @@ class _DailyLogPageState extends State<DailyLogPage> {
     );
   }
 
-  Widget _buildLogForm() {
-    return SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildAddButton(String label, VoidCallback onPressed, bool isDark) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: accentColor.withOpacity(0.5), style: BorderStyle.solid),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Travel & Transport Section
-            _buildSectionTitle('Travel & Transport'),
-            const SizedBox(height: 16),
-
-            _buildIconRow(Icons.timeline, 'Distance Traveled'),
-            const SizedBox(height: 12),
-            _buildDistanceButtons(),
-            const SizedBox(height: 20),
-
-            _buildIconRow(Icons.directions_car, 'Mode of Transport'),
-            const SizedBox(height: 12),
-            _buildDropdown(
-              value: selectedTransportMode,
-              items: transportModes,
-              labels: transportModes.map((e) => e.toUpperCase()).toList(),
-              onChanged:
-                  (value) => setState(() => selectedTransportMode = value!),
-              hint: 'Select Mode',
-            ),
-
-            const SizedBox(height: 32),
-
-            // Meals & Food Section
-            _buildSectionTitle('Meals & Food'),
-            const SizedBox(height: 16),
-
-            _buildIconRow(Icons.restaurant, 'Total Meals'),
-            const SizedBox(height: 12),
-            _buildTextField(totalMealsController, '1-6'),
-
-            const SizedBox(height: 20),
-
-            _buildIconRow(Icons.food_bank, 'Meals with Meat'),
-            const SizedBox(height: 12),
-            _buildTextField(mealsWithMeatController, '0-Total Meals'),
-
-            const SizedBox(height: 20),
-
-            _buildIconRow(Icons.shopping_basket, 'Eat Outside/Order'),
-            const SizedBox(height: 12),
-            _buildSwitchRow('Did you eat outside or order food?', ateOutside, (
-              value,
-            ) {
-              setState(() => ateOutside = value);
-            }),
-
-            const SizedBox(height: 32),
-
-            // Energy & Appliance Use Section
-            _buildSectionTitle('Energy & Appliance Use'),
-            const SizedBox(height: 16),
-
-            _buildIconRow(Icons.ac_unit, 'AC Usage'),
-            const SizedBox(height: 12),
-            _buildACButtons(),
-
-            const SizedBox(height: 20),
-
-            _buildIconRow(Icons.electrical_services, 'High-Power Appliances'),
-            const SizedBox(height: 12),
-            _buildApplianceCheckboxes(),
-
-            const SizedBox(height: 40),
-
-            // Submit Button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: isLoading ? null : _submitLog,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(
-                    0xFF4CAF50,
-                  ), // AppColors.signUpWithEmailButtonColor
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                ),
-                child:
-                    isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : Text(
-                          'Submit Log',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white,
-                          ),
-                        ),
+            Icon(Icons.add_rounded, size: 20, color: accentColor),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: accentColor,
               ),
             ),
-            const SizedBox(height: 20),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton(bool isDark) {
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : _submitLog,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: accentColor,
+          foregroundColor: isDark ? Colors.black : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          elevation: 0,
+        ),
+        child: isLoading
+            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            : const Text(
+                'Submit Daily Log',
+                style: TextStyle(fontFamily: 'Lexend', fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+      ),
     );
   }
 
   Future<void> _submitLog() async {
-    if (!_validateForm()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all required fields')),
-      );
-      return;
-    }
-
     setState(() => isLoading = true);
 
     try {
       final now = DateTime.now();
-      final dateString =
-          "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final dateString = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
 
+      // Build v2 request body
       final requestBody = {
         "date": dateString,
-        "totalDistanceTraveled": selectedDistance,
-        "primaryTransportMode": selectedTransportMode,
-        "totalMealsToday": int.parse(totalMealsController.text),
-        "mealsWithMeat": int.parse(mealsWithMeatController.text),
-        "ateOutsideOrOrdered": ateOutside,
-        "acUsageHours": selectedAcUsage,
-        "highPowerAppliances": selectedAppliances,
-        "aiTipId": "tip_123_save_energy",
+        "trips": trips.where((t) => (t['mode'] as String).isNotEmpty && (t['distance_km'] as num) > 0).toList(),
+        "electricity": {
+          "overallLevel": electricityLevel,
+          if (acHours > 0) "ac": {"hours": acHours, "sizeTon": acSizeTon, "seer": acSeer},
+          if (washCycles > 0 || dishwasherCycles > 0 || dryerHeatPumpCycles > 0 || dryerVentedCycles > 0)
+            "appliances": {
+              "washCycles": washCycles,
+              "dishwasherCycles": dishwasherCycles,
+              "dryerHeatPump": dryerHeatPumpCycles,
+              "dryerVented": dryerVentedCycles,
+            },
+        },
+        if (hasHomeFuels && homeFuels.isNotEmpty) "homeFuels": homeFuels,
+        "meals": {
+          "count": mealsToday,
+          if (dietDifferentToday && dietOverride != null) "dietOverride": dietOverride,
+        },
+        if (flights.isNotEmpty) "flights": flights,
+        if (hotels.isNotEmpty) "hotels": hotels,
+        "water": {"level": waterLevel},
       };
 
       final accessToken = await TokenManager.getValidAccessToken();
@@ -659,9 +1317,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
-        debugPrint(requestBody.toString());
-        
-        // Safely convert breakdown data to Map<String, double>
+
         final Map<String, double> breakdownData = {};
         if (responseData['breakdown'] is Map) {
           final breakdown = responseData['breakdown'] as Map;
@@ -669,25 +1325,18 @@ class _DailyLogPageState extends State<DailyLogPage> {
             breakdownData[key.toString()] = (value as num).toDouble();
           });
         }
-        
+
         await CarbonFootprintData.updateData(
           (responseData['carbonFootprint'] as num).toDouble(),
           breakdownData,
         );
 
-        // Update EcoPoints from gamification response
         if (mounted && responseData['gamification'] != null) {
           context.read<EcoPointsProvider>().updateFromApiResponse(responseData);
         }
 
-        if (!mounted) {
-          return;
-        }
-
-        // Clear cache and refresh to show submitted state
         WeeklySummaryService.clearCache();
         await _checkTodaySubmission();
-
       } else {
         throw Exception('Failed to submit log: ${response.statusCode}');
       }
@@ -698,288 +1347,14 @@ class _DailyLogPageState extends State<DailyLogPage> {
         );
       }
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        color: context.communityPostContent,
-      ),
-    );
-  }
-
-  Widget _buildIconRow(IconData icon, String title) {
-    return Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE8F2EB),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, color: Colors.black, size: 20),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            fontSize: 16,
-            color: context.communityPostContent,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDistanceButtons() {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 8,
-      children: List.generate(distanceOptions.length, (index) {
-        final isSelected = selectedDistance == distanceOptions[index];
-        return GestureDetector(
-          onTap:
-              () => setState(() => selectedDistance = distanceOptions[index]),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color:
-                  isSelected
-                      ? context.communityPostContent.withAlpha(50)
-                      : Colors.transparent,
-              border: Border.all(
-                color: context.communityPostContent.withAlpha(150),
-                width: 1,
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              distanceLabels[index],
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 14,
-                color: context.communityPostContent,
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _buildACButtons() {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 8,
-      children: List.generate(acUsageOptions.length, (index) {
-        final isSelected = selectedAcUsage == acUsageOptions[index];
-        return GestureDetector(
-          onTap: () => setState(() => selectedAcUsage = acUsageOptions[index]),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color:
-                  isSelected
-                      ? context.communityPostContent.withAlpha(50)
-                      : Colors.transparent,
-              border: Border.all(
-                color: context.communityPostContent.withAlpha(150),
-                width: 1,
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              acUsageLabels[index],
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 14,
-                color: context.communityPostContent,
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _buildApplianceCheckboxes() {
-    return Column(
-      children: List.generate(appliances.length, (index) {
-        final appliance = appliances[index];
-        final isSelected = selectedAppliances.contains(appliance);
-
-        return CheckboxListTile(
-          value: isSelected,
-          onChanged: (value) {
-            setState(() {
-              if (appliance == 'none') {
-                if (value == true) {
-                  selectedAppliances.clear();
-                  selectedAppliances.add('none');
-                } else {
-                  selectedAppliances.remove('none');
-                }
-              } else {
-                selectedAppliances.remove('none');
-                if (value == true) {
-                  selectedAppliances.add(appliance);
-                } else {
-                  selectedAppliances.remove(appliance);
-                }
-              }
-            });
-          },
-          title: Text(
-            applianceLabels[index],
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              color: context.communityPostContent,
-            ),
-          ),
-          checkColor: Colors.white,
-          activeColor: context.communityPostContent,
-          contentPadding: EdgeInsets.zero,
-        );
-      }),
-    );
-  }
-
-  Widget _buildTextField(TextEditingController controller, String placeholder) {
-    return TextField(
-      controller: controller,
-      keyboardType: TextInputType.number,
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        color: context.communityPostContent,
-      ),
-      decoration: InputDecoration(
-        hintText: placeholder,
-        hintStyle: TextStyle(
-          fontFamily: 'Lexend',
-          color: context.communityPostContent.withAlpha(150),
-        ),
-        filled: true,
-        fillColor: context.dashboardBackground,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: context.communityPostContent.withAlpha(150),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: context.communityPostContent.withAlpha(150),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdown({
-    required String value,
-    required List<String> items,
-    required List<String> labels,
-    required Function(String?) onChanged,
-    required String hint,
-  }) {
-    return DropdownButtonFormField<String>(
-      value: value.isEmpty ? null : value,
-      items: List.generate(items.length, (index) {
-        return DropdownMenuItem(
-          value: items[index],
-          child: Text(
-            labels[index],
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              color: context.communityPostContent,
-            ),
-          ),
-        );
-      }),
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(
-          fontFamily: 'Lexend',
-          color: context.communityPostContent.withAlpha(150),
-        ),
-        filled: true,
-        fillColor: context.dashboardBackground,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: context.communityPostContent.withAlpha(150),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(
-            color: context.communityPostContent.withAlpha(150),
-          ),
-        ),
-      ),
-      dropdownColor: context.dashboardBackground,
-      style: TextStyle(
-        fontFamily: 'Lexend',
-        color: context.communityPostContent,
-      ),
-    );
-  }
-
-  Widget _buildSwitchRow(String question, bool value, Function(bool) onToggle) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Text(
-            question,
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              fontSize: 14,
-              color: context.communityPostContent,
-            ),
-          ),
-        ),
-        FlutterSwitch(
-          value: value,
-          onToggle: onToggle,
-          width: 50,
-          height: 30,
-          toggleSize: 26,
-          activeColor: context.switchActiveColor,
-          inactiveColor: context.switchInactiveColor,
-          activeToggleColor: Colors.white,
-          inactiveToggleColor: Colors.white,
-          borderRadius: 15,
-          padding: 2,
-          duration: const Duration(milliseconds: 200),
-        ),
-      ],
-    );
-  }
-
-  bool _validateForm() {
-    return selectedDistance.isNotEmpty &&
-        selectedTransportMode.isNotEmpty &&
-        totalMealsController.text.isNotEmpty &&
-        mealsWithMeatController.text.isNotEmpty &&
-        selectedAcUsage.isNotEmpty;
-        // selectedScreenTime.isNotEmpty;
   }
 
   @override
   void dispose() {
-    totalMealsController.dispose();
-    mealsWithMeatController.dispose();
     super.dispose();
   }
 }
