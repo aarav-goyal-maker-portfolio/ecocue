@@ -1,4 +1,5 @@
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/services/api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -2590,6 +2591,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         // Extract breakdown values from carbonData (new structure)
         final breakdown = carbonData['breakdown'] ?? carbonData;
 
+        // Fetch user profile to get country
+        String userCountry = 'India'; // Default
+        try {
+          final userProfile = await ApiService.getUserProfile();
+          if (userProfile != null && userProfile['country'] != null) {
+            userCountry = userProfile['country'];
+          }
+        } catch (e) {
+          // Use default country if fetch fails
+        }
+
         if (mounted) {
           context.go(
             '/carbon-footprint-result/${totalFootprint.toDouble()}',
@@ -2600,6 +2612,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               'flights': breakdown['flights'],
               'food': breakdown['food'],
               'lifestyle': breakdown['lifestyle'],
+              'country': userCountry,
             },
           );
         }

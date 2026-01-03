@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:ecohealth/constants/country_co2e_averages.dart';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 
@@ -15,6 +16,7 @@ class CarbonFootprintResultPage extends StatefulWidget {
   final double? flightsCarbon;
   final double? foodCarbon;
   final double? lifestyleCarbon;
+  final String? country;
 
   const CarbonFootprintResultPage({
     super.key,
@@ -25,6 +27,7 @@ class CarbonFootprintResultPage extends StatefulWidget {
     this.flightsCarbon,
     this.foodCarbon,
     this.lifestyleCarbon,
+    this.country,
   });
 
   @override
@@ -111,57 +114,69 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
     return value;
   }
 
+  double get _countryAverage {
+    return CountryCO2eAverages.getAverageForCountry(widget.country);
+  }
+
+  bool get _hasCountryData {
+    return CountryCO2eAverages.hasCountry(widget.country);
+  }
+
   String _getFootprintLevel(double value) {
-    if (value < 20) return 'Excellent';
-    if (value < 35) return 'Good';
-    if (value < 50) return 'Average';
-    if (value < 70) return 'High';
-    return 'Very High';
+    // Compare against country average (or global if no country data)
+    final average = _countryAverage;
+    if (value < average) {
+      return 'Below Average';
+    } else {
+      return 'Above Average';
+    }
   }
 
   String _getFootprintEmoji(double value) {
-    if (value < 20) return '🌱';
-    if (value < 35) return '🌿';
-    if (value < 50) return '🌳';
-    if (value < 70) return '🌫️';
+    final average = _countryAverage;
+    if (value < average * 0.5) return '🌱';
+    if (value < average * 0.8) return '🌿';
+    if (value < average) return '🌳';
+    if (value < average * 1.3) return '🌫️';
     return '⚠️';
   }
 
   String _getFootprintSummary(double value) {
-    final level = _getFootprintLevel(value);
-    switch (level) {
-      case 'Excellent':
-        return 'Outstanding! You\'re leading the way in sustainable living.';
-      case 'Good':
-        return 'Great job! You\'re below the global average.';
-      case 'Average':
-        return 'You\'re around the global average—small changes go far.';
-      case 'High':
-        return 'There\'s room to improve—let\'s find easy wins.';
-      default:
-        return 'Let\'s work together to reduce your impact.';
+    final average = _countryAverage;
+    final countryName = _hasCountryData ? widget.country! : 'global';
+
+    if (value < average * 0.5) {
+      return 'Outstanding! You\'re well below the $countryName average.';
+    } else if (value < average) {
+      return 'Great job! You\'re below the $countryName average.';
+    } else if (value < average * 1.3) {
+      return 'You\'re slightly above the $countryName average—small changes can help.';
+    } else {
+      return 'There\'s room to improve—let\'s find easy wins together.';
     }
   }
 
   Color _getFootprintColor(double value) {
-    if (value < 20) return const Color(0xFF00C853);
-    if (value < 35) return const Color(0xFF69F0AE);
-    if (value < 50) return const Color(0xFFFFD600);
-    if (value < 70) return const Color(0xFFFF9100);
+    final average = _countryAverage;
+    if (value < average * 0.5) return const Color(0xFF00C853);
+    if (value < average * 0.8) return const Color(0xFF69F0AE);
+    if (value < average) return const Color(0xFF8BC34A);
+    if (value < average * 1.3) return const Color(0xFFFF9100);
     return const Color(0xFFFF5252);
   }
 
   IconData _getFootprintIcon(double value) {
-    if (value < 20) return Icons.eco_rounded;
-    if (value < 35) return Icons.park_rounded;
-    if (value < 50) return Icons.wb_sunny_rounded;
-    if (value < 70) return Icons.cloud_rounded;
+    final average = _countryAverage;
+    if (value < average * 0.5) return Icons.eco_rounded;
+    if (value < average * 0.8) return Icons.park_rounded;
+    if (value < average) return Icons.wb_sunny_rounded;
+    if (value < average * 1.3) return Icons.cloud_rounded;
     return Icons.warning_amber_rounded;
   }
 
   double _getComparisonPercentage(double value) {
-    const globalAverage = 33.0;
-    return ((globalAverage - value) / globalAverage * 100).clamp(-100, 100);
+    final average = _countryAverage;
+    return ((average - value) / average * 100).clamp(-100, 100);
   }
 
   Future<void> _shareResultsCard() async {
@@ -367,6 +382,9 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                             countAnimation: _countAnimation,
                             pulseAnimation: _pulseController,
                             comparisonPercent: comparisonPercent,
+                            countryAverage: _countryAverage,
+                            countryName: widget.country,
+                            hasCountryData: _hasCountryData,
                           ),
                         )
                             .animate(controller: _entryController)
@@ -536,6 +554,9 @@ class _ShareableResultCard extends StatelessWidget {
   final Animation<double> countAnimation;
   final Animation<double> pulseAnimation;
   final double comparisonPercent;
+  final double countryAverage;
+  final String? countryName;
+  final bool hasCountryData;
 
   const _ShareableResultCard({
     required this.isDark,
@@ -548,6 +569,9 @@ class _ShareableResultCard extends StatelessWidget {
     required this.countAnimation,
     required this.pulseAnimation,
     required this.comparisonPercent,
+    required this.countryAverage,
+    this.countryName,
+    required this.hasCountryData,
   });
 
   @override
@@ -811,6 +835,21 @@ class _ShareableResultCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              // Country average marker (if available)
+                              if (hasCountryData)
+                                Positioned(
+                                  left: (countryAverage / 80.0).clamp(0.0, 1.0) *
+                                      (MediaQuery.of(context).size.width - 96),
+                                  top: -4,
+                                  child: Container(
+                                    width: 3,
+                                    height: 20,
+                                    decoration: BoxDecoration(
+                                      color: accentGreen,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                ),
                               // Global average marker
                               Positioned(
                                 left: (globalAverage / 80.0).clamp(0.0, 1.0) *
@@ -828,6 +867,32 @@ class _ShareableResultCard extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 10),
+                          // Country average row (if available)
+                          if (hasCountryData) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_rounded,
+                                  size: 16,
+                                  color: accentGreen,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    '$countryName average: ~${countryAverage.toStringAsFixed(1)} kg/day',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: accentGreen,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                          ],
+                          // Global average row
                           Row(
                             children: [
                               Icon(

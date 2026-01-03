@@ -9,6 +9,7 @@
     "seed:challenges": "node scripts/seedChallenges.js",
     "seed:onboarding": "node src/scripts/seedOnboardingData.js",
     "import:emission-factors": "node src/scripts/importExcelToFirebase.js",
+    "import:country-co2e": "node src/scripts/importCountryCO2eAverages.js",
     "tips:generate": "node scripts/dailyTipsMaintenance.js generate",
     "tips:maintenance": "node scripts/dailyTipsMaintenance.js maintenance",
     "tips:health": "node scripts/dailyTipsMaintenance.js health",
