@@ -70,15 +70,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
     }
   }
 
-  int _getDayNumber(String dateString) {
-    try {
-      final parts = dateString.split('-');
-      return int.parse(parts[2]);
-    } catch (e) {
-      return 0;
-    }
-  }
-
   String _getMonthYear(String dateString) {
     try {
       final parts = dateString.split('-');
@@ -121,16 +112,8 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
             color: context.communityPostContent,
           ),
         ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add_circle_outline, color: _accentColor),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              context.push('/daily-log');
-            },
-            tooltip: 'New Log',
-          ),
-        ],
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -381,86 +364,76 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
           children: [
             Row(
               children: [
-                // Date circle
+                // Footprint circle - prominent display
                 Container(
-                  width: 52,
-                  height: 52,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    color: _accentColor.withAlpha(30),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [_accentColor, _accentColor.withAlpha(180)],
+                    ),
                     shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _accentColor.withAlpha(60),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Center(
-                    child: Text(
-                      '${_getDayNumber(log.date)}',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: _accentColor,
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          log.calculatedDailyCarbonFootprint.toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const Text(
+                          'kg',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
 
                 const SizedBox(width: 16),
 
-                // Date and carbon footprint
+                // Date and details
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _formatDate(log.date),
-                              style: TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: context.communityPostContent,
-                              ),
-                            ),
-                          ),
-                          // V2 badge
-                          if (isV2)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: _accentColor.withAlpha(30),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                'v2',
-                                style: TextStyle(
-                                  fontFamily: 'Lexend',
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: _accentColor,
-                                ),
-                              ),
-                            ),
-                        ],
+                      Text(
+                        _formatDate(log.date),
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: context.communityPostContent,
+                        ),
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.eco_rounded,
-                            size: 16,
-                            color: _accentColor,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${log.calculatedDailyCarbonFootprint.toStringAsFixed(1)} kg CO₂',
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: context.communityPostContent,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'CO₂ emissions for this day',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 12,
+                          color: context.communityPostContent.withAlpha(140),
+                        ),
                       ),
                     ],
                   ),
