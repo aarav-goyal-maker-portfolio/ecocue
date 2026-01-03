@@ -603,7 +603,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final percentageChange = hasValidData
         ? ((averageDailyFootprint - _baselineFootprint!) / _baselineFootprint! * 100)
         : 0.0;
-    final isPositive = percentageChange >= 0;
 
     // Calculate max Y value
     double maxY = spots.isNotEmpty
@@ -687,33 +686,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // Only show percentage change if we have daily log data
             if (hasValidData) ...[
               const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: (isPositive ? Colors.red : context.postLikedColor)
-                      .withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isPositive ? Icons.arrow_upward : Icons.arrow_downward,
-                      size: 14,
-                      color: isPositive ? Colors.red : context.postLikedColor,
+              Builder(
+                builder: (context) {
+                  // Determine color and icon based on change direction
+                  // Increased footprint = bad = red
+                  // Decreased footprint = good = green
+                  // No change = neutral = grey
+                  final Color indicatorColor;
+                  final IconData indicatorIcon;
+
+                  if (percentageChange > 0) {
+                    // Footprint increased - bad
+                    indicatorColor = Colors.red;
+                    indicatorIcon = Icons.arrow_upward;
+                  } else if (percentageChange < 0) {
+                    // Footprint decreased - good
+                    indicatorColor = context.postLikedColor;
+                    indicatorIcon = Icons.arrow_downward;
+                  } else {
+                    // No change - neutral
+                    indicatorColor = Colors.grey;
+                    indicatorIcon = Icons.remove;
+                  }
+
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: indicatorColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${percentageChange.abs().toStringAsFixed(1)}%',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isPositive ? Colors.red : context.postLikedColor,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          indicatorIcon,
+                          size: 14,
+                          color: indicatorColor,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${percentageChange.abs().toStringAsFixed(1)}%',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: indicatorColor,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
             ],
           ],

@@ -309,82 +309,90 @@ class _DailyLogPageState extends State<DailyLogPage> {
   }
 
   Widget _buildSubmittedState() {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          const SizedBox(height: 16),
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [accentColor, accentColor.withOpacity(0.7)],
-              ),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: accentColor.withOpacity(0.3),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight - 48, // Account for padding
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [accentColor, accentColor.withOpacity(0.7)],
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: accentColor.withOpacity(0.3),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 36),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  "Today's log submitted!",
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: this.context.communityPostContent,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Check back tomorrow to log your next day',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 14,
+                    color: this.context.communityPostContent.withOpacity(0.7),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (_todayLog != null) _buildTodayFootprintCard(),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    onPressed: () => this.context.push('/daily-log-history'),
+                    icon: const Icon(Icons.history_rounded, size: 20),
+                    label: const Text(
+                      'View Previous Logs',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: this.context.communityPostContent,
+                      foregroundColor: this.context.dashboardBackground,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      elevation: 0,
+                    ),
+                  ),
                 ),
               ],
             ),
-            child: const Icon(Icons.check_rounded, color: Colors.white, size: 36),
           ),
-          const SizedBox(height: 16),
-          Text(
-            "Today's log submitted!",
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: context.communityPostContent,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Check back tomorrow to log your next day',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              fontSize: 14,
-              color: context.communityPostContent.withOpacity(0.7),
-            ),
-          ),
-          const SizedBox(height: 20),
-          if (_todayLog != null) _buildTodayFootprintCard(),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton.icon(
-              onPressed: () => context.push('/daily-log-history'),
-              icon: const Icon(Icons.history_rounded, size: 20),
-              label: const Text(
-                'View Previous Logs',
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.communityPostContent,
-                foregroundColor: context.dashboardBackground,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 0,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+        );
+      },
     );
   }
 
