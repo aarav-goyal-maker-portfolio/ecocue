@@ -68,20 +68,47 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  /// Load notification preferences from backend
+  /// Load notification preferences from cache first, then refresh from backend
   Future<void> _loadNotificationPreferences() async {
     try {
-      setState(() => _prefsLoading = true);
-      final prefs = await ApiService.getNotificationPreferences();
-      if (prefs != null && mounted) {
+      final prefs = await SharedPreferences.getInstance();
+
+      // First, load from cache immediately (no loading spinner!)
+      final cachedDailyLog = prefs.getBool('pref_dailyLogReminders');
+      final cachedChallengeUpdates = prefs.getBool('pref_challengeUpdates');
+      final cachedMilestones = prefs.getBool('pref_gamificationMilestones');
+
+      if (cachedDailyLog != null || cachedChallengeUpdates != null || cachedMilestones != null) {
+        // We have cached values - use them immediately, no loading state
+        if (mounted) {
+          setState(() {
+            _dailyLogReminders = cachedDailyLog ?? true;
+            _challengeUpdates = cachedChallengeUpdates ?? true;
+            _gamificationMilestones = cachedMilestones ?? true;
+            _prefsLoading = false;
+          });
+        }
+      } else {
+        // No cache - show loading while we fetch
+        setState(() => _prefsLoading = true);
+      }
+
+      // Fetch fresh data from API in background
+      final apiPrefs = await ApiService.getNotificationPreferences();
+      if (apiPrefs != null && mounted) {
         setState(() {
-          _dailyLogReminders = prefs['dailyLogReminders'] ?? true;
-          _challengeUpdates = prefs['challengeUpdates'] ?? true;
-          _gamificationMilestones = prefs['gamificationMilestones'] ?? true;
+          _dailyLogReminders = apiPrefs['dailyLogReminders'] ?? true;
+          _challengeUpdates = apiPrefs['challengeUpdates'] ?? true;
+          _gamificationMilestones = apiPrefs['gamificationMilestones'] ?? true;
           _prefsLoading = false;
         });
+
+        // Cache the fresh values
+        await prefs.setBool('pref_dailyLogReminders', _dailyLogReminders);
+        await prefs.setBool('pref_challengeUpdates', _challengeUpdates);
+        await prefs.setBool('pref_gamificationMilestones', _gamificationMilestones);
       } else {
-        setState(() => _prefsLoading = false);
+        if (mounted) setState(() => _prefsLoading = false);
       }
     } catch (e) {
       if (mounted) setState(() => _prefsLoading = false);
@@ -105,6 +132,10 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     });
 
+    // Update cache immediately for instant loading next time
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('pref_$key', value);
+
     try {
       final success = await ApiService.updateNotificationPreferences({key: value});
       if (!success && mounted) {
@@ -122,12 +153,16 @@ class _SettingsPageState extends State<SettingsPage> {
               break;
           }
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to update preference', style: TextStyle(fontFamily: 'Lexend')),
-            backgroundColor: Colors.red,
-          ),
-        );
+        // Revert cache too
+        await prefs.setBool('pref_$key', !value);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to update preference', style: TextStyle(fontFamily: 'Lexend')),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     } catch (e) {
       // Revert on error
@@ -145,6 +180,8 @@ class _SettingsPageState extends State<SettingsPage> {
               break;
           }
         });
+        // Revert cache too
+        await prefs.setBool('pref_$key', !value);
       }
     }
   }

@@ -289,10 +289,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
           surfaceTintColor: Colors.transparent,
           centerTitle: true,
           automaticallyImplyLeading: false,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back, color: context.communityPostContent),
-            onPressed: () => context.pop(),
-          ),
           title: Text(
             'Daily Log - ${_formatDateForTitle(now)}',
             style: TextStyle(
