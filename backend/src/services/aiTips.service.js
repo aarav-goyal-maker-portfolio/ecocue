@@ -25,7 +25,6 @@ class AITipsService {
         .get();
 
       if (!existingTipsQuery.empty) {
-        console.log("Tips already generated for today");
         return { success: true, message: "Tips already exist for today" };
       }
 
@@ -49,7 +48,6 @@ class AITipsService {
 
       await batch.commit();
 
-      console.log(`Generated and stored ${tipsArray.length} tips for ${today}`);
       return {
         success: true,
         message: `Generated ${tipsArray.length} new tips for today`,
@@ -397,7 +395,6 @@ IMPORTANT:
 
       if (!oldTipsSnapshot.empty) {
         await batch.commit();
-        console.log(`Deleted ${oldTipsSnapshot.docs.length} old tip pools`);
       }
 
       return { success: true, deletedCount: oldTipsSnapshot.docs.length };

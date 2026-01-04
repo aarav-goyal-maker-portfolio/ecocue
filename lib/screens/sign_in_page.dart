@@ -4,8 +4,8 @@ import 'dart:ui';
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -431,7 +431,7 @@ class _SignInPageState extends State<SignInPage>
     try {
       String? fcmToken;
       try {
-        fcmToken = await FirebaseMessaging.instance.getToken();
+        fcmToken = await NotificationService.getToken();
       } catch (_) {
         fcmToken = null;
       }

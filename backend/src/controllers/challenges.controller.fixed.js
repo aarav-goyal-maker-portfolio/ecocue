@@ -5,14 +5,6 @@ const db = getFirestore();
 
 export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
   try {
-    console.log("\n🎯 CHALLENGE PROGRESS UPDATE START");
-    console.log("User ID:", uid);
-    console.log("Daily Log Date:", dailyLogData.date);
-    console.log(
-      "Daily Log Answers:",
-      JSON.stringify(dailyLogData.dailyLogAnswers, null, 2)
-    );
-
     // Get all active challenges for the user
     const challengesSnapshot = await db
       .collection("users")
@@ -22,7 +14,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
       .get();
 
     if (challengesSnapshot.empty) {
-      console.log("⚠️ No active challenges found for user");
       return { success: true, updatesCount: 0 };
     }
 
@@ -40,10 +31,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
       // Use challengeType as fallback if type is undefined
       const actualType = type || challengeType || "lifestyle";
 
-      console.log(`\n🏆 Processing Challenge: ${challengeId} (${actualType})`);
-      console.log(`📋 Criteria:`, criteria);
-      console.log(`📦 Full Challenge Data:`, challengeData);
-
       let criteriaMetToday = false;
 
       // LIFESTYLE CHALLENGES - Simplified Logic
@@ -53,17 +40,13 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
         challengeId.includes("carbon_negative") ||
         challengeId.includes("influence")
       ) {
-        console.log("🌍 Processing LIFESTYLE challenge...");
-
         // For Daily Logging challenges
         if (criteria.dailyLogging && dailyLogData.date) {
-          console.log("✅ DAILY LOGGING CRITERIA MET");
           criteriaMetToday = true;
         }
 
         // Fallback: Any daily log submission for lifestyle counts
         if (!criteriaMetToday && dailyLogData.date) {
-          console.log("✅ FALLBACK: Daily log exists for lifestyle challenge");
           criteriaMetToday = true;
         }
       }
@@ -74,15 +57,12 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
         challengeId.includes("meat") ||
         challengeId.includes("plant")
       ) {
-        console.log("🍽️ Processing DIET challenge...");
-
         const dietAnswers = dailyLogData.dailyLogAnswers?.diet;
         if (dietAnswers) {
           const { mealsWithMeat, totalMealsToday } = dietAnswers;
 
           // For vegan challenges
           if (criteria.dietInput === "vegan" && mealsWithMeat === 0) {
-            console.log("✅ VEGAN CRITERIA MET: No meat meals");
             criteriaMetToday = true;
           }
 
@@ -94,9 +74,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
               parseInt(criteria.meatPercentage.replace(/\D/g, "")) || 50;
 
             if (actualMeatPercentage <= targetMeatPercentage) {
-              console.log(
-                `✅ MEAT REDUCTION MET: ${actualMeatPercentage}% <= ${targetMeatPercentage}%`
-              );
               criteriaMetToday = true;
             }
           }
@@ -110,8 +87,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
         challengeId.includes("car") ||
         challengeId.includes("public")
       ) {
-        console.log("🚗 Processing TRANSPORT challenge...");
-
         const transportAnswers = dailyLogData.dailyLogAnswers?.transport;
         if (transportAnswers) {
           const { primaryTransportMode } = transportAnswers;
@@ -120,7 +95,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
             criteria.transportInput === "public" &&
             ["metro", "bus", "walking", "bike"].includes(primaryTransportMode)
           ) {
-            console.log("✅ PUBLIC TRANSPORT CRITERIA MET");
             criteriaMetToday = true;
           }
 
@@ -128,7 +102,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
             criteria.transportInput === "cycling" &&
             ["bike", "walking"].includes(primaryTransportMode)
           ) {
-            console.log("✅ CYCLING CRITERIA MET");
             criteriaMetToday = true;
           }
         }
@@ -140,8 +113,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
         challengeId.includes("energy") ||
         challengeId.includes("ac")
       ) {
-        console.log("⚡ Processing ELECTRICITY challenge...");
-
         const electricityAnswers = dailyLogData.dailyLogAnswers?.electricity;
         if (electricityAnswers) {
           const { acUsageHours, highPowerAppliances } = electricityAnswers;
@@ -157,7 +128,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
             const actualHours = acHourMapping[acUsageHours] || 0;
 
             if (actualHours <= criteria.airConditionerUsage) {
-              console.log("✅ AC USAGE CRITERIA MET");
               criteriaMetToday = true;
             }
           }
@@ -170,7 +140,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
             const unpluggedCount = Math.max(0, 5 - appliances.length); // Assume 5 total appliances
 
             if (unpluggedCount >= criteria.unpluggedAppliances) {
-              console.log("✅ UNPLUGGED APPLIANCES CRITERIA MET");
               criteriaMetToday = true;
             }
           }
@@ -186,9 +155,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
         let targetProgress = challengeData.duration;
 
         if (!targetProgress) {
-          console.log(
-            "⚠️ Duration not found in user challenge data, fetching from main challenge..."
-          );
           try {
             const mainChallengeDoc = await db
               .collection("challenges")
@@ -197,15 +163,9 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
             if (mainChallengeDoc.exists) {
               const mainChallengeData = mainChallengeDoc.data();
               targetProgress = mainChallengeData.duration;
-              console.log(
-                `✅ Found duration in main challenge: ${targetProgress}`
-              );
             }
           } catch (error) {
-            console.log(
-              "❌ Error fetching main challenge data:",
-              error.message
-            );
+            // Error fetching main challenge data
           }
         }
 
@@ -223,16 +183,9 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
           targetProgress =
             defaultDurations[challengeId] ||
             (actualType === "lifestyle" ? 7 : 1);
-          console.log(`⚠️ Using fallback duration: ${targetProgress}`);
         }
 
         const isCompleted = newProgress >= targetProgress;
-
-        console.log(
-          `📊 Progress Info: Current=${currentProgress}, New=${newProgress}, Target=${targetProgress}, Duration=${
-            challengeData.duration || "fetched from main challenge"
-          }`
-        );
 
         const updateData = {
           progress: newProgress,
@@ -245,11 +198,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
           updateData.completedAt = new Date();
           updateData.pointsEarned = pointsAwarded;
           updateData.badgeEarned = badgeAwarded;
-          console.log("🎉 CHALLENGE COMPLETED!");
-        } else {
-          console.log(
-            `🔄 Challenge in progress: ${newProgress}/${targetProgress} days`
-          );
         }
 
         await db
@@ -258,8 +206,6 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
           .collection("challenges")
           .doc(challengeId)
           .update(updateData);
-
-        console.log(`📈 PROGRESS UPDATED: ${newProgress}/${targetProgress}`);
 
         // Update gamification if completed
         if (isCompleted) {
@@ -294,17 +240,13 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
               updatedAt: new Date(),
             });
           }
-          console.log("🎮 Gamification updated");
         }
-      } else {
-        console.log("❌ CRITERIA NOT MET");
       }
     }
 
-    console.log("✅ CHALLENGE PROGRESS UPDATE COMPLETE");
     return { success: true };
   } catch (err) {
-    console.error("❌ Error updating challenge progress:", err);
+    console.error("Error updating challenge progress:", err);
     return { success: false, error: err.message };
   }
 };

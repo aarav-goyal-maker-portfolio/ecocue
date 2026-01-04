@@ -116,11 +116,6 @@ export const signup = async (req, res, next) => {
 
     // Default role to "user" if not provided, only allow "admin" for specific emails
     const userRole = role === "admin" && isAdminEmail(email) ? "admin" : "user";
-    console.log(
-      `🔑 Role assignment: requested="${role}", email="${email}", isAdminEmail="${isAdminEmail(
-        email
-      )}", finalRole="${userRole}"`
-    );
 
     // Generate unique referral code
     const referralCode = generateReferralCode(name, email);
@@ -255,10 +250,6 @@ const isAdminEmail = (email) => {
     "user1@example.com", // Added for testing
     "test@admin.com", // Add more test admin emails here
   ];
-  console.log(
-    `🔍 Checking if ${email} is admin email:`,
-    adminEmails.includes(email)
-  );
   return adminEmails.includes(email);
 };
 
@@ -407,12 +398,11 @@ export const login = async (req, res, next) => {
 
 export const extractEmailFromIdToken = (idToken) => {
   try {
-    const decoded = jwt.decode(idToken); // bina verify kiye decode karta hai
+    const decoded = jwt.decode(idToken);
     if (decoded && decoded.email) {
-      console.log("Decoded email from ID token:", decoded.email);
       return decoded.email;
     } else {
-      return null; // email nahi mila token me
+      return null;
     }
   } catch (err) {
     console.error("Failed to decode token:", err);
@@ -439,26 +429,19 @@ export const socialLogin = async (req, res, next) => {
     const usersRef = admin.firestore().collection("users");
     const userQuery = await usersRef.where("email", "==", email).limit(1).get();
 
-    console.log("Is userQuery empty?", userQuery.empty);
-    console.log("Google photoUrl:", photoUrl);
-    console.log("Google displayName:", displayName);
-
     let userDoc;
     let isNewUser = false;
 
     if (userQuery.empty) {
       isNewUser = true;
-      console.log("Creating new user with email:", email);
 
       // First, try to get existing Firebase Auth user (may exist from client-side sign-in)
       let firebaseUser;
       try {
         firebaseUser = await admin.auth().getUserByEmail(email);
-        console.log("Found existing Firebase Auth user:", firebaseUser.uid);
       } catch (authError) {
         // User doesn't exist in Firebase Auth, create new one
         if (authError.code === 'auth/user-not-found') {
-          console.log("Creating new Firebase Auth user");
           firebaseUser = await admin.auth().createUser({
             email,
             emailVerified: true,
@@ -482,7 +465,6 @@ export const socialLogin = async (req, res, next) => {
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 
-      console.log("Creating new user in Firestore:", newUser);
       await usersRef.doc(firebaseUser.uid).set(newUser);
       userDoc = newUser;
     } else {
@@ -496,7 +478,6 @@ export const socialLogin = async (req, res, next) => {
           lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
         userDoc.profilePictureUrl = photoUrl;
-        console.log("Updated user profile picture from Google");
       }
 
       // Update name from Google if user doesn't have one
@@ -506,7 +487,6 @@ export const socialLogin = async (req, res, next) => {
           lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
         userDoc.name = displayName;
-        console.log("Updated user name from Google");
       }
 
       // Update timezone if user doesn't have one set
@@ -516,7 +496,6 @@ export const socialLogin = async (req, res, next) => {
           lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
         userDoc.timezone = timezone;
-        console.log("Updated user timezone from device");
       }
     }
 
@@ -526,13 +505,6 @@ export const socialLogin = async (req, res, next) => {
       userDoc.gender &&
       userDoc.country
     );
-
-    console.log("Profile complete check:", {
-      name: userDoc.name,
-      gender: userDoc.gender,
-      country: userDoc.country,
-      profileComplete,
-    });
 
     const customToken = await admin.auth().createCustomToken(userDoc.uid);
 

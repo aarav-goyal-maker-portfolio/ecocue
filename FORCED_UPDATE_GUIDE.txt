@@ -135,10 +135,10 @@ This is useful when:
 ================================================================================
 
 The store URLs are defined in:
-File: lib/screens/helper_screens/update_required_page.dart (lines 13-16)
+File: lib/screens/helper_screens/update_required_page.dart (lines 12-15)
 
   static const String appStoreUrl =
-      'https://apps.apple.com/app/ecocue/id6670170604';
+      'https://apps.apple.com/us/app/ecocue/id6755603554';
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=com.ecocue.health';
 

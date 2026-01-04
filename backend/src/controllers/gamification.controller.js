@@ -284,10 +284,6 @@ export const updateGamificationAfterPost = async (uid) => {
       { merge: true }
     );
 
-    console.log(
-      `🎯 Community post gamification: +${pointsDelta} points, streak: ${newStreak}`
-    );
-
     return {
       ecoPoints: newEcoPoints,
       pointsDelta,
@@ -350,9 +346,6 @@ export const checkBrokenStreaks = async () => {
           updatedAt: new Date(),
         });
 
-        console.log(
-          `⚠️ Applied -${penalty} penalty to user (last log: ${lastDailyLogDate}, streak was: ${dailyLogStreak})`
-        );
         penalizedCount++;
       }
     }

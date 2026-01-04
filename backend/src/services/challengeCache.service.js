@@ -42,12 +42,9 @@ class ChallengeCacheService {
             cacheAge: Date.now() - cacheData.generatedAt.toMillis()
           };
         }
-        
-        console.log('🔄 Cache invalidated:', { isExpired, profileChanged, carbonFootprintChanged });
       }
 
       // Generate new challenges via Gemini API
-      console.log('🤖 Generating new personalized challenges via Gemini');
       return await this.generateAndCacheChallenges(userId, userProfile, carbonFootprint, currentProfileHash);
       
     } catch (error) {

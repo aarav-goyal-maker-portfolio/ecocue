@@ -287,9 +287,6 @@ export const updateEmailVerificationStatus = async (uid, emailVerified) => {
           : null,
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-    console.log(
-      `📧 Email verification status updated for ${uid}: ${emailVerified}`
-    );
     return true;
   } catch (error) {
     console.error("Error updating email verification status:", error);

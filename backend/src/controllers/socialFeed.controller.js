@@ -335,7 +335,6 @@ export const SplashPost = async (req, res) => {
       });
 
       await Promise.all(deletePromises);
-      console.log(`Deleted ${previousPosts.size} previous splash posts`);
     } catch (deleteError) {
       console.warn("Error deleting previous splash posts:", deleteError);
       // Continue with creating new post even if deletion fails
@@ -436,7 +435,6 @@ export const OnboardingPost = async (req, res) => {
       });
 
       await Promise.all(deletePromises);
-      console.log(`Deleted ${previousPosts.size} previous onboarding posts`);
     } catch (deleteError) {
       console.warn("Error deleting previous onboarding posts:", deleteError);
       // Continue with creating new post even if deletion fails
@@ -469,7 +467,6 @@ export const getSplashPosts = async (req, res) => {
     const snapshot = await query.get();
 
     if (snapshot.empty) {
-      console.log("No splash posts found");
       return res.status(200).json({
         success: true,
         message: "Splash posts retrieved successfully",
@@ -516,10 +513,6 @@ export const getSplashPosts = async (req, res) => {
     const hasMore = startIndex + pageLimit < allPosts.length;
     const lastPost = posts[posts.length - 1];
 
-    console.log(
-      `Fetched ${posts.length} splash posts from index ${startIndex}, total: ${allPosts.length}, hasMore: ${hasMore}`
-    );
-
     return res.status(200).json({
       success: true,
       message: "Splash posts retrieved successfully",
@@ -551,7 +544,6 @@ export const getOnboardingPosts = async (req, res) => {
     const snapshot = await query.get();
 
     if (snapshot.empty) {
-      console.log("No onboarding posts found");
       return res.status(200).json({
         success: true,
         message: "Onboarding posts retrieved successfully",
@@ -597,10 +589,6 @@ export const getOnboardingPosts = async (req, res) => {
     const posts = allPosts.slice(startIndex, startIndex + pageLimit);
     const hasMore = startIndex + pageLimit < allPosts.length;
     const lastPost = posts[posts.length - 1];
-
-    console.log(
-      `Fetched ${posts.length} onboarding posts from index ${startIndex}, total: ${allPosts.length}, hasMore: ${hasMore}`
-    );
 
     return res.status(200).json({
       success: true,
@@ -993,12 +981,8 @@ export const deletePost = async (req, res) => {
       try {
         const imagePath = `posts_images/${postId}.jpg`;
         await bucket.file(imagePath).delete();
-        console.log(`🗑️ Deleted image: ${imagePath}`);
       } catch (imageError) {
-        console.warn(
-          `⚠️ Failed to delete image for post ${postId}:`,
-          imageError.message
-        );
+        // Image may not exist
       }
     }
 
@@ -1006,12 +990,8 @@ export const deletePost = async (req, res) => {
       try {
         const videoPath = `posts_videos/${postId}.mp4`;
         await bucket.file(videoPath).delete();
-        console.log(`🗑️ Deleted video: ${videoPath}`);
       } catch (videoError) {
-        console.warn(
-          `⚠️ Failed to delete video for post ${postId}:`,
-          videoError.message
-        );
+        // Video may not exist
       }
     }
 
@@ -1101,12 +1081,8 @@ export const deleteUserPost = async (req, res) => {
       try {
         const imagePath = `posts_images/${postId}.jpg`;
         await bucket.file(imagePath).delete();
-        console.log(`🗑️ User deleted image: ${imagePath}`);
       } catch (imageError) {
-        console.warn(
-          `⚠️ Failed to delete image for post ${postId}:`,
-          imageError.message
-        );
+        // Image may not exist
       }
     }
 
@@ -1114,12 +1090,8 @@ export const deleteUserPost = async (req, res) => {
       try {
         const videoPath = `posts_videos/${postId}.mp4`;
         await bucket.file(videoPath).delete();
-        console.log(`🗑️ User deleted video: ${videoPath}`);
       } catch (videoError) {
-        console.warn(
-          `⚠️ Failed to delete video for post ${postId}:`,
-          videoError.message
-        );
+        // Video may not exist
       }
     }
 
@@ -1142,8 +1114,6 @@ export const deleteUserPost = async (req, res) => {
 
     // Execute batch delete
     await batch.commit();
-
-    console.log(`✅ User ${uid} deleted their post ${postId}`);
 
     return res.status(200).json({
       success: true,
@@ -1392,14 +1362,28 @@ export const reportPost = async (req, res) => {
     const postData = postDoc.data();
     const reportId = uuidv4();
 
+    // Fetch post owner's name from users collection
+    let postOwnerName = "Unknown User";
+    if (postData.userId) {
+      try {
+        const userDoc = await db.collection("users").doc(postData.userId).get();
+        if (userDoc.exists) {
+          const userData = userDoc.data();
+          postOwnerName = userData.name || userData.displayName || "Unknown User";
+        }
+      } catch (userErr) {
+        console.log("Could not fetch post owner name:", userErr.message);
+      }
+    }
+
     // Create report document
     const reportData = {
       reportId,
       type: "post",
       postId,
-      postOwnerId: postData.userId,
-      postOwnerName: postData.userName,
-      postContent: postData.textContent?.substring(0, 200),
+      postOwnerId: postData.userId || "unknown",
+      postOwnerName,
+      postContent: postData.textContent?.substring(0, 200) || "",
       reporterId: uid,
       reason,
       reasonDisplay: reasonDisplay || reason,
@@ -1409,8 +1393,6 @@ export const reportPost = async (req, res) => {
     };
 
     await db.collection("reports").doc(reportId).set(reportData);
-
-    console.log(`Report: Post ${postId} reported by user ${uid} for: ${reason}`);
 
     // Count total reports for this post
     const allReportsSnapshot = await db
@@ -1424,8 +1406,6 @@ export const reportPost = async (req, res) => {
 
     // Check if report threshold is reached
     if (reportCount >= REPORT_THRESHOLD) {
-      console.log(`Post ${postId} has reached ${reportCount} reports. Auto-deleting...`);
-
       try {
         // Delete media from storage if exists
         const bucket = admin.storage().bucket();
@@ -1434,9 +1414,8 @@ export const reportPost = async (req, res) => {
           const imagePath = `posts_images/${postId}.jpg`;
           try {
             await bucket.file(imagePath).delete();
-            console.log(`Deleted image: ${imagePath}`);
           } catch (imgErr) {
-            console.log(`Image deletion skipped: ${imgErr.message}`);
+            // Image may not exist
           }
         }
 
@@ -1444,9 +1423,8 @@ export const reportPost = async (req, res) => {
           const videoPath = `posts_videos/${postId}.mp4`;
           try {
             await bucket.file(videoPath).delete();
-            console.log(`Deleted video: ${videoPath}`);
           } catch (vidErr) {
-            console.log(`Video deletion skipped: ${vidErr.message}`);
+            // Video may not exist
           }
         }
 
@@ -1479,21 +1457,22 @@ export const reportPost = async (req, res) => {
 
         postRemoved = true;
 
-        // Create a notification for the post owner
-        const notificationId = uuidv4();
-        await db.collection("notifications").doc(notificationId).set({
-          notificationId,
-          userId: postData.userId,
-          type: "post_removed",
-          title: "Post Removed",
-          message: "Your post was removed due to multiple community reports. Please review our community guidelines.",
-          postContent: postData.textContent?.substring(0, 100),
-          reportCount,
-          read: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
+        // Create a notification for the post owner (only if we have a userId)
+        if (postData.userId) {
+          const notificationId = uuidv4();
+          await db.collection("notifications").doc(notificationId).set({
+            notificationId,
+            userId: postData.userId,
+            type: "post_removed",
+            title: "Post Removed",
+            message: "Your post was removed due to multiple community reports. Please review our community guidelines.",
+            postContent: postData.textContent?.substring(0, 100) || "",
+            reportCount,
+            read: false,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
 
-        console.log(`Post ${postId} auto-deleted due to ${reportCount} reports. Owner ${postData.userId} notified.`);
       } catch (deleteError) {
         console.error(`Failed to auto-delete post ${postId}:`, deleteError);
         // Continue - report was still logged successfully
@@ -1574,7 +1553,6 @@ export const reportComment = async (req, res) => {
 
     await db.collection("reports").doc(reportId).set(reportData);
 
-    console.log(`Report: Comment ${commentId} on post ${postId} reported by user ${uid} for: ${reason}`);
 
     return res.status(201).json({
       message: "Report submitted successfully",

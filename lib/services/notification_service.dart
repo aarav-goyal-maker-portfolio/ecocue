@@ -5,6 +5,7 @@ import 'dart:developer';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/services/api_service.dart';
+import 'package:flutter/foundation.dart';
 
 // Top-level function to handle background messages
 @pragma('vm:entry-point')
@@ -23,6 +24,16 @@ class NotificationService {
   static String? _lastRegisteredToken;
 
   static bool _handlersInitialized = false;
+
+  static bool get _isApplePlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  static bool _isAuthorized(NotificationSettings settings) {
+    return settings.authorizationStatus == AuthorizationStatus.authorized ||
+        settings.authorizationStatus == AuthorizationStatus.provisional;
+  }
 
   /// Initialize Firebase only (no notification setup).
   /// Call this during app startup. Does NOT trigger permission dialog.
@@ -78,8 +89,7 @@ class NotificationService {
   static Future<void> initializeForReturningUser() async {
     try {
       final settings = await _firebaseMessaging.getNotificationSettings();
-      if (settings.authorizationStatus == AuthorizationStatus.authorized ||
-          settings.authorizationStatus == AuthorizationStatus.provisional) {
+      if (_isAuthorized(settings)) {
         await _setupHandlers();
         await _getAndLogToken();
       }
@@ -105,14 +115,8 @@ class NotificationService {
 
       log('User granted permission: ${settings.authorizationStatus}');
 
-      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+      if (_isAuthorized(settings)) {
         log('User granted permission');
-        await _setupHandlers();
-        await _getAndLogToken();
-        return true;
-      } else if (settings.authorizationStatus ==
-          AuthorizationStatus.provisional) {
-        log('User granted provisional permission');
         await _setupHandlers();
         await _getAndLogToken();
         return true;
@@ -140,7 +144,7 @@ class NotificationService {
 
   static Future<void> _getAndLogToken() async {
     try {
-      String? token = await _firebaseMessaging.getToken();
+      String? token = await getToken();
       if (token != null) {
         print('FCM Registration Token: $token');
         // Token will be registered when user is authenticated
@@ -160,9 +164,14 @@ class NotificationService {
   /// Call this after user authentication
   static Future<void> registerTokenWithBackend() async {
     try {
+      if (_isApplePlatform) {
+        final settings = await _firebaseMessaging.getNotificationSettings();
+        if (!_isAuthorized(settings)) return;
+      }
+
       String? token;
       try {
-        token = await _firebaseMessaging.getToken();
+        token = await getToken();
       } catch (_) {
         token = null;
       }
@@ -252,6 +261,10 @@ class NotificationService {
   // Get current FCM token
   static Future<String?> getToken() async {
     try {
+      if (_isApplePlatform) {
+        final settings = await _firebaseMessaging.getNotificationSettings();
+        if (!_isAuthorized(settings)) return null;
+      }
       return await _firebaseMessaging.getToken();
     } catch (e) {
       print('Error getting token: $e');

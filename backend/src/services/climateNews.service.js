@@ -28,7 +28,6 @@ class ClimateNewsService {
       // Check cache first
       const cachedNews = await this.getCachedNews();
       if (cachedNews && cachedNews.articles.length > 0) {
-        console.log("Returning cached climate news");
         return {
           articles: cachedNews.articles.slice(0, limit),
           cachedAt: cachedNews.cachedAt,
@@ -38,7 +37,6 @@ class ClimateNewsService {
       }
 
       // Fetch fresh news from API
-      console.log("Fetching fresh climate news from GNews API");
       const freshNews = await this.fetchFromGNewsAPI(limit);
 
       // Cache the results
@@ -56,7 +54,6 @@ class ClimateNewsService {
       // Try to return stale cache if API fails
       const staleCache = await this.getCachedNews(true); // Allow stale
       if (staleCache && staleCache.articles.length > 0) {
-        console.log("Returning stale cache due to API error");
         return {
           articles: staleCache.articles.slice(0, limit),
           cachedAt: staleCache.cachedAt,
@@ -140,7 +137,6 @@ class ClimateNewsService {
 
       // Check if cache is still valid
       if (!allowStale && new Date() > cacheExpiresAt) {
-        console.log("Cache expired");
         return null;
       }
 
@@ -171,8 +167,6 @@ class ClimateNewsService {
         .collection(this.cacheCollection)
         .doc("latest")
         .set(cacheData, { merge: true });
-
-      console.log(`Cached ${articles.length} climate news articles`);
     } catch (error) {
       console.error("Error caching news:", error);
       // Don't throw - caching failure shouldn't break the API
@@ -192,7 +186,6 @@ class ClimateNewsService {
    * Manually refresh cache (admin endpoint)
    */
   async refreshCache(limit = 10) {
-    console.log("Manually refreshing climate news cache");
     const freshNews = await this.fetchFromGNewsAPI(limit);
     await this.cacheNews(freshNews);
     return {
@@ -208,7 +201,6 @@ class ClimateNewsService {
   async clearCache() {
     try {
       await db.collection(this.cacheCollection).doc("latest").delete();
-      console.log("Climate news cache cleared");
       return true;
     } catch (error) {
       console.error("Error clearing cache:", error);

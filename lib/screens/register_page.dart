@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:ecohealth/constants/countries.dart';
 import 'package:ecohealth/constants/global_secrets.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -454,7 +454,7 @@ class _RegisterPageState extends State<RegisterPage>
     try {
       String? fcmToken;
       try {
-        fcmToken = await FirebaseMessaging.instance.getToken();
+        fcmToken = await NotificationService.getToken();
       } catch (_) {
         fcmToken = null;
       }

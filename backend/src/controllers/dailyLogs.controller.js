@@ -44,7 +44,7 @@ export const submitDailyLog = async (req, res) => {
         userProfile = onboardingDoc.data();
       }
     } catch (profileError) {
-      console.log("User profile not found, continuing without it");
+      // User profile not found, continue without it
     }
 
     let carbonFootprint;
@@ -55,7 +55,6 @@ export const submitDailyLog = async (req, res) => {
       // ============================================
       // NEW API FORMAT (v2) - Full daily log spec
       // ============================================
-      console.log("Processing daily log with NEW API format (v2)");
 
       // Build new format daily log data
       const newDailyLogData = {
@@ -92,7 +91,6 @@ export const submitDailyLog = async (req, res) => {
       // ============================================
       // LEGACY API FORMAT (v1) - Backwards compatible
       // ============================================
-      console.log("Processing daily log with LEGACY API format (v1)");
 
       const {
         totalDistanceTraveled,
@@ -438,8 +436,6 @@ export const getAllDailyLogs = async (req, res) => {
 // ✅ Function to update daily log streak and award points/badges
 const updateDailyLogStreak = async (uid, currentDate) => {
   try {
-    console.log(`🔥 UPDATING DAILY LOG STREAK for ${uid} on ${currentDate}`);
-
     const gamificationRef = db
       .collection("users")
       .doc(uid)
@@ -455,10 +451,6 @@ const updateDailyLogStreak = async (uid, currentDate) => {
     const streakBadges = gamificationData.streakBadges || [];
     const currentEcoPoints = gamificationData.ecoPoints || 0;
 
-    console.log(
-      `📊 Current streak data: streak=${currentStreak}, lastDate=${lastLogDate}, points=${currentEcoPoints}`
-    );
-
     let newStreak = currentStreak;
     let streakBroken = false;
 
@@ -466,15 +458,10 @@ const updateDailyLogStreak = async (uid, currentDate) => {
     if (!lastLogDate) {
       // First daily log ever
       newStreak = 1;
-      console.log("🎉 First daily log! Starting streak at 1");
     } else {
       // Use string date comparison for accuracy
       const todayString = currentDate; // Already in YYYY-MM-DD format
       const lastDateString = lastLogDate; // Should be in YYYY-MM-DD format
-
-      console.log(
-        `📅 Date comparison: last=${lastDateString}, today=${todayString}`
-      );
 
       // Convert to Date objects for day difference calculation
       const lastDate = new Date(lastDateString + "T00:00:00");
@@ -483,56 +470,38 @@ const updateDailyLogStreak = async (uid, currentDate) => {
         (todayDate - lastDate) / (1000 * 60 * 60 * 24)
       );
 
-      console.log(`📊 Days difference: ${daysDifference}`);
-
       if (daysDifference === 0) {
         // Same day - don't update streak, just award daily point
-        console.log("📅 Same day log - no streak change");
         newStreak = currentStreak;
       } else if (daysDifference === 1) {
         // Consecutive day - increment streak
         newStreak = currentStreak + 1;
-        console.log(
-          `🔥 Consecutive day! Streak: ${currentStreak} → ${newStreak}`
-        );
       } else {
         // Gap in days - reset streak to 1 (starting fresh)
         newStreak = 1;
         streakBroken = true;
-        console.log(
-          `💔 Streak broken after ${currentStreak} days (gap of ${daysDifference} days). Starting fresh with new streak.`
-        );
       }
     }
 
     // Award daily point for logging (always given)
     const updatedEcoPoints = currentEcoPoints + 1;
-    console.log(
-      `💰 Daily log point awarded: ${currentEcoPoints} + 1 = ${updatedEcoPoints}`
-    );
 
     // Check for streak milestone badges
     let badgeAwarded = null;
     let bonusPoints = 0;
 
     if (newStreak === 7 && !streakBadges.includes("7_day_streak")) {
-      // 7-day streak badge
       badgeAwarded = "7_day_streak";
       bonusPoints = 30;
       streakBadges.push("7_day_streak");
-      console.log("🏆 7-DAY STREAK BADGE EARNED! +30 bonus points");
     } else if (newStreak === 14 && !streakBadges.includes("14_day_streak")) {
-      // 14-day streak badge
       badgeAwarded = "14_day_streak";
       bonusPoints = 50;
       streakBadges.push("14_day_streak");
-      console.log("🏆 14-DAY STREAK BADGE EARNED! +50 bonus points");
     } else if (newStreak === 30 && !streakBadges.includes("30_day_streak")) {
-      // 30-day streak badge
       badgeAwarded = "30_day_streak";
       bonusPoints = 100;
       streakBadges.push("30_day_streak");
-      console.log("🏆 30-DAY STREAK BADGE EARNED! +100 bonus points");
     }
 
     const finalEcoPoints = updatedEcoPoints + bonusPoints;
@@ -564,7 +533,6 @@ const updateDailyLogStreak = async (uid, currentDate) => {
       currentStreak > (gamificationData.previousBestStreak || 0)
     ) {
       updateData.previousBestStreak = currentStreak;
-      console.log(`🏆 New personal best streak record: ${currentStreak} days`);
     }
 
     // Update level based on new points
@@ -593,25 +561,13 @@ const updateDailyLogStreak = async (uid, currentDate) => {
     // Update or create gamification document
     if (gamificationDoc.exists) {
       await gamificationRef.update(updateData);
-      console.log(
-        `💾 Updated existing gamification doc with streak=${newStreak}, lastDate=${currentDate}`
-      );
     } else {
       await gamificationRef.set({
         ...updateData,
         totalDailyLogsSubmitted: 1,
         createdAt: new Date(),
       });
-      console.log(
-        `💾 Created new gamification doc with streak=${newStreak}, lastDate=${currentDate}`
-      );
     }
-
-    console.log(
-      `✅ STREAK UPDATED: ${newStreak} days | Points: ${finalEcoPoints} | Badge: ${
-        badgeAwarded || "none"
-      }`
-    );
 
     // Reset reminder counters when user submits a daily log
     try {
@@ -619,10 +575,8 @@ const updateDailyLogStreak = async (uid, currentDate) => {
         remindersSentCount: 0,
         lastReminderSent: null,
       });
-      console.log(`🔄 Reset reminder counters for ${uid}`);
     } catch (resetError) {
       // Don't fail the submission if reset fails
-      console.log(`⚠️ Could not reset reminder counters: ${resetError.message}`);
     }
 
     // Send notifications for gamification milestones (async, don't block)
@@ -644,10 +598,7 @@ const updateDailyLogStreak = async (uid, currentDate) => {
             body: content.body,
             deepLink: content.deepLink,
             data: { type: "level_up", level: String(updateData.level) },
-          }).catch((err) =>
-            console.log(`⚠️ Level-up notification failed: ${err.message}`)
-          );
-          console.log(`🎉 Level up notification queued for ${uid}: Level ${updateData.level}`);
+          }).catch(() => {});
         }
 
         // Badge earned notification
@@ -661,15 +612,11 @@ const updateDailyLogStreak = async (uid, currentDate) => {
             body: content.body,
             deepLink: content.deepLink,
             data: { type: "badge_earned", badge: badgeAwarded },
-          }).catch((err) =>
-            console.log(`⚠️ Badge notification failed: ${err.message}`)
-          );
-          console.log(`🏆 Badge notification queued for ${uid}: ${badgeName}`);
+          }).catch(() => {});
         }
       }
     } catch (notifError) {
       // Don't fail the submission if notification fails
-      console.log(`⚠️ Notification error: ${notifError.message}`);
     }
 
     return {

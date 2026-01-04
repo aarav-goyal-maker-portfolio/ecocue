@@ -8,7 +8,7 @@ import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,7 +54,7 @@ class TokenManager {
 
   static Future<String?> _getFcmTokenBestEffort() async {
     try {
-      final token = await FirebaseMessaging.instance.getToken();
+      final token = await NotificationService.getToken();
       if (token == null || token.isEmpty) return null;
       return token;
     } catch (e) {

@@ -10,7 +10,7 @@ class UpdateRequiredPage extends StatefulWidget {
 
   // App store URLs
   static const String appStoreUrl =
-      'https://apps.apple.com/app/ecocue/id6670170604';
+      'https://apps.apple.com/us/app/ecocue/id6755603554';
   static const String playStoreUrl =
       'https://play.google.com/store/apps/details?id=com.ecocue.health';
 

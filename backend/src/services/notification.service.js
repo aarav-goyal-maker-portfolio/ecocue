@@ -22,7 +22,6 @@ class NotificationService {
       const userDoc = await db.collection("users").doc(uid).get();
 
       if (!userDoc.exists) {
-        console.log(`⚠️ User ${uid} not found, skipping notification`);
         return { success: false, reason: "user_not_found" };
       }
 
@@ -32,12 +31,10 @@ class NotificationService {
       // Check if notifications are enabled
       const notificationPrefs = userData.notificationPreferences || {};
       if (notificationPrefs.enabled === false) {
-        console.log(`⚠️ Notifications disabled for user ${uid}`);
         return { success: false, reason: "notifications_disabled" };
       }
 
       if (!fcmToken) {
-        console.log(`⚠️ No FCM token for user ${uid}, skipping notification`);
         return { success: false, reason: "no_token" };
       }
 
@@ -75,8 +72,6 @@ class NotificationService {
 
       // Send the notification
       const response = await admin.messaging().send(message);
-      console.log(`✅ Notification sent to ${uid}: ${title}`);
-
       return { success: true, messageId: response };
     } catch (error) {
       // Handle invalid token errors
@@ -84,7 +79,6 @@ class NotificationService {
         error.code === "messaging/invalid-registration-token" ||
         error.code === "messaging/registration-token-not-registered"
       ) {
-        console.log(`🗑️ Removing invalid token for user ${uid}`);
         await this.removeUserToken(uid);
         return { success: false, reason: "invalid_token" };
       }
@@ -178,7 +172,6 @@ class NotificationService {
       await db.collection("users").doc(uid).update({
         notificationPreferences: preferences,
       });
-      console.log(`⚙️ Notification preferences updated for user ${uid}`);
       return { success: true };
     } catch (error) {
       console.error(`❌ Failed to update preferences for ${uid}:`, error.message);
@@ -298,8 +291,6 @@ class NotificationService {
    * @param {string} [notification.deepLink] - Deep link path
    */
   static async sendToAllUsers({ title, body, deepLink }) {
-    console.log(`📢 Broadcasting notification to all users: "${title}"`);
-
     try {
       // Get all users with FCM tokens
       const usersSnapshot = await db.collection("users").get();

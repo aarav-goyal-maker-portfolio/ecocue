@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:provider/provider.dart';
 
 class EmailVerificationPage extends StatefulWidget {
@@ -117,7 +117,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
     try {
       String? fcmToken;
       try {
-        fcmToken = await FirebaseMessaging.instance.getToken();
+        fcmToken = await NotificationService.getToken();
       } catch (_) {
         fcmToken = null;
       }

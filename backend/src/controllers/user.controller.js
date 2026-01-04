@@ -71,9 +71,6 @@ export const getUserProfile = async (req, res) => {
       // Update userData with the new referral code
       userData.referralCode = referralCode;
 
-      console.log(
-        `📝 Generated referral code for user ${userData.email}: ${referralCode}`
-      );
     }
 
     // Remove sensitive data
@@ -183,15 +180,9 @@ export const upsertUserProfile = async (req, res) => {
 
       data.referredBy = referredBy;
       isNewReferral = true;
-      console.log(
-        `👤 User ${email} is being referred by ${referrerData.email}`
-      );
     } else if (existingData.referredBy) {
       // User already has a referral, keep the existing one
       data.referredBy = existingData.referredBy;
-      console.log(
-        `⚠️ User ${email} already has referral code: ${existingData.referredBy}`
-      );
     }
 
     // Save user profile
@@ -357,9 +348,6 @@ export const getReferralInfo = async (req, res) => {
       // Update userData with the new referral code
       userData.referralCode = referralCode;
 
-      console.log(
-        `📝 Generated referral code for user ${userData.email}: ${referralCode}`
-      );
     }
 
     // Get users referred by this user (only if referralCode exists)
