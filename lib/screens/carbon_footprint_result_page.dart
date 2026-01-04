@@ -5,6 +5,10 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:ecohealth/constants/country_co2e_averages.dart';
+import 'package:ecohealth/services/footprint_service.dart';
+import 'package:ecohealth/services/eco_points_service.dart';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:provider/provider.dart';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 
@@ -322,6 +326,10 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                         isDark: isDark,
                         onPressed: () {
                           HapticFeedback.lightImpact();
+                          // Clear caches to ensure fresh data on dashboard after onboarding
+                          WeeklySummaryService.clearCache();
+                          EcoPointsService.clearCache();
+                          Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
                           context.go('/dashboard');
                         },
                       ),
@@ -438,6 +446,10 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                           child: FilledButton(
                             onPressed: () {
                               HapticFeedback.mediumImpact();
+                              // Clear caches to ensure fresh data on dashboard after onboarding
+                              WeeklySummaryService.clearCache();
+                              EcoPointsService.clearCache();
+                              Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
                               context.go('/dashboard');
                             },
                             style: FilledButton.styleFrom(
@@ -581,7 +593,7 @@ class _ShareableResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const globalAverage = 33.0;
+    const globalAverage = CountryCO2eAverages.globalAverage;
     final border = isDark
         ? Colors.white.withOpacity(0.10)
         : footprintColor.withOpacity(0.15);

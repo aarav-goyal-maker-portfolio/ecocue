@@ -1,0 +1,207 @@
+================================================================================
+                        ECOCUE FORCED UPDATE PIPELINE
+================================================================================
+
+This guide explains how the forced app update system works and how to trigger
+a forced update when releasing a new version.
+
+================================================================================
+                              HOW IT WORKS
+================================================================================
+
+1. When the app launches, it shows the welcome/splash screen
+2. During the splash animation, the app calls the backend API:
+   GET /api/app-version?platform=ios|android
+3. The backend returns the minimum required version for that platform
+4. The app compares its current version against the minimum required version
+5. If the app version is LOWER than the minimum, it redirects to the
+   "Update Required" page and blocks further access
+6. The user must tap the button to go to the App Store/Play Store and update
+
+================================================================================
+                         FILES INVOLVED
+================================================================================
+
+FRONTEND (Flutter):
+-------------------
+1. lib/services/version_service.dart
+   - Contains the current app version constant
+   - Calls the backend API to check minimum version
+   - Compares versions to determine if update is required
+
+2. lib/screens/helper_screens/update_required_page.dart
+   - The UI shown when an update is required
+   - Contains App Store and Play Store URLs
+   - Platform-specific button to open the correct store
+
+3. lib/screens/helper_screens/welcome_page.dart
+   - Calls VersionService.checkUpdateRequired() during splash
+   - Redirects to /update-required if needed
+
+4. lib/app/router.dart
+   - Contains the /update-required route definition
+
+5. pubspec.yaml
+   - The source of truth for app version (line 17)
+   - Format: version: X.Y.Z+buildNumber
+
+BACKEND (Node.js/Express):
+--------------------------
+1. backend/src/app.js
+   - Contains the /api/app-version endpoint (lines 49-68)
+   - Contains the minVersions object that controls forced updates
+
+================================================================================
+                    HOW TO TRIGGER A FORCED UPDATE
+================================================================================
+
+When you release a new version and want to FORCE all users to update:
+
+STEP 1: Update the Flutter app version
+---------------------------------------
+File: pubspec.yaml (line 17)
+
+Change:
+  version: 3.4.0+2026010400
+
+To (example):
+  version: 3.5.0+2026010500
+
+The format is: MAJOR.MINOR.PATCH+buildNumber
+
+
+STEP 2: Update the version constant in the Flutter app
+------------------------------------------------------
+File: lib/services/version_service.dart (line 10)
+
+Change:
+  static const String currentVersion = '3.4.0';
+
+To:
+  static const String currentVersion = '3.5.0';
+
+IMPORTANT: This must match the version in pubspec.yaml (without the build number)
+
+
+STEP 3: Build and release the new app version
+----------------------------------------------
+- Build the iOS and Android apps
+- Submit to App Store and Play Store
+- Wait for approval and release
+
+
+STEP 4: Update the backend minimum version (AFTER app is live in stores)
+------------------------------------------------------------------------
+File: backend/src/app.js (lines 55-58)
+
+Change:
+  const minVersions = {
+    ios: "3.4.0",
+    android: "3.4.0",
+  };
+
+To:
+  const minVersions = {
+    ios: "3.5.0",
+    android: "3.5.0",
+  };
+
+IMPORTANT: Only do this AFTER the new version is available in the stores!
+Otherwise users will be blocked with no way to update.
+
+
+STEP 5: Deploy the backend
+--------------------------
+Deploy the updated backend to your server. The change takes effect immediately.
+
+================================================================================
+                         PLATFORM-SPECIFIC UPDATES
+================================================================================
+
+You can require different minimum versions for iOS and Android:
+
+  const minVersions = {
+    ios: "3.5.0",      // iOS users must have 3.5.0 or higher
+    android: "3.4.0",  // Android users only need 3.4.0 or higher
+  };
+
+This is useful when:
+- One platform has a critical bug fix the other doesn't need
+- App Store approval is faster/slower than Play Store
+- You want to roll out forced updates gradually
+
+================================================================================
+                           STORE URLs
+================================================================================
+
+The store URLs are defined in:
+File: lib/screens/helper_screens/update_required_page.dart (lines 13-16)
+
+  static const String appStoreUrl =
+      'https://apps.apple.com/app/ecocue/id6670170604';
+  static const String playStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.ecocue.health';
+
+Update these if your App Store or Play Store listing URLs change.
+
+================================================================================
+                         VERSION COMPARISON LOGIC
+================================================================================
+
+The version comparison uses semantic versioning (MAJOR.MINOR.PATCH):
+
+- 3.4.0 < 3.5.0  (update required)
+- 3.4.0 < 3.4.1  (update required)
+- 3.4.0 = 3.4.0  (no update required)
+- 3.5.0 > 3.4.0  (no update required - user has newer version)
+
+The comparison is done in lib/services/version_service.dart in the
+_isVersionLower() method.
+
+================================================================================
+                           ERROR HANDLING
+================================================================================
+
+The system is designed to fail gracefully:
+
+- If the backend is unreachable: App continues normally (no forced update)
+- If the API returns an error: App continues normally
+- If the version check times out (10 seconds): App continues normally
+- If the user has no internet: App shows the no-connection screen instead
+
+This ensures users are never permanently locked out of the app due to
+network issues or backend problems.
+
+================================================================================
+                              TESTING
+================================================================================
+
+To test the forced update flow locally:
+
+1. Set a higher minVersion in backend/src/app.js:
+   const minVersions = {
+     ios: "99.0.0",
+     android: "99.0.0",
+   };
+
+2. Run the backend locally
+
+3. Update lib/services/version_service.dart to point to localhost:
+   static const String _baseUrl = 'http://localhost:5000';
+   (Remember to change it back before releasing!)
+
+4. Run the Flutter app - it should show the Update Required page
+
+================================================================================
+                            QUICK REFERENCE
+================================================================================
+
+To force an update to version X.Y.Z:
+
+1. pubspec.yaml          -> version: X.Y.Z+buildNumber
+2. version_service.dart  -> currentVersion = 'X.Y.Z'
+3. Build & release apps to stores
+4. app.js                -> minVersions: { ios: "X.Y.Z", android: "X.Y.Z" }
+5. Deploy backend
+
+================================================================================

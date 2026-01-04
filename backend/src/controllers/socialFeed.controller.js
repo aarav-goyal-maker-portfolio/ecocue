@@ -1354,6 +1354,9 @@ export const getPosts = async (req, res) => {
   }
 };
 
+// Report threshold - post will be auto-deleted after this many unique reports
+const REPORT_THRESHOLD = 5;
+
 // Report a post
 export const reportPost = async (req, res) => {
   try {
@@ -1409,9 +1412,101 @@ export const reportPost = async (req, res) => {
 
     console.log(`Report: Post ${postId} reported by user ${uid} for: ${reason}`);
 
+    // Count total reports for this post
+    const allReportsSnapshot = await db
+      .collection("reports")
+      .where("postId", "==", postId)
+      .where("type", "==", "post")
+      .get();
+
+    const reportCount = allReportsSnapshot.size;
+    let postRemoved = false;
+
+    // Check if report threshold is reached
+    if (reportCount >= REPORT_THRESHOLD) {
+      console.log(`Post ${postId} has reached ${reportCount} reports. Auto-deleting...`);
+
+      try {
+        // Delete media from storage if exists
+        const bucket = admin.storage().bucket();
+
+        if (postData.imageUrl) {
+          const imagePath = `posts_images/${postId}.jpg`;
+          try {
+            await bucket.file(imagePath).delete();
+            console.log(`Deleted image: ${imagePath}`);
+          } catch (imgErr) {
+            console.log(`Image deletion skipped: ${imgErr.message}`);
+          }
+        }
+
+        if (postData.videoUrl) {
+          const videoPath = `posts_videos/${postId}.mp4`;
+          try {
+            await bucket.file(videoPath).delete();
+            console.log(`Deleted video: ${videoPath}`);
+          } catch (vidErr) {
+            console.log(`Video deletion skipped: ${vidErr.message}`);
+          }
+        }
+
+        // Delete all comments for this post
+        const commentsSnapshot = await db
+          .collection("posts")
+          .doc(postId)
+          .collection("comments")
+          .get();
+
+        const batch = db.batch();
+        commentsSnapshot.docs.forEach((doc) => {
+          batch.delete(doc.ref);
+        });
+
+        // Delete the post itself
+        batch.delete(db.collection("posts").doc(postId));
+        await batch.commit();
+
+        // Update all reports for this post to 'actioned' status
+        const reportBatch = db.batch();
+        allReportsSnapshot.docs.forEach((doc) => {
+          reportBatch.update(doc.ref, {
+            status: "actioned",
+            actionTaken: "auto_deleted",
+            actionedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        });
+        await reportBatch.commit();
+
+        postRemoved = true;
+
+        // Create a notification for the post owner
+        const notificationId = uuidv4();
+        await db.collection("notifications").doc(notificationId).set({
+          notificationId,
+          userId: postData.userId,
+          type: "post_removed",
+          title: "Post Removed",
+          message: "Your post was removed due to multiple community reports. Please review our community guidelines.",
+          postContent: postData.textContent?.substring(0, 100),
+          reportCount,
+          read: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        console.log(`Post ${postId} auto-deleted due to ${reportCount} reports. Owner ${postData.userId} notified.`);
+      } catch (deleteError) {
+        console.error(`Failed to auto-delete post ${postId}:`, deleteError);
+        // Continue - report was still logged successfully
+      }
+    }
+
     return res.status(201).json({
-      message: "Report submitted successfully",
+      message: postRemoved
+        ? "Report submitted. This post has been removed due to multiple community reports."
+        : "Report submitted successfully",
       reportId,
+      reportCount,
+      postRemoved,
     });
   } catch (error) {
     console.error("reportPost error:", error);

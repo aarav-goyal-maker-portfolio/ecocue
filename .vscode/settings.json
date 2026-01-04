@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "/Users/anantsinghal/Desktop/Personal_Projects/ecohealth/linux"
+  "cmake.sourceDirectory": "/Users/anantsinghal/Desktop/Personal_Projects/ecohealth/linux",
+  "java.configuration.updateBuildConfiguration": "interactive"
 }

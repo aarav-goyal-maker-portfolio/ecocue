@@ -2823,7 +2823,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
     if (question['type'] == 'multi_input') {
       if (answer is Map) {
-        return answer.values.any((value) => value != null && value > 0);
+        // Allow 0 flights - user explicitly chose not to fly
+        // Consider answered if the map exists (user has interacted with the question)
+        return true;
       }
       return false;
     }

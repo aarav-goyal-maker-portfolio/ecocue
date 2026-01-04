@@ -12,7 +12,9 @@ import 'package:ecohealth/screens/helper_screens/email_verification_page.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/screens/helper_screens/help_feedback_page.dart';
 import 'package:ecohealth/screens/helper_screens/no_connection_screen.dart';
+import 'package:ecohealth/screens/helper_screens/notification_permission_page.dart';
 import 'package:ecohealth/screens/helper_screens/onboarding_page.dart';
+import 'package:ecohealth/screens/helper_screens/update_required_page.dart';
 import 'package:ecohealth/screens/main_screens/community_content_page.dart';
 import 'package:ecohealth/screens/main_screens/daily_challenge.dart';
 import 'package:ecohealth/screens/main_screens/dashboard_page.dart';
@@ -67,7 +69,9 @@ class AppRouter {
         final publicRoutes = {
           '/welcome',
           '/no-connection',
+          '/update-required',
           '/onboarding',
+          '/notification-permission',
           '/signup',
           '/email-verification',
           '/register',
@@ -166,6 +170,17 @@ class AppRouter {
         GoRoute(
           path: '/onboarding',
           builder: (context, state) => const OnboardingPage(),
+        ),
+        GoRoute(
+          path: '/update-required',
+          pageBuilder: (context, state) => NoTransitionPage(
+            key: state.pageKey,
+            child: const UpdateRequiredPage(),
+          ),
+        ),
+        GoRoute(
+          path: '/notification-permission',
+          builder: (context, state) => const NotificationPermissionPage(),
         ),
         GoRoute(path: '/signup', builder: (context, state) => SignUpPage()),
         GoRoute(

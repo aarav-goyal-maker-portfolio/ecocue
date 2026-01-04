@@ -402,6 +402,228 @@ export const triggerDailyTipsGeneration = async (req, res) => {
   }
 };
 
+// Get reported posts (Admin only)
+export const getReportedPosts = async (req, res) => {
+  try {
+    const { page = 1, limit = 20, status = "" } = req.query;
+    const pageNum = parseInt(page);
+    const limitNum = parseInt(limit);
+    const offset = (pageNum - 1) * limitNum;
+
+    let query = admin.firestore().collection("reports").where("type", "==", "post");
+
+    // Filter by status if specified
+    if (status && ["pending", "reviewed", "dismissed", "actioned"].includes(status)) {
+      query = query.where("status", "==", status);
+    }
+
+    // Order by creation date (newest first)
+    query = query.orderBy("createdAt", "desc");
+
+    // Get all matching reports for count
+    const allReportsSnapshot = await query.get();
+    const totalReports = allReportsSnapshot.size;
+
+    // Apply pagination
+    query = admin.firestore().collection("reports")
+      .where("type", "==", "post")
+      .orderBy("createdAt", "desc")
+      .offset(offset)
+      .limit(limitNum);
+
+    if (status && ["pending", "reviewed", "dismissed", "actioned"].includes(status)) {
+      query = admin.firestore().collection("reports")
+        .where("type", "==", "post")
+        .where("status", "==", status)
+        .orderBy("createdAt", "desc")
+        .offset(offset)
+        .limit(limitNum);
+    }
+
+    const snapshot = await query.get();
+
+    // Group reports by postId and aggregate
+    const postReportsMap = new Map();
+
+    allReportsSnapshot.forEach((doc) => {
+      const reportData = doc.data();
+      const postId = reportData.postId;
+
+      if (!postReportsMap.has(postId)) {
+        postReportsMap.set(postId, {
+          postId,
+          postOwnerId: reportData.postOwnerId,
+          postOwnerName: reportData.postOwnerName,
+          postContent: reportData.postContent,
+          reportCount: 0,
+          reports: [],
+          latestReportAt: null,
+          status: reportData.status,
+        });
+      }
+
+      const postReport = postReportsMap.get(postId);
+      postReport.reportCount++;
+      postReport.reports.push({
+        reportId: reportData.reportId,
+        reporterId: reportData.reporterId,
+        reason: reportData.reason,
+        reasonDisplay: reportData.reasonDisplay,
+        details: reportData.details,
+        status: reportData.status,
+        createdAt: reportData.createdAt?.toDate?.() || reportData.createdAt,
+      });
+
+      // Track latest report
+      const reportTime = reportData.createdAt?.toDate?.() || reportData.createdAt;
+      if (!postReport.latestReportAt || reportTime > postReport.latestReportAt) {
+        postReport.latestReportAt = reportTime;
+      }
+    });
+
+    // Convert to array and sort by report count (most reported first)
+    const reportedPosts = Array.from(postReportsMap.values())
+      .sort((a, b) => b.reportCount - a.reportCount)
+      .slice(offset, offset + limitNum);
+
+    return sendSuccessResponse(res, 200, "Reported posts retrieved successfully", {
+      reportedPosts,
+      pagination: {
+        currentPage: pageNum,
+        totalPages: Math.ceil(postReportsMap.size / limitNum),
+        totalReportedPosts: postReportsMap.size,
+        totalReports,
+        postsPerPage: limitNum,
+        hasNextPage: pageNum * limitNum < postReportsMap.size,
+        hasPrevPage: pageNum > 1,
+      },
+      filters: {
+        status: status || "all",
+      },
+    });
+  } catch (error) {
+    console.error("Get reported posts error:", error);
+    return sendErrorResponse(res, 500, "Failed to retrieve reported posts");
+  }
+};
+
+// Get report statistics (Admin only)
+export const getReportStats = async (req, res) => {
+  try {
+    const reportsCollection = admin.firestore().collection("reports");
+
+    // Get all reports
+    const allReportsSnapshot = await reportsCollection.get();
+    const totalReports = allReportsSnapshot.size;
+
+    // Count by status
+    const pendingSnapshot = await reportsCollection.where("status", "==", "pending").get();
+    const reviewedSnapshot = await reportsCollection.where("status", "==", "reviewed").get();
+    const dismissedSnapshot = await reportsCollection.where("status", "==", "dismissed").get();
+    const actionedSnapshot = await reportsCollection.where("status", "==", "actioned").get();
+
+    // Count by type
+    const postReportsSnapshot = await reportsCollection.where("type", "==", "post").get();
+    const commentReportsSnapshot = await reportsCollection.where("type", "==", "comment").get();
+
+    // Get reports from last 7 days
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const recentReportsSnapshot = await reportsCollection
+      .where("createdAt", ">=", sevenDaysAgo)
+      .get();
+
+    // Count reports by reason
+    const reasonCounts = {};
+    allReportsSnapshot.forEach((doc) => {
+      const reason = doc.data().reason || "unknown";
+      reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+    });
+
+    return sendSuccessResponse(res, 200, "Report statistics retrieved successfully", {
+      totalReports,
+      byStatus: {
+        pending: pendingSnapshot.size,
+        reviewed: reviewedSnapshot.size,
+        dismissed: dismissedSnapshot.size,
+        actioned: actionedSnapshot.size,
+      },
+      byType: {
+        post: postReportsSnapshot.size,
+        comment: commentReportsSnapshot.size,
+      },
+      byReason: reasonCounts,
+      recentActivity: {
+        last7Days: recentReportsSnapshot.size,
+      },
+      lastUpdated: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Get report stats error:", error);
+    return sendErrorResponse(res, 500, "Failed to retrieve report statistics");
+  }
+};
+
+// Update report status (Admin only)
+export const updateReportStatus = async (req, res) => {
+  try {
+    const { reportId } = req.params;
+    const { status, notes } = req.body;
+    const adminUid = req.admin.uid;
+    const adminEmail = req.admin.email;
+
+    // Validate status
+    if (!status || !["pending", "reviewed", "dismissed", "actioned"].includes(status)) {
+      return sendErrorResponse(
+        res,
+        400,
+        "Invalid status. Must be 'pending', 'reviewed', 'dismissed', or 'actioned'"
+      );
+    }
+
+    // Check if report exists
+    const reportDoc = await admin.firestore().collection("reports").doc(reportId).get();
+    if (!reportDoc.exists) {
+      return sendErrorResponse(res, 404, "Report not found");
+    }
+
+    const reportData = reportDoc.data();
+    const oldStatus = reportData.status;
+
+    // Update report
+    await admin.firestore().collection("reports").doc(reportId).update({
+      status,
+      reviewedBy: adminUid,
+      reviewedByEmail: adminEmail,
+      reviewedAt: FieldValue.serverTimestamp(),
+      adminNotes: notes || null,
+    });
+
+    // Log the action
+    await admin.firestore().collection("admin_logs").add({
+      action: "UPDATE_REPORT_STATUS",
+      adminUid,
+      adminEmail,
+      reportId,
+      postId: reportData.postId,
+      oldStatus,
+      newStatus: status,
+      notes: notes || null,
+      timestamp: FieldValue.serverTimestamp(),
+    });
+
+    return sendSuccessResponse(res, 200, "Report status updated successfully", {
+      reportId,
+      postId: reportData.postId,
+      oldStatus,
+      newStatus: status,
+    });
+  } catch (error) {
+    console.error("Update report status error:", error);
+    return sendErrorResponse(res, 500, "Failed to update report status");
+  }
+};
+
 // Get automation health status (Admin only)
 export const getAutomationHealth = async (req, res) => {
   try {

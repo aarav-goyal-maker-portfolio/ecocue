@@ -3,7 +3,7 @@
 /// Using Avg_kgCO2e_per_day_excl_LUCF column
 class CountryCO2eAverages {
   /// Global average CO2e per day in kg
-  static const double globalAverage = 33.0;
+  static const double globalAverage = 14.7;
 
   /// Map of country names to their average daily CO2e emissions (kg/day)
   static const Map<String, double> averages = {

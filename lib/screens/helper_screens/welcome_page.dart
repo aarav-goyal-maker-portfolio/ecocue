@@ -5,8 +5,10 @@ import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/connectivity_provider.dart';
 import 'package:ecohealth/app/app_startup.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/footprint_service.dart';
+import 'package:ecohealth/services/version_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -129,7 +131,7 @@ class _WelcomePageState extends State<WelcomePage>
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
 
-    // Ensure Firebase + notifications are ready before moving past the splash.
+    // Ensure Firebase is ready before moving past the splash.
     try {
       await AppStartup.ensureInitialized();
     } catch (_) {
@@ -141,7 +143,32 @@ class _WelcomePageState extends State<WelcomePage>
     final connectivityProvider = context.read<ConnectivityProvider>();
     final isConnected = await connectivityProvider.checkConnection();
 
+    // Check for required updates (only if connected)
+    if (isConnected) {
+      try {
+        final updateRequired = await VersionService.checkUpdateRequired();
+        if (updateRequired && mounted) {
+          context.go('/update-required');
+          return;
+        }
+      } catch (_) {
+        // Non-blocking: continue if version check fails
+      }
+    }
+
+    if (!mounted) return;
+
     final isSignedIn = context.read<AuthProvider>().isSignedIn;
+
+    // For returning users who already granted permission, initialize notification handlers
+    if (isSignedIn) {
+      try {
+        await NotificationService.initializeForReturningUser();
+      } catch (_) {
+        // Non-blocking
+      }
+    }
+
     if (!isConnected) {
       final target = isSignedIn ? '/dashboard' : '/onboarding';
       final from = Uri.encodeComponent(target);

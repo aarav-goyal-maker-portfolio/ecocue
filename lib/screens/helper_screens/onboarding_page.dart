@@ -69,13 +69,13 @@ class _OnboardingPageState extends State<OnboardingPage>
         curve: Curves.easeInOutCubic,
       );
     } else {
-      context.push('/signup');
+      context.push('/notification-permission');
     }
   }
 
   void _skip() {
     HapticFeedback.lightImpact();
-    context.push('/signup');
+    context.push('/notification-permission');
   }
 
   @override

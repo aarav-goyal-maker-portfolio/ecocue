@@ -955,8 +955,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     ReportDialog.show(
                       context: context,
                       postId: post.postId,
-                      onReportSubmitted: () {
-                        // Optionally refresh or show confirmation
+                      onReportSubmitted: ({bool postRemoved = false}) {
+                        if (postRemoved) {
+                          // Remove the post from the local list since it was auto-deleted
+                          setState(() {
+                            posts.removeWhere((p) => p.postId == post.postId);
+                          });
+                        }
                       },
                     );
                   },

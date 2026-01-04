@@ -66,11 +66,15 @@ class ReportResult {
   final bool success;
   final String? message;
   final String? reportId;
+  final int? reportCount;
+  final bool postRemoved;
 
   ReportResult({
     required this.success,
     this.message,
     this.reportId,
+    this.reportCount,
+    this.postRemoved = false,
   });
 }
 
@@ -272,6 +276,9 @@ class ContentModerationService {
     return ModerationResult.allowed();
   }
 
+  /// Report threshold - post will be auto-deleted after this many reports
+  static const int reportThreshold = 5;
+
   /// Report a post
   static Future<ReportResult> reportPost({
     required String postId,
@@ -297,20 +304,38 @@ class ContentModerationService {
           'reason': reason.name,
           'reasonDisplay': reason.displayName,
           'details': additionalDetails,
+          'threshold': reportThreshold,
         }),
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = json.decode(response.body);
+        final reportCount = data['reportCount'] as int?;
+        final postRemoved = data['postRemoved'] == true;
+
+        String message;
+        if (postRemoved) {
+          message = 'Thank you for your report. This post has been removed due to multiple reports from the community.';
+        } else {
+          message = 'Report submitted successfully. Thank you for helping keep our community safe.';
+        }
+
         return ReportResult(
           success: true,
-          message: 'Report submitted successfully. Thank you for helping keep our community safe.',
+          message: message,
           reportId: data['reportId'],
+          reportCount: reportCount,
+          postRemoved: postRemoved,
         );
       } else if (response.statusCode == 409) {
         return ReportResult(
           success: false,
           message: 'You have already reported this post',
+        );
+      } else if (response.statusCode == 404) {
+        return ReportResult(
+          success: false,
+          message: 'This post no longer exists',
         );
       } else {
         return ReportResult(

@@ -6,6 +6,7 @@ import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/theme_provider.dart';
 import 'package:ecohealth/services/climate_news_service.dart';
 import 'package:ecohealth/services/notification_service.dart';
+import 'package:ecohealth/services/footprint_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
@@ -467,6 +468,7 @@ class _SettingsPageState extends State<SettingsPage> {
         Provider.of<EcoPointsProvider>(context, listen: false).clear();
         Provider.of<ChallengeProvider>(context, listen: false).clear();
         ClimateNewsService.clearCache();
+        WeeklySummaryService.clearCache();
         // Clear notification preference from SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove('notifications_enabled');
@@ -508,6 +510,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Provider.of<EcoPointsProvider>(context, listen: false).clear();
           Provider.of<ChallengeProvider>(context, listen: false).clear();
           ClimateNewsService.clearCache();
+          WeeklySummaryService.clearCache();
           final prefs = await SharedPreferences.getInstance();
           await prefs.remove('notifications_enabled');
         } catch (cacheError) {

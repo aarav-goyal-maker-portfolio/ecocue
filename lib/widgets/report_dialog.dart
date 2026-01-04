@@ -3,11 +3,15 @@ import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/content_moderation_service.dart';
 import 'package:flutter/material.dart';
 
+/// Callback when a report is submitted
+/// [postRemoved] indicates if the post was auto-removed due to report threshold
+typedef ReportSubmittedCallback = void Function({bool postRemoved});
+
 /// A bottom sheet dialog for reporting posts or comments
 class ReportDialog extends StatefulWidget {
   final String postId;
   final String? commentId;
-  final VoidCallback? onReportSubmitted;
+  final ReportSubmittedCallback? onReportSubmitted;
 
   const ReportDialog({
     super.key,
@@ -21,7 +25,7 @@ class ReportDialog extends StatefulWidget {
     required BuildContext context,
     required String postId,
     String? commentId,
-    VoidCallback? onReportSubmitted,
+    ReportSubmittedCallback? onReportSubmitted,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -85,12 +89,16 @@ class _ReportDialogState extends State<ReportDialog> {
 
     if (result.success) {
       Navigator.of(context).pop();
-      widget.onReportSubmitted?.call();
+      widget.onReportSubmitted?.call(postRemoved: result.postRemoved);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle, color: Colors.white, size: 20),
+              Icon(
+                result.postRemoved ? Icons.delete_sweep : Icons.check_circle,
+                color: Colors.white,
+                size: 20,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -100,9 +108,10 @@ class _ReportDialogState extends State<ReportDialog> {
               ),
             ],
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: result.postRemoved ? Colors.orange : Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          duration: result.postRemoved ? const Duration(seconds: 5) : const Duration(seconds: 3),
         ),
       );
     } else {

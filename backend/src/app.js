@@ -46,6 +46,27 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/news", climateNewsRoutes);
 app.use("/api/notifications", notificationRoutes);
 
+// App version check endpoint (for forced updates)
+app.get("/api/app-version", (req, res) => {
+  const platform = req.query.platform || "android";
+
+  // Minimum required app versions
+  // Update these values when you need to force users to update
+  const minVersions = {
+    ios: "3.4.0",
+    android: "3.4.0",
+  };
+
+  const minVersion = minVersions[platform] || minVersions.android;
+
+  res.json({
+    success: true,
+    minVersion: minVersion,
+    platform: platform,
+    timestamp: new Date().toISOString(),
+  });
+});
+
 // Email verification success page
 app.get("/email-verified", (req, res) => {
   res.send(`

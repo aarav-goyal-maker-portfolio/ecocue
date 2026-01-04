@@ -22,7 +22,21 @@ class NotificationService {
   static FirebaseMessaging get _firebaseMessaging => FirebaseMessaging.instance;
   static String? _lastRegisteredToken;
 
+  static bool _handlersInitialized = false;
+
+  /// Initialize Firebase only (no notification setup).
+  /// Call this during app startup. Does NOT trigger permission dialog.
   static Future<void> initialize() async {
+    // Firebase is initialized in AppStartup, nothing else needed here
+    // All notification handlers will be set up after permission is granted
+    log('NotificationService.initialize() called - Firebase ready');
+  }
+
+  /// Set up notification handlers. Only call after permission is granted.
+  static Future<void> _setupHandlers() async {
+    if (_handlersInitialized) return;
+    _handlersInitialized = true;
+
     try {
       // Set foreground notification presentation options (iOS)
       await _firebaseMessaging.setForegroundNotificationPresentationOptions(
@@ -30,33 +44,6 @@ class NotificationService {
         badge: true,
         sound: true,
       );
-
-      // Request permission (iOS only, Android 13+ will show system dialog)
-      NotificationSettings settings = await _firebaseMessaging
-          .requestPermission(
-            alert: true,
-            announcement: false,
-            badge: true,
-            carPlay: false,
-            criticalAlert: false,
-            provisional: false,
-            sound: true,
-          );
-
-      log('User granted permission: ${settings.authorizationStatus}');
-
-      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-        log('User granted permission');
-      } else if (settings.authorizationStatus ==
-          AuthorizationStatus.provisional) {
-        log('User granted provisional permission');
-      } else {
-        log('User declined or has not accepted permission');
-        return;
-      }
-
-      // Get the token
-      await _getAndLogToken();
 
       // Set up background message handler
       FirebaseMessaging.onBackgroundMessage(
@@ -79,8 +66,75 @@ class NotificationService {
 
       // Listen for token refresh
       _firebaseMessaging.onTokenRefresh.listen(_onTokenRefresh);
+
+      log('Notification handlers initialized');
     } catch (e) {
-      log('Error initializing notifications: $e');
+      log('Error setting up notification handlers: $e');
+    }
+  }
+
+  /// Initialize handlers for returning users who already granted permission.
+  /// Call this after confirming permission was already granted.
+  static Future<void> initializeForReturningUser() async {
+    try {
+      final settings = await _firebaseMessaging.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional) {
+        await _setupHandlers();
+        await _getAndLogToken();
+      }
+    } catch (e) {
+      log('Error initializing for returning user: $e');
+    }
+  }
+
+  /// Request notification permission from the user.
+  /// Call this from a dedicated permission screen for better UX.
+  /// Returns true if permission was granted.
+  static Future<bool> requestPermission() async {
+    try {
+      NotificationSettings settings = await _firebaseMessaging.requestPermission(
+        alert: true,
+        announcement: false,
+        badge: true,
+        carPlay: false,
+        criticalAlert: false,
+        provisional: false,
+        sound: true,
+      );
+
+      log('User granted permission: ${settings.authorizationStatus}');
+
+      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+        log('User granted permission');
+        await _setupHandlers();
+        await _getAndLogToken();
+        return true;
+      } else if (settings.authorizationStatus ==
+          AuthorizationStatus.provisional) {
+        log('User granted provisional permission');
+        await _setupHandlers();
+        await _getAndLogToken();
+        return true;
+      } else {
+        log('User declined or has not accepted permission');
+        return false;
+      }
+    } catch (e) {
+      log('Error requesting notification permission: $e');
+      return false;
+    }
+  }
+
+  /// Check if notification permission has already been determined (granted or denied).
+  /// Returns true if permission was already requested before.
+  static Future<bool> hasPermissionBeenRequested() async {
+    try {
+      final settings = await _firebaseMessaging.getNotificationSettings();
+      return settings.authorizationStatus != AuthorizationStatus.notDetermined;
+    } catch (e) {
+      log('Error checking notification permission status: $e');
+      return false;
     }
   }
 

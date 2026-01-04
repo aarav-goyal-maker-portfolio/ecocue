@@ -10,6 +10,9 @@ import {
   getSchedulerStatus,
   triggerDailyTipsGeneration,
   getAutomationHealth,
+  getReportedPosts,
+  getReportStats,
+  updateReportStatus,
 } from "../controllers/admin.controller.js";
 import { triggerStreakCheck } from "../controllers/gamification.controller.js";
 import schedulerService from "../services/scheduler.service.js";
@@ -568,5 +571,83 @@ router.post(
     }
   }
 );
+
+/**
+ * @swagger
+ * /api/admin/reports:
+ *   get:
+ *     summary: Get reported posts (Admin only)
+ *     tags: [Admin - Moderation]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, reviewed, dismissed, actioned]
+ *     responses:
+ *       200:
+ *         description: Reported posts retrieved successfully
+ */
+router.get("/reports", verifyToken, verifyAdmin, getReportedPosts);
+
+/**
+ * @swagger
+ * /api/admin/reports/stats:
+ *   get:
+ *     summary: Get report statistics (Admin only)
+ *     tags: [Admin - Moderation]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Report statistics retrieved successfully
+ */
+router.get("/reports/stats", verifyToken, verifyAdmin, getReportStats);
+
+/**
+ * @swagger
+ * /api/admin/reports/{reportId}/status:
+ *   put:
+ *     summary: Update report status (Admin only)
+ *     tags: [Admin - Moderation]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: reportId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [pending, reviewed, dismissed, actioned]
+ *               notes:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Report status updated successfully
+ */
+router.put("/reports/:reportId/status", verifyToken, verifyAdmin, updateReportStatus);
 
 export default router;

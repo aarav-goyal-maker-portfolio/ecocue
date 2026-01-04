@@ -32,6 +32,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final PageController _tipCarouselController = PageController(viewportFraction: 0.92);
   int _currentTipIndex = 0;
   Timer? _tipAutoScrollTimer;
+  Timer? _tipResumeTimer; // Timer to resume auto-scroll after manual swipe
+  bool _isUserSwiping = false; // Track if user is manually interacting
 
   // User profile
   Map<String, dynamic>? userProfile;
@@ -126,16 +128,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _tipAutoScrollTimer?.cancel();
     if (tips.length <= 1) return;
 
-    _tipAutoScrollTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+    _tipAutoScrollTimer = Timer.periodic(const Duration(seconds: 8), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
 
+      // Don't auto-scroll if user is currently swiping
+      if (_isUserSwiping) return;
+
       final nextIndex = (_currentTipIndex + 1) % tips.length.clamp(0, 4);
       _tipCarouselController.animateToPage(
         nextIndex,
-        duration: const Duration(milliseconds: 400),
+        duration: const Duration(milliseconds: 600),
         curve: Curves.easeInOut,
       );
     });
@@ -144,6 +149,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _stopTipAutoScroll() {
     _tipAutoScrollTimer?.cancel();
     _tipAutoScrollTimer = null;
+  }
+
+  void _onUserSwipeStart() {
+    _isUserSwiping = true;
+    _tipResumeTimer?.cancel();
+    _stopTipAutoScroll();
+  }
+
+  void _onUserSwipeEnd() {
+    _isUserSwiping = false;
+    // Resume auto-scroll after 10 seconds of no interaction
+    _tipResumeTimer?.cancel();
+    _tipResumeTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted) {
+        _startTipAutoScroll();
+      }
+    });
   }
 
   Future<void> _loadClimateNews() async {
@@ -982,18 +1004,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
         else
           SizedBox(
             height: 180,
-            child: PageView.builder(
-              controller: _tipCarouselController,
-              padEnds: false,
-              itemCount: tips.length.clamp(0, 4),
-              onPageChanged: (index) {
-                setState(() {
-                  _currentTipIndex = index;
-                });
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification is ScrollStartNotification) {
+                  // User started swiping
+                  if (notification.dragDetails != null) {
+                    _onUserSwipeStart();
+                  }
+                } else if (notification is ScrollEndNotification) {
+                  // User finished swiping
+                  _onUserSwipeEnd();
+                }
+                return false;
               },
-              itemBuilder: (context, index) {
-                return _buildCarouselTipCard(context, tips[index], index);
-              },
+              child: PageView.builder(
+                controller: _tipCarouselController,
+                padEnds: false,
+                itemCount: tips.length.clamp(0, 4),
+                onPageChanged: (index) {
+                  setState(() {
+                    _currentTipIndex = index;
+                  });
+                },
+                itemBuilder: (context, index) {
+                  return _buildCarouselTipCard(context, tips[index], index);
+                },
+              ),
             ),
           ),
       ],
@@ -1320,6 +1356,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _stopTipAutoScroll();
+    _tipResumeTimer?.cancel();
     _tipCarouselController.dispose();
     super.dispose();
   }
