@@ -6,7 +6,7 @@ class VersionService {
   static const String _baseUrl = 'https://bckn.bytespheredigital.com';
 
   /// Current app version (should match pubspec.yaml version)
-  static const String currentVersion = '3.4.0';
+  static const String currentVersion = '3.5.0';
 
   /// Checks if the app needs to be updated
   /// Returns true if an update is required, false otherwise
@@ -41,8 +41,10 @@ class VersionService {
   /// Compares two semantic version strings
   /// Returns true if version1 is lower than version2
   static bool _isVersionLower(String version1, String version2) {
-    final v1Parts = version1.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final v2Parts = version2.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final v1Parts =
+        version1.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final v2Parts =
+        version2.split('.').map((e) => int.tryParse(e) ?? 0).toList();
 
     // Pad with zeros if needed
     while (v1Parts.length < 3) {

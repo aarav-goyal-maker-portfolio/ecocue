@@ -6,8 +6,8 @@ class ThemeProvider extends ChangeNotifier {
   static const String _themeKey = 'isDarkTheme';
   static const String _useSystemThemeKey = 'useSystemTheme';
 
-  bool _isDarkTheme = false;
-  bool _useSystemTheme = true; // Default to following system theme
+  bool _isDarkTheme = true;
+  bool _useSystemTheme = false; // Default to dark mode
   bool _initialized = false;
 
   bool get isDarkTheme => _isDarkTheme;
@@ -31,21 +31,21 @@ class ThemeProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
 
       // Check if user has set a preference for following system theme
-      _useSystemTheme = prefs.getBool(_useSystemThemeKey) ?? true;
+      _useSystemTheme = prefs.getBool(_useSystemThemeKey) ?? false;
 
       if (_useSystemTheme) {
         // Follow system theme
         _isDarkTheme = _getSystemIsDark();
       } else {
-        // Use saved preference, default to system if not set
-        _isDarkTheme = prefs.getBool(_themeKey) ?? _getSystemIsDark();
+        // Use saved preference, default to dark mode if not set
+        _isDarkTheme = prefs.getBool(_themeKey) ?? true;
       }
 
       _initialized = true;
       notifyListeners();
     } catch (e) {
-      // Handle error, default to system theme
-      _isDarkTheme = _getSystemIsDark();
+      // Handle error, default to dark theme
+      _isDarkTheme = true;
       _initialized = true;
       notifyListeners();
     }
