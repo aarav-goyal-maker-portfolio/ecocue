@@ -390,67 +390,91 @@ export const getLeaderboard = async (req, res) => {
     const now = new Date();
     let periodStart = null;
     let periodEnd = now;
+    let periodStartStr = null;
 
     if (period === "weekly") {
       periodStart = new Date(now);
       periodStart.setDate(periodStart.getDate() - 7);
+      periodStartStr = periodStart.toISOString().split("T")[0];
     } else if (period === "monthly") {
       periodStart = new Date(now);
       periodStart.setDate(periodStart.getDate() - 30);
+      periodStartStr = periodStart.toISOString().split("T")[0];
     }
 
-    // Get all users with their gamification data
-    const usersSnapshot = await db.collection("users").get();
+    // OPTIMIZED: Use collectionGroup to get all gamification data in ONE query
+    const gamificationSnapshot = await db.collectionGroup("gamification").get();
 
-    const leaderboardEntries = [];
+    // Build a map of userId -> gamification data (only "data" documents)
+    const gamificationMap = new Map();
+    for (const doc of gamificationSnapshot.docs) {
+      if (doc.id !== "data") continue;
 
-    for (const userDoc of usersSnapshot.docs) {
-      const userData = userDoc.data();
-      const gamificationRef = db
-        .collection("users")
-        .doc(userDoc.id)
-        .collection("gamification")
-        .doc("data");
-
-      const gamificationSnapshot = await gamificationRef.get();
-
-      if (!gamificationSnapshot.exists) continue;
-
-      const gamificationData = gamificationSnapshot.data();
-      const ecoPoints = gamificationData.ecoPoints || 0;
+      // Extract userId from the document path: users/{userId}/gamification/data
+      const pathParts = doc.ref.path.split("/");
+      const oderId = pathParts[1];
+      const data = doc.data();
 
       // Skip users with no points
-      if (ecoPoints <= 0) continue;
+      if (!data.ecoPoints || data.ecoPoints <= 0) continue;
 
       // For weekly/monthly, filter by last activity
-      if (periodStart) {
-        const lastDailyLogDate = gamificationData.lastDailyLogDate;
-        const lastPostDate = gamificationData.lastPostDate;
-
-        // Get most recent activity date
-        let lastActivity = null;
-        if (lastDailyLogDate) {
-          lastActivity = new Date(lastDailyLogDate);
-        }
-        if (lastPostDate) {
-          const postDate = new Date(lastPostDate);
-          if (!lastActivity || postDate > lastActivity) {
-            lastActivity = postDate;
-          }
-        }
+      if (periodStartStr) {
+        const lastDailyLogDate = data.lastDailyLogDate || "";
+        const lastPostDate = data.lastPostDate || "";
+        const lastActivity = lastDailyLogDate > lastPostDate ? lastDailyLogDate : lastPostDate;
 
         // Skip if no recent activity in the period
-        if (!lastActivity || lastActivity < periodStart) continue;
+        if (!lastActivity || lastActivity < periodStartStr) continue;
       }
 
-      leaderboardEntries.push({
-        userId: userDoc.id,
-        displayName: userData.name || "Anonymous",
-        profilePictureUrl: userData.profilePictureUrl || null,
-        ecoPoints,
-        dailyLogStreak: gamificationData.dailyLogStreak || 0,
-        challengesCompleted: gamificationData.challengesCompleted || 0,
+      gamificationMap.set(oderId, data);
+    }
+
+    // Only fetch user profiles for users that have gamification data
+    const userIds = Array.from(gamificationMap.keys());
+
+    if (userIds.length === 0) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          period,
+          periodStart: periodStart ? periodStart.toISOString() : null,
+          periodEnd: periodEnd.toISOString(),
+          entries: [],
+          totalParticipants: 0,
+          pagination: { limit: limitNum, offset: offsetNum, hasMore: false },
+          currentUserRank: null,
+        },
       });
+    }
+
+    // Fetch user profiles in batches of 10 (Firestore 'in' query limit)
+    const leaderboardEntries = [];
+    const batchSize = 10;
+
+    for (let i = 0; i < userIds.length; i += batchSize) {
+      const batchIds = userIds.slice(i, i + batchSize);
+      const usersSnapshot = await db
+        .collection("users")
+        .where("__name__", "in", batchIds)
+        .get();
+
+      for (const userDoc of usersSnapshot.docs) {
+        const userData = userDoc.data();
+        const gamificationData = gamificationMap.get(userDoc.id);
+
+        if (!gamificationData) continue;
+
+        leaderboardEntries.push({
+          userId: userDoc.id,
+          displayName: userData.name || "Anonymous",
+          profilePictureUrl: userData.profilePictureUrl || null,
+          ecoPoints: gamificationData.ecoPoints,
+          dailyLogStreak: gamificationData.dailyLogStreak || 0,
+          challengesCompleted: gamificationData.challengesCompleted || 0,
+        });
+      }
     }
 
     // Sort by ecoPoints descending

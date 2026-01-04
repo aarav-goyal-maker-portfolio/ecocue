@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -61,7 +62,7 @@ class _OnboardingPageState extends State<OnboardingPage>
     _pageAnimations[page].forward();
   }
 
-  void _nextPage() {
+  Future<void> _nextPage() async {
     HapticFeedback.mediumImpact();
     if (_currentPage < 2) {
       _pageController.nextPage(
@@ -69,13 +70,25 @@ class _OnboardingPageState extends State<OnboardingPage>
         curve: Curves.easeInOutCubic,
       );
     } else {
-      context.push('/notification-permission');
+      await _finishOnboarding();
     }
   }
 
-  void _skip() {
-    HapticFeedback.lightImpact();
+  Future<void> _finishOnboarding() async {
+    final granted = await NotificationService.isPermissionGranted();
+    if (!mounted) return;
+
+    if (granted) {
+      context.go('/signup');
+      return;
+    }
+
     context.push('/notification-permission');
+  }
+
+  Future<void> _skip() async {
+    HapticFeedback.lightImpact();
+    await _finishOnboarding();
   }
 
   @override
@@ -84,7 +97,8 @@ class _OnboardingPageState extends State<OnboardingPage>
     final size = MediaQuery.sizeOf(context);
 
     final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF8F8F8);
-    final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
+    final accentGreen =
+        isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
     final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
 
     return Scaffold(
@@ -105,7 +119,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                     ),
                     radius: 1.8,
                     colors: [
-                      accentGreen.withAlpha((25 + 15 * math.sin(t * math.pi * 4)).round()),
+                      accentGreen.withAlpha(
+                        (25 + 15 * math.sin(t * math.pi * 4)).round(),
+                      ),
                       bgColor,
                     ],
                   ),
@@ -120,7 +136,10 @@ class _OnboardingPageState extends State<OnboardingPage>
               children: [
                 // Top bar with skip
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -135,9 +154,10 @@ class _OnboardingPageState extends State<OnboardingPage>
                             height: 8,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(4),
-                              color: isActive
-                                  ? accentGreen
-                                  : textColor.withAlpha(40),
+                              color:
+                                  isActive
+                                      ? accentGreen
+                                      : textColor.withAlpha(40),
                             ),
                           );
                         }),
@@ -257,9 +277,15 @@ class _Page1 extends StatelessWidget {
         final t = animation.value;
 
         // Staggered animations
-        final numberT = Curves.easeOutCubic.transform((t / 0.6).clamp(0.0, 1.0));
-        final textT = Curves.easeOut.transform(((t - 0.3) / 0.4).clamp(0.0, 1.0));
-        final subtitleT = Curves.easeOut.transform(((t - 0.5) / 0.4).clamp(0.0, 1.0));
+        final numberT = Curves.easeOutCubic.transform(
+          (t / 0.6).clamp(0.0, 1.0),
+        );
+        final textT = Curves.easeOut.transform(
+          ((t - 0.3) / 0.4).clamp(0.0, 1.0),
+        );
+        final subtitleT = Curves.easeOut.transform(
+          ((t - 0.5) / 0.4).clamp(0.0, 1.0),
+        );
 
         // Counting animation for the big number
         final countValue = (36 * numberT).round();
@@ -276,7 +302,10 @@ class _Page1 extends StatelessWidget {
                 child: Opacity(
                   opacity: textT,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: accentGreen.withAlpha(30),
                       borderRadius: BorderRadius.circular(20),
@@ -379,14 +408,16 @@ class _Page1 extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withAlpha(10)
-                          : Colors.black.withAlpha(8),
+                      color:
+                          isDark
+                              ? Colors.white.withAlpha(10)
+                              : Colors.black.withAlpha(8),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isDark
-                            ? Colors.white.withAlpha(15)
-                            : Colors.black.withAlpha(8),
+                        color:
+                            isDark
+                                ? Colors.white.withAlpha(15)
+                                : Colors.black.withAlpha(8),
                       ),
                     ),
                     child: Row(
@@ -450,9 +481,15 @@ class _Page2 extends StatelessWidget {
       builder: (context, _) {
         final t = animation.value;
 
-        final numberT = Curves.easeOutCubic.transform((t / 0.6).clamp(0.0, 1.0));
-        final textT = Curves.easeOut.transform(((t - 0.3) / 0.4).clamp(0.0, 1.0));
-        final barsT = Curves.easeOut.transform(((t - 0.4) / 0.5).clamp(0.0, 1.0));
+        final numberT = Curves.easeOutCubic.transform(
+          (t / 0.6).clamp(0.0, 1.0),
+        );
+        final textT = Curves.easeOut.transform(
+          ((t - 0.3) / 0.4).clamp(0.0, 1.0),
+        );
+        final barsT = Curves.easeOut.transform(
+          ((t - 0.4) / 0.5).clamp(0.0, 1.0),
+        );
 
         final countValue = (4 * numberT);
 
@@ -468,7 +505,10 @@ class _Page2 extends StatelessWidget {
                 child: Opacity(
                   opacity: textT,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: accentGreen.withAlpha(30),
                       borderRadius: BorderRadius.circular(20),
@@ -680,9 +720,10 @@ class _BreakdownBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
                   value: value * barProgress,
-                  backgroundColor: isDark
-                      ? Colors.white.withAlpha(15)
-                      : Colors.black.withAlpha(15),
+                  backgroundColor:
+                      isDark
+                          ? Colors.white.withAlpha(15)
+                          : Colors.black.withAlpha(15),
                   valueColor: AlwaysStoppedAnimation(accentGreen),
                   minHeight: 6,
                 ),
@@ -717,7 +758,9 @@ class _Page3 extends StatelessWidget {
         final t = animation.value;
 
         final titleT = Curves.easeOut.transform((t / 0.4).clamp(0.0, 1.0));
-        final featuresT = Curves.easeOut.transform(((t - 0.2) / 0.6).clamp(0.0, 1.0));
+        final featuresT = Curves.easeOut.transform(
+          ((t - 0.2) / 0.6).clamp(0.0, 1.0),
+        );
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -731,7 +774,10 @@ class _Page3 extends StatelessWidget {
                 child: Opacity(
                   opacity: titleT,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: accentGreen.withAlpha(30),
                       borderRadius: BorderRadius.circular(20),
@@ -910,24 +956,24 @@ class _FeatureCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withAlpha(10)
-                : Colors.white,
+            color: isDark ? Colors.white.withAlpha(10) : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isDark
-                  ? Colors.white.withAlpha(15)
-                  : Colors.black.withAlpha(8),
+              color:
+                  isDark
+                      ? Colors.white.withAlpha(15)
+                      : Colors.black.withAlpha(8),
             ),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(10),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+            boxShadow:
+                isDark
+                    ? null
+                    : [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(10),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

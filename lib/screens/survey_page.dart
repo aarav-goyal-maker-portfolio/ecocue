@@ -2815,19 +2815,16 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     final answer = selectedAnswers[currentQuestionIndex];
     final question = questions[currentQuestionIndex];
 
+    if (question['type'] == 'multi_input') {
+      // Allow 0 flights - user can proceed without selecting any flights
+      // The default of 0 for all flight types is a valid answer
+      return true;
+    }
+
     if (answer == null) return false;
 
     if (question['type'] == 'multi_select') {
       return (answer as List).isNotEmpty;
-    }
-
-    if (question['type'] == 'multi_input') {
-      if (answer is Map) {
-        // Allow 0 flights - user explicitly chose not to fly
-        // Consider answered if the map exists (user has interacted with the question)
-        return true;
-      }
-      return false;
     }
 
     if (question['type'] == 'single_choice_with_other') {

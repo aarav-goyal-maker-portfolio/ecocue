@@ -123,7 +123,7 @@ class PodiumWidget extends StatelessWidget {
             Icon(
               Icons.eco,
               size: 14,
-              color: colors['medal'],
+              color: context.ecoPointsGlow,
             ),
             const SizedBox(width: 4),
             Text(
@@ -132,7 +132,7 @@ class PodiumWidget extends StatelessWidget {
                 fontFamily: 'Lexend',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: colors['medal'],
+                color: context.signUpTextHeader,
               ),
             ),
           ],
@@ -313,7 +313,7 @@ class LeaderboardEntryTile extends StatelessWidget {
                     Icon(
                       Icons.eco,
                       size: 16,
-                      color: context.ecoPointsGold,
+                      color: context.ecoPointsGlow,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -481,7 +481,7 @@ class CurrentUserBanner extends StatelessWidget {
                 Icon(
                   Icons.eco,
                   size: 18,
-                  color: context.ecoPointsGold,
+                  color: context.ecoPointsGlow,
                 ),
                 const SizedBox(width: 4),
                 Text(

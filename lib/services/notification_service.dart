@@ -35,6 +35,18 @@ class NotificationService {
         settings.authorizationStatus == AuthorizationStatus.provisional;
   }
 
+  /// Returns true if the OS-level notification permission is granted
+  /// (including iOS provisional authorization).
+  static Future<bool> isPermissionGranted() async {
+    try {
+      final settings = await _firebaseMessaging.getNotificationSettings();
+      return _isAuthorized(settings);
+    } catch (e) {
+      log('Error checking notification permission: $e');
+      return false;
+    }
+  }
+
   /// Initialize Firebase only (no notification setup).
   /// Call this during app startup. Does NOT trigger permission dialog.
   static Future<void> initialize() async {
@@ -103,15 +115,16 @@ class NotificationService {
   /// Returns true if permission was granted.
   static Future<bool> requestPermission() async {
     try {
-      NotificationSettings settings = await _firebaseMessaging.requestPermission(
-        alert: true,
-        announcement: false,
-        badge: true,
-        carPlay: false,
-        criticalAlert: false,
-        provisional: false,
-        sound: true,
-      );
+      NotificationSettings settings = await _firebaseMessaging
+          .requestPermission(
+            alert: true,
+            announcement: false,
+            badge: true,
+            carPlay: false,
+            criticalAlert: false,
+            provisional: false,
+            sound: true,
+          );
 
       log('User granted permission: ${settings.authorizationStatus}');
 
@@ -304,13 +317,6 @@ class NotificationService {
 
   // Check if notifications are enabled
   static Future<bool> areNotificationsEnabled() async {
-    try {
-      NotificationSettings settings =
-          await _firebaseMessaging.getNotificationSettings();
-      return settings.authorizationStatus == AuthorizationStatus.authorized;
-    } catch (e) {
-      log('Error checking notification settings: $e');
-      return false;
-    }
+    return isPermissionGranted();
   }
 }

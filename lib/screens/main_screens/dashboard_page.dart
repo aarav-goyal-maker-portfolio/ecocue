@@ -333,14 +333,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 30),
+
+              // 2. Line Chart with Time Range Selector (Carbon Footprint)
+              _buildChartSection(context),
               const SizedBox(height: 16),
 
               // Leaderboard Quick Access Card
               _buildLeaderboardCard(context),
-              const SizedBox(height: 30),
-
-              // 2. Line Chart with Time Range Selector
-              _buildChartSection(context),
               const SizedBox(height: 30),
 
               // 4. Eco Tips Cards (Redesigned)
@@ -580,12 +580,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: context.ecoPointsGold.withOpacity(0.15),
+                color: context.ecoPointsGlow.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 Icons.emoji_events_rounded,
-                color: context.ecoPointsGold,
+                color: context.ecoPointsGlow,
                 size: 24,
               ),
             ),
@@ -817,15 +817,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   final IconData indicatorIcon;
 
                   if (percentageChange > 0) {
-                    // Footprint increased - bad
+                    // Footprint increased - bad (red)
                     indicatorColor = Colors.red;
                     indicatorIcon = Icons.arrow_upward;
                   } else if (percentageChange < 0) {
-                    // Footprint decreased - good
-                    indicatorColor = context.postLikedColor;
+                    // Footprint decreased - good (green)
+                    indicatorColor = context.ecoPointsGlow;
                     indicatorIcon = Icons.arrow_downward;
                   } else {
-                    // No change - neutral
+                    // No change - neutral (grey)
                     indicatorColor = Colors.grey;
                     indicatorIcon = Icons.remove;
                   }

@@ -39,11 +39,23 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
       duration: const Duration(milliseconds: 1000),
     );
 
+    _redirectIfAlreadyGranted();
+
     Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) {
         _contentController.forward();
         _bellController.repeat(reverse: true);
       }
+    });
+  }
+
+  Future<void> _redirectIfAlreadyGranted() async {
+    final granted = await NotificationService.isPermissionGranted();
+    if (!mounted || !granted) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.go('/signup');
     });
   }
 
@@ -100,8 +112,9 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                     ),
                     radius: 1.8,
                     colors: [
-                      accentGreen
-                          .withAlpha((25 + 15 * math.sin(t * math.pi * 4)).round()),
+                      accentGreen.withAlpha(
+                        (25 + 15 * math.sin(t * math.pi * 4)).round(),
+                      ),
                       bgColor,
                     ],
                   ),
@@ -116,8 +129,10 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
               children: [
                 // Top bar with skip
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -143,12 +158,15 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                     animation: _contentController,
                     builder: (context, _) {
                       final t = _contentController.value;
-                      final iconT =
-                          Curves.easeOutCubic.transform((t / 0.5).clamp(0.0, 1.0));
-                      final titleT = Curves.easeOut
-                          .transform(((t - 0.2) / 0.4).clamp(0.0, 1.0));
-                      final cardsT = Curves.easeOut
-                          .transform(((t - 0.4) / 0.5).clamp(0.0, 1.0));
+                      final iconT = Curves.easeOutCubic.transform(
+                        (t / 0.5).clamp(0.0, 1.0),
+                      );
+                      final titleT = Curves.easeOut.transform(
+                        ((t - 0.2) / 0.4).clamp(0.0, 1.0),
+                      );
+                      final cardsT = Curves.easeOut.transform(
+                        ((t - 0.4) / 0.5).clamp(0.0, 1.0),
+                      );
 
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -163,8 +181,10 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                                 child: AnimatedBuilder(
                                   animation: _bellController,
                                   builder: (context, _) {
-                                    final wobble = math.sin(
-                                            _bellController.value * math.pi * 2) *
+                                    final wobble =
+                                        math.sin(
+                                          _bellController.value * math.pi * 2,
+                                        ) *
                                         0.1;
                                     return Transform.rotate(
                                       angle: wobble,
@@ -300,35 +320,36 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                         ),
                         elevation: 0,
                       ),
-                      child: _isRequesting
-                          ? SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                valueColor: AlwaysStoppedAnimation(
-                                  isDark ? Colors.black : Colors.white,
-                                ),
-                              ),
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text(
-                                  'Enable Notifications',
-                                  style: TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                      child:
+                          _isRequesting
+                              ? SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    isDark ? Colors.black : Colors.white,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.notifications_active_rounded,
-                                  size: 20,
-                                ),
-                              ],
-                            ),
+                              )
+                              : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Text(
+                                    'Enable Notifications',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.notifications_active_rounded,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
                     ),
                   ),
                 ),
@@ -378,17 +399,20 @@ class _NotificationFeatureCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color:
-                  isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(8),
+                  isDark
+                      ? Colors.white.withAlpha(15)
+                      : Colors.black.withAlpha(8),
             ),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(10),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+            boxShadow:
+                isDark
+                    ? null
+                    : [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(10),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
           ),
           child: Row(
             children: [
