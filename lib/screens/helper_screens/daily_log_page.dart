@@ -486,6 +486,10 @@ class _DailyLogPageState extends State<DailyLogPage> {
           _buildBreakdownRow('Food', breakdown.food > 0 ? breakdown.food : breakdown.diet, total, Icons.restaurant_rounded, _categoryColors['food']!),
           const SizedBox(height: 8),
           _buildBreakdownRow('Electricity', breakdown.electricity, total, Icons.bolt_rounded, _categoryColors['electricity']!),
+          if (breakdown.homeFuels > 0) ...[
+            const SizedBox(height: 8),
+            _buildBreakdownRow('Home Fuels', breakdown.homeFuels, total, Icons.local_fire_department_rounded, _categoryColors['homeFuels']!),
+          ],
           if (breakdown.lifestyle > 0) ...[
             const SizedBox(height: 8),
             _buildBreakdownRow('Lifestyle', breakdown.lifestyle, total, Icons.devices_rounded, _categoryColors['lifestyle']!),

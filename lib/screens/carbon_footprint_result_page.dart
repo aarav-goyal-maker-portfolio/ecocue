@@ -235,7 +235,7 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
 
       await Share.shareXFiles(
         [file],
-        text: '$emoji My carbon footprint is ${value.toStringAsFixed(1)} kg CO₂e/day, rated "$level"!\n\nTrack yours with EcoCue now!',
+        text: '$emoji My carbon footprint is ${value.toStringAsFixed(1)} kg CO₂e/day, rated "$level"!\n\nTrack yours with EcoCue now!\n\nDownload & Explore: https://linktr.ee/EcoCue',
         subject: 'My EcoCue Carbon Footprint Results',
         sharePositionOrigin: sharePositionOrigin,
       );

@@ -491,7 +491,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   Future<void> _sharePost(Post post, BuildContext context) async {
-    final String shareText = '${post.userName} on EcoCue:\n\n"${post.textContent}"\n\nJoin EcoCue to connect with eco-conscious people!';
+    final String shareText = '${post.userName} on EcoCue:\n\n"${post.textContent}"\n\nJoin EcoCue to connect with eco-conscious people!\n\nDownload & Explore: https://linktr.ee/EcoCue';
 
     // Get the render box for iOS share sheet positioning
     final box = context.findRenderObject() as RenderBox?;

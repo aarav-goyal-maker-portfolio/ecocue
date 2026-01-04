@@ -342,9 +342,8 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
       }
     }
 
-    // Sort by value descending and take top 4
+    // Sort by value descending
     breakdownItems.sort((a, b) => b.value.compareTo(a.value));
-    final topItems = breakdownItems.take(4).toList();
 
     return GestureDetector(
       onTap: () {
@@ -449,14 +448,14 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
             ),
 
             // Breakdown preview
-            if (topItems.isNotEmpty) ...[
+            if (breakdownItems.isNotEmpty) ...[
               const SizedBox(height: 12),
               Divider(color: context.trackCardBorder, height: 1),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: topItems.map((item) => _buildBreakdownChip(item)).toList(),
+                children: breakdownItems.map((item) => _buildBreakdownChip(item)).toList(),
               ),
             ],
           ],
