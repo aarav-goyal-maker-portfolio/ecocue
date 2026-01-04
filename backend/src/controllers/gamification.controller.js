@@ -371,3 +371,131 @@ export const triggerStreakCheck = async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 };
+
+// Get leaderboard data with optional time period filtering
+export const getLeaderboard = async (req, res) => {
+  try {
+    const { uid } = req.user;
+    const {
+      period = "all-time", // "all-time", "weekly", "monthly"
+      limit = 50,
+      offset = 0,
+      includeUser = "true",
+    } = req.query;
+
+    const limitNum = Math.min(parseInt(limit) || 50, 100);
+    const offsetNum = parseInt(offset) || 0;
+
+    // Calculate date thresholds for filtering
+    const now = new Date();
+    let periodStart = null;
+    let periodEnd = now;
+
+    if (period === "weekly") {
+      periodStart = new Date(now);
+      periodStart.setDate(periodStart.getDate() - 7);
+    } else if (period === "monthly") {
+      periodStart = new Date(now);
+      periodStart.setDate(periodStart.getDate() - 30);
+    }
+
+    // Get all users with their gamification data
+    const usersSnapshot = await db.collection("users").get();
+
+    const leaderboardEntries = [];
+
+    for (const userDoc of usersSnapshot.docs) {
+      const userData = userDoc.data();
+      const gamificationRef = db
+        .collection("users")
+        .doc(userDoc.id)
+        .collection("gamification")
+        .doc("data");
+
+      const gamificationSnapshot = await gamificationRef.get();
+
+      if (!gamificationSnapshot.exists) continue;
+
+      const gamificationData = gamificationSnapshot.data();
+      const ecoPoints = gamificationData.ecoPoints || 0;
+
+      // Skip users with no points
+      if (ecoPoints <= 0) continue;
+
+      // For weekly/monthly, filter by last activity
+      if (periodStart) {
+        const lastDailyLogDate = gamificationData.lastDailyLogDate;
+        const lastPostDate = gamificationData.lastPostDate;
+
+        // Get most recent activity date
+        let lastActivity = null;
+        if (lastDailyLogDate) {
+          lastActivity = new Date(lastDailyLogDate);
+        }
+        if (lastPostDate) {
+          const postDate = new Date(lastPostDate);
+          if (!lastActivity || postDate > lastActivity) {
+            lastActivity = postDate;
+          }
+        }
+
+        // Skip if no recent activity in the period
+        if (!lastActivity || lastActivity < periodStart) continue;
+      }
+
+      leaderboardEntries.push({
+        userId: userDoc.id,
+        displayName: userData.name || "Anonymous",
+        profilePictureUrl: userData.profilePictureUrl || null,
+        ecoPoints,
+        dailyLogStreak: gamificationData.dailyLogStreak || 0,
+        challengesCompleted: gamificationData.challengesCompleted || 0,
+      });
+    }
+
+    // Sort by ecoPoints descending
+    leaderboardEntries.sort((a, b) => b.ecoPoints - a.ecoPoints);
+
+    // Assign ranks
+    leaderboardEntries.forEach((entry, index) => {
+      entry.rank = index + 1;
+    });
+
+    // Find current user's rank (before pagination)
+    let currentUserRank = null;
+    if (includeUser === "true" && uid) {
+      const userEntry = leaderboardEntries.find((e) => e.userId === uid);
+      if (userEntry) {
+        currentUserRank = { ...userEntry };
+      }
+    }
+
+    // Apply pagination
+    const totalParticipants = leaderboardEntries.length;
+    const paginatedEntries = leaderboardEntries.slice(
+      offsetNum,
+      offsetNum + limitNum
+    );
+    const hasMore = offsetNum + limitNum < totalParticipants;
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        period,
+        periodStart: periodStart ? periodStart.toISOString() : null,
+        periodEnd: periodEnd.toISOString(),
+        entries: paginatedEntries,
+        totalParticipants,
+        pagination: {
+          limit: limitNum,
+          offset: offsetNum,
+          hasMore,
+        },
+        currentUserRank,
+      },
+    });
+  } catch (err) {
+    console.error("getLeaderboard error:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};

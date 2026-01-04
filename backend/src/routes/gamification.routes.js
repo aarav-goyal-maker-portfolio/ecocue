@@ -6,6 +6,7 @@ import {
   getGamificationProfile,
   updateGamificationAPI,
   resetGamificationProfile,
+  getLeaderboard,
 } from "../controllers/gamification.controller.js";
 
 const router = express.Router();
@@ -93,5 +94,39 @@ router.post("/update", verifyToken, updateGamificationAPI);
  */
 
 router.post("/reset", verifyToken, resetGamificationProfile);
+
+/**
+ * @swagger
+ * /api/gamification/leaderboard:
+ *   get:
+ *     summary: Get leaderboard rankings
+ *     tags: [Gamification]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: period
+ *         schema:
+ *           type: string
+ *           enum: [all-time, weekly, monthly]
+ *         description: Time period for leaderboard
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *         description: Number of entries to return (max 100)
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *         description: Pagination offset
+ *     responses:
+ *       200:
+ *         description: Leaderboard data retrieved successfully
+ *       500:
+ *         description: Internal server error
+ */
+
+router.get("/leaderboard", verifyToken, getLeaderboard);
 
 export default router;

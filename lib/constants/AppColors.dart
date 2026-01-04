@@ -59,6 +59,11 @@ class AppColors {
   static const Color lightEcoPointsPositive = Color(0xFF2E7D32);
   static const Color lightEcoPointsNegative = Color(0xFFD32F2F);
 
+  // Leaderboard Colors - Same for both themes (metallic colors)
+  static const Color leaderboardGold = Color(0xFFFFD700);
+  static const Color leaderboardSilver = Color(0xFFC0C0C0);
+  static const Color leaderboardBronze = Color(0xFFCD7F32);
+
 
 
 

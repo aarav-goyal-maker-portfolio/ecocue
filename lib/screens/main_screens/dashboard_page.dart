@@ -11,7 +11,9 @@ import 'package:ecohealth/widgets/custom_fab.dart';
 import 'package:ecohealth/models/ai_tip_models.dart';
 import 'package:ecohealth/services/ai_tips_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -303,8 +305,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _buildWelcomeHeader(context),
               const SizedBox(height: 24),
 
-              // 1. EcoPoints Banner Section
-              _buildEcoPointsBanner(context),
+              // 1. EcoPoints Banner Section (tappable to open leaderboard)
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  context.push('/leaderboard');
+                },
+                child: Stack(
+                  children: [
+                    _buildEcoPointsBanner(context),
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: context.ecoPointsGlow.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.leaderboard_rounded,
+                          size: 18,
+                          color: context.ecoPointsGlow,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Leaderboard Quick Access Card
+              _buildLeaderboardCard(context),
               const SizedBox(height: 30),
 
               // 2. Line Chart with Time Range Selector
@@ -523,6 +555,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         );
       },
+    );
+  }
+
+  // =====================================================
+  // Leaderboard Quick Access Card
+  // =====================================================
+  Widget _buildLeaderboardCard(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        context.push('/leaderboard');
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: context.trackCardBackground,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: context.trackCardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.ecoPointsGold.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.emoji_events_rounded,
+                color: context.ecoPointsGold,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Leaderboard',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: context.signUpTextHeader,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'See where you rank globally',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      color: context.dashboardEcoTipText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: context.dashboardEcoTipText,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

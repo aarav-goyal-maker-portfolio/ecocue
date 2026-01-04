@@ -20,7 +20,7 @@ import {
 import dotenv from "dotenv";
 import nodemailer from "nodemailer";
 import NotificationService from "../services/notification.service.js";
-import SchedulerService from "../services/scheduler.service.js";
+import schedulerService, { SchedulerService } from "../services/scheduler.service.js";
 
 dotenv.config();
 

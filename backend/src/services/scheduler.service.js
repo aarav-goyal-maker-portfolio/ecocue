@@ -657,4 +657,6 @@ class SchedulerService {
 // Create singleton instance
 const schedulerService = new SchedulerService();
 
+// Export both the instance (default) and the class (named) for static method access
+export { SchedulerService };
 export default schedulerService;

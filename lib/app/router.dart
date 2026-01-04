@@ -8,6 +8,7 @@ import 'package:ecohealth/screens/helper_screens/comments_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_history_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_detail_page.dart';
+import 'package:ecohealth/screens/helper_screens/leaderboard_page.dart';
 import 'package:ecohealth/screens/helper_screens/email_verification_page.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/screens/helper_screens/help_feedback_page.dart';
@@ -273,6 +274,10 @@ class AppRouter {
         GoRoute(
           path: '/daily-log-history',
           builder: (context, state) => const DailyLogHistoryPage(),
+        ),
+        GoRoute(
+          path: '/leaderboard',
+          builder: (context, state) => const LeaderboardPage(),
         ),
         GoRoute(
           path: '/daily-log-detail',
