@@ -356,154 +356,77 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
 
                         const SizedBox(height: 16),
 
-                        // Feedback Input Card
+                        // Feedback Text Input (matching community post style)
                         Transform.translate(
                           offset: Offset(0, 30 * (1 - entryT)),
                           child: Opacity(
                             opacity: entryT,
                             child: Container(
+                              clipBehavior: Clip.antiAlias,
                               decoration: BoxDecoration(
-                                color: cardColor,
-                                borderRadius: BorderRadius.circular(20),
+                                color: isDark
+                                    ? const Color(0xFF1E3322)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
                                   color: isDark
-                                      ? Colors.white.withAlpha(15)
-                                      : Colors.black.withAlpha(8),
+                                      ? const Color(0xFF3A5A40)
+                                      : const Color(0xFFE0E0E0),
+                                  width: 1,
                                 ),
-                                boxShadow: isDark
-                                    ? null
-                                    : [
-                                        BoxShadow(
-                                          color: Colors.black.withAlpha(10),
-                                          blurRadius: 20,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
                               ),
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  // Text Input
                                   TextField(
                                     controller: _feedbackController,
-                                    maxLines: 5,
+                                    maxLines: 6,
                                     maxLength: 2000,
+                                    onChanged: (_) => setState(() {}),
+                                    buildCounter: (
+                                      context, {
+                                      required int currentLength,
+                                      required bool isFocused,
+                                      required int? maxLength,
+                                    }) {
+                                      return null;
+                                    },
                                     style: TextStyle(
-                                      fontFamily: 'Manrope',
-                                      fontSize: 15,
-                                      color: textColor,
+                                      fontFamily: 'Lexend',
+                                      fontSize: 16,
+                                      color: isDark ? Colors.white : Colors.black87,
+                                      height: 1.5,
                                     ),
                                     decoration: InputDecoration(
                                       hintText: 'Tell us what you think, report a bug, or suggest a feature...',
                                       hintStyle: TextStyle(
-                                        fontFamily: 'Manrope',
-                                        fontSize: 15,
-                                        color: subtitleColor,
-                                      ),
-                                      border: InputBorder.none,
-                                      contentPadding: const EdgeInsets.all(20),
-                                      counterStyle: TextStyle(
                                         fontFamily: 'Lexend',
-                                        fontSize: 12,
-                                        color: subtitleColor,
+                                        color: isDark
+                                            ? Colors.white.withAlpha(128)
+                                            : Colors.grey[500],
                                       ),
+                                      filled: false,
+                                      fillColor: Colors.transparent,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                                     ),
                                   ),
-
-                                  // Divider
-                                  Container(
-                                    height: 1,
-                                    color: isDark
-                                        ? Colors.white.withAlpha(10)
-                                        : Colors.black.withAlpha(5),
-                                  ),
-
-                                  // Screenshot Section
+                                  // Character count inside the box
                                   Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Row(
-                                      children: [
-                                        // Attach button
-                                        GestureDetector(
-                                          onTap: _pickImage,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 10,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: accentGreen.withAlpha(15),
-                                              borderRadius: BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: accentGreen.withAlpha(40),
-                                              ),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.add_photo_alternate_outlined,
-                                                  size: 20,
-                                                  color: accentGreen,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  _selectedImage != null
-                                                      ? 'Change'
-                                                      : 'Screenshot',
-                                                  style: TextStyle(
-                                                    fontFamily: 'Lexend',
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: accentGreen,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-
-                                        const SizedBox(width: 12),
-
-                                        // Selected image preview
-                                        if (_selectedImage != null)
-                                          Stack(
-                                            children: [
-                                              ClipRRect(
-                                                borderRadius: BorderRadius.circular(10),
-                                                child: Image.file(
-                                                  _selectedImage!,
-                                                  width: 50,
-                                                  height: 50,
-                                                  fit: BoxFit.cover,
-                                                ),
-                                              ),
-                                              Positioned(
-                                                top: -4,
-                                                right: -4,
-                                                child: GestureDetector(
-                                                  onTap: () {
-                                                    HapticFeedback.lightImpact();
-                                                    setState(() {
-                                                      _selectedImage = null;
-                                                    });
-                                                  },
-                                                  child: Container(
-                                                    padding: const EdgeInsets.all(4),
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.red.shade500,
-                                                      shape: BoxShape.circle,
-                                                    ),
-                                                    child: const Icon(
-                                                      Icons.close,
-                                                      size: 12,
-                                                      color: Colors.white,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                      ],
+                                    padding: const EdgeInsets.only(right: 16, bottom: 12),
+                                    child: Text(
+                                      '${_feedbackController.text.length} / 2000',
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 12,
+                                        color: _feedbackController.text.length > 2000
+                                            ? Colors.red
+                                            : _feedbackController.text.isNotEmpty
+                                                ? accentGreen
+                                                : (isDark ? Colors.white.withAlpha(128) : Colors.grey[500]),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -511,6 +434,111 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                             ),
                           ),
                         ),
+
+                        const SizedBox(height: 16),
+
+                        // Screenshot Section (separate from text input)
+                        Transform.translate(
+                          offset: Offset(0, 30 * (1 - entryT)),
+                          child: Opacity(
+                            opacity: entryT,
+                            child: Row(
+                              children: [
+                                // Attach button
+                                GestureDetector(
+                                  onTap: _pickImage,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? const Color(0xFF1E3322)
+                                          : Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: isDark
+                                            ? const Color(0xFF3A5A40)
+                                            : const Color(0xFFE0E0E0),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.add_photo_alternate_outlined,
+                                          size: 20,
+                                          color: accentGreen,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          _selectedImage != null
+                                              ? 'Change Screenshot'
+                                              : 'Add Screenshot',
+                                          style: TextStyle(
+                                            fontFamily: 'Lexend',
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                            color: textColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // Selected image preview (separate)
+                        if (_selectedImage != null) ...[
+                          const SizedBox(height: 12),
+                          Transform.translate(
+                            offset: Offset(0, 30 * (1 - entryT)),
+                            child: Opacity(
+                              opacity: entryT,
+                              child: Stack(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.file(
+                                      _selectedImage!,
+                                      width: 120,
+                                      height: 90,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        HapticFeedback.lightImpact();
+                                        setState(() {
+                                          _selectedImage = null;
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withAlpha(150),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.close,
+                                          size: 14,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 20),
 

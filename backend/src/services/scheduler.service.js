@@ -73,16 +73,17 @@ class SchedulerService {
       }
     );
 
-    // Daily log reminder job - runs every hour to check users in different timezones
-    // Sends reminders at 7 PM local time for each user based on their timezone
+    // Daily log reminder job - runs every 15 minutes to support all timezone offsets
+    // (including 30-min and 45-min offsets like India, Nepal, Iran, etc.)
+    // Sends reminders at 7 PM local time by querying users with matching notificationTimeUTC
     const dailyLogReminderJob = cron.schedule(
-      "0 * * * *", // Run every hour at minute 0
+      "*/15 * * * *", // Run every 15 minutes (at :00, :15, :30, :45)
       async () => {
         await this.runDailyLogReminders();
       },
       {
         scheduled: true,
-        timezone: "UTC", // Use UTC, we'll calculate local time for each user
+        timezone: "UTC",
       }
     );
 
@@ -114,7 +115,7 @@ class SchedulerService {
       {
         name: "Daily Log Reminders",
         job: dailyLogReminderJob,
-        schedule: "Every hour (7 PM user local time)",
+        schedule: "Every 15 min (7 PM user local time)",
         isActive: true,
       }
     );
@@ -206,26 +207,37 @@ class SchedulerService {
   }
 
   /**
-   * Daily log reminder job - sends smart escalating reminders at 7 PM user local time
-   * Runs every hour and checks each user's timezone
+   * Daily log reminder job - sends smart escalating reminders at 7 PM user local time.
+   *
+   * OPTIMIZED: Instead of iterating all users, we query only users whose
+   * notificationTimeUTC matches the current UTC time slot. This is O(users in time slot)
+   * instead of O(all users).
+   *
+   * Runs every 15 minutes to support 30/45-minute offset timezones (e.g., India, Nepal, Iran).
    */
   async runDailyLogReminders() {
     const startTime = new Date();
-    const currentUtcHour = startTime.getUTCHours();
+    const currentTimeSlot = SchedulerService.getCurrentUTCTimeSlot();
 
     console.log(
-      `📬 [${startTime.toISOString()}] Running daily log reminder check (UTC hour: ${currentUtcHour})...`
+      `📬 [${startTime.toISOString()}] Running daily log reminder check (UTC time slot: ${currentTimeSlot})...`
     );
 
     try {
       const today = new Date();
 
-      // Get all users
-      const usersSnapshot = await db.collection("users").get();
+      // Query only users whose 7 PM falls in the current UTC time slot
+      // This is much more efficient than iterating all users!
+      const usersSnapshot = await db
+        .collection("users")
+        .where("notificationTimeUTC", "==", currentTimeSlot)
+        .get();
 
       let remindersSent = 0;
       let usersChecked = 0;
-      let usersInTargetHour = 0;
+      let usersEligible = 0;
+
+      console.log(`   Found ${usersSnapshot.size} users in time slot ${currentTimeSlot}`);
 
       for (const doc of usersSnapshot.docs) {
         usersChecked++;
@@ -237,22 +249,13 @@ class SchedulerService {
           continue;
         }
 
-        // Get user's timezone (default to Asia/Kolkata if not set)
-        const userTimezone = userData.timezone || "Asia/Kolkata";
-
-        // Check if it's 7 PM (19:00) in the user's timezone
-        const userLocalHour = this.getLocalHour(userTimezone);
-        if (userLocalHour !== 19) {
-          continue; // Not 7 PM for this user, skip
-        }
-
-        usersInTargetHour++;
-
         // Check notification preferences
         const prefs = userData.notificationPreferences || {};
         if (prefs.enabled === false || prefs.dailyLogReminders === false) {
           continue;
         }
+
+        usersEligible++;
 
         // Get gamification data to check last daily log date
         const gamificationDoc = await db
@@ -269,16 +272,27 @@ class SchedulerService {
         const gamificationData = gamificationDoc.data();
         const lastDailyLogDate = gamificationData.lastDailyLogDate;
 
-        // Skip if no log history (new user who hasn't logged yet)
-        if (!lastDailyLogDate) {
-          continue;
-        }
+        // Calculate days since last activity (last log or account creation for new users)
+        let daysSinceLog;
 
-        // Calculate days since last log
-        const lastLogDate = new Date(lastDailyLogDate + "T00:00:00");
-        const daysSinceLog = Math.floor(
-          (today - lastLogDate) / (1000 * 60 * 60 * 24)
-        );
+        if (lastDailyLogDate) {
+          // User has logged before - calculate days since last log
+          const lastLogDate = new Date(lastDailyLogDate + "T00:00:00");
+          daysSinceLog = Math.floor(
+            (today - lastLogDate) / (1000 * 60 * 60 * 24)
+          );
+        } else {
+          // New user who hasn't logged yet - use account creation date
+          const createdAt = userData.createdAt?.toDate
+            ? userData.createdAt.toDate()
+            : null;
+          if (!createdAt) {
+            continue; // No creation date available, skip
+          }
+          daysSinceLog = Math.floor(
+            (today - createdAt) / (1000 * 60 * 60 * 24)
+          );
+        }
 
         // Skip if logged recently (within 2 days)
         if (daysSinceLog < 2) {
@@ -340,7 +354,7 @@ class SchedulerService {
 
             remindersSent++;
             console.log(
-              `  📤 Sent reminder to user ${uid} (${daysSinceLog} days inactive, reminder #${remindersSentCount + 1}, tz: ${userTimezone})`
+              `  📤 Sent reminder to user ${uid} (${daysSinceLog} days inactive, reminder #${remindersSentCount + 1})`
             );
           }
         }
@@ -348,10 +362,10 @@ class SchedulerService {
 
       const duration = Math.round((new Date() - startTime) / 1000);
       console.log(
-        `✅ Daily log reminders complete: ${remindersSent} sent, ${usersInTargetHour} users at 7PM, ${usersChecked} total checked in ${duration}s\n`
+        `✅ Daily log reminders complete: ${remindersSent} sent, ${usersEligible} eligible, ${usersChecked} in time slot, ${duration}s\n`
       );
 
-      return { success: true, remindersSent, usersChecked, usersInTargetHour };
+      return { success: true, remindersSent, usersChecked, usersEligible };
     } catch (error) {
       console.error("💥 Critical error in daily log reminders:", error);
       return { success: false, error: error.message };
@@ -370,6 +384,133 @@ class SchedulerService {
     } catch (e) {
       console.error(`Error getting local hour for timezone ${timezone}:`, e);
       return -1; // Return invalid hour on error
+    }
+  }
+
+  /**
+   * Calculate the UTC time slot for 7 PM (19:00) in a given timezone.
+   * Returns a string like "13:30" representing when 7 PM occurs in UTC.
+   * This accounts for 30-minute and 45-minute offset timezones.
+   *
+   * @param {string} timezone - IANA timezone string (e.g., "Asia/Kolkata", "America/New_York")
+   * @returns {string} UTC time in "HH:MM" format when it's 7 PM in the given timezone
+   */
+  static calculateNotificationTimeUTC(timezone) {
+    try {
+      // Create a reference date (use a fixed date to avoid DST edge cases during calculation)
+      const referenceDate = new Date("2024-06-15T19:00:00");
+
+      // Format the reference time in the target timezone to get the offset
+      const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone: timezone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+
+      // Get timezone offset by comparing local time interpretation
+      const parts = formatter.formatToParts(referenceDate);
+      const getPart = (type) => parts.find(p => p.type === type)?.value;
+
+      // Reconstruct the date as interpreted in the timezone
+      const localDateStr = `${getPart("year")}-${getPart("month")}-${getPart("day")}T${getPart("hour")}:${getPart("minute")}:${getPart("second")}`;
+
+      // Calculate offset in minutes
+      const localDate = new Date(localDateStr + "Z"); // Treat as UTC to get raw values
+      const offsetMs = localDate.getTime() - referenceDate.getTime();
+      const offsetMinutes = Math.round(offsetMs / (1000 * 60));
+
+      // 7 PM (19:00) in local time = 19:00 - offset in UTC
+      // If timezone is UTC+5:30, offset is +330 minutes, so 19:00 local = 13:30 UTC
+      let utcMinutes = 19 * 60 - offsetMinutes;
+
+      // Normalize to 0-1440 range (handle day wraparound)
+      while (utcMinutes < 0) utcMinutes += 24 * 60;
+      while (utcMinutes >= 24 * 60) utcMinutes -= 24 * 60;
+
+      const utcHour = Math.floor(utcMinutes / 60);
+      const utcMin = utcMinutes % 60;
+
+      return `${utcHour.toString().padStart(2, "0")}:${utcMin.toString().padStart(2, "0")}`;
+    } catch (e) {
+      console.error(`Error calculating notification time for timezone ${timezone}:`, e);
+      // Default to 13:30 UTC (7 PM in Asia/Kolkata)
+      return "13:30";
+    }
+  }
+
+  /**
+   * Get the current UTC time slot (rounded to 15-minute intervals)
+   * @returns {string} Current UTC time in "HH:MM" format, rounded to :00, :15, :30, or :45
+   */
+  static getCurrentUTCTimeSlot() {
+    const now = new Date();
+    const utcHour = now.getUTCHours();
+    const utcMinutes = now.getUTCMinutes();
+
+    // Round down to nearest 15-minute slot
+    const roundedMinutes = Math.floor(utcMinutes / 15) * 15;
+
+    return `${utcHour.toString().padStart(2, "0")}:${roundedMinutes.toString().padStart(2, "0")}`;
+  }
+
+  /**
+   * Migrate existing users to add notificationTimeUTC field.
+   * This runs once on startup and only updates users who don't have the field.
+   */
+  async migrateUsersNotificationTime() {
+    console.log("🔄 Checking for users needing notificationTimeUTC migration...");
+
+    try {
+      // Query users who don't have notificationTimeUTC set
+      const usersSnapshot = await db.collection("users").get();
+
+      let migratedCount = 0;
+      const batch = db.batch();
+      let batchCount = 0;
+      const MAX_BATCH_SIZE = 500; // Firestore batch limit
+
+      for (const doc of usersSnapshot.docs) {
+        const userData = doc.data();
+
+        // Skip if already has notificationTimeUTC
+        if (userData.notificationTimeUTC) {
+          continue;
+        }
+
+        const timezone = userData.timezone || "Asia/Kolkata";
+        const notificationTimeUTC = SchedulerService.calculateNotificationTimeUTC(timezone);
+
+        batch.update(doc.ref, { notificationTimeUTC });
+        batchCount++;
+        migratedCount++;
+
+        // Commit batch if we hit the limit
+        if (batchCount >= MAX_BATCH_SIZE) {
+          await batch.commit();
+          batchCount = 0;
+        }
+      }
+
+      // Commit any remaining updates
+      if (batchCount > 0) {
+        await batch.commit();
+      }
+
+      if (migratedCount > 0) {
+        console.log(`✅ Migrated ${migratedCount} users with notificationTimeUTC`);
+      } else {
+        console.log("✅ All users already have notificationTimeUTC set");
+      }
+
+      return { success: true, migratedCount };
+    } catch (error) {
+      console.error("💥 Migration error:", error);
+      return { success: false, error: error.message };
     }
   }
 
@@ -435,7 +576,10 @@ class SchedulerService {
    * Run initial setup when server starts
    */
   async runInitialSetup() {
-    console.log("🚀 Running initial tips setup...");
+    console.log("🚀 Running initial setup...");
+
+    // Run migration for notificationTimeUTC field
+    await this.migrateUsersNotificationTime();
 
     try {
       // Check if we have tips for today

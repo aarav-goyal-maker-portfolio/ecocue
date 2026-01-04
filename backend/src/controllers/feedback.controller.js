@@ -126,36 +126,30 @@ export const getFAQs = async (req, res) => {
       },
       {
         id: "3",
-        question: "How do I track my progress over time?",
+        question: "Can I delete my daily log entries?",
         answer:
-          "Visit the Track section in the app to see your carbon footprint trends over days, weeks, and months. You can view detailed breakdowns by category and compare your progress to community averages.",
+          "Yes! You can delete past log entries by going to your Daily Log History and tapping on the entry you want to remove. Note that editing entries is not supported - you can only delete and create new ones.",
       },
       {
         id: "4",
-        question: "Can I edit or delete my daily log entries?",
-        answer:
-          "Yes! You can edit today's log entries by going to the Daily Log section and tapping on the entry you want to modify. Past entries become read-only after 24 hours to maintain data integrity.",
-      },
-      {
-        id: "5",
         question: "How do challenges work?",
         answer:
           "Challenges are community-wide or personal goals designed to help you reduce your environmental impact. Join active challenges from the Challenges section, complete the required actions, and earn bonus EcoPoints and badges.",
       },
       {
-        id: "6",
+        id: "5",
         question: "Is my data private and secure?",
         answer:
           "Absolutely! Your personal data is encrypted and stored securely. We never share individual data with third parties. Only aggregated, anonymized statistics may be used to improve our services and for community comparisons.",
       },
       {
-        id: "7",
+        id: "6",
         question: "How can I delete my account?",
         answer:
-          "To delete your account, go to Settings > Account > Delete Account. This will permanently remove all your data from our servers. Please note this action cannot be undone.",
+          "To delete your account, go to Settings > Delete Account and confirm. This will permanently remove all your data from our servers. Please note this action cannot be undone.",
       },
       {
-        id: "8",
+        id: "7",
         question: "Why are my daily tips not updating?",
         answer:
           "AI-powered tips are generated based on your recent activity patterns. Make sure you're logging your daily activities regularly. Tips refresh daily and are personalized to your habits and goals.",

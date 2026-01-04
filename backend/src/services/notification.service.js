@@ -63,7 +63,10 @@ class NotificationService {
         apns: {
           payload: {
             aps: {
-              badge: 1,
+              // iOS app icon badge is *not* an incrementing counter; it's a number
+              // that stays until explicitly changed. We set it to 0 so badges don't
+              // get "stuck" at 1 on the home screen.
+              badge: 0,
               sound: "default",
             },
           },

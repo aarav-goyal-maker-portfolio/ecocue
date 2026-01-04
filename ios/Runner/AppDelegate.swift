@@ -6,6 +6,10 @@ import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  @objc private func clearAppIconBadge() {
+    UIApplication.shared.applicationIconBadgeNumber = 0
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -20,6 +24,22 @@ import UserNotifications
     if #available(iOS 10.0, *) {
       UNUserNotificationCenter.current().delegate = self
     }
+
+    // Ensure any previously-set badge (e.g., from older push payloads) is cleared
+    // when the app launches or returns to foreground.
+    application.applicationIconBadgeNumber = 0
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(clearAppIconBadge),
+      name: UIApplication.willEnterForegroundNotification,
+      object: nil
+    )
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(clearAppIconBadge),
+      name: UIApplication.didBecomeActiveNotification,
+      object: nil
+    )
 
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

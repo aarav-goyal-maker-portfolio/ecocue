@@ -20,6 +20,7 @@ import {
 import dotenv from "dotenv";
 import nodemailer from "nodemailer";
 import NotificationService from "../services/notification.service.js";
+import SchedulerService from "../services/scheduler.service.js";
 
 dotenv.config();
 
@@ -453,6 +454,9 @@ export const socialLogin = async (req, res, next) => {
         }
       }
 
+      const userTimezone = timezone || "Asia/Kolkata";
+      const notificationTimeUTC = SchedulerService.calculateNotificationTimeUTC(userTimezone);
+
       const newUser = {
         uid: firebaseUser.uid,
         email,
@@ -460,13 +464,23 @@ export const socialLogin = async (req, res, next) => {
         role: "user",
         profilePictureUrl: photoUrl || firebaseUser.photoURL || null,
         profileComplete: false, // New users need to complete their profile
-        timezone: timezone || "Asia/Kolkata", // Store device timezone
+        timezone: userTimezone, // Store device timezone
+        notificationTimeUTC, // Pre-computed UTC time when it's 7 PM in user's timezone
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 
       await usersRef.doc(firebaseUser.uid).set(newUser);
       userDoc = newUser;
+
+      // Send welcome email for new social login users (Google/Apple)
+      try {
+        await sendWelcomeEmail(email, newUser.name);
+        console.log(`✅ Welcome email sent to ${email} (social login)`);
+      } catch (welcomeEmailError) {
+        console.error("Error sending welcome email for social login:", welcomeEmailError);
+        // Don't fail login if welcome email fails
+      }
     } else {
       userDoc = userQuery.docs[0].data();
       const userRef = userQuery.docs[0].ref;

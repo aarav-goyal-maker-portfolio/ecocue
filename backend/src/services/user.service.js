@@ -1,6 +1,7 @@
 import admin from "firebase-admin";
 import bcrypt from "bcryptjs";
 import axios from "axios";
+import SchedulerService from "./scheduler.service.js";
 
 export const checkUserExists = async (email) => {
   try {
@@ -43,6 +44,9 @@ export const createUser = async (
     displayName: name,
   });
 
+  // Calculate UTC time for 7 PM notifications based on user's timezone
+  const notificationTimeUTC = SchedulerService.calculateNotificationTimeUTC(timezone);
+
   const userData = {
     uid: userRecord.uid,
     email,
@@ -50,6 +54,7 @@ export const createUser = async (
     role, // Default to "user", can be "admin"
     country,
     timezone,
+    notificationTimeUTC, // Pre-computed UTC time when it's 7 PM in user's timezone
     referralCode,
     referralCount: 0,
     emailVerified: false,
