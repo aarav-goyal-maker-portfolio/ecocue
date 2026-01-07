@@ -74,7 +74,8 @@ export const uploadProfilePicture = async (req, res) => {
   }
 
   const bucket = getStorage().bucket();
-  const fileName = `profile_pictures/${uid}.jpg`;
+  const timestamp = Date.now();
+  const fileName = `profile_pictures/${uid}_${timestamp}.jpg`;
   const file = bucket.file(fileName);
 
   try {
@@ -116,10 +117,11 @@ export const uploadProfilePicture = async (req, res) => {
       }
     }
 
-    // Upload new profile picture
+    // Upload new profile picture with cache-control headers to prevent CDN caching
     await file.save(req.file.buffer, {
       metadata: {
         contentType: req.file.mimetype,
+        cacheControl: 'no-cache, max-age=0',
       },
     });
 
