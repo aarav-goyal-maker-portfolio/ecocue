@@ -255,7 +255,7 @@ export const getOnboardingQuestions = async (req, res) => {
             { value: "6_15", label: "6-15 km", icon: "🛣️", avgKm: 10.5, minKm: 6, maxKm: 15 },
             { value: "16_30", label: "16-30 km", icon: "🛣️", avgKm: 23, minKm: 16, maxKm: 30 },
             { value: "31_50", label: "31-50 km", icon: "🛣️", avgKm: 40.5, minKm: 31, maxKm: 50 },
-            { value: "51_plus", label: "51+ km (enter exact)", icon: "🌍", hasInput: true, inputPlaceholder: "Enter km", minKm: 51 },
+            { value: "51_plus", label: "51+ km (enter exact)", icon: "🌍", hasInput: true, inputPlaceholder: "Enter km", minKm: 51, maxKm: 1000 },
           ],
         },
         {
@@ -360,14 +360,14 @@ export const getOnboardingQuestions = async (req, res) => {
           required: true,
           defaultValue: 0,
           min: 0,
-          max: 365,
+          max: 366,
           placeholder: "Tap to enter number of nights",
         },
 
         // H0.5 Hotel room occupancy (conditional)
         {
           id: "hotel_occupancy",
-          question: "When you stay in hotels, how many people usually share your room?",
+          question: "Including yourself, how many people typically stay in your hotel room?",
           field: "hotelRoomOccupancy",
           type: "number_input",
           required: true,

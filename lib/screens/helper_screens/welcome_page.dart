@@ -7,6 +7,7 @@ import 'package:ecohealth/app/app_startup.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
+import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:ecohealth/services/version_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -118,8 +119,20 @@ class _WelcomePageState extends State<WelcomePage>
         final destination = isSignedIn ? '/dashboard' : '/onboarding';
         final from = Uri.encodeComponent(destination);
         _navigationTarget = '/no-connection?from=$from';
+      } else if (!isSignedIn) {
+        _navigationTarget = '/onboarding';
       } else {
-        _navigationTarget = isSignedIn ? '/dashboard' : '/onboarding';
+        // User is signed in - check if onboarding is completed
+        _updateLoadingStep('Checking profile');
+        final onboardingCompleted = await OnboardingService.isOnboardingCompleted();
+        if (!mounted) return;
+
+        if (onboardingCompleted) {
+          _navigationTarget = '/dashboard';
+        } else {
+          // Onboarding incomplete - send to survey
+          _navigationTarget = '/survey';
+        }
       }
 
       // If we're headed to the dashboard, ensure carbon footprint data is ready

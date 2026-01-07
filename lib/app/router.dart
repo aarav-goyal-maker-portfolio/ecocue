@@ -233,6 +233,7 @@ class AppRouter {
               foodCarbon: extra?['food']?.toDouble(),
               lifestyleCarbon: extra?['lifestyle']?.toDouble(),
               country: extra?['country'] as String?,
+              fromDashboard: extra?['fromDashboard'] ?? false,
             );
           },
         ),

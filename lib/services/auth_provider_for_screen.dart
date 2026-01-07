@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/services/notification_service.dart';
+import 'package:ecohealth/services/onboarding_service.dart';
 import '../../services/token_manager.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -110,6 +111,9 @@ class AuthProvider extends ChangeNotifier {
   Future<void> signOut() async {
     // Unregister FCM token from backend before sign-out
     await NotificationService.unregisterToken();
+
+    // Clear onboarding completion flag
+    await OnboardingService.clearCompletionFlag();
 
     _isSignedIn = false;
     notifyListeners();

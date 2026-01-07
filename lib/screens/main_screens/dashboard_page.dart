@@ -305,6 +305,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _navigateToCarbonFootprintResult() {
+    if (_baselineFootprint == null || _baselineFootprint! <= 0) return;
+
+    final cachedData = BaselineFootprintCache.cachedFullData;
+    final breakdown = cachedData?['breakdown'] ?? {};
+
+    HapticFeedback.lightImpact();
+    context.push(
+      '/carbon-footprint-result/${_baselineFootprint!.toDouble()}',
+      extra: {
+        'electricity': breakdown['electricity'],
+        'homeFuels': breakdown['homeFuels'],
+        'transport': breakdown['transport'],
+        'flights': breakdown['flights'],
+        'food': breakdown['food'],
+        'lifestyle': breakdown['lifestyle'],
+        'country': userProfile?['country'],
+        'fromDashboard': true,
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -767,30 +789,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Baseline footprint (from survey)
+        // Baseline footprint chip (tappable to view full result page)
         if (_baselineFootprint != null && _baselineFootprint! > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Text(
-                  'Baseline: ',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 13,
-                    color: context.dashboardEcoTipText,
+            child: GestureDetector(
+              onTap: _navigateToCarbonFootprintResult,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: context.ecoPointsGlow.withOpacity(context.isDarkMode ? 0.15 : 0.10),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: context.ecoPointsGlow.withOpacity(0.30),
+                    width: 1.5,
                   ),
                 ),
-                Text(
-                  '${_baselineFootprint!.toStringAsFixed(1)} kg CO2e/day',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: context.dashboardEcoTipText,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.eco_rounded,
+                      size: 16,
+                      color: context.ecoPointsGlow,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Baseline: ${_baselineFootprint!.toStringAsFixed(1)} kg',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: context.ecoPointsGlow,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: context.ecoPointsGlow.withOpacity(0.7),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
 

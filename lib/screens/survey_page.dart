@@ -1,5 +1,6 @@
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
+import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -36,7 +37,11 @@ class _LeafParticle {
     required this.opacity,
   });
 
-  factory _LeafParticle.random(math.Random random, double maxWidth, double maxHeight) {
+  factory _LeafParticle.random(
+    math.Random random,
+    double maxWidth,
+    double maxHeight,
+  ) {
     return _LeafParticle(
       x: random.nextDouble() * maxWidth,
       y: random.nextDouble() * maxHeight,
@@ -149,17 +154,18 @@ class _NatureBackgroundPainter extends CustomPainter {
         (gradientCenter.dy / size.height) * 2 - 1,
       ),
       radius: 1.5,
-      colors: isDarkMode
-          ? [
-              const Color(0xFF0D2818),
-              const Color(0xFF071510),
-              const Color(0xFF000000),
-            ]
-          : [
-              const Color(0xFF2E7D32).withOpacity(0.3),
-              const Color(0xFF1B5E20).withOpacity(0.2),
-              const Color(0xFF0D3D12).withOpacity(0.4),
-            ],
+      colors:
+          isDarkMode
+              ? [
+                const Color(0xFF0D2818),
+                const Color(0xFF071510),
+                const Color(0xFF000000),
+              ]
+              : [
+                const Color(0xFF2E7D32).withOpacity(0.3),
+                const Color(0xFF1B5E20).withOpacity(0.2),
+                const Color(0xFF0D3D12).withOpacity(0.4),
+              ],
     );
 
     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
@@ -176,9 +182,10 @@ class _NatureBackgroundPainter extends CustomPainter {
   }
 
   void _drawTreeSilhouettes(Canvas canvas, Size size) {
-    final treePaint = Paint()
-      ..color = (isDarkMode ? Colors.black : const Color(0xFF0D3D12))
-          .withOpacity(0.3);
+    final treePaint =
+        Paint()
+          ..color = (isDarkMode ? Colors.black : const Color(0xFF0D3D12))
+              .withOpacity(0.3);
 
     // Draw several tree silhouettes at the bottom
     final treePositions = [0.1, 0.25, 0.45, 0.7, 0.85];
@@ -190,11 +197,12 @@ class _NatureBackgroundPainter extends CustomPainter {
       final treeWidth = treeHeight * 0.6;
 
       // Simple triangle tree
-      final path = Path()
-        ..moveTo(x, size.height - treeHeight)
-        ..lineTo(x - treeWidth / 2, size.height)
-        ..lineTo(x + treeWidth / 2, size.height)
-        ..close();
+      final path =
+          Path()
+            ..moveTo(x, size.height - treeHeight)
+            ..lineTo(x - treeWidth / 2, size.height)
+            ..lineTo(x + treeWidth / 2, size.height)
+            ..close();
 
       canvas.drawPath(path, treePaint);
     }
@@ -220,44 +228,32 @@ class _NatureBackgroundPainter extends CustomPainter {
     canvas.rotate(rotation);
 
     // Draw leaf shape
-    final leafPaint = Paint()
-      ..color = Color(0xFF4CAF50).withOpacity(leaf.opacity * 0.7)
-      ..style = PaintingStyle.fill;
+    final leafPaint =
+        Paint()
+          ..color = Color(0xFF4CAF50).withOpacity(leaf.opacity * 0.7)
+          ..style = PaintingStyle.fill;
 
-    final leafPath = Path()
-      ..moveTo(0, -leaf.size / 2)
-      ..quadraticBezierTo(
-        leaf.size / 3,
-        -leaf.size / 4,
-        leaf.size / 4,
-        0,
-      )
-      ..quadraticBezierTo(
-        leaf.size / 3,
-        leaf.size / 4,
-        0,
-        leaf.size / 2,
-      )
-      ..quadraticBezierTo(
-        -leaf.size / 3,
-        leaf.size / 4,
-        -leaf.size / 4,
-        0,
-      )
-      ..quadraticBezierTo(
-        -leaf.size / 3,
-        -leaf.size / 4,
-        0,
-        -leaf.size / 2,
-      );
+    final leafPath =
+        Path()
+          ..moveTo(0, -leaf.size / 2)
+          ..quadraticBezierTo(leaf.size / 3, -leaf.size / 4, leaf.size / 4, 0)
+          ..quadraticBezierTo(leaf.size / 3, leaf.size / 4, 0, leaf.size / 2)
+          ..quadraticBezierTo(-leaf.size / 3, leaf.size / 4, -leaf.size / 4, 0)
+          ..quadraticBezierTo(
+            -leaf.size / 3,
+            -leaf.size / 4,
+            0,
+            -leaf.size / 2,
+          );
 
     canvas.drawPath(leafPath, leafPaint);
 
     // Draw leaf vein
-    final veinPaint = Paint()
-      ..color = Color(0xFF2E7D32).withOpacity(leaf.opacity * 0.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+    final veinPaint =
+        Paint()
+          ..color = Color(0xFF2E7D32).withOpacity(leaf.opacity * 0.5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1;
 
     canvas.drawLine(
       Offset(0, -leaf.size / 2),
@@ -348,25 +344,30 @@ class _ModernStepperState extends State<_ModernStepper>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.white.withOpacity(0.9),
+        color:
+            isDark
+                ? Colors.white.withOpacity(0.05)
+                : Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hasValue
-              ? widget.accentColor.withOpacity(0.6)
-              : (isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.3)),
+          color:
+              hasValue
+                  ? widget.accentColor.withOpacity(0.6)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.grey.withOpacity(0.3)),
           width: hasValue ? 2 : 1,
         ),
-        boxShadow: hasValue
-            ? [
-                BoxShadow(
-                  color: widget.accentColor.withOpacity(0.2),
-                  blurRadius: 8,
-                  spreadRadius: 0,
-                ),
-              ]
-            : null,
+        boxShadow:
+            hasValue
+                ? [
+                  BoxShadow(
+                    color: widget.accentColor.withOpacity(0.2),
+                    blurRadius: 8,
+                    spreadRadius: 0,
+                  ),
+                ]
+                : null,
       ),
       child: Row(
         children: [
@@ -374,9 +375,10 @@ class _ModernStepperState extends State<_ModernStepper>
           if (widget.icon != null) ...[
             Icon(
               widget.icon,
-              color: hasValue
-                  ? widget.accentColor
-                  : (isDark ? Colors.white70 : Colors.grey[600]),
+              color:
+                  hasValue
+                      ? widget.accentColor
+                      : (isDark ? Colors.white70 : Colors.grey[600]),
               size: 20,
             ),
             const SizedBox(width: 8),
@@ -410,16 +412,20 @@ class _ModernStepperState extends State<_ModernStepper>
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: widget.value > widget.min
-                        ? widget.accentColor.withOpacity(0.15)
-                        : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1)),
+                    color:
+                        widget.value > widget.min
+                            ? widget.accentColor.withOpacity(0.15)
+                            : (isDark
+                                ? Colors.white.withOpacity(0.05)
+                                : Colors.grey.withOpacity(0.1)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     Icons.remove,
-                    color: widget.value > widget.min
-                        ? widget.accentColor
-                        : (isDark ? Colors.white38 : Colors.grey),
+                    color:
+                        widget.value > widget.min
+                            ? widget.accentColor
+                            : (isDark ? Colors.white38 : Colors.grey),
                     size: 20,
                   ),
                 ),
@@ -438,9 +444,10 @@ class _ModernStepperState extends State<_ModernStepper>
                       child: Text(
                         '${widget.value}',
                         style: TextStyle(
-                          color: hasValue
-                              ? widget.accentColor
-                              : (isDark ? Colors.white : Colors.black87),
+                          color:
+                              hasValue
+                                  ? widget.accentColor
+                                  : (isDark ? Colors.white : Colors.black87),
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -464,16 +471,20 @@ class _ModernStepperState extends State<_ModernStepper>
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: widget.value < widget.max
-                        ? widget.accentColor.withOpacity(0.15)
-                        : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1)),
+                    color:
+                        widget.value < widget.max
+                            ? widget.accentColor.withOpacity(0.15)
+                            : (isDark
+                                ? Colors.white.withOpacity(0.05)
+                                : Colors.grey.withOpacity(0.1)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     Icons.add,
-                    color: widget.value < widget.max
-                        ? widget.accentColor
-                        : (isDark ? Colors.white38 : Colors.grey),
+                    color:
+                        widget.value < widget.max
+                            ? widget.accentColor
+                            : (isDark ? Colors.white38 : Colors.grey),
                     size: 20,
                   ),
                 ),
@@ -598,9 +609,10 @@ class _CircularGauge extends StatelessWidget {
               SliderTheme(
                 data: SliderThemeData(
                   activeTrackColor: accentColor,
-                  inactiveTrackColor: isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.3),
+                  inactiveTrackColor:
+                      isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.grey.withOpacity(0.3),
                   thumbColor: accentColor,
                   overlayColor: accentColor.withOpacity(0.2),
                   trackHeight: 8,
@@ -666,11 +678,15 @@ class _ArcGaugePainter extends CustomPainter {
     final radius = size.width / 2 - 20;
 
     // Background arc
-    final bgPaint = Paint()
-      ..color = isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 16
-      ..strokeCap = StrokeCap.round;
+    final bgPaint =
+        Paint()
+          ..color =
+              isDark
+                  ? Colors.white.withOpacity(0.1)
+                  : Colors.grey.withOpacity(0.2)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 16
+          ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
@@ -681,19 +697,17 @@ class _ArcGaugePainter extends CustomPainter {
     );
 
     // Active arc with gradient
-    final gradientPaint = Paint()
-      ..shader = SweepGradient(
-        center: Alignment.center,
-        startAngle: math.pi,
-        endAngle: math.pi * 2,
-        colors: [
-          accentColor.withOpacity(0.5),
-          accentColor,
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: radius))
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 16
-      ..strokeCap = StrokeCap.round;
+    final gradientPaint =
+        Paint()
+          ..shader = SweepGradient(
+            center: Alignment.center,
+            startAngle: math.pi,
+            endAngle: math.pi * 2,
+            colors: [accentColor.withOpacity(0.5), accentColor],
+          ).createShader(Rect.fromCircle(center: center, radius: radius))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 16
+          ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
@@ -704,12 +718,13 @@ class _ArcGaugePainter extends CustomPainter {
     );
 
     // Glow effect
-    final glowPaint = Paint()
-      ..color = accentColor.withOpacity(0.3)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 24
-      ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    final glowPaint =
+        Paint()
+          ..color = accentColor.withOpacity(0.3)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 24
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
@@ -720,9 +735,10 @@ class _ArcGaugePainter extends CustomPainter {
     );
 
     // Draw tick marks
-    final tickPaint = Paint()
-      ..color = isDark ? Colors.white38 : Colors.grey
-      ..strokeWidth = 2;
+    final tickPaint =
+        Paint()
+          ..color = isDark ? Colors.white38 : Colors.grey
+          ..strokeWidth = 2;
 
     for (int i = 0; i <= 10; i++) {
       final angle = math.pi + (math.pi * i / 10);
@@ -779,9 +795,10 @@ class _SelectionCardState extends State<_SelectionCard>
       vsync: this,
       duration: const Duration(milliseconds: 100),
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.97).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.97,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -812,29 +829,32 @@ class _SelectionCardState extends State<_SelectionCard>
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: widget.isSelected
-                    ? widget.accentColor.withOpacity(0.1)
-                    : (isDark
-                        ? Colors.white.withOpacity(0.05)
-                        : Colors.white.withOpacity(0.9)),
+                color:
+                    widget.isSelected
+                        ? widget.accentColor.withOpacity(0.1)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.white.withOpacity(0.9)),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: widget.isSelected
-                      ? widget.accentColor
-                      : (isDark
-                          ? Colors.white.withOpacity(0.15)
-                          : Colors.grey.withOpacity(0.3)),
+                  color:
+                      widget.isSelected
+                          ? widget.accentColor
+                          : (isDark
+                              ? Colors.white.withOpacity(0.15)
+                              : Colors.grey.withOpacity(0.3)),
                   width: widget.isSelected ? 2 : 1,
                 ),
-                boxShadow: widget.isSelected
-                    ? [
-                        BoxShadow(
-                          color: widget.accentColor.withOpacity(0.25),
-                          blurRadius: 12,
-                          spreadRadius: 0,
-                        ),
-                      ]
-                    : null,
+                boxShadow:
+                    widget.isSelected
+                        ? [
+                          BoxShadow(
+                            color: widget.accentColor.withOpacity(0.25),
+                            blurRadius: 12,
+                            spreadRadius: 0,
+                          ),
+                        ]
+                        : null,
               ),
               child: Row(
                 children: [
@@ -846,24 +866,26 @@ class _SelectionCardState extends State<_SelectionCard>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: widget.isSelected
-                            ? widget.accentColor
-                            : (isDark ? Colors.white38 : Colors.grey),
+                        color:
+                            widget.isSelected
+                                ? widget.accentColor
+                                : (isDark ? Colors.white38 : Colors.grey),
                         width: 2,
                       ),
                     ),
-                    child: widget.isSelected
-                        ? Center(
-                            child: Container(
-                              width: 12,
-                              height: 12,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: widget.accentColor,
+                    child:
+                        widget.isSelected
+                            ? Center(
+                              child: Container(
+                                width: 12,
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: widget.accentColor,
+                                ),
                               ),
-                            ),
-                          )
-                        : null,
+                            )
+                            : null,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -873,7 +895,9 @@ class _SelectionCardState extends State<_SelectionCard>
                         color: isDark ? Colors.white : Colors.black87,
                         fontSize: 16,
                         fontWeight:
-                            widget.isSelected ? FontWeight.w600 : FontWeight.w500,
+                            widget.isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                       ),
                     ),
                   ),
@@ -898,6 +922,8 @@ class _OtherOptionCard extends StatefulWidget {
   final VoidCallback onTap;
   final Function(int) onValueChanged;
   final Color accentColor;
+  final int min;
+  final int max;
 
   const _OtherOptionCard({
     required this.isSelected,
@@ -907,6 +933,8 @@ class _OtherOptionCard extends StatefulWidget {
     required this.onTap,
     required this.onValueChanged,
     required this.accentColor,
+    this.min = 1,
+    this.max = 1000,
   });
 
   @override
@@ -920,9 +948,7 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(
-      text: widget.value?.toString() ?? '',
-    );
+    _controller = TextEditingController(text: widget.value?.toString() ?? '');
     _focusNode = FocusNode();
   }
 
@@ -944,7 +970,11 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
   void _handleSubmit() {
     final parsed = int.tryParse(_controller.text);
     if (parsed != null && parsed > 0) {
-      widget.onValueChanged(parsed);
+      final clamped = parsed.clamp(widget.min, widget.max);
+      if (clamped != parsed) {
+        _controller.text = clamped.toString();
+      }
+      widget.onValueChanged(clamped);
     }
   }
 
@@ -966,29 +996,32 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: widget.isSelected
-              ? widget.accentColor.withOpacity(0.1)
-              : (isDark
-                  ? Colors.white.withOpacity(0.05)
-                  : Colors.white.withOpacity(0.9)),
+          color:
+              widget.isSelected
+                  ? widget.accentColor.withOpacity(0.1)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.05)
+                      : Colors.white.withOpacity(0.9)),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: widget.isSelected
-                ? widget.accentColor
-                : (isDark
-                    ? Colors.white.withOpacity(0.15)
-                    : Colors.grey.withOpacity(0.3)),
+            color:
+                widget.isSelected
+                    ? widget.accentColor
+                    : (isDark
+                        ? Colors.white.withOpacity(0.15)
+                        : Colors.grey.withOpacity(0.3)),
             width: widget.isSelected ? 2 : 1,
           ),
-          boxShadow: widget.isSelected
-              ? [
-                  BoxShadow(
-                    color: widget.accentColor.withOpacity(0.25),
-                    blurRadius: 12,
-                    spreadRadius: 0,
-                  ),
-                ]
-              : null,
+          boxShadow:
+              widget.isSelected
+                  ? [
+                    BoxShadow(
+                      color: widget.accentColor.withOpacity(0.25),
+                      blurRadius: 12,
+                      spreadRadius: 0,
+                    ),
+                  ]
+                  : null,
         ),
         child: Row(
           children: [
@@ -1000,24 +1033,26 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: widget.isSelected
-                      ? widget.accentColor
-                      : (isDark ? Colors.white38 : Colors.grey),
+                  color:
+                      widget.isSelected
+                          ? widget.accentColor
+                          : (isDark ? Colors.white38 : Colors.grey),
                   width: 2,
                 ),
               ),
-              child: widget.isSelected
-                  ? Center(
-                      child: Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: widget.accentColor,
+              child:
+                  widget.isSelected
+                      ? Center(
+                        child: Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: widget.accentColor,
+                          ),
                         ),
-                      ),
-                    )
-                  : null,
+                      )
+                      : null,
             ),
             const SizedBox(width: 16),
             // Inline input - just the number and km, no box
@@ -1031,9 +1066,12 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
                       color: Colors.transparent,
                       border: Border(
                         bottom: BorderSide(
-                          color: widget.isSelected
-                              ? widget.accentColor
-                              : (isDark ? Colors.white30 : Colors.grey.shade400),
+                          color:
+                              widget.isSelected
+                                  ? widget.accentColor
+                                  : (isDark
+                                      ? Colors.white30
+                                      : Colors.grey.shade400),
                           width: widget.isSelected ? 2 : 1,
                         ),
                       ),
@@ -1044,9 +1082,10 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: widget.isSelected
-                            ? widget.accentColor
-                            : (isDark ? Colors.white : Colors.black87),
+                        color:
+                            widget.isSelected
+                                ? widget.accentColor
+                                : (isDark ? Colors.white : Colors.black87),
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1071,7 +1110,8 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
                       onChanged: (value) {
                         final parsed = int.tryParse(value);
                         if (parsed != null && parsed > 0) {
-                          widget.onValueChanged(parsed);
+                          final clamped = parsed.clamp(widget.min, widget.max);
+                          widget.onValueChanged(clamped);
                         }
                       },
                       onSubmitted: (_) => _handleSubmit(),
@@ -1131,29 +1171,32 @@ class _SelectionChip extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected
-              ? accentColor.withOpacity(0.15)
-              : (isDark
-                  ? Colors.white.withOpacity(0.05)
-                  : Colors.white.withOpacity(0.9)),
+          color:
+              isSelected
+                  ? accentColor.withOpacity(0.15)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.05)
+                      : Colors.white.withOpacity(0.9)),
           borderRadius: BorderRadius.circular(25),
           border: Border.all(
-            color: isSelected
-                ? accentColor
-                : (isDark
-                    ? Colors.white.withOpacity(0.15)
-                    : Colors.grey.withOpacity(0.3)),
+            color:
+                isSelected
+                    ? accentColor
+                    : (isDark
+                        ? Colors.white.withOpacity(0.15)
+                        : Colors.grey.withOpacity(0.3)),
             width: isSelected ? 2 : 1,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: accentColor.withOpacity(0.2),
-                    blurRadius: 8,
-                    spreadRadius: 0,
-                  ),
-                ]
-              : null,
+          boxShadow:
+              isSelected
+                  ? [
+                    BoxShadow(
+                      color: accentColor.withOpacity(0.2),
+                      blurRadius: 8,
+                      spreadRadius: 0,
+                    ),
+                  ]
+                  : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1162,18 +1205,20 @@ class _SelectionChip extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: isSelected
-                    ? accentColor
-                    : (isDark ? Colors.white70 : Colors.grey[700]),
+                color:
+                    isSelected
+                        ? accentColor
+                        : (isDark ? Colors.white70 : Colors.grey[700]),
               ),
               const SizedBox(width: 8),
             ],
             Text(
               label,
               style: TextStyle(
-                color: isSelected
-                    ? accentColor
-                    : (isDark ? Colors.white : Colors.black87),
+                color:
+                    isSelected
+                        ? accentColor
+                        : (isDark ? Colors.white : Colors.black87),
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 fontSize: 14,
               ),
@@ -1241,36 +1286,35 @@ class _KwhCounterState extends State<_KwhCounter> {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.white.withOpacity(0.9),
+        color:
+            isDark
+                ? Colors.white.withOpacity(0.05)
+                : Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: widget.value > 0
-              ? widget.accentColor.withOpacity(0.5)
-              : (isDark
-                  ? Colors.white.withOpacity(0.1)
-                  : Colors.grey.withOpacity(0.3)),
+          color:
+              widget.value > 0
+                  ? widget.accentColor.withOpacity(0.5)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.grey.withOpacity(0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
-        boxShadow: widget.value > 0
-            ? [
-                BoxShadow(
-                  color: widget.accentColor.withOpacity(0.15),
-                  blurRadius: 16,
-                  spreadRadius: 0,
-                ),
-              ]
-            : null,
+        boxShadow:
+            widget.value > 0
+                ? [
+                  BoxShadow(
+                    color: widget.accentColor.withOpacity(0.15),
+                    blurRadius: 16,
+                    spreadRadius: 0,
+                  ),
+                ]
+                : null,
       ),
       child: Column(
         children: [
           // Icon
-          Icon(
-            Icons.bolt,
-            size: 40,
-            color: widget.accentColor,
-          ),
+          Icon(Icons.bolt, size: 40, color: widget.accentColor),
           const SizedBox(height: 16),
 
           // Value display with inline editing
@@ -1284,7 +1328,8 @@ class _KwhCounterState extends State<_KwhCounter> {
                   HapticFeedback.lightImpact();
                   if (_isEditing) {
                     // Tap again to finish editing
-                    final parsed = int.tryParse(_textController.text) ?? widget.value;
+                    final parsed =
+                        int.tryParse(_textController.text) ?? widget.value;
                     final clamped = parsed.clamp(widget.min, widget.max);
                     widget.onChanged(clamped);
                     _focusNode.unfocus();
@@ -1305,48 +1350,61 @@ class _KwhCounterState extends State<_KwhCounter> {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: _isEditing
-                              ? widget.accentColor
-                              : (isDark ? Colors.white30 : Colors.grey.shade400),
+                          color:
+                              _isEditing
+                                  ? widget.accentColor
+                                  : (isDark
+                                      ? Colors.white30
+                                      : Colors.grey.shade400),
                           width: _isEditing ? 2 : 1,
                         ),
                       ),
                     ),
                     padding: const EdgeInsets.only(bottom: 4),
-                    child: _isEditing
-                        ? EditableText(
-                            controller: _textController,
-                            focusNode: _focusNode,
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontSize: 52,
-                              fontWeight: FontWeight.bold,
+                    child:
+                        _isEditing
+                            ? EditableText(
+                              controller: _textController,
+                              focusNode: _focusNode,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontSize: 52,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              cursorColor: widget.accentColor,
+                              backgroundCursorColor: Colors.transparent,
+                              onSubmitted: (value) {
+                                final parsed =
+                                    int.tryParse(value) ?? widget.value;
+                                final clamped = parsed.clamp(
+                                  widget.min,
+                                  widget.max,
+                                );
+                                widget.onChanged(clamped);
+                                setState(() => _isEditing = false);
+                              },
+                              onTapOutside: (_) {
+                                final parsed =
+                                    int.tryParse(_textController.text) ??
+                                    widget.value;
+                                final clamped = parsed.clamp(
+                                  widget.min,
+                                  widget.max,
+                                );
+                                widget.onChanged(clamped);
+                                setState(() => _isEditing = false);
+                              },
+                            )
+                            : Text(
+                              '${widget.value}',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontSize: 52,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            cursorColor: widget.accentColor,
-                            backgroundCursorColor: Colors.transparent,
-                            onSubmitted: (value) {
-                              final parsed = int.tryParse(value) ?? widget.value;
-                              final clamped = parsed.clamp(widget.min, widget.max);
-                              widget.onChanged(clamped);
-                              setState(() => _isEditing = false);
-                            },
-                            onTapOutside: (_) {
-                              final parsed = int.tryParse(_textController.text) ?? widget.value;
-                              final clamped = parsed.clamp(widget.min, widget.max);
-                              widget.onChanged(clamped);
-                              setState(() => _isEditing = false);
-                            },
-                          )
-                        : Text(
-                            '${widget.value}',
-                            style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontSize: 52,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                   ),
                 ),
               ),
@@ -1366,7 +1424,9 @@ class _KwhCounterState extends State<_KwhCounter> {
 
           // Tap to edit hint
           Text(
-            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            _isEditing
+                ? 'Tap number again when finished'
+                : 'Tap number to edit',
             style: TextStyle(
               color: isDark ? Colors.white38 : Colors.grey,
               fontSize: 13,
@@ -1380,42 +1440,51 @@ class _KwhCounterState extends State<_KwhCounter> {
             spacing: 10,
             runSpacing: 10,
             alignment: WrapAlignment.center,
-            children: [50, 100, 200, 500].map((value) {
-              final isSelected = widget.value == value;
-              return GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  widget.onChanged(value);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? widget.accentColor.withOpacity(0.2)
-                        : (isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.grey.withOpacity(0.1)),
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(
-                      color: isSelected
-                          ? widget.accentColor
-                          : Colors.transparent,
-                      width: 1.5,
+            children:
+                [50, 100, 200, 500].map((value) {
+                  final isSelected = widget.value == value;
+                  return GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      widget.onChanged(value);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            isSelected
+                                ? widget.accentColor.withOpacity(0.2)
+                                : (isDark
+                                    ? Colors.white.withOpacity(0.05)
+                                    : Colors.grey.withOpacity(0.1)),
+                        borderRadius: BorderRadius.circular(25),
+                        border: Border.all(
+                          color:
+                              isSelected
+                                  ? widget.accentColor
+                                  : Colors.transparent,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        '$value',
+                        style: TextStyle(
+                          color:
+                              isSelected
+                                  ? widget.accentColor
+                                  : (isDark
+                                      ? Colors.white70
+                                      : Colors.grey[700]),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '$value',
-                    style: TextStyle(
-                      color: isSelected
-                          ? widget.accentColor
-                          : (isDark ? Colors.white70 : Colors.grey[700]),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+                  );
+                }).toList(),
           ),
         ],
       ),
@@ -1482,36 +1551,35 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
       width: double.infinity,
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.white.withOpacity(0.9),
+        color:
+            isDark
+                ? Colors.white.withOpacity(0.05)
+                : Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: widget.value > 0
-              ? widget.accentColor.withOpacity(0.5)
-              : (isDark
-                  ? Colors.white.withOpacity(0.1)
-                  : Colors.grey.withOpacity(0.3)),
+          color:
+              widget.value > 0
+                  ? widget.accentColor.withOpacity(0.5)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.grey.withOpacity(0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
-        boxShadow: widget.value > 0
-            ? [
-                BoxShadow(
-                  color: widget.accentColor.withOpacity(0.15),
-                  blurRadius: 16,
-                  spreadRadius: 0,
-                ),
-              ]
-            : null,
+        boxShadow:
+            widget.value > 0
+                ? [
+                  BoxShadow(
+                    color: widget.accentColor.withOpacity(0.15),
+                    blurRadius: 16,
+                    spreadRadius: 0,
+                  ),
+                ]
+                : null,
       ),
       child: Column(
         children: [
           // Icon
-          Icon(
-            widget.icon,
-            size: 40,
-            color: widget.accentColor,
-          ),
+          Icon(widget.icon, size: 40, color: widget.accentColor),
           const SizedBox(height: 16),
 
           // Value display with inline editing
@@ -1519,7 +1587,8 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
             onTap: () {
               HapticFeedback.lightImpact();
               if (_isEditing) {
-                final parsed = int.tryParse(_textController.text) ?? widget.value;
+                final parsed =
+                    int.tryParse(_textController.text) ?? widget.value;
                 final clamped = parsed.clamp(widget.min, widget.max);
                 widget.onChanged(clamped);
                 _focusNode.unfocus();
@@ -1540,48 +1609,60 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: _isEditing
-                          ? widget.accentColor
-                          : (isDark ? Colors.white30 : Colors.grey.shade400),
+                      color:
+                          _isEditing
+                              ? widget.accentColor
+                              : (isDark
+                                  ? Colors.white30
+                                  : Colors.grey.shade400),
                       width: _isEditing ? 2 : 1,
                     ),
                   ),
                 ),
                 padding: const EdgeInsets.only(bottom: 4),
-                child: _isEditing
-                    ? EditableText(
-                        controller: _textController,
-                        focusNode: _focusNode,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 52,
-                          fontWeight: FontWeight.bold,
+                child:
+                    _isEditing
+                        ? EditableText(
+                          controller: _textController,
+                          focusNode: _focusNode,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          cursorColor: widget.accentColor,
+                          backgroundCursorColor: Colors.transparent,
+                          onSubmitted: (value) {
+                            final parsed = int.tryParse(value) ?? widget.value;
+                            final clamped = parsed.clamp(
+                              widget.min,
+                              widget.max,
+                            );
+                            widget.onChanged(clamped);
+                            setState(() => _isEditing = false);
+                          },
+                          onTapOutside: (_) {
+                            final parsed =
+                                int.tryParse(_textController.text) ??
+                                widget.value;
+                            final clamped = parsed.clamp(
+                              widget.min,
+                              widget.max,
+                            );
+                            widget.onChanged(clamped);
+                            setState(() => _isEditing = false);
+                          },
+                        )
+                        : Text(
+                          widget.value.toString(),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        cursorColor: widget.accentColor,
-                        backgroundCursorColor: Colors.transparent,
-                        onSubmitted: (value) {
-                          final parsed = int.tryParse(value) ?? widget.value;
-                          final clamped = parsed.clamp(widget.min, widget.max);
-                          widget.onChanged(clamped);
-                          setState(() => _isEditing = false);
-                        },
-                        onTapOutside: (_) {
-                          final parsed = int.tryParse(_textController.text) ?? widget.value;
-                          final clamped = parsed.clamp(widget.min, widget.max);
-                          widget.onChanged(clamped);
-                          setState(() => _isEditing = false);
-                        },
-                      )
-                    : Text(
-                        widget.value.toString(),
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 52,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
               ),
             ),
           ),
@@ -1590,7 +1671,9 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
 
           // Tap to edit hint
           Text(
-            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            _isEditing
+                ? 'Tap number again when finished'
+                : 'Tap number to edit',
             style: TextStyle(
               color: isDark ? Colors.white38 : Colors.grey,
               fontSize: 13,
@@ -1616,42 +1699,51 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
             spacing: 10,
             runSpacing: 10,
             alignment: WrapAlignment.center,
-            children: [50, 100, 200, 500].map((value) {
-              final isSelected = widget.value == value;
-              return GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  widget.onChanged(value);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? widget.accentColor.withOpacity(0.2)
-                        : (isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.grey.withOpacity(0.1)),
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(
-                      color: isSelected
-                          ? widget.accentColor
-                          : Colors.transparent,
-                      width: 1.5,
+            children:
+                [50, 100, 200, 500].map((value) {
+                  final isSelected = widget.value == value;
+                  return GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      widget.onChanged(value);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            isSelected
+                                ? widget.accentColor.withOpacity(0.2)
+                                : (isDark
+                                    ? Colors.white.withOpacity(0.05)
+                                    : Colors.grey.withOpacity(0.1)),
+                        borderRadius: BorderRadius.circular(25),
+                        border: Border.all(
+                          color:
+                              isSelected
+                                  ? widget.accentColor
+                                  : Colors.transparent,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        '$value',
+                        style: TextStyle(
+                          color:
+                              isSelected
+                                  ? widget.accentColor
+                                  : (isDark
+                                      ? Colors.white70
+                                      : Colors.grey[700]),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '$value',
-                    style: TextStyle(
-                      color: isSelected
-                          ? widget.accentColor
-                          : (isDark ? Colors.white70 : Colors.grey[700]),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+                  );
+                }).toList(),
           ),
         ],
       ),
@@ -1729,36 +1821,35 @@ class _UnitInputCounterState extends State<_UnitInputCounter> {
       width: double.infinity,
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.white.withOpacity(0.9),
+        color:
+            isDark
+                ? Colors.white.withOpacity(0.05)
+                : Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: widget.value > 0
-              ? widget.accentColor.withOpacity(0.5)
-              : (isDark
-                  ? Colors.white.withOpacity(0.1)
-                  : Colors.grey.withOpacity(0.3)),
+          color:
+              widget.value > 0
+                  ? widget.accentColor.withOpacity(0.5)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.grey.withOpacity(0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
-        boxShadow: widget.value > 0
-            ? [
-                BoxShadow(
-                  color: widget.accentColor.withOpacity(0.15),
-                  blurRadius: 16,
-                  spreadRadius: 0,
-                ),
-              ]
-            : null,
+        boxShadow:
+            widget.value > 0
+                ? [
+                  BoxShadow(
+                    color: widget.accentColor.withOpacity(0.15),
+                    blurRadius: 16,
+                    spreadRadius: 0,
+                  ),
+                ]
+                : null,
       ),
       child: Column(
         children: [
           // Icon
-          Icon(
-            widget.icon,
-            size: 40,
-            color: widget.accentColor,
-          ),
+          Icon(widget.icon, size: 40, color: widget.accentColor),
           const SizedBox(height: 16),
 
           // Value display with inline editing
@@ -1767,8 +1858,13 @@ class _UnitInputCounterState extends State<_UnitInputCounter> {
               HapticFeedback.lightImpact();
               if (_isEditing) {
                 // Tap again to finish editing
-                final parsed = double.tryParse(_textController.text) ?? widget.value.toDouble();
-                final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
+                final parsed =
+                    double.tryParse(_textController.text) ??
+                    widget.value.toDouble();
+                final clamped = parsed.clamp(
+                  widget.min.toDouble(),
+                  widget.max.toDouble(),
+                );
                 widget.onChanged(clamped, widget.unit);
                 _focusNode.unfocus();
                 setState(() => _isEditing = false);
@@ -1788,48 +1884,64 @@ class _UnitInputCounterState extends State<_UnitInputCounter> {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: _isEditing
-                          ? widget.accentColor
-                          : (isDark ? Colors.white30 : Colors.grey.shade400),
+                      color:
+                          _isEditing
+                              ? widget.accentColor
+                              : (isDark
+                                  ? Colors.white30
+                                  : Colors.grey.shade400),
                       width: _isEditing ? 2 : 1,
                     ),
                   ),
                 ),
                 padding: const EdgeInsets.only(bottom: 4),
-                child: _isEditing
-                    ? EditableText(
-                        controller: _textController,
-                        focusNode: _focusNode,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 52,
-                          fontWeight: FontWeight.bold,
+                child:
+                    _isEditing
+                        ? EditableText(
+                          controller: _textController,
+                          focusNode: _focusNode,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          cursorColor: widget.accentColor,
+                          backgroundCursorColor: Colors.transparent,
+                          onSubmitted: (value) {
+                            final parsed =
+                                double.tryParse(value) ??
+                                widget.value.toDouble();
+                            final clamped = parsed.clamp(
+                              widget.min.toDouble(),
+                              widget.max.toDouble(),
+                            );
+                            widget.onChanged(clamped, widget.unit);
+                            setState(() => _isEditing = false);
+                          },
+                          onTapOutside: (_) {
+                            final parsed =
+                                double.tryParse(_textController.text) ??
+                                widget.value.toDouble();
+                            final clamped = parsed.clamp(
+                              widget.min.toDouble(),
+                              widget.max.toDouble(),
+                            );
+                            widget.onChanged(clamped, widget.unit);
+                            setState(() => _isEditing = false);
+                          },
+                        )
+                        : Text(
+                          _formatValue(widget.value),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        cursorColor: widget.accentColor,
-                        backgroundCursorColor: Colors.transparent,
-                        onSubmitted: (value) {
-                          final parsed = double.tryParse(value) ?? widget.value.toDouble();
-                          final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
-                          widget.onChanged(clamped, widget.unit);
-                          setState(() => _isEditing = false);
-                        },
-                        onTapOutside: (_) {
-                          final parsed = double.tryParse(_textController.text) ?? widget.value.toDouble();
-                          final clamped = parsed.clamp(widget.min.toDouble(), widget.max.toDouble());
-                          widget.onChanged(clamped, widget.unit);
-                          setState(() => _isEditing = false);
-                        },
-                      )
-                    : Text(
-                        _formatValue(widget.value),
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 52,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
               ),
             ),
           ),
@@ -1838,7 +1950,9 @@ class _UnitInputCounterState extends State<_UnitInputCounter> {
 
           // Tap to edit hint
           Text(
-            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            _isEditing
+                ? 'Tap number again when finished'
+                : 'Tap number to edit',
             style: TextStyle(
               color: isDark ? Colors.white38 : Colors.grey,
               fontSize: 13,
@@ -1861,43 +1975,51 @@ class _UnitInputCounterState extends State<_UnitInputCounter> {
             spacing: 10,
             runSpacing: 10,
             alignment: WrapAlignment.center,
-            children: widget.units.map((unit) {
-              final isSelected = widget.unit == unit['value'];
-              return GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  widget.onChanged(widget.value, unit['value']);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? widget.accentColor
-                        : (isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : Colors.grey.withOpacity(0.1)),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isSelected
-                          ? widget.accentColor
-                          : (isDark
-                              ? Colors.white.withOpacity(0.2)
-                              : Colors.grey.withOpacity(0.3)),
+            children:
+                widget.units.map((unit) {
+                  final isSelected = widget.unit == unit['value'];
+                  return GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      widget.onChanged(widget.value, unit['value']);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            isSelected
+                                ? widget.accentColor
+                                : (isDark
+                                    ? Colors.white.withOpacity(0.1)
+                                    : Colors.grey.withOpacity(0.1)),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color:
+                              isSelected
+                                  ? widget.accentColor
+                                  : (isDark
+                                      ? Colors.white.withOpacity(0.2)
+                                      : Colors.grey.withOpacity(0.3)),
+                        ),
+                      ),
+                      child: Text(
+                        unit['label'] ?? unit['value'],
+                        style: TextStyle(
+                          color:
+                              isSelected
+                                  ? Colors.white
+                                  : (isDark ? Colors.white : Colors.black87),
+                          fontSize: 14,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    unit['label'] ?? unit['value'],
-                    style: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : (isDark ? Colors.white : Colors.black87),
-                      fontSize: 14,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+                  );
+                }).toList(),
           ),
         ],
       ),
@@ -1977,27 +2099,30 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.white.withOpacity(0.9),
+        color:
+            isDark
+                ? Colors.white.withOpacity(0.05)
+                : Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: widget.value > 0
-              ? widget.accentColor.withOpacity(0.5)
-              : (isDark
-                  ? Colors.white.withOpacity(0.1)
-                  : Colors.grey.withOpacity(0.3)),
+          color:
+              widget.value > 0
+                  ? widget.accentColor.withOpacity(0.5)
+                  : (isDark
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.grey.withOpacity(0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
-        boxShadow: widget.value > 0
-            ? [
-                BoxShadow(
-                  color: widget.accentColor.withOpacity(0.15),
-                  blurRadius: 12,
-                  spreadRadius: 0,
-                ),
-              ]
-            : null,
+        boxShadow:
+            widget.value > 0
+                ? [
+                  BoxShadow(
+                    color: widget.accentColor.withOpacity(0.15),
+                    blurRadius: 12,
+                    spreadRadius: 0,
+                  ),
+                ]
+                : null,
       ),
       child: Column(
         children: [
@@ -2026,18 +2151,20 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: widget.value > widget.min
-                        ? widget.accentColor.withOpacity(0.15)
-                        : (isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.grey.withOpacity(0.1)),
+                    color:
+                        widget.value > widget.min
+                            ? widget.accentColor.withOpacity(0.15)
+                            : (isDark
+                                ? Colors.white.withOpacity(0.05)
+                                : Colors.grey.withOpacity(0.1)),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
                     Icons.remove_rounded,
-                    color: widget.value > widget.min
-                        ? widget.accentColor
-                        : (isDark ? Colors.white24 : Colors.grey),
+                    color:
+                        widget.value > widget.min
+                            ? widget.accentColor
+                            : (isDark ? Colors.white24 : Colors.grey),
                     size: 32,
                   ),
                 ),
@@ -2050,7 +2177,8 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
                   HapticFeedback.lightImpact();
                   if (_isEditing) {
                     // Tap again to finish editing
-                    final parsed = int.tryParse(_textController.text) ?? widget.value;
+                    final parsed =
+                        int.tryParse(_textController.text) ?? widget.value;
                     final clamped = parsed.clamp(widget.min, widget.max);
                     widget.onChanged(clamped);
                     _focusNode.unfocus();
@@ -2070,44 +2198,60 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
                   constraints: const BoxConstraints(minWidth: 60),
                   alignment: Alignment.center,
                   child: IntrinsicWidth(
-                    child: _isEditing
-                        ? EditableText(
-                            controller: _textController,
-                            focusNode: _focusNode,
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: widget.value > 0
-                                  ? widget.accentColor
-                                  : (isDark ? Colors.white : Colors.black87),
-                              fontSize: 56,
-                              fontWeight: FontWeight.bold,
+                    child:
+                        _isEditing
+                            ? EditableText(
+                              controller: _textController,
+                              focusNode: _focusNode,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color:
+                                    widget.value > 0
+                                        ? widget.accentColor
+                                        : (isDark
+                                            ? Colors.white
+                                            : Colors.black87),
+                                fontSize: 56,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              cursorColor: widget.accentColor,
+                              backgroundCursorColor: Colors.transparent,
+                              onSubmitted: (value) {
+                                final parsed =
+                                    int.tryParse(value) ?? widget.value;
+                                final clamped = parsed.clamp(
+                                  widget.min,
+                                  widget.max,
+                                );
+                                widget.onChanged(clamped);
+                                setState(() => _isEditing = false);
+                              },
+                              onTapOutside: (_) {
+                                final parsed =
+                                    int.tryParse(_textController.text) ??
+                                    widget.value;
+                                final clamped = parsed.clamp(
+                                  widget.min,
+                                  widget.max,
+                                );
+                                widget.onChanged(clamped);
+                                setState(() => _isEditing = false);
+                              },
+                            )
+                            : Text(
+                              '${widget.value}',
+                              style: TextStyle(
+                                color:
+                                    widget.value > 0
+                                        ? widget.accentColor
+                                        : (isDark
+                                            ? Colors.white
+                                            : Colors.black87),
+                                fontSize: 56,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            cursorColor: widget.accentColor,
-                            backgroundCursorColor: Colors.transparent,
-                            onSubmitted: (value) {
-                              final parsed = int.tryParse(value) ?? widget.value;
-                              final clamped = parsed.clamp(widget.min, widget.max);
-                              widget.onChanged(clamped);
-                              setState(() => _isEditing = false);
-                            },
-                            onTapOutside: (_) {
-                              final parsed = int.tryParse(_textController.text) ?? widget.value;
-                              final clamped = parsed.clamp(widget.min, widget.max);
-                              widget.onChanged(clamped);
-                              setState(() => _isEditing = false);
-                            },
-                          )
-                        : Text(
-                            '${widget.value}',
-                            style: TextStyle(
-                              color: widget.value > 0
-                                  ? widget.accentColor
-                                  : (isDark ? Colors.white : Colors.black87),
-                              fontSize: 56,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                   ),
                 ),
               ),
@@ -2122,18 +2266,20 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: widget.value < widget.max
-                        ? widget.accentColor.withOpacity(0.15)
-                        : (isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.grey.withOpacity(0.1)),
+                    color:
+                        widget.value < widget.max
+                            ? widget.accentColor.withOpacity(0.15)
+                            : (isDark
+                                ? Colors.white.withOpacity(0.05)
+                                : Colors.grey.withOpacity(0.1)),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
                     Icons.add_rounded,
-                    color: widget.value < widget.max
-                        ? widget.accentColor
-                        : (isDark ? Colors.white24 : Colors.grey),
+                    color:
+                        widget.value < widget.max
+                            ? widget.accentColor
+                            : (isDark ? Colors.white24 : Colors.grey),
                     size: 32,
                   ),
                 ),
@@ -2143,7 +2289,9 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
           const SizedBox(height: 12),
           // Tap to edit hint
           Text(
-            _isEditing ? 'Tap number again when finished' : 'Tap number to edit',
+            _isEditing
+                ? 'Tap number again when finished'
+                : 'Tap number to edit',
             style: TextStyle(
               color: isDark ? Colors.white38 : Colors.grey,
               fontSize: 13,
@@ -2290,7 +2438,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
 
       final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/questions'),
+        Uri.parse(
+          'https://bckn.bytespheredigital.com/api/onboarding/questions',
+        ),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $accessToken',
@@ -2315,18 +2465,26 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               };
 
               if (question['options'] != null) {
-                processedQuestion['options'] = (question['options'] as List)
-                    .map((option) => {
-                          'value': option['value'],
-                          'label': option['label'],
-                          'icon': option['icon'],
-                          if (option['hasInput'] != null) 'hasInput': option['hasInput'],
-                          if (option['inputPlaceholder'] != null) 'inputPlaceholder': option['inputPlaceholder'],
-                          if (option['minKm'] != null) 'minKm': option['minKm'],
-                          if (option['maxKm'] != null) 'maxKm': option['maxKm'],
-                          if (option['avgKm'] != null) 'avgKm': option['avgKm'],
-                        })
-                    .toList();
+                processedQuestion['options'] =
+                    (question['options'] as List)
+                        .map(
+                          (option) => {
+                            'value': option['value'],
+                            'label': option['label'],
+                            'icon': option['icon'],
+                            if (option['hasInput'] != null)
+                              'hasInput': option['hasInput'],
+                            if (option['inputPlaceholder'] != null)
+                              'inputPlaceholder': option['inputPlaceholder'],
+                            if (option['minKm'] != null)
+                              'minKm': option['minKm'],
+                            if (option['maxKm'] != null)
+                              'maxKm': option['maxKm'],
+                            if (option['avgKm'] != null)
+                              'avgKm': option['avgKm'],
+                          },
+                        )
+                        .toList();
               }
 
               if (question['condition'] != null) {
@@ -2584,6 +2742,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       );
 
       if (response.statusCode == 200) {
+        // Mark onboarding as completed locally
+        await OnboardingService.markCompleted();
+
         final responseData = json.decode(response.body);
         final carbonData = responseData['carbonData'];
         final totalFootprint = carbonData['totalCarbonFootprint'];
@@ -2686,7 +2847,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       setState(() {
         currentQuestionIndex--;
         // Skip back over hidden questions
-        while (currentQuestionIndex > 0 && !_shouldShowQuestion(currentQuestionIndex)) {
+        while (currentQuestionIndex > 0 &&
+            !_shouldShowQuestion(currentQuestionIndex)) {
           currentQuestionIndex--;
         }
       });
@@ -2716,7 +2878,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   /// Returns (currentPosition, totalVisible) - 1-indexed for display
   (int, int) _getVisibleQuestionsProgress() {
     int visibleBefore = 0; // visible questions before current
-    int totalVisible = 0;  // total visible questions
+    int totalVisible = 0; // total visible questions
 
     for (int i = 0; i < questions.length; i++) {
       if (_shouldShowQuestion(i)) {
@@ -2911,7 +3073,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   Widget _buildModernSingleChoice(
-      Map<String, dynamic> question, int questionIndex) {
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
@@ -2920,14 +3084,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         const SizedBox(height: 24),
         // Question text
         Text(
-          question['question'],
-          style: TextStyle(
-            color: isDark ? Colors.white : Colors.black87,
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            height: 1.3,
-          ),
-        )
+              question['question'],
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                height: 1.3,
+              ),
+            )
             .animate()
             .fadeIn(duration: 300.ms)
             .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -2941,14 +3105,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               final option = question['options'][optionIndex];
 
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12.0),
-                child: _SelectionCard(
-                  isSelected: isSelected,
-                  label: option['label'],
-                  onTap: () => _selectAnswer(optionIndex),
-                  accentColor: accentColor,
-                ),
-              )
+                    padding: const EdgeInsets.only(bottom: 12.0),
+                    child: _SelectionCard(
+                      isSelected: isSelected,
+                      label: option['label'],
+                      onTap: () => _selectAnswer(optionIndex),
+                      accentColor: accentColor,
+                    ),
+                  )
                   .animate()
                   .fadeIn(
                     duration: 250.ms,
@@ -2968,7 +3132,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   Widget _buildSingleChoiceWithOther(
-      Map<String, dynamic> question, int questionIndex) {
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final options = question['options'] as List;
 
@@ -2989,14 +3155,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       children: [
         const SizedBox(height: 24),
         Text(
-          question['question'],
-          style: TextStyle(
-            color: isDark ? Colors.white : Colors.black87,
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            height: 1.3,
-          ),
-        )
+              question['question'],
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                height: 1.3,
+              ),
+            )
             .animate()
             .fadeIn(duration: 300.ms)
             .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -3011,60 +3177,67 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
               if (hasInput) {
                 // This is the "other" option with input
+                final minKm = (option['minKm'] as num?)?.toInt() ?? 1;
+                final maxKm = (option['maxKm'] as num?)?.toInt() ?? 1000;
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12.0),
-                  child: _OtherOptionCard(
-                    isSelected: isSelected,
-                    label: option['label'] ?? '51+ km',
-                    placeholder: option['inputPlaceholder'] ?? 'Enter km',
-                    value: exactValue,
-                    accentColor: accentColor,
-                    onTap: () {
-                      setState(() {
-                        selectedAnswers[questionIndex] = {
-                          'index': optionIndex,
-                          'exactValue': exactValue ?? 51,
-                        };
-                      });
-                    },
-                    onValueChanged: (value) {
-                      // Check if value fits in another range
-                      int? matchingIndex;
-                      for (int i = 0; i < options.length; i++) {
-                        final opt = options[i];
-                        final minKm = opt['minKm'] as num?;
-                        final maxKm = opt['maxKm'] as num?;
-                        if (minKm != null && maxKm != null) {
-                          if (value >= minKm && value <= maxKm) {
-                            matchingIndex = i;
-                            break;
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: _OtherOptionCard(
+                        isSelected: isSelected,
+                        label: option['label'] ?? '51+ km',
+                        placeholder: option['inputPlaceholder'] ?? 'Enter km',
+                        value: exactValue,
+                        accentColor: accentColor,
+                        min: minKm,
+                        max: maxKm,
+                        onTap: () {
+                          setState(() {
+                            selectedAnswers[questionIndex] = {
+                              'index': optionIndex,
+                              'exactValue': exactValue ?? 51,
+                            };
+                          });
+                        },
+                        onValueChanged: (value) {
+                          // Check if value fits in another range
+                          int? matchingIndex;
+                          for (int i = 0; i < options.length; i++) {
+                            final opt = options[i];
+                            final minKm = opt['minKm'] as num?;
+                            final maxKm = opt['maxKm'] as num?;
+                            if (minKm != null && maxKm != null) {
+                              if (value >= minKm && value <= maxKm) {
+                                matchingIndex = i;
+                                break;
+                              }
+                            } else if (minKm != null) {
+                              // This handles options with only minKm (like 51+)
+                              // or options where maxKm might be very high
+                              if (value >= minKm &&
+                                  (maxKm == null || value <= maxKm)) {
+                                matchingIndex = i;
+                              }
+                            }
                           }
-                        } else if (minKm != null && maxKm == null) {
-                          // This is the 51+ option (no maxKm)
-                          if (value >= minKm) {
-                            matchingIndex = i;
-                          }
-                        }
-                      }
 
-                      setState(() {
-                        if (matchingIndex != null && matchingIndex != optionIndex) {
-                          // Value fits in a predefined range, select that option
-                          selectedAnswers[questionIndex] = {
-                            'index': matchingIndex,
-                            'exactValue': value,
-                          };
-                        } else {
-                          // Keep current selection with exact value
-                          selectedAnswers[questionIndex] = {
-                            'index': optionIndex,
-                            'exactValue': value,
-                          };
-                        }
-                      });
-                    },
-                  ),
-                )
+                          setState(() {
+                            if (matchingIndex != null &&
+                                matchingIndex != optionIndex) {
+                              // Value fits in a predefined range, select that option
+                              selectedAnswers[questionIndex] = {
+                                'index': matchingIndex,
+                                'exactValue': value,
+                              };
+                            } else {
+                              // Keep current selection with exact value
+                              selectedAnswers[questionIndex] = {
+                                'index': optionIndex,
+                                'exactValue': value,
+                              };
+                            }
+                          });
+                        },
+                      ),
+                    )
                     .animate()
                     .fadeIn(
                       duration: 250.ms,
@@ -3080,21 +3253,21 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
               // Regular option
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12.0),
-                child: _SelectionCard(
-                  isSelected: isSelected,
-                  label: option['label'],
-                  onTap: () {
-                    setState(() {
-                      selectedAnswers[questionIndex] = {
-                        'index': optionIndex,
-                        'exactValue': null,
-                      };
-                    });
-                  },
-                  accentColor: accentColor,
-                ),
-              )
+                    padding: const EdgeInsets.only(bottom: 12.0),
+                    child: _SelectionCard(
+                      isSelected: isSelected,
+                      label: option['label'],
+                      onTap: () {
+                        setState(() {
+                          selectedAnswers[questionIndex] = {
+                            'index': optionIndex,
+                            'exactValue': null,
+                          };
+                        });
+                      },
+                      accentColor: accentColor,
+                    ),
+                  )
                   .animate()
                   .fadeIn(
                     duration: 250.ms,
@@ -3125,14 +3298,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 24),
           // Question text
           Text(
-            question['question'],
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          )
+                question['question'],
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                ),
+              )
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -3149,49 +3322,58 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 40),
           // Circular gauge
           _CircularGauge(
-            value: currentValue,
-            min: question['min'].toDouble(),
-            max: question['max'].toDouble(),
-            unit: question['unit'] ?? '',
-            accentColor: accentColor,
-            onChanged: (value) {
-              setState(() {
-                selectedAnswers[questionIndex] = value.round();
-              });
-            },
-          )
+                value: currentValue,
+                min: question['min'].toDouble(),
+                max: question['max'].toDouble(),
+                unit: question['unit'] ?? '',
+                accentColor: accentColor,
+                onChanged: (value) {
+                  setState(() {
+                    selectedAnswers[questionIndex] = value.round();
+                  });
+                },
+              )
               .animate()
               .fadeIn(duration: 400.ms, delay: 150.ms)
-              .scale(begin: const Offset(0.9, 0.9), duration: 400.ms, delay: 150.ms),
+              .scale(
+                begin: const Offset(0.9, 0.9),
+                duration: 400.ms,
+                delay: 150.ms,
+              ),
         ],
       ),
     );
   }
 
   Widget _buildModernNumberInput(
-      Map<String, dynamic> question, int questionIndex) {
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Determine if this is an electricity/kWh question or a simple number question
     final field = (question['field'] ?? '').toString().toLowerCase();
     final questionText = (question['question'] ?? '').toString().toLowerCase();
-    final isElectricityQuestion = field.contains('electricity') ||
+    final isElectricityQuestion =
+        field.contains('electricity') ||
         field.contains('kwh') ||
         questionText.contains('electricity') ||
         questionText.contains('kwh');
 
     // Determine if this is a people count question (household size or car occupancy)
     // Note: Check for specific patterns to avoid false positives with "household electricity"
-    final isPeopleCountQuestion = !isElectricityQuestion && (
-        field.contains('householdsize') ||
-        field.contains('household_size') ||
-        field.contains('occupancy') ||
-        questionText.contains('how many people') ||
-        questionText.contains('household members') ||
-        questionText.contains('people in your household'));
+    final isPeopleCountQuestion =
+        !isElectricityQuestion &&
+        (field.contains('householdsize') ||
+            field.contains('household_size') ||
+            field.contains('occupancy') ||
+            questionText.contains('how many people') ||
+            questionText.contains('household members') ||
+            questionText.contains('people in your household'));
 
     // Default to 1 for people count questions, 0 for others
-    int currentValue = selectedAnswers[questionIndex] ?? (isPeopleCountQuestion ? 1 : 0);
+    int currentValue =
+        selectedAnswers[questionIndex] ?? (isPeopleCountQuestion ? 1 : 0);
 
     return SingleChildScrollView(
       child: Column(
@@ -3200,14 +3382,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 24),
           // Question text
           Text(
-            question['question'],
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          )
+                question['question'],
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                ),
+              )
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -3215,28 +3397,31 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           // Use kWh counter for electricity, simple stepper for others (e.g. household)
           if (isElectricityQuestion)
             _KwhCounter(
-              value: currentValue,
-              accentColor: accentColor,
-              onChanged: (value) {
-                setState(() {
-                  selectedAnswers[questionIndex] = value;
-                });
-              },
-            )
+                  value: currentValue,
+                  min: question['min'] ?? 0,
+                  max: question['max'] ?? 9999,
+                  accentColor: accentColor,
+                  onChanged: (value) {
+                    setState(() {
+                      selectedAnswers[questionIndex] = value;
+                    });
+                  },
+                )
                 .animate()
                 .fadeIn(duration: 400.ms, delay: 150.ms)
                 .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms)
           else
             _SimpleNumberStepper(
-              value: currentValue,
-              min: isPeopleCountQuestion ? 1 : 0,
-              accentColor: accentColor,
-              onChanged: (value) {
-                setState(() {
-                  selectedAnswers[questionIndex] = value;
-                });
-              },
-            )
+                  value: currentValue,
+                  min: isPeopleCountQuestion ? 1 : (question['min'] ?? 0),
+                  max: question['max'] ?? 99,
+                  accentColor: accentColor,
+                  onChanged: (value) {
+                    setState(() {
+                      selectedAnswers[questionIndex] = value;
+                    });
+                  },
+                )
                 .animate()
                 .fadeIn(duration: 400.ms, delay: 150.ms)
                 .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
@@ -3246,7 +3431,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   Widget _buildModernMultiSelect(
-      Map<String, dynamic> question, int questionIndex) {
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     List<String> currentSelection = List<String>.from(
       selectedAnswers[questionIndex] ?? [],
@@ -3274,27 +3461,27 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         const SizedBox(height: 24),
         // Question text
         Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              question['question'],
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                height: 1.3,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Select all that apply',
-              style: TextStyle(
-                color: isDark ? Colors.white60 : Colors.grey[600],
-                fontSize: 15,
-              ),
-            ),
-          ],
-        )
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  question['question'],
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Select all that apply',
+                  style: TextStyle(
+                    color: isDark ? Colors.white60 : Colors.grey[600],
+                    fontSize: 15,
+                  ),
+                ),
+              ],
+            )
             .animate()
             .fadeIn(duration: 300.ms)
             .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -3305,31 +3492,30 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             child: Wrap(
               spacing: 10,
               runSpacing: 10,
-              children: List.generate(
-                question['options'].length,
-                (optionIndex) {
-                  final option = question['options'][optionIndex];
-                  bool isSelected = currentSelection.contains(option['value']);
+              children: List.generate(question['options'].length, (
+                optionIndex,
+              ) {
+                final option = question['options'][optionIndex];
+                bool isSelected = currentSelection.contains(option['value']);
 
-                  return _SelectionChip(
-                    isSelected: isSelected,
-                    label: option['label'],
-                    icon: _getIconForOption(option['value']),
-                    onTap: () => _selectMultiAnswer(option['value']),
-                    accentColor: accentColor,
-                  )
-                      .animate()
-                      .fadeIn(
-                        duration: 250.ms,
-                        delay: Duration(milliseconds: 80 + optionIndex * 40),
-                      )
-                      .scale(
-                        begin: const Offset(0.8, 0.8),
-                        duration: 250.ms,
-                        delay: Duration(milliseconds: 80 + optionIndex * 40),
-                      );
-                },
-              ),
+                return _SelectionChip(
+                      isSelected: isSelected,
+                      label: option['label'],
+                      icon: _getIconForOption(option['value']),
+                      onTap: () => _selectMultiAnswer(option['value']),
+                      accentColor: accentColor,
+                    )
+                    .animate()
+                    .fadeIn(
+                      duration: 250.ms,
+                      delay: Duration(milliseconds: 80 + optionIndex * 40),
+                    )
+                    .scale(
+                      begin: const Offset(0.8, 0.8),
+                      duration: 250.ms,
+                      delay: Duration(milliseconds: 80 + optionIndex * 40),
+                    );
+              }),
             ),
           ),
         ),
@@ -3338,14 +3524,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   Widget _buildModernMultiInput(
-      Map<String, dynamic> question, int questionIndex) {
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (selectedAnswers[questionIndex] == null) {
       selectedAnswers[questionIndex] = {};
     }
-    Map<String, dynamic> answerMap =
-        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+    Map<String, dynamic> answerMap = Map<String, dynamic>.from(
+      selectedAnswers[questionIndex] ?? {},
+    );
 
     final categories = question['categories'] as List<dynamic>? ?? [];
     final classes = question['classes'] as List<dynamic>? ?? [];
@@ -3357,14 +3546,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 24),
           // Question text
           Text(
-            question['question'],
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          )
+                question['question'],
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                ),
+              )
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -3380,65 +3569,59 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           ],
           const SizedBox(height: 24),
           // Categories with steppers
-          ...List.generate(
-            categories.length,
-            (catIdx) {
-              final category = categories[catIdx];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Category header
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 12, horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: accentColor.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.flight,
-                            color: accentColor,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            category['name'] ?? 'Category ${catIdx + 1}',
-                            style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                        .animate()
-                        .fadeIn(
-                          duration: 250.ms,
-                          delay: Duration(milliseconds: 100 + catIdx * 100),
-                        )
-                        .slideX(
-                          begin: 0.2,
-                          end: 0,
-                          duration: 250.ms,
-                          delay: Duration(milliseconds: 100 + catIdx * 100),
+          ...List.generate(categories.length, (catIdx) {
+            final category = categories[catIdx];
+            return Container(
+              margin: const EdgeInsets.only(bottom: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Category header
+                  Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 16,
                         ),
-                    const SizedBox(height: 12),
-                    // Class steppers
-                    ...List.generate(
-                      classes.length,
-                      (classIdx) {
-                        final flightClass = classes[classIdx];
-                        final fieldKey =
-                            '${category['field']}_${flightClass.toString().replaceAll(' ', '_')}';
-                        final currentValue = answerMap[fieldKey] ?? 0;
+                        decoration: BoxDecoration(
+                          color: accentColor.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.flight, color: accentColor, size: 22),
+                            const SizedBox(width: 10),
+                            Text(
+                              category['name'] ?? 'Category ${catIdx + 1}',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                      .animate()
+                      .fadeIn(
+                        duration: 250.ms,
+                        delay: Duration(milliseconds: 100 + catIdx * 100),
+                      )
+                      .slideX(
+                        begin: 0.2,
+                        end: 0,
+                        duration: 250.ms,
+                        delay: Duration(milliseconds: 100 + catIdx * 100),
+                      ),
+                  const SizedBox(height: 12),
+                  // Class steppers
+                  ...List.generate(classes.length, (classIdx) {
+                    final flightClass = classes[classIdx];
+                    final fieldKey =
+                        '${category['field']}_${flightClass.toString().replaceAll(' ', '_')}';
+                    final currentValue = answerMap[fieldKey] ?? 0;
 
-                        return Padding(
+                    return Padding(
                           padding: const EdgeInsets.only(bottom: 8.0),
                           child: _ModernStepper(
                             value: currentValue,
@@ -3455,28 +3638,26 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                             },
                           ),
                         )
-                            .animate()
-                            .fadeIn(
-                              duration: 200.ms,
-                              delay: Duration(
-                                  milliseconds:
-                                      150 + catIdx * 100 + classIdx * 50),
-                            )
-                            .slideX(
-                              begin: 0.15,
-                              end: 0,
-                              duration: 200.ms,
-                              delay: Duration(
-                                  milliseconds:
-                                      150 + catIdx * 100 + classIdx * 50),
-                            );
-                      },
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+                        .animate()
+                        .fadeIn(
+                          duration: 200.ms,
+                          delay: Duration(
+                            milliseconds: 150 + catIdx * 100 + classIdx * 50,
+                          ),
+                        )
+                        .slideX(
+                          begin: 0.15,
+                          end: 0,
+                          duration: 200.ms,
+                          delay: Duration(
+                            milliseconds: 150 + catIdx * 100 + classIdx * 50,
+                          ),
+                        );
+                  }),
+                ],
+              ),
+            );
+          }),
           const SizedBox(height: 40),
         ],
       ),
@@ -3504,8 +3685,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       selectedAnswers[questionIndex] = initialData;
     }
 
-    Map<String, dynamic> answerMap =
-        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+    Map<String, dynamic> answerMap = Map<String, dynamic>.from(
+      selectedAnswers[questionIndex] ?? {},
+    );
 
     final devices = question['devices'] as List<dynamic>? ?? [];
 
@@ -3516,14 +3698,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 24),
           // Question text
           Text(
-            question['question'],
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          )
+                question['question'],
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                ),
+              )
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -3539,114 +3721,115 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           ],
           const SizedBox(height: 24),
           // Device rows
-          ...List.generate(
-            devices.length,
-            (deviceIdx) {
-              final device = devices[deviceIdx];
-              final field = device['field'] as String;
-              final deviceData = answerMap[field] ?? {
-                'count': device['defaultCount'] ?? 0,
-                'replaceYears': device['defaultYears'] ?? 3,
-              };
-              final count = deviceData['count'] ?? 0;
-              final replaceYears = deviceData['replaceYears'] ?? 3;
+          ...List.generate(devices.length, (deviceIdx) {
+            final device = devices[deviceIdx];
+            final field = device['field'] as String;
+            final deviceData =
+                answerMap[field] ??
+                {
+                  'count': device['defaultCount'] ?? 0,
+                  'replaceYears': device['defaultYears'] ?? 3,
+                };
+            final count = deviceData['count'] ?? 0;
+            final replaceYears = deviceData['replaceYears'] ?? 3;
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.05)
-                      : Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.2),
-                    width: 1,
+            return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color:
+                        isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.white.withOpacity(0.9),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color:
+                          isDark
+                              ? Colors.white.withOpacity(0.1)
+                              : Colors.grey.withOpacity(0.2),
+                      width: 1,
+                    ),
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Device header
-                    Row(
-                      children: [
-                        Text(
-                          device['icon'] ?? '📱',
-                          style: const TextStyle(fontSize: 24),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            device['name'] ?? 'Device',
-                            style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Device header
+                      Row(
+                        children: [
+                          Text(
+                            device['icon'] ?? '📱',
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              device['name'] ?? 'Device',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    // Count stepper
-                    _ModernStepper(
-                      value: count,
-                      min: 0,
-                      max: 10,
-                      label: 'How many?',
-                      icon: Icons.numbers,
-                      accentColor: accentColor,
-                      onChanged: (value) {
-                        setState(() {
-                          answerMap[field] = {
-                            'count': value,
-                            'replaceYears': replaceYears,
-                          };
-                          selectedAnswers[questionIndex] =
-                              Map<String, dynamic>.from(answerMap);
-                        });
-                      },
-                    ),
-                    if (count > 0) ...[
-                      const SizedBox(height: 12),
-                      // Replacement years stepper
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Count stepper
                       _ModernStepper(
-                        value: replaceYears,
-                        min: 1,
-                        max: 15,
-                        label: 'Replace every (years)',
-                        icon: Icons.update,
+                        value: count,
+                        min: 0,
+                        max: 10,
+                        label: 'How many?',
+                        icon: Icons.numbers,
                         accentColor: accentColor,
                         onChanged: (value) {
                           setState(() {
                             answerMap[field] = {
-                              'count': count,
-                              'replaceYears': value,
+                              'count': value,
+                              'replaceYears': replaceYears,
                             };
                             selectedAnswers[questionIndex] =
                                 Map<String, dynamic>.from(answerMap);
                           });
                         },
                       ),
+                      if (count > 0) ...[
+                        const SizedBox(height: 12),
+                        // Replacement years stepper
+                        _ModernStepper(
+                          value: replaceYears,
+                          min: 1,
+                          max: 15,
+                          label: 'Replace every (years)',
+                          icon: Icons.update,
+                          accentColor: accentColor,
+                          onChanged: (value) {
+                            setState(() {
+                              answerMap[field] = {
+                                'count': count,
+                                'replaceYears': value,
+                              };
+                              selectedAnswers[questionIndex] =
+                                  Map<String, dynamic>.from(answerMap);
+                            });
+                          },
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              )
-                  .animate()
-                  .fadeIn(
-                    duration: 250.ms,
-                    delay: Duration(milliseconds: 100 + deviceIdx * 100),
-                  )
-                  .slideX(
-                    begin: 0.2,
-                    end: 0,
-                    duration: 250.ms,
-                    delay: Duration(milliseconds: 100 + deviceIdx * 100),
-                  );
-            },
-          ),
+                  ),
+                )
+                .animate()
+                .fadeIn(
+                  duration: 250.ms,
+                  delay: Duration(milliseconds: 100 + deviceIdx * 100),
+                )
+                .slideX(
+                  begin: 0.2,
+                  end: 0,
+                  duration: 250.ms,
+                  delay: Duration(milliseconds: 100 + deviceIdx * 100),
+                );
+          }),
           const SizedBox(height: 40),
         ],
       ),
@@ -3657,7 +3840,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   // CLOTHING MATRIX WIDGET (for clothing items per month)
   // ============================================================================
 
-  Widget _buildClothingMatrix(Map<String, dynamic> question, int questionIndex) {
+  Widget _buildClothingMatrix(
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Initialize answer if null - new format with count and period
@@ -3674,8 +3860,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       selectedAnswers[questionIndex] = initialData;
     }
 
-    Map<String, dynamic> answerMap =
-        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+    Map<String, dynamic> answerMap = Map<String, dynamic>.from(
+      selectedAnswers[questionIndex] ?? {},
+    );
 
     final items = question['items'] as List<dynamic>? ?? [];
 
@@ -3686,14 +3873,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 24),
           // Question text
           Text(
-            question['question'],
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          )
+                question['question'],
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                ),
+              )
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
@@ -3709,193 +3896,211 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           ],
           const SizedBox(height: 24),
           // Clothing item rows
-          ...List.generate(
-            items.length,
-            (itemIdx) {
-              final item = items[itemIdx];
-              final field = item['field'] as String;
+          ...List.generate(items.length, (itemIdx) {
+            final item = items[itemIdx];
+            final field = item['field'] as String;
 
-              // Get count and period from answer map
-              final itemData = answerMap[field];
-              final count = (itemData is Map ? itemData['count'] : itemData) ?? 0;
-              final period = (itemData is Map ? itemData['period'] : 'yearly') ?? 'yearly';
-              final isMonthly = period == 'monthly';
+            // Get count and period from answer map
+            final itemData = answerMap[field];
+            final count = (itemData is Map ? itemData['count'] : itemData) ?? 0;
+            final period =
+                (itemData is Map ? itemData['period'] : 'yearly') ?? 'yearly';
+            final isMonthly = period == 'monthly';
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.05)
-                      : Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.2),
-                    width: 1,
+            return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color:
+                        isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.white.withOpacity(0.9),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color:
+                          isDark
+                              ? Colors.white.withOpacity(0.1)
+                              : Colors.grey.withOpacity(0.2),
+                      width: 1,
+                    ),
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Item header
-                    Row(
-                      children: [
-                        Text(
-                          item['icon'] ?? '👕',
-                          style: const TextStyle(fontSize: 24),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            item['name'] ?? 'Item',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Item header
+                      Row(
+                        children: [
+                          Text(
+                            item['icon'] ?? '👕',
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              item['name'] ?? 'Item',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      // Period toggle (Monthly / Yearly)
+                      Row(
+                        children: [
+                          Text(
+                            'I buy this:',
                             style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
+                              color: isDark ? Colors.white60 : Colors.grey[600],
+                              fontSize: 14,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // Period toggle (Monthly / Yearly)
-                    Row(
-                      children: [
-                        Text(
-                          'I buy this:',
-                          style: TextStyle(
-                            color: isDark ? Colors.white60 : Colors.grey[600],
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        // Monthly button
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            setState(() {
-                              answerMap[field] = {
-                                'count': count,
-                                'period': 'monthly',
-                              };
-                              selectedAnswers[questionIndex] =
-                                  Map<String, dynamic>.from(answerMap);
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isMonthly
-                                  ? accentColor.withOpacity(0.2)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isMonthly
-                                    ? accentColor
-                                    : (isDark
-                                        ? Colors.white30
-                                        : Colors.grey.shade400),
-                                width: isMonthly ? 1.5 : 1,
+                          const SizedBox(width: 12),
+                          // Monthly button
+                          GestureDetector(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              setState(() {
+                                answerMap[field] = {
+                                  'count': count,
+                                  'period': 'monthly',
+                                };
+                                selectedAnswers[questionIndex] =
+                                    Map<String, dynamic>.from(answerMap);
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
                               ),
-                            ),
-                            child: Text(
-                              'Monthly',
-                              style: TextStyle(
-                                color: isMonthly
-                                    ? accentColor
-                                    : (isDark ? Colors.white70 : Colors.grey[700]),
-                                fontSize: 13,
-                                fontWeight:
-                                    isMonthly ? FontWeight.w600 : FontWeight.w500,
+                              decoration: BoxDecoration(
+                                color:
+                                    isMonthly
+                                        ? accentColor.withOpacity(0.2)
+                                        : Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color:
+                                      isMonthly
+                                          ? accentColor
+                                          : (isDark
+                                              ? Colors.white30
+                                              : Colors.grey.shade400),
+                                  width: isMonthly ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Text(
+                                'Monthly',
+                                style: TextStyle(
+                                  color:
+                                      isMonthly
+                                          ? accentColor
+                                          : (isDark
+                                              ? Colors.white70
+                                              : Colors.grey[700]),
+                                  fontSize: 13,
+                                  fontWeight:
+                                      isMonthly
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Yearly button
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            setState(() {
-                              answerMap[field] = {
-                                'count': count,
-                                'period': 'yearly',
-                              };
-                              selectedAnswers[questionIndex] =
-                                  Map<String, dynamic>.from(answerMap);
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: !isMonthly
-                                  ? accentColor.withOpacity(0.2)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: !isMonthly
-                                    ? accentColor
-                                    : (isDark
-                                        ? Colors.white30
-                                        : Colors.grey.shade400),
-                                width: !isMonthly ? 1.5 : 1,
+                          const SizedBox(width: 8),
+                          // Yearly button
+                          GestureDetector(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              setState(() {
+                                answerMap[field] = {
+                                  'count': count,
+                                  'period': 'yearly',
+                                };
+                                selectedAnswers[questionIndex] =
+                                    Map<String, dynamic>.from(answerMap);
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
                               ),
-                            ),
-                            child: Text(
-                              'Yearly',
-                              style: TextStyle(
-                                color: !isMonthly
-                                    ? accentColor
-                                    : (isDark ? Colors.white70 : Colors.grey[700]),
-                                fontSize: 13,
-                                fontWeight:
-                                    !isMonthly ? FontWeight.w600 : FontWeight.w500,
+                              decoration: BoxDecoration(
+                                color:
+                                    !isMonthly
+                                        ? accentColor.withOpacity(0.2)
+                                        : Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color:
+                                      !isMonthly
+                                          ? accentColor
+                                          : (isDark
+                                              ? Colors.white30
+                                              : Colors.grey.shade400),
+                                  width: !isMonthly ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Text(
+                                'Yearly',
+                                style: TextStyle(
+                                  color:
+                                      !isMonthly
+                                          ? accentColor
+                                          : (isDark
+                                              ? Colors.white70
+                                              : Colors.grey[700]),
+                                  fontSize: 13,
+                                  fontWeight:
+                                      !isMonthly
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    // Count stepper
-                    _ModernStepper(
-                      value: (count as num).toInt(),
-                      min: 0,
-                      max: 100,
-                      label: isMonthly ? 'Items per month' : 'Items per year',
-                      icon: Icons.shopping_bag_outlined,
-                      accentColor: accentColor,
-                      onChanged: (value) {
-                        setState(() {
-                          answerMap[field] = {
-                            'count': value,
-                            'period': period,
-                          };
-                          selectedAnswers[questionIndex] =
-                              Map<String, dynamic>.from(answerMap);
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              )
-                  .animate()
-                  .fadeIn(
-                    duration: 250.ms,
-                    delay: Duration(milliseconds: 100 + itemIdx * 100),
-                  )
-                  .slideX(
-                    begin: 0.2,
-                    end: 0,
-                    duration: 250.ms,
-                    delay: Duration(milliseconds: 100 + itemIdx * 100),
-                  );
-            },
-          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Count stepper
+                      _ModernStepper(
+                        value: (count as num).toInt(),
+                        min: 0,
+                        max: 100,
+                        label: isMonthly ? 'Items per month' : 'Items per year',
+                        icon: Icons.shopping_bag_outlined,
+                        accentColor: accentColor,
+                        onChanged: (value) {
+                          setState(() {
+                            answerMap[field] = {
+                              'count': value,
+                              'period': period,
+                            };
+                            selectedAnswers[questionIndex] =
+                                Map<String, dynamic>.from(answerMap);
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                )
+                .animate()
+                .fadeIn(
+                  duration: 250.ms,
+                  delay: Duration(milliseconds: 100 + itemIdx * 100),
+                )
+                .slideX(
+                  begin: 0.2,
+                  end: 0,
+                  duration: 250.ms,
+                  delay: Duration(milliseconds: 100 + itemIdx * 100),
+                );
+          }),
           const SizedBox(height: 40),
         ],
       ),
@@ -3929,7 +4134,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   Widget _buildNumberInputWithUnit(
-      Map<String, dynamic> question, int questionIndex) {
+    Map<String, dynamic> question,
+    int questionIndex,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Initialize answer if null
@@ -3940,8 +4147,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       };
     }
 
-    Map<String, dynamic> answerMap =
-        Map<String, dynamic>.from(selectedAnswers[questionIndex] ?? {});
+    Map<String, dynamic> answerMap = Map<String, dynamic>.from(
+      selectedAnswers[questionIndex] ?? {},
+    );
 
     final currentValue = (answerMap['value'] ?? 0) as num;
     final currentUnit = answerMap['unit'] ?? 'm3';
@@ -3954,36 +4162,36 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 24),
           // Question text
           Text(
-            question['question'],
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          )
+                question['question'],
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                ),
+              )
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
           const SizedBox(height: 40),
           // Unit input counter (water, gas, oil, etc.)
           _UnitInputCounter(
-            value: currentValue,
-            unit: currentUnit,
-            units: units,
-            min: question['min'] ?? 0,
-            max: question['max'] ?? 99999,
-            accentColor: accentColor,
-            icon: _getIconForQuestion(question['icon']),
-            onChanged: (value, unit) {
-              setState(() {
-                selectedAnswers[questionIndex] = {
-                  'value': value,
-                  'unit': unit,
-                };
-              });
-            },
-          )
+                value: currentValue,
+                unit: currentUnit,
+                units: units,
+                min: question['min'] ?? 0,
+                max: question['max'] ?? 99999,
+                accentColor: accentColor,
+                icon: _getIconForQuestion(question['icon']),
+                onChanged: (value, unit) {
+                  setState(() {
+                    selectedAnswers[questionIndex] = {
+                      'value': value,
+                      'unit': unit,
+                    };
+                  });
+                },
+              )
               .animate()
               .fadeIn(duration: 400.ms, delay: 150.ms)
               .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
@@ -4015,31 +4223,31 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           const SizedBox(height: 24),
           // Question text
           Text(
-            question['question'],
-            style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              height: 1.3,
-            ),
-          )
+                question['question'],
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                ),
+              )
               .animate()
               .fadeIn(duration: 300.ms)
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
           const SizedBox(height: 40),
           // kWh input with custom icon
           _FuelKwhCounter(
-            value: currentValue,
-            icon: icon,
-            accentColor: accentColor,
-            min: question['min'] ?? 0,
-            max: question['max'] ?? 9999,
-            onChanged: (value) {
-              setState(() {
-                selectedAnswers[questionIndex] = value;
-              });
-            },
-          )
+                value: currentValue,
+                icon: icon,
+                accentColor: accentColor,
+                min: question['min'] ?? 0,
+                max: question['max'] ?? 9999,
+                onChanged: (value) {
+                  setState(() {
+                    selectedAnswers[questionIndex] = value;
+                  });
+                },
+              )
               .animate()
               .fadeIn(duration: 400.ms, delay: 150.ms)
               .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
@@ -4069,10 +4277,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(
-                    color: accentColor,
-                    strokeWidth: 3,
-                  ),
+                  CircularProgressIndicator(color: accentColor, strokeWidth: 3),
                   const SizedBox(height: 20),
                   Text(
                     hasExistingProgress
@@ -4121,11 +4326,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: Colors.red[400],
-                    ),
+                    Icon(Icons.error_outline, size: 64, color: Colors.red[400]),
                     const SizedBox(height: 20),
                     Text(
                       errorMessage ?? 'Something went wrong',
@@ -4143,7 +4344,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                         backgroundColor: accentColor,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 32, vertical: 14),
+                          horizontal: 32,
+                          vertical: 14,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(25),
                         ),
@@ -4204,79 +4407,82 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
                             // Icon with glow effect
                             Container(
-                              width: 100,
-                              height: 100,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    accentColor.withAlpha(51),
-                                    accentColor.withAlpha(0),
-                                  ],
-                                ),
-                              ),
-                              child: Center(
-                                child: Container(
-                                  width: 70,
-                                  height: 70,
+                                  width: 100,
+                                  height: 100,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: accentColor.withAlpha(31),
-                                    border: Border.all(
-                                      color: accentColor.withAlpha(77),
-                                      width: 2,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        accentColor.withAlpha(51),
+                                        accentColor.withAlpha(0),
+                                      ],
                                     ),
                                   ),
-                                  child: Icon(
-                                    Icons.eco_rounded,
-                                    size: 36,
-                                    color: accentColor,
+                                  child: Center(
+                                    child: Container(
+                                      width: 70,
+                                      height: 70,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: accentColor.withAlpha(31),
+                                        border: Border.all(
+                                          color: accentColor.withAlpha(77),
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.eco_rounded,
+                                        size: 36,
+                                        color: accentColor,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                            )
+                                )
                                 .animate()
                                 .fadeIn(duration: 600.ms)
                                 .scale(
-                                    begin: const Offset(0.8, 0.8),
-                                    duration: 600.ms),
+                                  begin: const Offset(0.8, 0.8),
+                                  duration: 600.ms,
+                                ),
 
                             const SizedBox(height: 32),
 
                             // Title
                             Text(
-                              'UNDERSTANDING YOUR',
-                              style: TextStyle(
-                                color: textColor.withAlpha(128),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 3,
-                              ),
-                            )
+                                  'UNDERSTANDING YOUR',
+                                  style: TextStyle(
+                                    color: textColor.withAlpha(128),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 3,
+                                  ),
+                                )
                                 .animate()
                                 .fadeIn(duration: 500.ms, delay: 200.ms)
                                 .slideY(
-                                    begin: 0.3,
-                                    duration: 500.ms,
-                                    delay: 200.ms),
+                                  begin: 0.3,
+                                  duration: 500.ms,
+                                  delay: 200.ms,
+                                ),
 
                             const SizedBox(height: 8),
 
                             Text(
-                              'Carbon Footprint',
-                              style: TextStyle(
-                                color: textColor,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
-                              ),
-                            )
+                                  'Carbon Footprint',
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                  ),
+                                )
                                 .animate()
                                 .fadeIn(duration: 500.ms, delay: 300.ms)
                                 .slideY(
-                                    begin: 0.3,
-                                    duration: 500.ms,
-                                    delay: 300.ms),
+                                  begin: 0.3,
+                                  duration: 500.ms,
+                                  delay: 300.ms,
+                                ),
 
                             const SizedBox(height: 40),
 
@@ -4322,7 +4528,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Takes about 2-3 minutes',
+                                  'Takes about 3-4 minutes',
                                   style: TextStyle(
                                     color: textColor.withAlpha(128),
                                     fontSize: 14,
@@ -4330,52 +4536,52 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                                   ),
                                 ),
                               ],
-                            )
-                                .animate()
-                                .fadeIn(duration: 400.ms, delay: 700.ms),
+                            ).animate().fadeIn(duration: 400.ms, delay: 700.ms),
 
                             const SizedBox(height: 20),
 
                             // Start button
                             SizedBox(
-                              width: double.infinity,
-                              height: 56,
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  HapticFeedback.mediumImpact();
-                                  setState(() => _showIntro = false);
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: accentColor,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(28),
-                                  ),
-                                  elevation: 4,
-                                  shadowColor: accentColor.withAlpha(102),
-                                ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'Begin Assessment',
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
+                                  width: double.infinity,
+                                  height: 56,
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      HapticFeedback.mediumImpact();
+                                      setState(() => _showIntro = false);
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: accentColor,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(28),
                                       ),
+                                      elevation: 4,
+                                      shadowColor: accentColor.withAlpha(102),
                                     ),
-                                    SizedBox(width: 8),
-                                    Icon(Icons.arrow_forward, size: 20),
-                                  ],
-                                ),
-                              ),
-                            )
+                                    child: const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Begin Assessment',
+                                          style: TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        SizedBox(width: 8),
+                                        Icon(Icons.arrow_forward, size: 20),
+                                      ],
+                                    ),
+                                  ),
+                                )
                                 .animate()
                                 .fadeIn(duration: 500.ms, delay: 800.ms)
                                 .slideY(
-                                    begin: 0.3,
-                                    duration: 500.ms,
-                                    delay: 800.ms),
+                                  begin: 0.3,
+                                  duration: 500.ms,
+                                  delay: 800.ms,
+                                ),
 
                             const SizedBox(height: 16),
                           ],
@@ -4402,67 +4608,69 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     final textColor = isDark ? Colors.white : Colors.black87;
 
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withAlpha(13)
-            : Colors.white.withAlpha(230),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withAlpha(26)
-              : Colors.grey.withAlpha(51),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: accentColor.withAlpha(26),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              color: accentColor,
-              size: 22,
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color:
+                isDark
+                    ? Colors.white.withAlpha(13)
+                    : Colors.white.withAlpha(230),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color:
+                  isDark
+                      ? Colors.white.withAlpha(26)
+                      : Colors.grey.withAlpha(51),
+              width: 1,
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: accentColor.withAlpha(26),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: TextStyle(
-                    color: textColor.withAlpha(179),
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
+                child: Icon(icon, color: accentColor, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        color: textColor.withAlpha(179),
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
-    )
+        )
         .animate()
         .fadeIn(duration: 400.ms, delay: Duration(milliseconds: delay))
-        .slideX(begin: 0.1, duration: 400.ms, delay: Duration(milliseconds: delay));
+        .slideX(
+          begin: 0.1,
+          duration: 400.ms,
+          delay: Duration(milliseconds: delay),
+        );
   }
 
   // ============================================================================
@@ -4513,54 +4721,63 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 // Header
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 20.0, vertical: 16.0),
+                    horizontal: 20.0,
+                    vertical: 16.0,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       // Back button
                       currentQuestionIndex > 0
                           ? GestureDetector(
-                              onTap: _previousQuestion,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? Colors.white.withOpacity(0.1)
-                                      : Colors.black.withOpacity(0.05),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.arrow_back_ios,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : Colors.black54,
-                                      size: 16,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Back',
-                                      style: TextStyle(
-                                        color: isDark
+                            onTap: _previousQuestion,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    isDark
+                                        ? Colors.white.withOpacity(0.1)
+                                        : Colors.black.withOpacity(0.05),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.arrow_back_ios,
+                                    color:
+                                        isDark
                                             ? Colors.white70
                                             : Colors.black54,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Back',
+                                    style: TextStyle(
+                                      color:
+                                          isDark
+                                              ? Colors.white70
+                                              : Colors.black54,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            )
+                            ),
+                          )
                           : const SizedBox(width: 80),
 
                       // Question counter (shows visible questions only)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: accentColor.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(20),
@@ -4586,9 +4803,10 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   child: Container(
                     height: 6,
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.1)
-                          : Colors.black.withOpacity(0.1),
+                      color:
+                          isDark
+                              ? Colors.white.withOpacity(0.1)
+                              : Colors.black.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(3),
                     ),
                     child: ClipRRect(
@@ -4642,61 +4860,60 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: _isCurrentQuestionAnswered() && !isSubmitting
-                          ? () {
-                              HapticFeedback.mediumImpact();
-                              if (_isLastVisibleQuestion()) {
-                                _submitSurvey();
-                              } else {
-                                _nextQuestion();
+                      onPressed:
+                          _isCurrentQuestionAnswered() && !isSubmitting
+                              ? () {
+                                HapticFeedback.mediumImpact();
+                                if (_isLastVisibleQuestion()) {
+                                  _submitSurvey();
+                                } else {
+                                  _nextQuestion();
+                                }
                               }
-                            }
-                          : null,
+                              : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accentColor,
-                        disabledBackgroundColor: isDark
-                            ? Colors.white.withOpacity(0.1)
-                            : Colors.grey.withOpacity(0.3),
+                        disabledBackgroundColor:
+                            isDark
+                                ? Colors.white.withOpacity(0.1)
+                                : Colors.grey.withOpacity(0.3),
                         foregroundColor: Colors.white,
-                        disabledForegroundColor: isDark
-                            ? Colors.white38
-                            : Colors.grey,
+                        disabledForegroundColor:
+                            isDark ? Colors.white38 : Colors.grey,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(28),
                         ),
                         elevation: _isCurrentQuestionAnswered() ? 4 : 0,
                         shadowColor: accentColor.withOpacity(0.4),
                       ),
-                      child: isSubmitting
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  _isLastVisibleQuestion()
-                                      ? 'Finish'
-                                      : 'Next',
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                      child:
+                          isSubmitting
+                              ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
                                 ),
-                                if (_isCurrentQuestionAnswered()) ...[
-                                  const SizedBox(width: 8),
-                                  const Icon(
-                                    Icons.arrow_forward,
-                                    size: 20,
+                              )
+                              : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _isLastVisibleQuestion()
+                                        ? 'Finish'
+                                        : 'Next',
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
+                                  if (_isCurrentQuestionAnswered()) ...[
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.arrow_forward, size: 20),
+                                  ],
                                 ],
-                              ],
-                            ),
+                              ),
                     ),
                   ),
                 ),

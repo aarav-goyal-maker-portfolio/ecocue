@@ -29,8 +29,8 @@ export const createUser = async (
   name,
   gender,
   role = "user",
-  country = "India",
-  timezone = "Asia/Kolkata",
+  country = "UAE",
+  timezone = "Asia/Dubai",
   referralCode,
   referredBy = null,
   fcmToken = null
@@ -44,48 +44,60 @@ export const createUser = async (
     displayName: name,
   });
 
-  // Calculate UTC time for 7 PM notifications based on user's timezone
-  const notificationTimeUTC = SchedulerService.calculateNotificationTimeUTC(timezone);
+  try {
+    // Calculate UTC time for 7 PM notifications based on user's timezone
+    const notificationTimeUTC = SchedulerService.calculateNotificationTimeUTC(timezone);
 
-  const userData = {
-    uid: userRecord.uid,
-    email,
-    name,
-    role, // Default to "user", can be "admin"
-    country,
-    timezone,
-    notificationTimeUTC, // Pre-computed UTC time when it's 7 PM in user's timezone
-    referralCode,
-    referralCount: 0,
-    emailVerified: false,
-    emailVerifiedAt: null,
-    fcmToken: fcmToken || undefined,
-    fcmTokenUpdatedAt: fcmToken
-      ? admin.firestore.FieldValue.serverTimestamp()
-      : undefined,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-  };
+    const userData = {
+      uid: userRecord.uid,
+      email,
+      name,
+      role, // Default to "user", can be "admin"
+      country,
+      timezone,
+      notificationTimeUTC, // Pre-computed UTC time when it's 7 PM in user's timezone
+      referralCode,
+      referralCount: 0,
+      emailVerified: false,
+      emailVerifiedAt: null,
+      fcmToken: fcmToken || undefined,
+      fcmTokenUpdatedAt: fcmToken
+        ? admin.firestore.FieldValue.serverTimestamp()
+        : undefined,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
 
-  // Add referredBy if provided
-  if (referredBy) {
-    userData.referredBy = referredBy;
-  }
-
-  // Only add optional fields if they exist
-  if (gender) userData.gender = gender;
-
-  // Clean undefined/null fields
-  Object.keys(userData).forEach((key) => {
-    if (userData[key] === undefined || userData[key] === null) {
-      delete userData[key];
+    // Add referredBy if provided
+    if (referredBy) {
+      userData.referredBy = referredBy;
     }
-  });
 
-  // Save to Firestore
-  await firestore.collection("users").doc(userRecord.uid).set(userData);
+    // Only add optional fields if they exist
+    if (gender) userData.gender = gender;
 
-  return userRecord;
+    // Clean undefined/null fields
+    Object.keys(userData).forEach((key) => {
+      if (userData[key] === undefined || userData[key] === null) {
+        delete userData[key];
+      }
+    });
+
+    // Save to Firestore
+    await firestore.collection("users").doc(userRecord.uid).set(userData);
+
+    return userRecord;
+  } catch (error) {
+    // Rollback: delete the Firebase Auth user if anything fails after creation
+    console.error("Signup failed after Auth user creation, rolling back:", error.message);
+    try {
+      await admin.auth().deleteUser(userRecord.uid);
+      console.log(`Rolled back Firebase Auth user: ${userRecord.uid}`);
+    } catch (deleteError) {
+      console.error("Failed to rollback Firebase Auth user:", deleteError.message);
+    }
+    throw error;
+  }
 };
 
 export const getUserByEmail = async (email) => {

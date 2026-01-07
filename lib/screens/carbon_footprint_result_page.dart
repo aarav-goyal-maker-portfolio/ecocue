@@ -21,6 +21,7 @@ class CarbonFootprintResultPage extends StatefulWidget {
   final double? foodCarbon;
   final double? lifestyleCarbon;
   final String? country;
+  final bool fromDashboard;
 
   const CarbonFootprintResultPage({
     super.key,
@@ -32,6 +33,7 @@ class CarbonFootprintResultPage extends StatefulWidget {
     this.foodCarbon,
     this.lifestyleCarbon,
     this.country,
+    this.fromDashboard = false,
   });
 
   @override
@@ -326,11 +328,16 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                         isDark: isDark,
                         onPressed: () {
                           HapticFeedback.lightImpact();
-                          // Clear caches to ensure fresh data on dashboard after onboarding
-                          WeeklySummaryService.clearCache();
-                          EcoPointsService.clearCache();
-                          Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
-                          context.go('/dashboard');
+                          if (widget.fromDashboard) {
+                            // Just go back to dashboard without clearing caches
+                            context.pop();
+                          } else {
+                            // Clear caches to ensure fresh data on dashboard after onboarding
+                            WeeklySummaryService.clearCache();
+                            EcoPointsService.clearCache();
+                            Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
+                            context.go('/dashboard');
+                          }
                         },
                       ),
                       const SizedBox(width: 16),
@@ -339,7 +346,7 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'SURVEY COMPLETE',
+                              widget.fromDashboard ? 'YOUR BASELINE' : 'SURVEY COMPLETE',
                               style: TextStyle(
                                 fontFamily: 'Lexend',
                                 fontSize: 11,
@@ -350,7 +357,7 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Your Carbon Footprint',
+                              widget.fromDashboard ? 'Carbon Footprint Profile' : 'Your Carbon Footprint',
                               style: TextStyle(
                                 fontFamily: 'Lexend',
                                 fontSize: 18,
@@ -437,49 +444,50 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                             .fadeIn(delay: 700.ms, duration: 450.ms)
                             .slideY(begin: 0.12, delay: 700.ms, duration: 450.ms),
 
-                        const SizedBox(height: 24),
-
-                        // Continue button
-                        SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: FilledButton(
-                            onPressed: () {
-                              HapticFeedback.mediumImpact();
-                              // Clear caches to ensure fresh data on dashboard after onboarding
-                              WeeklySummaryService.clearCache();
-                              EcoPointsService.clearCache();
-                              Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
-                              context.go('/dashboard');
-                            },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: accentGreen,
-                              foregroundColor: isDark ? Colors.black : Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              elevation: 0,
-                            ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'Continue to Dashboard',
-                                  style: TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                        // Continue button - only show for onboarding flow (not when coming from dashboard)
+                        if (!widget.fromDashboard) ...[
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 56,
+                            child: FilledButton(
+                              onPressed: () {
+                                HapticFeedback.mediumImpact();
+                                // Clear caches to ensure fresh data on dashboard after onboarding
+                                WeeklySummaryService.clearCache();
+                                EcoPointsService.clearCache();
+                                Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
+                                context.go('/dashboard');
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: accentGreen,
+                                foregroundColor: isDark ? Colors.black : Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
-                                SizedBox(width: 10),
-                                Icon(Icons.arrow_forward_rounded, size: 20),
-                              ],
+                                elevation: 0,
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Continue to Dashboard',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Icon(Icons.arrow_forward_rounded, size: 20),
+                                ],
+                              ),
                             ),
-                          ),
-                        )
-                            .animate(controller: _entryController)
-                            .fadeIn(delay: 900.ms, duration: 450.ms)
-                            .slideY(begin: 0.15, delay: 900.ms, duration: 450.ms),
+                          )
+                              .animate(controller: _entryController)
+                              .fadeIn(delay: 900.ms, duration: 450.ms)
+                              .slideY(begin: 0.15, delay: 900.ms, duration: 450.ms),
+                        ],
                       ],
                     ),
                   ),
