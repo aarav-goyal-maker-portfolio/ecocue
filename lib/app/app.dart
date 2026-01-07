@@ -2,6 +2,7 @@ import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/core/provider/connectivity_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/challenge_provider.dart';
+import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/screens/helper_screens/no_connection_screen.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +29,9 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (context) => ChallengeProvider()..initialize(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => UserProfileProvider()..initialize(),
         ),
       ],
       // Show the app immediately - splash screen handles all loading

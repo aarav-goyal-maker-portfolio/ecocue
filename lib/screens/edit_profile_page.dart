@@ -5,7 +5,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as path;
+import 'package:provider/provider.dart';
 import '../constants/countries.dart';
+import '../core/provider/user_profile_provider.dart';
 import '../services/api_service.dart';
 import '../services/token_manager.dart';
 import 'package:http/http.dart' as http;
@@ -210,6 +212,11 @@ Future<void> _uploadProfilePicture() async {
             }
           }
 
+          // Refresh the UserProfileProvider so dashboard updates immediately
+          if (mounted) {
+            context.read<UserProfileProvider>().refreshProfile();
+          }
+
           setState(() {
             userProfile?['profilePictureUrl'] = bustedUrl;
             _selectedImage = null;
@@ -401,6 +408,11 @@ Future<void> _uploadProfilePicture() async {
           refreshToken: await TokenManager.getRefreshToken() ?? '',
           userData: responseData['data'],
         );
+
+        // Refresh the UserProfileProvider so dashboard and settings update
+        if (mounted) {
+          context.read<UserProfileProvider>().refreshProfile();
+        }
 
         _showSuccessSnackBar('Profile updated successfully');
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/models/climate_news_models.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/climate_news_service.dart';
@@ -37,9 +38,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Timer? _tipResumeTimer; // Timer to resume auto-scroll after manual swipe
   bool _isUserSwiping = false; // Track if user is manually interacting
 
-  // User profile
-  Map<String, dynamic>? userProfile;
-  bool isLoading = false;
+  // User profile is now managed by UserProfileProvider
 
   // Weekly summary for chart
   WeeklySummary? _weeklySummary;
@@ -67,7 +66,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _baselineFootprint = BaselineFootprintCache.cachedFootprint;
     }
 
-    _loadUserProfile();
     _loadTips();
     _loadWeeklySummary();
     _loadClimateNews();
@@ -214,59 +212,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Future<void> _loadUserProfile() async {
-    try {
-      setState(() {
-        isLoading = true;
-      });
-
-      final cachedUserData = await TokenManager.getUserData();
-      if (cachedUserData != null) {
-        setState(() {
-          userProfile = cachedUserData;
-          isLoading = false;
-        });
-      }
-
-      final freshProfile = await ApiService.getUserProfile();
-      if (freshProfile != null) {
-        setState(() {
-          userProfile = freshProfile;
-          isLoading = false;
-        });
-
-        await TokenManager.saveTokens(
-          accessToken: await TokenManager.getAccessToken() ?? '',
-          refreshToken: await TokenManager.getRefreshToken() ?? '',
-          userData: freshProfile,
-        );
-      } else {
-        if (cachedUserData == null) {
-          setState(() {
-            isLoading = false;
-          });
-
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Failed to load profile data'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading profile: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
 
   Future<void> _loadBaselineFootprint() async {
     // Check cache first (populated by splash screen)
@@ -310,6 +255,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final cachedData = BaselineFootprintCache.cachedFullData;
     final breakdown = cachedData?['breakdown'] ?? {};
+    final userProfile = context.read<UserProfileProvider>().profile;
 
     HapticFeedback.lightImpact();
     context.push(
@@ -398,6 +344,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // 0. Welcome Header with Profile Picture
   // =====================================================
   Widget _buildWelcomeHeader(BuildContext context) {
+    final userProfile = context.watch<UserProfileProvider>().profile;
     final userName = userProfile?['name'] ?? userProfile?['displayName'] ?? 'there';
     final firstName = userName.split(' ').first;
     final profilePictureUrl = userProfile?['profilePictureUrl'];

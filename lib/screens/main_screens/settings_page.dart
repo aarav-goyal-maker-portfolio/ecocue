@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/core/theme/theme_provider.dart';
 import 'package:ecohealth/services/climate_news_service.dart';
 import 'package:ecohealth/services/notification_service.dart';
@@ -32,8 +33,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool notificationsEnabled = true;
   bool darkTheme = true;
-  Map<String, dynamic>? userProfile;
-  bool isLoading = true;
+  // userProfile is now managed by UserProfileProvider
 
   // Notification preferences
   bool _dailyLogReminders = true;
@@ -44,7 +44,6 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
-    _loadUserProfile();
     _loadNotificationPreference();
     _loadNotificationPreferences();
   }
@@ -249,70 +248,6 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> _loadUserProfile() async {
-    try {
-      // Set loading state
-      setState(() {
-        isLoading = true;
-      });
-
-      // First try to get cached user data
-      final cachedUserData = await TokenManager.getUserData();
-      if (cachedUserData != null) {
-        setState(() {
-          userProfile = cachedUserData;
-          isLoading = false;
-        });
-      }
-
-      // Then fetch fresh data from API
-      final freshProfile = await ApiService.getUserProfile();
-      if (freshProfile != null) {
-        setState(() {
-          userProfile = freshProfile;
-          isLoading = false;
-        });
-
-        // Update cached data
-        await TokenManager.saveTokens(
-          accessToken: await TokenManager.getAccessToken() ?? '',
-          refreshToken: await TokenManager.getRefreshToken() ?? '',
-          userData: freshProfile,
-        );
-      } else {
-        // If API call fails but we have cached data, that's ok
-        if (cachedUserData == null) {
-          setState(() {
-            isLoading = false;
-          });
-
-          // Check mounted before using context
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Failed to load profile data'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-      }
-    } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
-
-      // Check mounted before using context
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading profile: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
 
   Future<void> _logout() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -467,6 +402,7 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted) {
         Provider.of<EcoPointsProvider>(context, listen: false).clear();
         Provider.of<ChallengeProvider>(context, listen: false).clear();
+        Provider.of<UserProfileProvider>(context, listen: false).clear();
         ClimateNewsService.clearCache();
         WeeklySummaryService.clearCache();
         // Clear notification preference from SharedPreferences
@@ -509,6 +445,7 @@ class _SettingsPageState extends State<SettingsPage> {
         try {
           Provider.of<EcoPointsProvider>(context, listen: false).clear();
           Provider.of<ChallengeProvider>(context, listen: false).clear();
+          Provider.of<UserProfileProvider>(context, listen: false).clear();
           ClimateNewsService.clearCache();
           WeeklySummaryService.clearCache();
           final prefs = await SharedPreferences.getInstance();
@@ -990,7 +927,12 @@ class _SettingsPageState extends State<SettingsPage> {
     // context.go('/welcome');
   }
 
+  @override
   Widget build(BuildContext context) {
+    final profileProvider = context.watch<UserProfileProvider>();
+    final userProfile = profileProvider.profile;
+    final isLoading = profileProvider.isLoading;
+
     return Scaffold(
       backgroundColor: context.dashboardBackground,
       appBar: AppBar(
@@ -1015,7 +957,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
               SizedBox(height: MediaQuery.of(context).size.height * 0.0225),
 
-              EditButton(onProfileUpdated: _loadUserProfile),
+              EditButton(onProfileUpdated: () => profileProvider.refreshProfile()),
 
               SizedBox(height: MediaQuery.of(context).size.height * 0.04),
 
