@@ -1,7 +1,7 @@
 import admin from "firebase-admin";
 import bcrypt from "bcryptjs";
 import axios from "axios";
-import SchedulerService from "./scheduler.service.js";
+import { SchedulerService } from "./scheduler.service.js";
 
 export const checkUserExists = async (email) => {
   try {

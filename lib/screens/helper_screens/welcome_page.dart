@@ -6,13 +6,11 @@ import 'package:ecohealth/core/provider/connectivity_provider.dart';
 import 'package:ecohealth/app/app_startup.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/notification_service.dart';
-import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/version_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:http/http.dart' as http;
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -28,6 +26,17 @@ class _WelcomePageState extends State<WelcomePage>
   late final AnimationController _particleController;
   late final List<_FloatingParticle> _particles;
   bool _hasNavigated = false;
+
+  // Loading state tracking
+  bool _isUserSignedIn = false;
+  String _currentLoadingStep = 'Starting';
+  bool _hasCheckedAuth = false;
+
+  // Navigation readiness tracking (run checks in parallel with animation)
+  bool _animationComplete = false;
+  bool _navigationChecksComplete = false;
+  String? _navigationTarget; // null = not ready, otherwise the route to navigate to
+  Future<void>? _carbonPrefetchFuture;
 
   @override
   void initState() {
@@ -53,69 +62,177 @@ class _WelcomePageState extends State<WelcomePage>
 
     _mainController.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        Future.delayed(const Duration(milliseconds: 200), _navigateNext);
+        _animationComplete = true;
+        _tryNavigate(); // Navigate immediately if checks are done
       }
     });
 
     _mainController.forward();
 
+    // Start navigation checks early (parallel with animation)
+    _runNavigationChecks();
+
     // Preload data in background (non-blocking, fire-and-forget)
     _preloadDataInBackground();
+  }
+
+  /// Runs navigation checks in parallel with animation.
+  /// Sets _navigationTarget when ready.
+  Future<void> _runNavigationChecks() async {
+    try {
+      // Run Firebase init and connectivity check in parallel
+      final results = await Future.wait([
+        AppStartup.ensureInitialized().then((_) => true).catchError((_) => true),
+        context.read<ConnectivityProvider>().checkConnection(),
+      ]);
+
+      if (!mounted) return;
+
+      final isConnected = results[1];
+
+      // Check for required updates (only if connected)
+      if (isConnected) {
+        try {
+          final updateRequired = await VersionService.checkUpdateRequired();
+          if (updateRequired && mounted) {
+            _navigationTarget = '/update-required';
+            _navigationChecksComplete = true;
+            _tryNavigate();
+            return;
+          }
+        } catch (_) {
+          // Non-blocking: continue if version check fails
+        }
+      }
+
+      if (!mounted) return;
+
+      final isSignedIn = context.read<AuthProvider>().isSignedIn;
+
+      // Initialize notifications in background (don't wait)
+      if (isSignedIn) {
+        NotificationService.initializeForReturningUser().catchError((_) {});
+      }
+
+      if (!isConnected) {
+        final destination = isSignedIn ? '/dashboard' : '/onboarding';
+        final from = Uri.encodeComponent(destination);
+        _navigationTarget = '/no-connection?from=$from';
+      } else {
+        _navigationTarget = isSignedIn ? '/dashboard' : '/onboarding';
+      }
+
+      // If we're headed to the dashboard, ensure carbon footprint data is ready
+      // so the dashboard doesn't flash a loader.
+      if (isConnected && isSignedIn && _navigationTarget == '/dashboard') {
+        _updateLoadingStep('Loading carbon footprint');
+        await _ensureCarbonFootprintPrefetched(forceRefresh: true).catchError((_) {});
+        if (!mounted) return;
+        _updateLoadingStep('Preparing dashboard');
+      }
+
+      _navigationChecksComplete = true;
+      _tryNavigate();
+    } catch (_) {
+      // Fallback: just go to onboarding if everything fails
+      _navigationTarget = '/onboarding';
+      _navigationChecksComplete = true;
+      _tryNavigate();
+    }
+  }
+
+  Future<void> _ensureCarbonFootprintPrefetched({required bool forceRefresh}) {
+    _carbonPrefetchFuture ??= _prefetchCarbonFootprintData(forceRefresh: forceRefresh);
+    return _carbonPrefetchFuture!;
+  }
+
+  Future<void> _prefetchCarbonFootprintData({required bool forceRefresh}) async {
+    await Future.wait<void>([
+      BaselineFootprintCache.fetchAndCache(forceRefresh: forceRefresh)
+          .then((_) {})
+          .catchError((_) {}),
+      WeeklySummaryService.getWeeklySummary(forceRefresh: forceRefresh)
+          .then((_) {})
+          .catchError((_) {}),
+    ]).timeout(const Duration(seconds: 12), onTimeout: () => <void>[]);
+  }
+
+  /// Navigate only when both animation is complete AND checks are done.
+  void _tryNavigate() {
+    if (_hasNavigated || !mounted) return;
+    if (!_animationComplete || !_navigationChecksComplete) return;
+    if (_navigationTarget == null) return;
+
+    _hasNavigated = true;
+    context.go(_navigationTarget!);
+  }
+
+  void _updateLoadingStep(String step) {
+    if (mounted) {
+      setState(() => _currentLoadingStep = step);
+    }
   }
 
   /// Preloads data in background without blocking the splash animation.
   /// Failures are silently ignored - the dashboard will handle loading if needed.
   Future<void> _preloadDataInBackground() async {
     try {
-      final isConnected = context.read<ConnectivityProvider>().isConnected;
-      if (!isConnected) return;
+      _updateLoadingStep('Checking connection');
+
+      final isConnected =
+          await context.read<ConnectivityProvider>().checkConnection();
+      if (!isConnected) {
+        _updateLoadingStep('Offline mode');
+        return;
+      }
 
       final authProvider = context.read<AuthProvider>();
 
       // Small delay to let auth provider initialize
       await Future.delayed(const Duration(milliseconds: 50));
-      if (!mounted || !authProvider.isSignedIn) return;
+
+      setState(() {
+        _hasCheckedAuth = true;
+        _isUserSignedIn = authProvider.isSignedIn;
+      });
+
+      if (!mounted || !authProvider.isSignedIn) {
+        _updateLoadingStep('Getting ready');
+        return;
+      }
+
+      // User is signed in - show detailed loading steps
+      _updateLoadingStep('Loading your profile');
 
       final ecoPointsProvider = context.read<EcoPointsProvider>();
       final challengeProvider = context.read<ChallengeProvider>();
 
-      // Load all data in parallel - don't wait, don't block
-      await Future.wait([
-        ecoPointsProvider.refreshProfile(forceRefresh: true).catchError((_) {}),
-        challengeProvider.refresh().catchError((_) {}),
-        _loadBaselineFootprint().catchError((_) {}),
-        WeeklySummaryService.getWeeklySummary(
-          forceRefresh: true,
-        ).catchError((_) => null),
-      ]);
+      // Load profile first (most important)
+      await ecoPointsProvider.refreshProfile(forceRefresh: true).catchError((_) {});
+
+      if (!mounted) return;
+      _updateLoadingStep('Fetching eco points');
+
+      // Load challenges
+      await challengeProvider.refresh().catchError((_) {});
+
+      if (!mounted) return;
+      _updateLoadingStep('Loading carbon footprint');
+
+      // Kick off carbon data preload (shared with navigation checks)
+      await _ensureCarbonFootprintPrefetched(forceRefresh: true).catchError((_) {});
+
+      if (!mounted) return;
+      _updateLoadingStep('Preparing dashboard');
+
+      // Load weekly summary
+      // (Already included in carbon prefetch above)
+
+      if (!mounted) return;
+      _updateLoadingStep('Almost ready');
     } catch (_) {
       // Silently ignore all errors - dashboard will handle loading
-    }
-  }
-
-  Future<void> _loadBaselineFootprint() async {
-    try {
-      final accessToken = await TokenManager.getValidAccessToken();
-      if (accessToken == null) return;
-
-      final response = await http.get(
-        Uri.parse(
-          'https://bckn.bytespheredigital.com/api/onboarding/carbon-profile',
-        ),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      // We just preload the data, it will be cached by the dashboard
-      if (response.statusCode == 200) {
-        // Data loaded successfully - dashboard will use fresh fetch anyway
-        // but this primes the connection and validates the endpoint
-      }
-    } catch (e) {
-      // Non-critical - dashboard will retry
-      debugPrint('Preload baseline footprint failed: $e');
+      _updateLoadingStep('Finishing up');
     }
   }
 
@@ -125,58 +242,6 @@ class _WelcomePageState extends State<WelcomePage>
     _pulseController.dispose();
     _particleController.dispose();
     super.dispose();
-  }
-
-  Future<void> _navigateNext() async {
-    if (_hasNavigated || !mounted) return;
-    _hasNavigated = true;
-
-    // Ensure Firebase is ready before moving past the splash.
-    try {
-      await AppStartup.ensureInitialized();
-    } catch (_) {
-      // Non-blocking: app can still proceed without notifications.
-    }
-
-    if (!mounted) return;
-
-    final connectivityProvider = context.read<ConnectivityProvider>();
-    final isConnected = await connectivityProvider.checkConnection();
-
-    // Check for required updates (only if connected)
-    if (isConnected) {
-      try {
-        final updateRequired = await VersionService.checkUpdateRequired();
-        if (updateRequired && mounted) {
-          context.go('/update-required');
-          return;
-        }
-      } catch (_) {
-        // Non-blocking: continue if version check fails
-      }
-    }
-
-    if (!mounted) return;
-
-    final isSignedIn = context.read<AuthProvider>().isSignedIn;
-
-    // For returning users who already granted permission, initialize notification handlers
-    if (isSignedIn) {
-      try {
-        await NotificationService.initializeForReturningUser();
-      } catch (_) {
-        // Non-blocking
-      }
-    }
-
-    if (!isConnected) {
-      final target = isSignedIn ? '/dashboard' : '/onboarding';
-      final from = Uri.encodeComponent(target);
-      context.go('/no-connection?from=$from');
-      return;
-    }
-
-    context.go(isSignedIn ? '/dashboard' : '/onboarding');
   }
 
   @override
@@ -203,12 +268,23 @@ class _WelcomePageState extends State<WelcomePage>
         builder: (context, _) {
           final t = _mainController.value;
           final pulseT = _pulseController.value;
-          final statusText = switch (t) {
-            < 0.2 => 'Starting…',
-            < 0.45 => 'Loading essentials…',
-            < 0.7 => 'Syncing your data…',
-            _ => 'Almost ready…',
-          };
+
+          // Use actual loading step for signed-in users, generic text for others
+          final String statusText;
+          if (!_hasCheckedAuth) {
+            // Still initializing
+            statusText = 'Starting…';
+          } else if (!_isUserSignedIn) {
+            // Not logged in - show simple generic messages based on animation
+            statusText = switch (t) {
+              < 0.3 => 'Starting…',
+              < 0.7 => 'Getting ready…',
+              _ => 'Almost there…',
+            };
+          } else {
+            // Logged in - show actual loading step
+            statusText = '$_currentLoadingStep…';
+          }
 
           // Animation phases
           final logoFade = Curves.easeOut.transform((t / 0.3).clamp(0.0, 1.0));

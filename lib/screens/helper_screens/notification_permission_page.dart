@@ -168,136 +168,152 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                         ((t - 0.4) / 0.5).clamp(0.0, 1.0),
                       );
 
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            // Animated bell icon
-                            Transform.scale(
-                              scale: 0.8 + 0.2 * iconT,
-                              child: Opacity(
-                                opacity: iconT,
-                                child: AnimatedBuilder(
-                                  animation: _bellController,
-                                  builder: (context, _) {
-                                    final wobble =
-                                        math.sin(
-                                          _bellController.value * math.pi * 2,
-                                        ) *
-                                        0.1;
-                                    return Transform.rotate(
-                                      angle: wobble,
-                                      child: Container(
-                                        width: 100,
-                                        height: 100,
-                                        decoration: BoxDecoration(
-                                          color: accentGreen.withAlpha(25),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          Icons.notifications_rounded,
-                                          size: 48,
-                                          color: accentGreen,
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    // Animated bell icon
+                                    Transform.scale(
+                                      scale: 0.8 + 0.2 * iconT,
+                                      child: Opacity(
+                                        opacity: iconT,
+                                        child: AnimatedBuilder(
+                                          animation: _bellController,
+                                          builder: (context, _) {
+                                            final wobble =
+                                                math.sin(
+                                                  _bellController.value *
+                                                      math.pi *
+                                                      2,
+                                                ) *
+                                                0.1;
+                                            return Transform.rotate(
+                                              angle: wobble,
+                                              child: Container(
+                                                width: 100,
+                                                height: 100,
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      accentGreen.withAlpha(25),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Icon(
+                                                  Icons.notifications_rounded,
+                                                  size: 48,
+                                                  color: accentGreen,
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         ),
                                       ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 32),
-
-                            // Title
-                            Transform.translate(
-                              offset: Offset(0, 20 * (1 - titleT)),
-                              child: Opacity(
-                                opacity: titleT,
-                                child: Text(
-                                  'Stay on Track',
-                                  style: TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            // Subtitle
-                            Transform.translate(
-                              offset: Offset(0, 20 * (1 - titleT)),
-                              child: Opacity(
-                                opacity: titleT,
-                                child: Text(
-                                  'Enable notifications to get the most out of EcoCue',
-                                  style: TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w400,
-                                    color: textColor.withAlpha(150),
-                                    height: 1.5,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 40),
-
-                            // Feature cards
-                            Transform.translate(
-                              offset: Offset(0, 30 * (1 - cardsT)),
-                              child: Opacity(
-                                opacity: cardsT,
-                                child: Column(
-                                  children: [
-                                    _NotificationFeatureCard(
-                                      icon: Icons.wb_sunny_rounded,
-                                      title: 'Daily Reminders',
-                                      description:
-                                          'Get gentle nudges to log your daily activities',
-                                      accentGreen: accentGreen,
-                                      textColor: textColor,
-                                      isDark: isDark,
-                                      progress: cardsT,
-                                      delay: 0,
                                     ),
-                                    const SizedBox(height: 12),
-                                    _NotificationFeatureCard(
-                                      icon: Icons.emoji_events_rounded,
-                                      title: 'Challenge Updates',
-                                      description:
-                                          'Know when new challenges are available',
-                                      accentGreen: accentGreen,
-                                      textColor: textColor,
-                                      isDark: isDark,
-                                      progress: cardsT,
-                                      delay: 0.15,
+
+                                    const SizedBox(height: 32),
+
+                                    // Title
+                                    Transform.translate(
+                                      offset: Offset(0, 20 * (1 - titleT)),
+                                      child: Opacity(
+                                        opacity: titleT,
+                                        child: Text(
+                                          'Stay on Track',
+                                          style: TextStyle(
+                                            fontFamily: 'Lexend',
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w700,
+                                            color: textColor,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
                                     ),
+
                                     const SizedBox(height: 12),
-                                    _NotificationFeatureCard(
-                                      icon: Icons.auto_awesome_rounded,
-                                      title: 'Milestone Celebrations',
-                                      description:
-                                          'Celebrate your eco-friendly achievements',
-                                      accentGreen: accentGreen,
-                                      textColor: textColor,
-                                      isDark: isDark,
-                                      progress: cardsT,
-                                      delay: 0.3,
+
+                                    // Subtitle
+                                    Transform.translate(
+                                      offset: Offset(0, 20 * (1 - titleT)),
+                                      child: Opacity(
+                                        opacity: titleT,
+                                        child: Text(
+                                          'Enable notifications to get the most out of EcoCue',
+                                          style: TextStyle(
+                                            fontFamily: 'Lexend',
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w400,
+                                            color: textColor.withAlpha(150),
+                                            height: 1.5,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+
+                                    const SizedBox(height: 40),
+
+                                    // Feature cards
+                                    Transform.translate(
+                                      offset: Offset(0, 30 * (1 - cardsT)),
+                                      child: Opacity(
+                                        opacity: cardsT,
+                                        child: Column(
+                                          children: [
+                                            _NotificationFeatureCard(
+                                              icon: Icons.wb_sunny_rounded,
+                                              title: 'Daily Reminders',
+                                              description:
+                                                  'Get gentle nudges to log your daily activities',
+                                              accentGreen: accentGreen,
+                                              textColor: textColor,
+                                              isDark: isDark,
+                                              progress: cardsT,
+                                              delay: 0,
+                                            ),
+                                            const SizedBox(height: 12),
+                                            _NotificationFeatureCard(
+                                              icon: Icons.emoji_events_rounded,
+                                              title: 'Challenge Updates',
+                                              description:
+                                                  'Know when new challenges are available',
+                                              accentGreen: accentGreen,
+                                              textColor: textColor,
+                                              isDark: isDark,
+                                              progress: cardsT,
+                                              delay: 0.15,
+                                            ),
+                                            const SizedBox(height: 12),
+                                            _NotificationFeatureCard(
+                                              icon: Icons.auto_awesome_rounded,
+                                              title: 'Milestone Celebrations',
+                                              description:
+                                                  'Celebrate your eco-friendly achievements',
+                                              accentGreen: accentGreen,
+                                              textColor: textColor,
+                                              isDark: isDark,
+                                              progress: cardsT,
+                                              delay: 0.3,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                          ],
-                        ),
+                          );
+                        },
                       );
                     },
                   ),

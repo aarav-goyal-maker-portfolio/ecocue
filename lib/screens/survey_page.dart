@@ -4190,176 +4190,200 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Column(
-                children: [
-                  const Spacer(flex: 1),
-
-                  // Icon with glow effect
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          accentColor.withAlpha(51),
-                          accentColor.withAlpha(0),
-                        ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
                       ),
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accentColor.withAlpha(31),
-                          border: Border.all(
-                            color: accentColor.withAlpha(77),
-                            width: 2,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.eco_rounded,
-                          size: 36,
-                          color: accentColor,
-                        ),
-                      ),
-                    ),
-                  )
-                      .animate()
-                      .fadeIn(duration: 600.ms)
-                      .scale(begin: const Offset(0.8, 0.8), duration: 600.ms),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          children: [
+                            const Spacer(flex: 1),
 
-                  const SizedBox(height: 32),
+                            // Icon with glow effect
+                            Container(
+                              width: 100,
+                              height: 100,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    accentColor.withAlpha(51),
+                                    accentColor.withAlpha(0),
+                                  ],
+                                ),
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: 70,
+                                  height: 70,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: accentColor.withAlpha(31),
+                                    border: Border.all(
+                                      color: accentColor.withAlpha(77),
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.eco_rounded,
+                                    size: 36,
+                                    color: accentColor,
+                                  ),
+                                ),
+                              ),
+                            )
+                                .animate()
+                                .fadeIn(duration: 600.ms)
+                                .scale(
+                                    begin: const Offset(0.8, 0.8),
+                                    duration: 600.ms),
 
-                  // Title
-                  Text(
-                    'UNDERSTANDING YOUR',
-                    style: TextStyle(
-                      color: textColor.withAlpha(128),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 3,
-                    ),
-                  )
-                      .animate()
-                      .fadeIn(duration: 500.ms, delay: 200.ms)
-                      .slideY(begin: 0.3, duration: 500.ms, delay: 200.ms),
+                            const SizedBox(height: 32),
 
-                  const SizedBox(height: 8),
+                            // Title
+                            Text(
+                              'UNDERSTANDING YOUR',
+                              style: TextStyle(
+                                color: textColor.withAlpha(128),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 3,
+                              ),
+                            )
+                                .animate()
+                                .fadeIn(duration: 500.ms, delay: 200.ms)
+                                .slideY(
+                                    begin: 0.3,
+                                    duration: 500.ms,
+                                    delay: 200.ms),
 
-                  Text(
-                    'Carbon Footprint',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  )
-                      .animate()
-                      .fadeIn(duration: 500.ms, delay: 300.ms)
-                      .slideY(begin: 0.3, duration: 500.ms, delay: 300.ms),
+                            const SizedBox(height: 8),
 
-                  const SizedBox(height: 40),
+                            Text(
+                              'Carbon Footprint',
+                              style: TextStyle(
+                                color: textColor,
+                                fontSize: 32,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                              ),
+                            )
+                                .animate()
+                                .fadeIn(duration: 500.ms, delay: 300.ms)
+                                .slideY(
+                                    begin: 0.3,
+                                    duration: 500.ms,
+                                    delay: 300.ms),
 
-                  // Info cards
-                  _buildInfoCard(
-                    icon: Icons.analytics_outlined,
-                    title: 'Baseline Measurement',
-                    description:
-                        'These questions help calculate your daily carbon emissions based on your lifestyle, travel habits, and energy consumption.',
-                    delay: 400,
-                  ),
+                            const SizedBox(height: 40),
 
-                  const SizedBox(height: 16),
-
-                  _buildInfoCard(
-                    icon: Icons.trending_up_rounded,
-                    title: 'Track Your Progress',
-                    description:
-                        'Once established, your baseline allows you to see how your carbon footprint changes over time as you make eco-friendly choices.',
-                    delay: 500,
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  _buildInfoCard(
-                    icon: Icons.tips_and_updates_outlined,
-                    title: 'Accuracy Matters',
-                    description:
-                        'Answer honestly and to the best of your ability. More accurate responses lead to better insights and personalized recommendations.',
-                    delay: 600,
-                  ),
-
-                  const Spacer(flex: 2),
-
-                  // Estimated time
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 18,
-                        color: textColor.withAlpha(128),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Takes about 2-3 minutes',
-                        style: TextStyle(
-                          color: textColor.withAlpha(128),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  )
-                      .animate()
-                      .fadeIn(duration: 400.ms, delay: 700.ms),
-
-                  const SizedBox(height: 20),
-
-                  // Start button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        HapticFeedback.mediumImpact();
-                        setState(() => _showIntro = false);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accentColor,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        elevation: 4,
-                        shadowColor: accentColor.withAlpha(102),
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Begin Assessment',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
+                            // Info cards
+                            _buildInfoCard(
+                              icon: Icons.analytics_outlined,
+                              title: 'Baseline Measurement',
+                              description:
+                                  'These questions help calculate your daily carbon emissions based on your lifestyle, travel habits, and energy consumption.',
+                              delay: 400,
                             ),
-                          ),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward, size: 20),
-                        ],
+
+                            const SizedBox(height: 16),
+
+                            _buildInfoCard(
+                              icon: Icons.trending_up_rounded,
+                              title: 'Track Your Progress',
+                              description:
+                                  'Once established, your baseline allows you to see how your carbon footprint changes over time as you make eco-friendly choices.',
+                              delay: 500,
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            _buildInfoCard(
+                              icon: Icons.tips_and_updates_outlined,
+                              title: 'Accuracy Matters',
+                              description:
+                                  'Answer honestly and to the best of your ability. More accurate responses lead to better insights and personalized recommendations.',
+                              delay: 600,
+                            ),
+
+                            const Spacer(flex: 2),
+
+                            // Estimated time
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.schedule_rounded,
+                                  size: 18,
+                                  color: textColor.withAlpha(128),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Takes about 2-3 minutes',
+                                  style: TextStyle(
+                                    color: textColor.withAlpha(128),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            )
+                                .animate()
+                                .fadeIn(duration: 400.ms, delay: 700.ms),
+
+                            const SizedBox(height: 20),
+
+                            // Start button
+                            SizedBox(
+                              width: double.infinity,
+                              height: 56,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  HapticFeedback.mediumImpact();
+                                  setState(() => _showIntro = false);
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: accentColor,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(28),
+                                  ),
+                                  elevation: 4,
+                                  shadowColor: accentColor.withAlpha(102),
+                                ),
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Begin Assessment',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Icon(Icons.arrow_forward, size: 20),
+                                  ],
+                                ),
+                              ),
+                            )
+                                .animate()
+                                .fadeIn(duration: 500.ms, delay: 800.ms)
+                                .slideY(
+                                    begin: 0.3,
+                                    duration: 500.ms,
+                                    delay: 800.ms),
+
+                            const SizedBox(height: 16),
+                          ],
+                        ),
                       ),
                     ),
-                  )
-                      .animate()
-                      .fadeIn(duration: 500.ms, delay: 800.ms)
-                      .slideY(begin: 0.3, duration: 500.ms, delay: 800.ms),
-
-                  const SizedBox(height: 16),
-                ],
+                  );
+                },
               ),
             ),
           ),

@@ -38,33 +38,60 @@ class AuthProvider extends ChangeNotifier {
   // Validate tokens in background (like big apps do)
   Future<void> _validateAuthInBackground() async {
     try {
-      // This checks if tokens are valid and refreshes if needed
+      // First check if we have tokens stored at all
+      final hasStoredTokens = await _hasStoredTokens();
+
+      if (!hasStoredTokens) {
+        // No tokens stored - user is definitely not logged in
+        if (_isSignedIn) {
+          _isSignedIn = false;
+          notifyListeners();
+        }
+        return;
+      }
+
+      // We have tokens stored - user should be considered logged in
+      // Try to validate/refresh them, but don't log out on failure
       final validToken = await TokenManager.getValidAccessToken();
-      final newAuthState = validToken != null;
 
-      // Only notify if state changed
-      if (_isSignedIn != newAuthState) {
-        _isSignedIn = newAuthState;
-        notifyListeners();
-
-        // If token is invalid, clear everything
-        if (!newAuthState) {
+      // getValidAccessToken now returns existing token even if refresh fails
+      // It only returns null if there's truly no token stored
+      if (validToken != null) {
+        if (!_isSignedIn) {
+          _isSignedIn = true;
+          notifyListeners();
+        }
+        // Register FCM token if user is authenticated
+        NotificationService.registerTokenWithBackend();
+      } else {
+        // No token at all (shouldn't happen if hasStoredTokens was true)
+        // This means tokens were cleared or corrupted
+        if (_isSignedIn) {
+          _isSignedIn = false;
           await TokenManager.clearTokens();
+          notifyListeners();
         }
       }
-
-      // Register FCM token if user is authenticated
-      if (newAuthState) {
-        NotificationService.registerTokenWithBackend();
-      }
     } catch (e) {
-      // If validation fails, user is not signed in
-      if (_isSignedIn) {
-        _isSignedIn = false;
-        await TokenManager.clearTokens();
+      // On exceptions (network errors, etc.), DON'T clear tokens
+      // Keep user logged in - they can retry when network is back
+      print('⚠️ Auth validation error (keeping user logged in): $e');
+
+      // If we had tokens stored, keep user logged in despite the error
+      final hasStoredTokens = await _hasStoredTokens();
+      if (hasStoredTokens && !_isSignedIn) {
+        _isSignedIn = true;
         notifyListeners();
       }
     }
+  }
+
+  // Helper to check if tokens are stored without validating them
+  Future<bool> _hasStoredTokens() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasAccessToken = prefs.getString('access_token')?.isNotEmpty ?? false;
+    final hasRefreshToken = prefs.getString('refresh_token')?.isNotEmpty ?? false;
+    return hasAccessToken && hasRefreshToken;
   }
 
   // Call this after successful login

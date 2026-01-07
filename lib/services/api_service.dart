@@ -90,9 +90,10 @@ class ApiService {
             }
           }
         } else {
-          // Refresh failed, user needs to login again
-          await TokenManager.clearTokens();
-          print('Token refresh failed, user needs to login again');
+          // Refresh failed - DON'T clear tokens here
+          // Let AuthProvider handle logout based on definite auth failures
+          // This prevents logging out users due to temporary network issues
+          print('Token refresh failed, returning 401 response');
         }
       }
 

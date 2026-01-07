@@ -418,7 +418,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           'timezone': timezone,
           if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
         }),
-      );
+      ).timeout(const Duration(seconds: 30));
 
       print('🟢 Backend response status: ${response.statusCode}');
       print('🟢 Backend response body: ${response.body}');
@@ -445,7 +445,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       }
     } catch (e) {
       print('❌ Network error calling backend: $e');
-      return {'success': false, 'message': 'Network error: $e'};
+      return {'success': false, 'message': 'Network error. Please check your connection and try again.'};
     }
   }
 
@@ -475,7 +475,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           if (displayName != null) 'displayName': displayName,
           if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
         }),
-      );
+      ).timeout(const Duration(seconds: 30));
 
       print('🟢 Backend response status: ${response.statusCode}');
       print('🟢 Backend response body: ${response.body}');
@@ -516,7 +516,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       }
     } catch (e) {
       print('❌ Network error calling backend: $e');
-      return {'success': false, 'message': 'Network error: $e'};
+      return {'success': false, 'message': 'Network error. Please check your connection and try again.'};
     }
   }
 
@@ -547,7 +547,8 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
   }
 
   // Updated refresh token method - uses custom backend for token refresh
-  static Future<bool> refreshAccessToken() async {
+  // Returns: true = success, false = auth failure (should logout), null = network error (should retry)
+  static Future<bool?> _refreshAccessTokenOnce() async {
     try {
       final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final refreshToken = await getRefreshToken();
@@ -555,25 +556,25 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
       if (refreshToken == null) {
         print('No refresh token found');
-        return false;
+        return false; // Auth failure - no token to refresh
       }
 
       print('🔄 Refreshing access token using backend...');
-      
-      // Call backend token refresh endpoint
+
+      // Call backend token refresh endpoint with timeout
       final url = 'https://bckn.bytespheredigital.com/api/auth/refresh-token';
       final response = await http.post(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'refreshToken': refreshToken}),
-      );
+      ).timeout(const Duration(seconds: 15));
 
       print('🟢 Token refresh response status: ${response.statusCode}');
       print('🟢 Token refresh response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        
+
         if (data['success'] == true) {
           final newAccessToken = data['accessToken'];
           final newRefreshToken = data['refreshToken'];
@@ -594,19 +595,60 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           return true;
         } else {
           print("❌ Backend refresh failed: ${data['message']}");
-          return false;
+          return false; // Auth failure - backend rejected the token
         }
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        print("❌ Refresh token invalid (${response.statusCode})");
+        return false; // Auth failure - token is invalid
       } else {
         print("❌ Refresh failed with status ${response.statusCode}: ${response.body}");
-        return false;
+        return null; // Server error - might be temporary, should retry
       }
+    } on SocketException catch (e) {
+      print('Network error refreshing token: $e');
+      return null; // Network error - should retry
+    } on http.ClientException catch (e) {
+      print('Client error refreshing token: $e');
+      return null; // Network error - should retry
     } catch (e) {
+      if (e.toString().contains('TimeoutException')) {
+        print('Timeout refreshing token: $e');
+        return null; // Timeout - should retry
+      }
       print('Error refreshing token: $e');
-      return false;
+      return null; // Unknown error - treat as network issue, should retry
     }
   }
 
-  // Get valid access token (unchanged)
+  // Refresh with retry logic - only returns false for definite auth failures
+  static Future<bool> refreshAccessToken() async {
+    const maxRetries = 3;
+    const baseDelay = Duration(seconds: 1);
+
+    for (int attempt = 0; attempt < maxRetries; attempt++) {
+      if (attempt > 0) {
+        // Exponential backoff: 1s, 2s, 4s
+        final delay = baseDelay * (1 << (attempt - 1));
+        print('🔄 Retry attempt $attempt after ${delay.inSeconds}s delay...');
+        await Future.delayed(delay);
+      }
+
+      final result = await _refreshAccessTokenOnce();
+
+      if (result == true) {
+        return true; // Success
+      } else if (result == false) {
+        return false; // Definite auth failure, don't retry
+      }
+      // result == null means network/temporary error, continue retrying
+      print('⚠️ Token refresh attempt ${attempt + 1}/$maxRetries failed (network error), will retry...');
+    }
+
+    print('❌ All token refresh attempts failed due to network issues');
+    return false;
+  }
+
+  // Get valid access token - returns existing token if refresh fails (for API retry)
   static Future<String?> getValidAccessToken() async {
     final currentTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final accessToken = await getAccessToken();
@@ -619,10 +661,20 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       return accessToken;
     }
 
-    // Try to refresh the token
+    // Token expired or missing - try to refresh
     final refreshed = await refreshAccessToken();
     if (refreshed) {
+      // Refresh succeeded - return new token
       return await getAccessToken();
+    }
+
+    // Refresh failed - but still return the existing token if we have one
+    // This lets API calls try with the old token (might work if server is lenient,
+    // or will properly fail with 401 which triggers re-auth)
+    // Returning null here was causing the app to show 0 values
+    if (accessToken != null) {
+      print('⚠️ Refresh failed, returning existing token for API retry');
+      return accessToken;
     }
 
     return null;

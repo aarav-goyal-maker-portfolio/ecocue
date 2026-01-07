@@ -59,6 +59,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    // Warm-start from splash prefetch cache (avoid loader flash)
+    if (WeeklySummaryService.isCacheFresh) {
+      _weeklySummary = WeeklySummaryService.cachedSummary;
+    }
+    if (BaselineFootprintCache.isCacheFresh) {
+      _baselineFootprint = BaselineFootprintCache.cachedFootprint;
+    }
+
     _loadUserProfile();
     _loadTips();
     _loadWeeklySummary();
@@ -67,6 +75,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadWeeklySummary() async {
+    // Check cache first (populated by splash screen)
+    if (WeeklySummaryService.isCacheFresh) {
+      final cached = WeeklySummaryService.cachedSummary;
+      if (cached != null && mounted) {
+        setState(() {
+          _weeklySummary = cached;
+          _isLoadingWeeklySummary = false;
+        });
+        return;
+      }
+    }
+
     setState(() {
       _isLoadingWeeklySummary = true;
     });
@@ -249,36 +269,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadBaselineFootprint() async {
+    // Check cache first (populated by splash screen)
+    if (BaselineFootprintCache.isCacheFresh) {
+      final cached = BaselineFootprintCache.cachedFootprint;
+      if (cached != null && mounted) {
+        setState(() {
+          _baselineFootprint = cached;
+          _isLoadingBaseline = false;
+        });
+        return;
+      }
+    }
+
     setState(() {
       _isLoadingBaseline = true;
     });
 
     try {
-      final accessToken = await TokenManager.getValidAccessToken();
-      if (accessToken == null) return;
+      // Fetch and cache (will return cached if still fresh)
+      final footprint = await BaselineFootprintCache.fetchAndCache();
 
-      final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/carbon-profile'),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (mounted) {
-          setState(() {
-            _baselineFootprint = (data['totalCarbonFootprint'] ?? 0).toDouble();
-            _isLoadingBaseline = false;
-          });
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _isLoadingBaseline = false;
-          });
-        }
+      if (mounted) {
+        setState(() {
+          _baselineFootprint = footprint;
+          _isLoadingBaseline = false;
+        });
       }
     } catch (e) {
       debugPrint('Error loading baseline footprint: $e');
@@ -784,7 +799,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '${totalFootprint.toStringAsFixed(1)}',
+              averageDailyFootprint.toStringAsFixed(1),
               style: TextStyle(
                 fontFamily: 'Lexend',
                 fontSize: 32,
@@ -796,7 +811,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                'kg CO2e',
+                'kg CO2e/day',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 14,

@@ -697,55 +697,143 @@ class WeeklySummary {
   }
 }
 
-// Service Class
-class WeeklySummaryService {
-  static const String _baseUrl = 'https://bckn.bytespheredigital.com/api/daily-logs/weekly-summary';
-  
-  static WeeklySummary? _cachedSummary;
+// Baseline Footprint Cache (from onboarding survey)
+class BaselineFootprintCache {
+  static double? _cachedFootprint;
+  static Map<String, dynamic>? _cachedFullData;
   static DateTime? _lastFetchTime;
-  static const Duration _cacheValidDuration = Duration(minutes: 15);
+  static const Duration _cacheValidDuration = Duration(minutes: 30);
+  static bool _isFetching = false;
 
-  // Fetch weekly summary data
-  static Future<WeeklySummary?> getWeeklySummary({bool forceRefresh = false}) async {
+  /// Get cached baseline footprint (returns null if not cached)
+  static double? get cachedFootprint => _cachedFootprint;
+
+  /// Get full cached carbon profile data
+  static Map<String, dynamic>? get cachedFullData => _cachedFullData;
+
+  /// Check if cache is still valid
+  static bool get isCacheFresh {
+    return _cachedFootprint != null &&
+        _lastFetchTime != null &&
+        DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration;
+  }
+
+  /// Fetch and cache baseline footprint from API
+  static Future<double?> fetchAndCache({bool forceRefresh = false}) async {
+    // Return cached if fresh and not forcing refresh
+    if (!forceRefresh && isCacheFresh) {
+      return _cachedFootprint;
+    }
+
+    // Prevent duplicate fetches
+    if (_isFetching) {
+      // Wait for ongoing fetch to complete
+      await Future.delayed(const Duration(milliseconds: 100));
+      return _cachedFootprint;
+    }
+
+    _isFetching = true;
     try {
-      // Return cached data if still valid and not forcing refresh
-      if (!forceRefresh && 
-          _cachedSummary != null && 
-          _lastFetchTime != null && 
-          DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration) {
-        return _cachedSummary;
-      }
-
-      // Get access token (you'll need to import your TokenManager)
-      final token = await TokenManager.getValidAccessToken();
-      
-      if (token == null) {
-        print('WeeklySummaryService: No valid access token');
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        _isFetching = false;
         return null;
       }
 
       final response = await http.get(
-        Uri.parse(_baseUrl),
+        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/carbon-profile'),
         headers: {
-          'Authorization': 'Bearer $token',
+          'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
         },
-      );
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final jsonData = json.decode(response.body);
-        _cachedSummary = WeeklySummary.fromJson(jsonData['weeklySummary']);
+        final data = json.decode(response.body);
+        // API returns totalCarbonFootprint directly in the response
+        _cachedFullData = data;
+        _cachedFootprint = (data['totalCarbonFootprint'] ?? 0).toDouble();
         _lastFetchTime = DateTime.now();
-        return _cachedSummary;
-      } else {
-        print('WeeklySummaryService: API call failed with status ${response.statusCode}');
-        print('Response body: ${response.body}');
-        return null;
       }
     } catch (e) {
-      print('WeeklySummaryService: Error fetching weekly summary: $e');
-      return null;
+      // Silently fail - dashboard will retry if needed
+    } finally {
+      _isFetching = false;
     }
+
+    return _cachedFootprint;
+  }
+
+  /// Clear cache (on logout)
+  static void clearCache() {
+    _cachedFootprint = null;
+    _cachedFullData = null;
+    _lastFetchTime = null;
+  }
+}
+
+// Service Class
+class WeeklySummaryService {
+  static const String _baseUrl = 'https://bckn.bytespheredigital.com/api/daily-logs/weekly-summary';
+
+  static WeeklySummary? _cachedSummary;
+  static DateTime? _lastFetchTime;
+  static const Duration _cacheValidDuration = Duration(minutes: 15);
+  static Future<WeeklySummary?>? _inFlightFetch;
+
+  // Fetch weekly summary data
+  static Future<WeeklySummary?> getWeeklySummary({bool forceRefresh = false}) async {
+    // Return cached data if still valid and not forcing refresh
+    if (!forceRefresh &&
+        _cachedSummary != null &&
+        _lastFetchTime != null &&
+        DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration) {
+      return _cachedSummary;
+    }
+
+    // Deduplicate concurrent fetches (splash + dashboard)
+    final inFlight = _inFlightFetch;
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    _inFlightFetch = () async {
+      try {
+        // Get access token (you'll need to import your TokenManager)
+        final token = await TokenManager.getValidAccessToken();
+
+        if (token == null) {
+          print('WeeklySummaryService: No valid access token');
+          return null;
+        }
+
+        final response = await http.get(
+          Uri.parse(_baseUrl),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        ).timeout(const Duration(seconds: 10));
+
+        if (response.statusCode == 200) {
+          final jsonData = json.decode(response.body);
+          _cachedSummary = WeeklySummary.fromJson(jsonData['weeklySummary']);
+          _lastFetchTime = DateTime.now();
+          return _cachedSummary;
+        } else {
+          print('WeeklySummaryService: API call failed with status ${response.statusCode}');
+          print('Response body: ${response.body}');
+          return null;
+        }
+      } catch (e) {
+        print('WeeklySummaryService: Error fetching weekly summary: $e');
+        return null;
+      } finally {
+        _inFlightFetch = null;
+      }
+    }();
+
+    return await _inFlightFetch!;
   }
 
   // Get specific day's data

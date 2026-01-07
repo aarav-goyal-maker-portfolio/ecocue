@@ -290,71 +290,175 @@ class _Page1 extends StatelessWidget {
         // Counting animation for the big number
         final countValue = (36 * numberT).round();
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Small label
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - textT)),
-                child: Opacity(
-                  opacity: textT,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accentGreen.withAlpha(30),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'THE CRISIS',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: accentGreen,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                  ),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
                 ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Big number
-              Transform.scale(
-                scale: 0.8 + 0.2 * numberT,
-                alignment: Alignment.centerLeft,
-                child: Opacity(
-                  opacity: numberT,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '$countValue',
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 120,
-                          fontWeight: FontWeight.w800,
-                          color: textColor,
-                          height: 0.9,
+                      // Small label
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - textT)),
+                        child: Opacity(
+                          opacity: textT,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accentGreen.withAlpha(30),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              'THE CRISIS',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: accentGreen,
+                                letterSpacing: 1.5,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16, left: 4),
-                        child: Text(
-                          'B',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 48,
-                            fontWeight: FontWeight.w700,
-                            color: accentGreen,
-                            height: 1,
+
+                      const SizedBox(height: 24),
+
+                      // Big number
+                      Transform.scale(
+                        scale: 0.8 + 0.2 * numberT,
+                        alignment: Alignment.centerLeft,
+                        child: Opacity(
+                          opacity: numberT,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '$countValue',
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 120,
+                                  fontWeight: FontWeight.w800,
+                                  color: textColor,
+                                  height: 0.9,
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: 16,
+                                  left: 4,
+                                ),
+                                child: Text(
+                                  'B',
+                                  style: TextStyle(
+                                    fontFamily: 'Lexend',
+                                    fontSize: 48,
+                                    fontWeight: FontWeight.w700,
+                                    color: accentGreen,
+                                    height: 1,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // Unit label
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - textT)),
+                        child: Opacity(
+                          opacity: textT,
+                          child: Text(
+                            'tonnes of CO\u2082',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 24,
+                              fontWeight: FontWeight.w500,
+                              color: textColor.withAlpha(180),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - textT)),
+                        child: Opacity(
+                          opacity: textT,
+                          child: Text(
+                            'released every year',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w400,
+                              color: textColor.withAlpha(120),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      // Subtitle
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - subtitleT)),
+                        child: Opacity(
+                          opacity: subtitleT,
+                          child: Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color:
+                                  isDark
+                                      ? Colors.white.withAlpha(10)
+                                      : Colors.black.withAlpha(8),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color:
+                                    isDark
+                                        ? Colors.white.withAlpha(15)
+                                        : Colors.black.withAlpha(8),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: accentGreen.withAlpha(30),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.trending_up_rounded,
+                                    color: accentGreen,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    'That\'s equivalent to 4 million flights around the Earth. Every. Single. Day.',
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                      color: textColor.withAlpha(200),
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -362,98 +466,8 @@ class _Page1 extends StatelessWidget {
                   ),
                 ),
               ),
-
-              // Unit label
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - textT)),
-                child: Opacity(
-                  opacity: textT,
-                  child: Text(
-                    'tonnes of CO\u2082',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 24,
-                      fontWeight: FontWeight.w500,
-                      color: textColor.withAlpha(180),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - textT)),
-                child: Opacity(
-                  opacity: textT,
-                  child: Text(
-                    'released every year',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w400,
-                      color: textColor.withAlpha(120),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 40),
-
-              // Subtitle
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - subtitleT)),
-                child: Opacity(
-                  opacity: subtitleT,
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color:
-                          isDark
-                              ? Colors.white.withAlpha(10)
-                              : Colors.black.withAlpha(8),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color:
-                            isDark
-                                ? Colors.white.withAlpha(15)
-                                : Colors.black.withAlpha(8),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: accentGreen.withAlpha(30),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.trending_up_rounded,
-                            color: accentGreen,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            'That\'s equivalent to 4 million flights around the Earth. Every. Single. Day.',
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: textColor.withAlpha(200),
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -493,158 +507,169 @@ class _Page2 extends StatelessWidget {
 
         final countValue = (4 * numberT);
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Small label
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - textT)),
-                child: Opacity(
-                  opacity: textT,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accentGreen.withAlpha(30),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'YOUR IMPACT',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: accentGreen,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                  ),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
                 ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Big number
-              Transform.scale(
-                scale: 0.8 + 0.2 * numberT,
-                alignment: Alignment.centerLeft,
-                child: Opacity(
-                  opacity: numberT,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        countValue.toStringAsFixed(1),
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 120,
-                          fontWeight: FontWeight.w800,
-                          color: textColor,
-                          height: 0.9,
+                      // Small label
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - textT)),
+                        child: Opacity(
+                          opacity: textT,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accentGreen.withAlpha(30),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              'YOUR IMPACT',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: accentGreen,
+                                letterSpacing: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Big number
+                      Transform.scale(
+                        scale: 0.8 + 0.2 * numberT,
+                        alignment: Alignment.centerLeft,
+                        child: Opacity(
+                          opacity: numberT,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                countValue.toStringAsFixed(1),
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 120,
+                                  fontWeight: FontWeight.w800,
+                                  color: textColor,
+                                  height: 0.9,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // Unit label
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - textT)),
+                        child: Opacity(
+                          opacity: textT,
+                          child: Text(
+                            'tonnes of CO\u2082 equivalent',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 24,
+                              fontWeight: FontWeight.w500,
+                              color: textColor.withAlpha(180),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - textT)),
+                        child: Opacity(
+                          opacity: textT,
+                          child: Text(
+                            'per person, per year',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w400,
+                              color: textColor.withAlpha(120),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      // Breakdown bars
+                      Transform.translate(
+                        offset: Offset(0, 30 * (1 - barsT)),
+                        child: Opacity(
+                          opacity: barsT,
+                          child: Column(
+                            children: [
+                              _BreakdownBar(
+                                label: 'Transport',
+                                value: 0.27,
+                                progress: barsT,
+                                icon: Icons.directions_car_rounded,
+                                accentGreen: accentGreen,
+                                textColor: textColor,
+                                isDark: isDark,
+                              ),
+                              const SizedBox(height: 12),
+                              _BreakdownBar(
+                                label: 'Home Energy',
+                                value: 0.23,
+                                progress: barsT,
+                                icon: Icons.bolt_rounded,
+                                accentGreen: accentGreen,
+                                textColor: textColor,
+                                isDark: isDark,
+                                delay: 0.1,
+                              ),
+                              const SizedBox(height: 12),
+                              _BreakdownBar(
+                                label: 'Food & Diet',
+                                value: 0.20,
+                                progress: barsT,
+                                icon: Icons.restaurant_rounded,
+                                accentGreen: accentGreen,
+                                textColor: textColor,
+                                isDark: isDark,
+                                delay: 0.2,
+                              ),
+                              const SizedBox(height: 12),
+                              _BreakdownBar(
+                                label: 'Shopping',
+                                value: 0.18,
+                                progress: barsT,
+                                icon: Icons.shopping_bag_rounded,
+                                accentGreen: accentGreen,
+                                textColor: textColor,
+                                isDark: isDark,
+                                delay: 0.3,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-
-              // Unit label
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - textT)),
-                child: Opacity(
-                  opacity: textT,
-                  child: Text(
-                    'tonnes of CO\u2082 equivalent',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 24,
-                      fontWeight: FontWeight.w500,
-                      color: textColor.withAlpha(180),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - textT)),
-                child: Opacity(
-                  opacity: textT,
-                  child: Text(
-                    'per person, per year',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w400,
-                      color: textColor.withAlpha(120),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 40),
-
-              // Breakdown bars
-              Transform.translate(
-                offset: Offset(0, 30 * (1 - barsT)),
-                child: Opacity(
-                  opacity: barsT,
-                  child: Column(
-                    children: [
-                      _BreakdownBar(
-                        label: 'Transport',
-                        value: 0.27,
-                        progress: barsT,
-                        icon: Icons.directions_car_rounded,
-                        accentGreen: accentGreen,
-                        textColor: textColor,
-                        isDark: isDark,
-                      ),
-                      const SizedBox(height: 12),
-                      _BreakdownBar(
-                        label: 'Home Energy',
-                        value: 0.23,
-                        progress: barsT,
-                        icon: Icons.bolt_rounded,
-                        accentGreen: accentGreen,
-                        textColor: textColor,
-                        isDark: isDark,
-                        delay: 0.1,
-                      ),
-                      const SizedBox(height: 12),
-                      _BreakdownBar(
-                        label: 'Food & Diet',
-                        value: 0.20,
-                        progress: barsT,
-                        icon: Icons.restaurant_rounded,
-                        accentGreen: accentGreen,
-                        textColor: textColor,
-                        isDark: isDark,
-                        delay: 0.2,
-                      ),
-                      const SizedBox(height: 12),
-                      _BreakdownBar(
-                        label: 'Shopping',
-                        value: 0.18,
-                        progress: barsT,
-                        icon: Icons.shopping_bag_rounded,
-                        accentGreen: accentGreen,
-                        textColor: textColor,
-                        isDark: isDark,
-                        delay: 0.3,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -762,161 +787,172 @@ class _Page3 extends StatelessWidget {
           ((t - 0.2) / 0.6).clamp(0.0, 1.0),
         );
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Small label
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - titleT)),
-                child: Opacity(
-                  opacity: titleT,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accentGreen.withAlpha(30),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'THE SOLUTION',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: accentGreen,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                  ),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
                 ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Title
-              Transform.translate(
-                offset: Offset(0, 30 * (1 - titleT)),
-                child: Opacity(
-                  opacity: titleT,
-                  child: RichText(
-                    text: TextSpan(
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 36,
-                        fontWeight: FontWeight.w700,
-                        color: textColor,
-                        height: 1.2,
-                      ),
-                      children: [
-                        const TextSpan(text: 'Small steps.\n'),
-                        TextSpan(
-                          text: 'Big impact.',
-                          style: TextStyle(color: accentGreen),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Transform.translate(
-                offset: Offset(0, 20 * (1 - titleT)),
-                child: Opacity(
-                  opacity: titleT,
-                  child: Text(
-                    'EcoCue helps you track, understand, and reduce your carbon footprint with AI-powered insights.',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                      color: textColor.withAlpha(150),
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 36),
-
-              // Features grid
-              Transform.translate(
-                offset: Offset(0, 40 * (1 - featuresT)),
-                child: Opacity(
-                  opacity: featuresT,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _FeatureCard(
-                              icon: Icons.track_changes_rounded,
-                              title: 'Track',
-                              subtitle: 'Daily emissions',
-                              accentGreen: accentGreen,
-                              textColor: textColor,
-                              isDark: isDark,
-                              progress: featuresT,
-                              delay: 0,
+                      // Small label
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - titleT)),
+                        child: Opacity(
+                          opacity: titleT,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accentGreen.withAlpha(30),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              'THE SOLUTION',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: accentGreen,
+                                letterSpacing: 1.5,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _FeatureCard(
-                              icon: Icons.auto_awesome_rounded,
-                              title: 'AI Tips',
-                              subtitle: 'Smart suggestions',
-                              accentGreen: accentGreen,
-                              textColor: textColor,
-                              isDark: isDark,
-                              progress: featuresT,
-                              delay: 0.1,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
+
+                      const SizedBox(height: 24),
+
+                      // Title
+                      Transform.translate(
+                        offset: Offset(0, 30 * (1 - titleT)),
+                        child: Opacity(
+                          opacity: titleT,
+                          child: RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 36,
+                                fontWeight: FontWeight.w700,
+                                color: textColor,
+                                height: 1.2,
+                              ),
+                              children: [
+                                const TextSpan(text: 'Small steps.\n'),
+                                TextSpan(
+                                  text: 'Big impact.',
+                                  style: TextStyle(color: accentGreen),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _FeatureCard(
-                              icon: Icons.emoji_events_rounded,
-                              title: 'Challenges',
-                              subtitle: 'Daily eco goals',
-                              accentGreen: accentGreen,
-                              textColor: textColor,
-                              isDark: isDark,
-                              progress: featuresT,
-                              delay: 0.2,
+
+                      Transform.translate(
+                        offset: Offset(0, 20 * (1 - titleT)),
+                        child: Opacity(
+                          opacity: titleT,
+                          child: Text(
+                            'EcoCue helps you track, understand, and reduce your carbon footprint with AI-powered insights.',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w400,
+                              color: textColor.withAlpha(150),
+                              height: 1.5,
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _FeatureCard(
-                              icon: Icons.insights_rounded,
-                              title: 'Insights',
-                              subtitle: 'Visual progress',
-                              accentGreen: accentGreen,
-                              textColor: textColor,
-                              isDark: isDark,
-                              progress: featuresT,
-                              delay: 0.3,
-                            ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 36),
+
+                      // Features grid
+                      Transform.translate(
+                        offset: Offset(0, 40 * (1 - featuresT)),
+                        child: Opacity(
+                          opacity: featuresT,
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _FeatureCard(
+                                      icon: Icons.track_changes_rounded,
+                                      title: 'Track',
+                                      subtitle: 'Daily emissions',
+                                      accentGreen: accentGreen,
+                                      textColor: textColor,
+                                      isDark: isDark,
+                                      progress: featuresT,
+                                      delay: 0,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _FeatureCard(
+                                      icon: Icons.auto_awesome_rounded,
+                                      title: 'AI Tips',
+                                      subtitle: 'Smart suggestions',
+                                      accentGreen: accentGreen,
+                                      textColor: textColor,
+                                      isDark: isDark,
+                                      progress: featuresT,
+                                      delay: 0.1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _FeatureCard(
+                                      icon: Icons.emoji_events_rounded,
+                                      title: 'Challenges',
+                                      subtitle: 'Daily eco goals',
+                                      accentGreen: accentGreen,
+                                      textColor: textColor,
+                                      isDark: isDark,
+                                      progress: featuresT,
+                                      delay: 0.2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _FeatureCard(
+                                      icon: Icons.insights_rounded,
+                                      title: 'Insights',
+                                      subtitle: 'Visual progress',
+                                      accentGreen: accentGreen,
+                                      textColor: textColor,
+                                      isDark: isDark,
+                                      progress: featuresT,
+                                      delay: 0.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
