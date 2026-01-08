@@ -1059,10 +1059,13 @@ export const getOnboardingProgress = async (req, res) => {
 
     const onboardingData = onboardingDoc.data();
 
-    // Check if survey was completed with the NEW structure (has totalCarbonFootprint from new calculation)
-    // New structure has: profile, electricity, homeFuels, transport, flights, diet
+    // Check if survey was completed with the NEW structure
+    // New structure nests data: profile.householdSize, diet.category, etc.
+    // Also check for completedAt timestamp which is set on successful submission
     const hasNewStructure = onboardingData.completedAt &&
-      (onboardingData.householdSize !== undefined || onboardingData.dietCategory !== undefined);
+      (onboardingData.profile?.householdSize !== undefined ||
+       onboardingData.diet?.category !== undefined ||
+       onboardingData.version === "4.0");
 
     const isCompleted = hasNewStructure && onboardingData.completedAt;
 

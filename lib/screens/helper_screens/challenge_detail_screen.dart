@@ -4,14 +4,9 @@ import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/models/challenge_models.dart';
 import 'package:ecohealth/widgets/activity_timeline.dart';
 import 'package:ecohealth/widgets/check_in_button.dart';
-import 'package:ecohealth/widgets/challenges/circular_progress_ring.dart';
-import 'package:ecohealth/widgets/challenges/animated_stat_counter.dart';
-import 'package:ecohealth/widgets/challenges/milestone_markers.dart';
 import 'package:ecohealth/widgets/challenges/celebration_overlay.dart';
-import 'package:ecohealth/widgets/countdown_timer.dart';
-import 'package:ecohealth/widgets/difficulty_badge.dart';
-import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -83,52 +78,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
   Future<void> _handleLeaveChallenge() async {
     if (_challenge == null) return;
 
+    HapticFeedback.mediumImpact();
     final provider = context.read<ChallengeProvider>();
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: context.challengeCardBackground,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Leave Challenge?',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            fontWeight: FontWeight.bold,
-            color: context.signUpTextHeader,
-          ),
-        ),
-        content: Text(
-          'Are you sure you want to leave this challenge? Your progress will be lost.',
-          style: TextStyle(
-            fontFamily: 'Lexend',
-            color: context.dashboardEcoTipText,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(
-              'Cancel',
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                color: context.dashboardEcoTipText,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.postLikedColor,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text(
-              'Leave',
-              style: TextStyle(fontFamily: 'Lexend'),
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: Colors.transparent,
+      builder: (context) => _LeaveConfirmationSheet(challenge: _challenge!),
     );
 
     if (confirmed != true) return;
@@ -138,17 +94,29 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
     if (mounted) {
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Successfully left challenge'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: const Text(
+              'Left challenge',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: context.dashboardEcoTipText,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            margin: const EdgeInsets.all(16),
           ),
         );
         context.pop(true);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to leave challenge'),
+          SnackBar(
+            content: const Text(
+              'Failed to leave challenge',
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
             backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            margin: const EdgeInsets.all(16),
           ),
         );
       }
@@ -156,6 +124,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
   }
 
   void _onCheckInSuccess() {
+    HapticFeedback.mediumImpact();
     _loadChallengeProgress();
   }
 
@@ -175,7 +144,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
     if (_isLoading) {
       return Scaffold(
         backgroundColor: context.dashboardBackground,
-        appBar: _buildAppBar(context),
         body: Center(
           child: CircularProgressIndicator(color: context.signUpTextHeader),
         ),
@@ -185,14 +153,32 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
     if (_error != null || _challenge == null) {
       return Scaffold(
         backgroundColor: context.dashboardBackground,
-        appBar: _buildAppBar(context),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
+            onPressed: () => context.pop(),
+          ),
+        ),
         body: Center(
-          child: Text(
-            _error ?? 'Error loading challenge',
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              color: context.dashboardEcoTipText,
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 48,
+                color: context.dashboardEcoTipText,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _error ?? 'Error loading challenge',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -207,95 +193,197 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
       body: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          // Hero Header with gradient
+          // Clean App Bar
           SliverAppBar(
-            expandedHeight: 280,
             pinned: true,
             backgroundColor: context.dashboardBackground,
-            leading: IconButton(
-              icon: Container(
-                padding: const EdgeInsets.all(8),
+            elevation: 0,
+            leading: GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                context.pop();
+              },
+              child: Container(
+                margin: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.2),
-                  shape: BoxShape.circle,
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.arrow_back,
-                  color: Colors.white,
+                  color: context.signUpTextHeader,
                   size: 20,
                 ),
               ),
-              onPressed: () => context.pop(),
             ),
             actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(20),
+              if (!challenge.isCompleted)
+                GestureDetector(
+                  onTap: _handleLeaveChallenge,
+                  child: Container(
+                    margin: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.postLikedColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Leave',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.postLikedColor,
+                      ),
+                    ),
                   ),
-                  child: const AnimatedEcoPointsWidget(showFloatingPoints: true),
                 ),
-              ),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: _buildHeroSection(context, challenge, isDark),
-            ),
           ),
 
-          // Stats Row
+          // Header Section
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-              child: _buildStatsRow(context, challenge),
-            ),
-          ),
-
-          // Milestone Progress
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Progress',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: context.signUpTextHeader,
+                  // Category badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: challenge.type.gradientStart.withValues(alpha: isDark ? 0.15 : 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          challenge.type.emoji,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          challenge.type.displayName,
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : challenge.type.gradientStart,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
-                  MilestoneMarkers(
-                    progress: progressPercent,
-                    milestones: const [0.25, 0.5, 0.75, 1.0],
-                    labels: const ['25%', '50%', '75%', '100%'],
-                    activeColor: challenge.type.gradientStart,
+
+                  // Challenge name
+                  Text(
+                    challenge.name,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: context.signUpTextHeader,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Meta row
+                  Row(
+                    children: [
+                      _buildMetaChip(
+                        context,
+                        Icons.calendar_today_outlined,
+                        '${challenge.duration} days',
+                        isDark,
+                      ),
+                      const SizedBox(width: 10),
+                      _buildMetaChip(
+                        context,
+                        Icons.stars_rounded,
+                        '${challenge.pointsAwarded} pts',
+                        isDark,
+                        color: context.startButtonChallengesPage,
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: challenge.difficulty.color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: challenge.difficulty.color,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              challenge.difficulty.displayName,
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: challenge.difficulty.color,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
 
-          // Countdown Timer (if active)
-          if (challenge.isActive && challenge.endDate != null)
+          // Progress Card
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+              child: _buildProgressCard(context, challenge, progressPercent, isDark),
+            ),
+          ),
+
+          // Check-in Button
+          if (challenge.isActive && !challenge.isCompleted)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: _buildCountdownSection(context, challenge),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: CheckInButton(
+                  challengeId: challenge.id,
+                  canCheckIn: challenge.canCheckInToday,
+                  onSuccess: _onCheckInSuccess,
+                  onChallengeCompleted: _onChallengeCompleted,
+                ),
               ),
             ),
 
-          // Completed Banner (if completed)
+          // Completed Banner
           if (challenge.isCompleted)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: _buildCompletedBanner(context),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: _buildCompletedBanner(context, isDark),
               ),
             ),
 
@@ -311,20 +399,33 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Your Journey',
+                          'Activity',
                           style: TextStyle(
                             fontFamily: 'Lexend',
                             fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: context.signUpTextHeader,
                           ),
                         ),
-                        Text(
-                          '${challenge.daysCompleted}/${challenge.duration} days',
-                          style: TextStyle(
-                            fontFamily: 'Lexend',
-                            fontSize: 14,
-                            color: context.dashboardEcoTipText,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.black.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${challenge.daysCompleted}/${challenge.duration}',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: context.dashboardEcoTipText,
+                            ),
                           ),
                         ),
                       ],
@@ -340,62 +441,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
               ),
             ),
 
-          // Check-in Button
-          if (challenge.isActive && !challenge.isCompleted)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: CheckInButton(
-                  challengeId: challenge.id,
-                  canCheckIn: challenge.canCheckInToday,
-                  onSuccess: _onCheckInSuccess,
-                  onChallengeCompleted: _onChallengeCompleted,
-                ),
-              ),
-            ),
-
-          // Challenge Description
+          // Description Section
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              child: _buildDescriptionSection(context, challenge),
+              child: _buildDescriptionSection(context, challenge, isDark),
             ),
           ),
-
-          // Points Section
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              child: _buildPointsSection(context, challenge, isDark),
-            ),
-          ),
-
-          // Leave Challenge Button
-          if (!challenge.isCompleted)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
-                child: Center(
-                  child: TextButton.icon(
-                    onPressed: _handleLeaveChallenge,
-                    icon: const Icon(
-                      Icons.exit_to_app,
-                      size: 18,
-                      color: AppColors.postLikedColor,
-                    ),
-                    label: const Text(
-                      'Leave Challenge',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.postLikedColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
 
           // Bottom padding
           const SliverToBoxAdapter(
@@ -406,285 +458,232 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
     );
   }
 
-  Widget _buildHeroSection(
-      BuildContext context, Challenge challenge, bool isDark) {
-    return Stack(
-      fit: StackFit.expand,
+  Widget _buildMetaChip(
+    BuildContext context,
+    IconData icon,
+    String label,
+    bool isDark, {
+    Color? color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.black.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 14,
+            color: color ?? context.dashboardEcoTipText,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: color ?? context.dashboardEcoTipText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressCard(
+    BuildContext context,
+    Challenge challenge,
+    double progressPercent,
+    bool isDark,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            challenge.type.gradientStart.withValues(alpha: isDark ? 0.15 : 0.08),
+            challenge.type.gradientEnd.withValues(alpha: isDark ? 0.08 : 0.04),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: challenge.type.gradientStart.withValues(alpha: isDark ? 0.2 : 0.12),
+        ),
+      ),
+      child: Column(
+        children: [
+          // Stats row
+          Row(
+            children: [
+              Expanded(
+                child: _buildStatItem(
+                  context,
+                  challenge.daysCompleted.toString(),
+                  'Days',
+                  Icons.calendar_today_rounded,
+                  challenge.type.gradientStart,
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 40,
+                color: context.dashboardEcoTipText.withValues(alpha: 0.15),
+              ),
+              Expanded(
+                child: _buildStatItem(
+                  context,
+                  challenge.currentStreak.toString(),
+                  'Streak',
+                  Icons.local_fire_department_rounded,
+                  const Color(0xFFFF9800),
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 40,
+                color: context.dashboardEcoTipText.withValues(alpha: 0.15),
+              ),
+              Expanded(
+                child: _buildStatItem(
+                  context,
+                  challenge.pointsEarned.toString(),
+                  'Points',
+                  Icons.stars_rounded,
+                  const Color(0xFFFFD700),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // Progress bar
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Progress',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: context.dashboardEcoTipText,
+                    ),
+                  ),
+                  Text(
+                    '${challenge.progress.toInt()}%',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: context.signUpTextHeader,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: progressPercent,
+                  minHeight: 10,
+                  backgroundColor: isDark
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.black.withValues(alpha: 0.06),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    challenge.type.gradientStart,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              // Milestone markers
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [25, 50, 75, 100].map((milestone) {
+                  final reached = challenge.progress >= milestone;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: reached
+                          ? challenge.type.gradientStart.withValues(alpha: 0.15)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '$milestone%',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: reached
+                            ? (isDark ? Colors.white : challenge.type.gradientStart)
+                            : context.dashboardEcoTipText.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(
+    BuildContext context,
+    String value,
+    String label,
+    IconData icon,
+    Color color,
+  ) {
+    return Column(
       children: [
-        // Gradient background
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                challenge.type.gradientStart,
-                challenge.type.gradientEnd,
-              ],
-            ),
+        Icon(icon, color: color, size: 20),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: context.signUpTextHeader,
           ),
         ),
-
-        // Pattern overlay
-        Positioned.fill(
-          child: Opacity(
-            opacity: 0.1,
-            child: CustomPaint(
-              painter: _PatternPainter(),
-            ),
-          ),
-        ),
-
-        // Content
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Left side - Challenge info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Category badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              challenge.type.emoji,
-                              style: const TextStyle(fontSize: 16),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              challenge.type.displayName,
-                              style: const TextStyle(
-                                fontFamily: 'Lexend',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Challenge name
-                      Text(
-                        challenge.name,
-                        style: const TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          height: 1.2,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Badges row
-                      Row(
-                        children: [
-                          DifficultyBadge(
-                            difficulty: challenge.difficulty,
-                            compact: true,
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.calendar_today,
-                                  size: 12,
-                                  color: Colors.white,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${challenge.duration} days',
-                                  style: const TextStyle(
-                                    fontFamily: 'Lexend',
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Right side - Progress ring
-                const SizedBox(width: 16),
-                CircularProgressRing(
-                  progress: challenge.progress / 100,
-                  size: 100,
-                  color: Colors.white,
-                  backgroundColor: Colors.white.withOpacity(0.2),
-                  strokeWidth: 8,
-                  showGlow: false,
-                  center: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${challenge.progress.toInt()}',
-                        style: const TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const Text(
-                        '%',
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white70,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 11,
+            color: context.dashboardEcoTipText,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildStatsRow(BuildContext context, Challenge challenge) {
+  Widget _buildCompletedBanner(BuildContext context, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.challengeCardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          AnimatedStatCounter(
-            value: challenge.daysCompleted,
-            label: 'Days',
-            icon: Icons.calendar_today,
-            color: context.startButtonChallengesPage,
-            suffix: '/${challenge.duration}',
-            size: StatCounterSize.medium,
-          ),
-          Container(
-            width: 1,
-            height: 50,
-            color: context.dashboardEcoTipText.withOpacity(0.2),
-          ),
-          AnimatedStatCounter(
-            value: challenge.currentStreak,
-            label: 'Streak',
-            icon: Icons.local_fire_department,
-            color: const Color(0xFFFF9800),
-            size: StatCounterSize.medium,
-          ),
-          Container(
-            width: 1,
-            height: 50,
-            color: context.dashboardEcoTipText.withOpacity(0.2),
-          ),
-          AnimatedStatCounter(
-            value: challenge.pointsEarned,
-            label: 'Points',
-            icon: Icons.stars_rounded,
-            color: const Color(0xFFFFD700),
-            size: StatCounterSize.medium,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCountdownSection(BuildContext context, Challenge challenge) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.challengeCardBackground,
+        color: const Color(0xFF4CAF50).withValues(alpha: isDark ? 0.15 : 0.1),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: challenge.type.gradientStart.withOpacity(0.2),
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.timer_outlined,
-                color: challenge.type.gradientStart,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Time Remaining',
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: context.signUpTextHeader,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          FullCountdownTimer(endDate: challenge.endDate!),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCompletedBanner(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF4CAF50).withOpacity(0.15),
-            const Color(0xFF8BC34A).withOpacity(0.1),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFF4CAF50).withOpacity(0.3),
+          color: const Color(0xFF4CAF50).withValues(alpha: 0.3),
         ),
       ),
       child: Row(
@@ -698,29 +697,29 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
             child: const Icon(
               Icons.check_rounded,
               color: Colors.white,
-              size: 24,
+              size: 20,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Challenge Completed!',
+                  'Challenge Complete!',
                   style: TextStyle(
                     fontFamily: 'Lexend',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                     color: context.signUpTextHeader,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  'Congratulations on your achievement!',
+                  'Great job on completing this challenge',
                   style: TextStyle(
                     fontFamily: 'Lexend',
-                    fontSize: 13,
+                    fontSize: 12,
                     color: context.dashboardEcoTipText,
                   ),
                 ),
@@ -732,12 +731,23 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
     );
   }
 
-  Widget _buildDescriptionSection(BuildContext context, Challenge challenge) {
+  Widget _buildDescriptionSection(
+    BuildContext context,
+    Challenge challenge,
+    bool isDark,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.challengeCardBackground,
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.black.withValues(alpha: 0.02),
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.black.withValues(alpha: 0.05),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -746,12 +756,12 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
             children: [
               Icon(
                 Icons.info_outline,
+                size: 16,
                 color: context.dashboardEcoTipText,
-                size: 18,
               ),
               const SizedBox(width: 8),
               Text(
-                'About This Challenge',
+                'About',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 14,
@@ -775,130 +785,136 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen>
       ),
     );
   }
+}
 
-  Widget _buildPointsSection(
-      BuildContext context, Challenge challenge, bool isDark) {
+/// Bottom sheet for leave confirmation
+class _LeaveConfirmationSheet extends StatelessWidget {
+  final Challenge challenge;
+
+  const _LeaveConfirmationSheet({required this.challenge});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            challenge.type.gradientStart.withOpacity(isDark ? 0.2 : 0.1),
-            challenge.type.gradientEnd.withOpacity(isDark ? 0.1 : 0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: challenge.type.gradientStart.withOpacity(0.2),
-        ),
+        color: context.dashboardBackground,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
+          // Handle
           Container(
-            padding: const EdgeInsets.all(12),
+            width: 40,
+            height: 4,
+            margin: const EdgeInsets.only(bottom: 24),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFD700).withOpacity(0.2),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.emoji_events,
-              color: Color(0xFFFFD700),
-              size: 28,
+              color: context.dashboardEcoTipText.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Points Earned',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 12,
-                    color: context.dashboardEcoTipText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${challenge.pointsEarned}',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: context.signUpTextHeader,
-                      ),
+
+          // Icon
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.postLikedColor.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.exit_to_app_rounded,
+              color: AppColors.postLikedColor,
+              size: 32,
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Title
+          Text(
+            'Leave Challenge?',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: context.signUpTextHeader,
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Description
+          Text(
+            'Your progress will be lost and you\'ll need to start over if you rejoin.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              color: context.dashboardEcoTipText,
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Buttons
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context, false),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.black.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 5, left: 4),
+                    child: Center(
                       child: Text(
-                        '/ ${challenge.pointsAwarded} pts',
+                        'Cancel',
                         style: TextStyle(
                           fontFamily: 'Lexend',
-                          fontSize: 16,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                           color: context.dashboardEcoTipText,
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context, true),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.postLikedColor,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'Leave',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
+
+          // Bottom safe area
+          SizedBox(height: MediaQuery.of(context).padding.bottom),
         ],
       ),
     );
   }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: context.dashboardBackground,
-      elevation: 0,
-      leading: IconButton(
-        icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
-        onPressed: () => context.pop(),
-      ),
-      title: _challenge != null
-          ? Text(
-              _challenge!.type.emoji,
-              style: const TextStyle(fontSize: 24),
-            )
-          : null,
-      centerTitle: true,
-      actions: const [
-        Padding(
-          padding: EdgeInsets.only(right: 16),
-          child: AnimatedEcoPointsWidget(showFloatingPoints: true),
-        ),
-      ],
-    );
-  }
-}
-
-/// Custom painter for background pattern
-class _PatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.3)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    const spacing = 30.0;
-    for (var i = 0.0; i < size.width + size.height; i += spacing) {
-      canvas.drawLine(
-        Offset(i, 0),
-        Offset(0, i),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
