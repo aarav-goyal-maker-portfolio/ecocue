@@ -2861,7 +2861,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   Future<String?> _getAccessToken() async {
-    return await TokenManager.getAccessToken();
+    return await TokenManager.getValidAccessToken();
   }
 
   void _showError(String message) {
@@ -4359,6 +4359,26 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                         ),
                       ),
                     ),
+                    // Show sign in option for session expiration errors
+                    if (errorMessage?.toLowerCase().contains('session') == true ||
+                        errorMessage?.toLowerCase().contains('log in') == true) ...[
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: () async {
+                          await TokenManager.clearTokens();
+                          if (mounted) {
+                            context.go('/onboarding');
+                          }
+                        },
+                        child: Text(
+                          'Sign in with a different account',
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : Colors.black54,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

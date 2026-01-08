@@ -6,6 +6,7 @@ import 'package:ecohealth/models/climate_news_models.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/climate_news_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
+import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/climate_news_card.dart';
 import 'package:ecohealth/widgets/custom_fab.dart';
@@ -58,6 +59,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    // Mark that user has successfully reached the dashboard
+    // This helps distinguish returning users from mid-onboarding users
+    OnboardingService.markAppUsed();
+
     // Warm-start from splash prefetch cache (avoid loader flash)
     if (WeeklySummaryService.isCacheFresh) {
       _weeklySummary = WeeklySummaryService.cachedSummary;

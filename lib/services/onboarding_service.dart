@@ -6,6 +6,21 @@ import 'package:ecohealth/services/api_service.dart';
 /// Uses local flag for performance with backend verification as fallback.
 class OnboardingService {
   static const String _completedKey = 'onboarding_completed';
+  // Key to track if user has ever successfully used the app (not just signed up)
+  static const String _hasUsedAppKey = 'has_used_app';
+
+  /// Mark that the user has actively used the app (e.g., viewed dashboard)
+  /// This helps distinguish returning users from mid-onboarding users on errors.
+  static Future<void> markAppUsed() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_hasUsedAppKey, true);
+  }
+
+  /// Check if user has ever used the app before
+  static Future<bool> hasUsedAppBefore() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_hasUsedAppKey) ?? false;
+  }
 
   /// Check if onboarding is completed.
   /// First checks local flag, then verifies with backend if needed.
@@ -26,27 +41,45 @@ class OnboardingService {
     try {
       final isCompleted = await _checkBackendOnboardingStatus();
 
+      // null means we couldn't determine (network/auth error)
+      if (isCompleted == null) {
+        // Check if this is a returning user who has used the app before
+        // If so, they likely completed onboarding - go to dashboard
+        // If not, they're probably mid-onboarding - send to survey
+        final hasUsedBefore = prefs.getBool(_hasUsedAppKey) ?? false;
+        return hasUsedBefore;
+      }
+
       // Update local flag based on backend response
-      if (isCompleted) {
+      if (isCompleted == true) {
         await prefs.setBool(_completedKey, true);
       }
 
       return isCompleted;
     } catch (e) {
-      // On error, assume not completed to be safe
-      // User will be sent to survey which will handle accordingly
-      return false;
+      // On error, check if returning user
+      final hasUsedBefore = prefs.getBool(_hasUsedAppKey) ?? false;
+      return hasUsedBefore;
     }
   }
 
   /// Check onboarding status from backend.
-  static Future<bool> _checkBackendOnboardingStatus() async {
+  /// Returns: true = completed, false = not completed, null = couldn't determine (error/auth issue)
+  static Future<bool?> _checkBackendOnboardingStatus() async {
     final response = await ApiService.makeAuthenticatedRequest(
       endpoint: '/api/onboarding/progress',
     );
 
-    if (response == null || response.statusCode != 200) {
-      return false;
+    if (response == null) {
+      return null; // Network error - can't determine
+    }
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      return null; // Auth issue - can't determine, don't assume not completed
+    }
+
+    if (response.statusCode != 200) {
+      return null; // Server error - can't determine
     }
 
     final data = json.decode(response.body);
@@ -64,5 +97,6 @@ class OnboardingService {
   static Future<void> clearCompletionFlag() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_completedKey);
+    await prefs.remove(_hasUsedAppKey);
   }
 }

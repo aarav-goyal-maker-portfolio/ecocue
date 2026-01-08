@@ -375,7 +375,7 @@ Future<void> _uploadProfilePicture() async {
         await _uploadProfilePicture();
       }
 
-      final token = await TokenManager.getAccessToken();
+      final token = await TokenManager.getValidAccessToken();
       if (token == null) {
         _showErrorSnackBar('Authentication token not found');
         setState(() {
