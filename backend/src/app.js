@@ -55,7 +55,7 @@ app.get("/api/app-version", (req, res) => {
   // Minimum required app versions
   // Update these values when you need to force users to update
   const minVersions = {
-    ios: "3.5.0",
+    ios: "3.5.2",
     android: "3.5.0",
   };
 
