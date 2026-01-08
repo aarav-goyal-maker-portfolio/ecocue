@@ -18,6 +18,15 @@ import {
   deleteChallenge,
   checkInChallenge,
 } from "../controllers/challenges.controller.js";
+import {
+  getVerificationStatus,
+  uploadChallengePhoto,
+  selfAttestCheckIn,
+  getChallengePhotos,
+  getChallengeParticipants,
+  getChallengeLeaderboard,
+} from "../controllers/verification.controller.js";
+import multer from "multer";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 import { verifyAdmin } from "../middlewares/admin.middleware.js";
 
@@ -967,5 +976,330 @@ router.post("/:challengeId/check-in", verifyToken, checkInChallenge);
 // Challenge management routes (Admin)
 router.put("/:challengeId", verifyToken, verifyAdmin, updateChallenge);
 router.delete("/:challengeId", verifyToken, verifyAdmin, deleteChallenge);
+
+// ============================================
+// Verification Routes
+// ============================================
+
+// Configure multer for photo uploads (memory storage for Firebase)
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB max
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only image files are allowed"), false);
+    }
+  },
+});
+
+/**
+ * @swagger
+ * /api/challenges/{challengeId}/verification-status:
+ *   get:
+ *     summary: Get verification requirements for a challenge
+ *     tags: [Challenges, Verification]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: challengeId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The challenge ID
+ *     responses:
+ *       200:
+ *         description: Verification status retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 verificationType:
+ *                   type: string
+ *                   enum: [photo_proof, daily_log, self_attestation]
+ *                 requiresProof:
+ *                   type: boolean
+ *                 aiValidation:
+ *                   type: boolean
+ *                 streak:
+ *                   type: object
+ *                   properties:
+ *                     current:
+ *                       type: number
+ *                     longest:
+ *                       type: number
+ *                     multiplier:
+ *                       type: number
+ *       404:
+ *         description: Challenge not found
+ */
+router.get("/:challengeId/verification-status", verifyToken, getVerificationStatus);
+
+/**
+ * @swagger
+ * /api/challenges/{challengeId}/verify/photo:
+ *   post:
+ *     summary: Upload a photo proof for challenge verification
+ *     tags: [Challenges, Verification]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: challengeId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The challenge ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - photo
+ *             properties:
+ *               photo:
+ *                 type: string
+ *                 format: binary
+ *                 description: The proof photo
+ *               note:
+ *                 type: string
+ *                 description: Optional note about the photo
+ *     responses:
+ *       200:
+ *         description: Photo uploaded and validated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 verification:
+ *                   type: object
+ *                   properties:
+ *                     status:
+ *                       type: string
+ *                       enum: [approved, pending, rejected]
+ *                     aiConfidence:
+ *                       type: number
+ *                     photoUrl:
+ *                       type: string
+ *       400:
+ *         description: No photo provided or invalid challenge type
+ *       404:
+ *         description: Challenge not found or not participating
+ */
+router.post(
+  "/:challengeId/verify/photo",
+  verifyToken,
+  upload.single("photo"),
+  uploadChallengePhoto
+);
+
+/**
+ * @swagger
+ * /api/challenges/{challengeId}/check-in/self-attest:
+ *   post:
+ *     summary: Self-attestation check-in with streak bonuses
+ *     tags: [Challenges, Verification]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: challengeId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The challenge ID
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               note:
+ *                 type: string
+ *                 description: Optional note for the check-in
+ *     responses:
+ *       200:
+ *         description: Self-attestation check-in recorded
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 streak:
+ *                   type: object
+ *                   properties:
+ *                     current:
+ *                       type: number
+ *                     bonus:
+ *                       type: number
+ *                     multiplier:
+ *                       type: number
+ *                 pointsEarned:
+ *                   type: number
+ *       400:
+ *         description: Already checked in today
+ *       404:
+ *         description: Challenge not found or not participating
+ */
+router.post("/:challengeId/check-in/self-attest", verifyToken, selfAttestCheckIn);
+
+/**
+ * @swagger
+ * /api/challenges/{challengeId}/photos:
+ *   get:
+ *     summary: Get verification photos for a challenge
+ *     tags: [Challenges, Verification]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: challengeId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The challenge ID
+ *     responses:
+ *       200:
+ *         description: Photos retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 photos:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       date:
+ *                         type: string
+ *                       photoUrl:
+ *                         type: string
+ *                       status:
+ *                         type: string
+ *                       aiConfidence:
+ *                         type: number
+ *       404:
+ *         description: Challenge not found
+ */
+router.get("/:challengeId/photos", verifyToken, getChallengePhotos);
+
+/**
+ * @swagger
+ * /api/challenges/{challengeId}/participants:
+ *   get:
+ *     summary: Get participants for a challenge
+ *     tags: [Challenges, Social]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: challengeId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The challenge ID
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Max number of participants to return
+ *     responses:
+ *       200:
+ *         description: Participants retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 totalParticipants:
+ *                   type: number
+ *                 participants:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       displayName:
+ *                         type: string
+ *                       profilePicture:
+ *                         type: string
+ *                       progressPercentage:
+ *                         type: number
+ *                       isCompleted:
+ *                         type: boolean
+ */
+router.get("/:challengeId/participants", verifyToken, getChallengeParticipants);
+
+/**
+ * @swagger
+ * /api/challenges/{challengeId}/leaderboard:
+ *   get:
+ *     summary: Get leaderboard for a challenge
+ *     tags: [Challenges, Social]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: challengeId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The challenge ID
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Max number of entries to return
+ *     responses:
+ *       200:
+ *         description: Leaderboard retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 totalParticipants:
+ *                   type: number
+ *                 leaderboard:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       rank:
+ *                         type: number
+ *                       displayName:
+ *                         type: string
+ *                       profilePicture:
+ *                         type: string
+ *                       progressPercentage:
+ *                         type: number
+ *                       streak:
+ *                         type: number
+ *                       isCurrentUser:
+ *                         type: boolean
+ *                 currentUser:
+ *                   type: object
+ *                   nullable: true
+ */
+router.get("/:challengeId/leaderboard", verifyToken, getChallengeLeaderboard);
 
 export default router;

@@ -1,6 +1,9 @@
 import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/models/challenge_models.dart';
+import 'package:ecohealth/models/challenge_filter_state.dart';
+import 'package:ecohealth/screens/main_screens/challenges/widgets/category_tabs.dart';
+import 'package:ecohealth/screens/main_screens/challenges/widgets/difficulty_filter_chips.dart';
 import 'package:ecohealth/widgets/challenge_card.dart';
 import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:flutter/material.dart';
@@ -15,13 +18,13 @@ class ChallengesScreen extends StatefulWidget {
   State<ChallengesScreen> createState() => _ChallengesScreenState();
 }
 
-class _ChallengesScreenState extends State<ChallengesScreen> {
+class _ChallengesScreenState extends State<ChallengesScreen>
+    with SingleTickerProviderStateMixin {
   String? _joiningChallengeId;
 
   @override
   void initState() {
     super.initState();
-    // Ensure provider is initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<ChallengeProvider>();
       if (!provider.hasInitialized) {
@@ -31,7 +34,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   }
 
   Future<void> _handleJoinChallenge(Challenge challenge) async {
-    if (_joiningChallengeId != null) return; // Prevent double-tap
+    if (_joiningChallengeId != null) return;
 
     setState(() {
       _joiningChallengeId = challenge.id;
@@ -47,7 +50,6 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     });
 
     if (result.success) {
-      // Update EcoPoints if gamification data present
       if (result.gamification != null) {
         context.read<EcoPointsProvider>().updateFromApiResponse({
           'gamification': result.gamification,
@@ -61,7 +63,6 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         ),
       );
 
-      // Navigate to challenge details
       _navigateToDetails(challenge);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -91,115 +92,219 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
           return _buildErrorState(context, provider);
         }
 
+        final filterState = provider.filterState;
+        final filteredChallenges = provider.filteredAvailableChallenges;
+
         return RefreshIndicator(
           onRefresh: () => provider.refresh(forceRefresh: true),
           color: context.startButtonChallengesPage,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // Sticky Header
+              // Header with title and EcoPoints
               SliverToBoxAdapter(
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Title row with EcoPoints inline
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Daily Challenges',
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: context.signUpTextHeader,
-                            ),
-                          ),
-                          const AnimatedEcoPointsWidget(showFloatingPoints: false),
-                        ],
+                      Text(
+                        'Challenges',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: context.signUpTextHeader,
+                        ),
                       ),
-                      const SizedBox(height: 20),
+                      const AnimatedEcoPointsWidget(showFloatingPoints: false),
                     ],
                   ),
                 ),
               ),
 
-              // Available Challenges - Horizontal Scroll
-              if (provider.availableChallenges.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 20, bottom: 12),
-                    child: Text(
-                      'Available',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: context.dashboardEcoTipText,
-                      ),
-                    ),
-                  ),
+              // Category Tabs
+              SliverToBoxAdapter(
+                child: CategoryTabBar(
+                  selectedCategory: filterState.selectedCategory,
+                  onCategoryChanged: (category) {
+                    provider.setCategory(category);
+                  },
+                  challengeCounts: provider.challengeCountsByCategory,
+                  showCounts: true,
                 ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 220,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.only(left: 20),
-                      itemCount: provider.availableChallenges.length,
-                      itemBuilder: (context, index) {
-                        final challenge = provider.availableChallenges[index];
-                        final isJoined = provider.isJoined(challenge.id);
-                        final isJoining = _joiningChallengeId == challenge.id;
-                        return ModernChallengeCard(
-                          challenge: challenge,
-                          isJoined: isJoined,
-                          isLoading: isJoining,
-                          showCountdown: false,
-                          onTap: isJoined
-                              ? () => _navigateToDetails(challenge)
-                              : null,
-                          onActionPressed: isJoined || isJoining
-                              ? (isJoined ? () => _navigateToDetails(challenge) : null)
-                              : () => _handleJoinChallenge(challenge),
-                          actionLabel: isJoined ? 'View' : 'Start',
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
+              ),
 
-              // My Challenges Section
+              // Difficulty Filter Chips
+              SliverToBoxAdapter(
+                child: DifficultyFilterChips(
+                  selectedDifficulties: filterState.selectedDifficulties,
+                  onDifficultyToggled: (difficulty) {
+                    provider.toggleDifficulty(difficulty);
+                  },
+                  difficultyCounts: provider.challengeCountsByDifficulty,
+                  showCounts: false,
+                ),
+              ),
+
+              // View mode toggle and results count
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
-                  child: Text(
-                    'My Challenges',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: context.signUpTextHeader,
-                    ),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${filteredChallenges.length} challenge${filteredChallenges.length != 1 ? 's' : ''} available',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 14,
+                          color: context.dashboardEcoTipText,
+                        ),
+                      ),
+                      // View mode toggle
+                      Row(
+                        children: [
+                          _ViewModeButton(
+                            icon: Icons.grid_view_rounded,
+                            isSelected:
+                                filterState.viewMode == ChallengeViewMode.grid,
+                            onTap: () =>
+                                provider.setViewMode(ChallengeViewMode.grid),
+                          ),
+                          const SizedBox(width: 4),
+                          _ViewModeButton(
+                            icon: Icons.view_list_rounded,
+                            isSelected:
+                                filterState.viewMode == ChallengeViewMode.list,
+                            onTap: () =>
+                                provider.setViewMode(ChallengeViewMode.list),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
 
-              // My Challenges List
-              if (provider.myChallenges.isEmpty)
+              // Available Challenges (Grid or List based on view mode)
+              if (filteredChallenges.isEmpty)
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildEmptyState(context),
+                  child: _buildEmptyFilterState(context, provider),
+                )
+              else if (filterState.viewMode == ChallengeViewMode.grid)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.78,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final challenge = filteredChallenges[index];
+                        final isJoined = provider.isJoined(challenge.id);
+                        final isJoining = _joiningChallengeId == challenge.id;
+
+                        return GridChallengeCard(
+                          challenge: challenge,
+                          isJoined: isJoined,
+                          isLoading: isJoining,
+                          onTap: isJoined
+                              ? () => _navigateToDetails(challenge)
+                              : null,
+                          onActionPressed: isJoined || isJoining
+                              ? (isJoined
+                                  ? () => _navigateToDetails(challenge)
+                                  : null)
+                              : () => _handleJoinChallenge(challenge),
+                        );
+                      },
+                      childCount: filteredChallenges.length,
+                    ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final challenge = filteredChallenges[index];
+                        final isJoined = provider.isJoined(challenge.id);
+                        final isJoining = _joiningChallengeId == challenge.id;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: ModernChallengeCard(
+                            challenge: challenge,
+                            isJoined: isJoined,
+                            isLoading: isJoining,
+                            width: double.infinity,
+                            onTap: isJoined
+                                ? () => _navigateToDetails(challenge)
+                                : null,
+                            onActionPressed: isJoined || isJoining
+                                ? (isJoined
+                                    ? () => _navigateToDetails(challenge)
+                                    : null)
+                                : () => _handleJoinChallenge(challenge),
+                            actionLabel: isJoined ? 'View' : 'Start',
+                          ),
+                        );
+                      },
+                      childCount: filteredChallenges.length,
+                    ),
+                  ),
+                ),
+
+              // My Challenges Section
+              if (provider.myChallenges.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'My Challenges',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: context.signUpTextHeader,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.startButtonChallengesPage
+                                .withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${provider.myChallenges.length} active',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: context.startButtonChallengesPage,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -216,6 +321,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
                     ),
                   ),
                 ),
+              ],
 
               // Bottom padding
               const SliverToBoxAdapter(
@@ -289,37 +395,29 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
-    return Container(
+  Widget _buildEmptyFilterState(
+      BuildContext context, ChallengeProvider provider) {
+    final hasFilters = provider.filterState.hasActiveFilters;
+
+    return Padding(
       padding: const EdgeInsets.all(32),
-      decoration: BoxDecoration(
-        color: context.challengeCardBackground,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: context.startButtonChallengesPage.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.flag_outlined,
+              hasFilters ? Icons.filter_list_off : Icons.flag_outlined,
               size: 48,
               color: context.startButtonChallengesPage,
             ),
           ),
           const SizedBox(height: 20),
           Text(
-            'No active challenges',
+            hasFilters ? 'No matching challenges' : 'No challenges available',
             style: TextStyle(
               fontFamily: 'Lexend',
               fontSize: 18,
@@ -329,7 +427,9 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Join challenges above to start your eco journey!',
+            hasFilters
+                ? 'Try adjusting your filters to find more challenges'
+                : 'Check back later for new challenges!',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Lexend',
@@ -337,7 +437,71 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               color: context.dashboardEcoTipText,
             ),
           ),
+          if (hasFilters) ...[
+            const SizedBox(height: 20),
+            TextButton.icon(
+              onPressed: () => provider.clearFilters(),
+              icon: Icon(
+                Icons.clear_all,
+                color: context.startButtonChallengesPage,
+              ),
+              label: Text(
+                'Clear filters',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontWeight: FontWeight.w600,
+                  color: context.startButtonChallengesPage,
+                ),
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Small button for toggling view mode
+class _ViewModeButton extends StatelessWidget {
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ViewModeButton({
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? context.startButtonChallengesPage.withOpacity(0.15)
+              : (isDark
+                  ? Colors.white.withOpacity(0.05)
+                  : Colors.black.withOpacity(0.03)),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected
+                ? context.startButtonChallengesPage.withOpacity(0.3)
+                : Colors.transparent,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: isSelected
+              ? context.startButtonChallengesPage
+              : context.dashboardEcoTipText,
+        ),
       ),
     );
   }

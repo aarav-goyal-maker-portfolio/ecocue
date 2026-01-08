@@ -360,6 +360,342 @@ class ModernChallengeCard extends StatelessWidget {
   }
 }
 
+/// Grid card variant with enhanced glassmorphic + neumorphic styling
+class GridChallengeCard extends StatelessWidget {
+  final Challenge challenge;
+  final bool isJoined;
+  final bool isLoading;
+  final VoidCallback? onTap;
+  final VoidCallback? onActionPressed;
+
+  const GridChallengeCard({
+    super.key,
+    required this.challenge,
+    this.isJoined = false,
+    this.isLoading = false,
+    this.onTap,
+    this.onActionPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: onTap ?? onActionPressed,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              challenge.type.gradientStart.withOpacity(isDark ? 0.25 : 0.15),
+              challenge.type.gradientEnd.withOpacity(isDark ? 0.10 : 0.05),
+            ],
+          ),
+          border: Border.all(
+            color: challenge.isCompleted
+                ? const Color(0xFF4CAF50)
+                : challenge.type.gradientStart.withOpacity(isDark ? 0.4 : 0.3),
+            width: challenge.isCompleted ? 2 : 1.5,
+          ),
+          boxShadow: [
+            // Neumorphic outer shadow
+            BoxShadow(
+              color: Colors.black.withOpacity(isDark ? 0.3 : 0.12),
+              blurRadius: 16,
+              offset: const Offset(6, 6),
+            ),
+            // Neumorphic inner highlight
+            BoxShadow(
+              color: Colors.white.withOpacity(isDark ? 0.03 : 0.7),
+              blurRadius: 16,
+              offset: const Offset(-4, -4),
+            ),
+            // Category-colored glow
+            BoxShadow(
+              color: challenge.type.gradientStart.withOpacity(0.15),
+              blurRadius: 20,
+              spreadRadius: -2,
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Stack(
+              children: [
+                // Background emoji (large, subtle)
+                Positioned(
+                  right: -20,
+                  bottom: -10,
+                  child: Text(
+                    challenge.type.emoji,
+                    style: TextStyle(
+                      fontSize: 80,
+                      color: Colors.white.withOpacity(isDark ? 0.03 : 0.08),
+                    ),
+                  ),
+                ),
+                // Content
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top row: Category + Difficulty
+                      Row(
+                        children: [
+                          // Category pill
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: challenge.type.gradientStart
+                                  .withOpacity(isDark ? 0.3 : 0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              challenge.type.emoji,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          const Spacer(),
+                          // Difficulty dot
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: challenge.difficulty.color,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      challenge.difficulty.color.withOpacity(0.4),
+                                  blurRadius: 4,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Points display (hero element)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            isJoined
+                                ? '${challenge.pointsEarned}'
+                                : '${challenge.pointsAwarded}',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                              color: context.signUpTextHeader,
+                              height: 1,
+                            ),
+                          ),
+                          if (isJoined)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 2, bottom: 4),
+                              child: Text(
+                                '/${challenge.pointsAwarded}',
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: context.dashboardEcoTipText,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 4),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 5),
+                            child: Text(
+                              'pts',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 12,
+                                color: context.dashboardEcoTipText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // Challenge name
+                      Text(
+                        challenge.name,
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: context.signUpTextHeader,
+                          height: 1.2,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+
+                      const Spacer(),
+
+                      // Bottom row: Duration/Status + Action
+                      Row(
+                        children: [
+                          // Duration or status
+                          if (challenge.isCompleted)
+                            _buildStatusBadge(
+                              context,
+                              Icons.check_circle_rounded,
+                              'Done',
+                              const Color(0xFF4CAF50),
+                              isDark,
+                            )
+                          else if (isJoined)
+                            _buildProgressBadge(context, isDark)
+                          else
+                            Text(
+                              '${challenge.duration}d',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: context.dashboardEcoTipText,
+                              ),
+                            ),
+                          const Spacer(),
+                          // Action button
+                          _buildActionButton(context, isDark),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(
+    BuildContext context,
+    IconData icon,
+    String label,
+    Color color,
+    bool isDark,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 10, color: color),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressBadge(BuildContext context, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: context.startButtonChallengesPage.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        '${challenge.progress.toInt()}%',
+        style: TextStyle(
+          fontFamily: 'Lexend',
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: context.startButtonChallengesPage,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton(BuildContext context, bool isDark) {
+    final isStartButton = !isJoined && !challenge.isCompleted;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isStartButton
+            ? context.startButtonChallengesPage
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        border: isStartButton
+            ? null
+            : Border.all(
+                color: context.startButtonChallengesPage.withOpacity(0.5),
+              ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: isLoading ? null : (onActionPressed ?? onTap),
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: isLoading
+                ? SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        isStartButton
+                            ? Colors.white
+                            : context.startButtonChallengesPage,
+                      ),
+                    ),
+                  )
+                : Text(
+                    isJoined
+                        ? 'View'
+                        : challenge.isCompleted
+                            ? 'Done'
+                            : 'Start',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isStartButton
+                          ? Colors.white
+                          : context.startButtonChallengesPage,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Compact list item for "My Challenges" section
 class CompactChallengeItem extends StatelessWidget {
   final Challenge challenge;

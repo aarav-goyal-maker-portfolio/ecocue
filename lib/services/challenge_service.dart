@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/services/token_manager.dart';
@@ -273,6 +274,72 @@ class ChallengeService {
       );
     } catch (e) {
       debugPrint('Error checking in: $e');
+      return CheckInResult(
+        success: false,
+        error: e.toString(),
+      );
+    }
+  }
+
+  /// Check-in with photo verification
+  static Future<CheckInResult> checkInWithPhoto(
+    String challengeId,
+    File photo, {
+    String? note,
+  }) async {
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        return CheckInResult(
+          success: false,
+          error: 'Not authenticated',
+        );
+      }
+
+      // Create multipart request
+      final uri = Uri.parse('$_baseUrl/challenges/$challengeId/verify/photo');
+      final request = http.MultipartRequest('POST', uri);
+
+      // Add authorization header
+      request.headers['Authorization'] = 'Bearer $accessToken';
+
+      // Add photo file
+      final photoStream = http.ByteStream(photo.openRead());
+      final photoLength = await photo.length();
+      final photoMultipart = http.MultipartFile(
+        'photo',
+        photoStream,
+        photoLength,
+        filename: 'proof_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
+      request.files.add(photoMultipart);
+
+      // Add note if provided
+      if (note != null && note.isNotEmpty) {
+        request.fields['note'] = note;
+      }
+
+      // Send request
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+
+        // Invalidate my challenges cache to refresh progress
+        _cachedMyChallenges = null;
+        _lastMyFetchTime = null;
+
+        return CheckInResult.fromJson(data as Map<String, dynamic>);
+      }
+
+      final errorData = json.decode(response.body);
+      return CheckInResult(
+        success: false,
+        error: errorData['message']?.toString() ?? 'Photo verification failed',
+      );
+    } catch (e) {
+      debugPrint('Error checking in with photo: $e');
       return CheckInResult(
         success: false,
         error: e.toString(),

@@ -6,7 +6,7 @@ class VersionService {
   static const String _baseUrl = 'https://bckn.bytespheredigital.com';
 
   /// Current app version (should match pubspec.yaml version)
-  static const String currentVersion = '3.5.2';
+  static const String currentVersion = '3.5.3';
 
   /// Checks if the app needs to be updated
   /// Returns true if an update is required, false otherwise

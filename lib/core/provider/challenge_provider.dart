@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:ecohealth/models/challenge_models.dart';
+import 'package:ecohealth/models/challenge_filter_state.dart';
 import 'package:ecohealth/services/challenge_service.dart';
 
 class ChallengeProvider extends ChangeNotifier {
@@ -11,6 +13,9 @@ class ChallengeProvider extends ChangeNotifier {
   bool _isDisposed = false;
   String? _error;
 
+  // Filter state for challenges screen
+  ChallengeFilterState _filterState = const ChallengeFilterState();
+
   // Stream controller for check-in events (for animations)
   final StreamController<CheckInEvent> _checkInController =
       StreamController<CheckInEvent>.broadcast();
@@ -18,6 +23,32 @@ class ChallengeProvider extends ChangeNotifier {
   // Getters
   List<Challenge> get availableChallenges => _availableChallenges;
   List<Challenge> get myChallenges => _myChallenges;
+
+  // Filter state getter
+  ChallengeFilterState get filterState => _filterState;
+
+  // Filtered challenges based on current filter state
+  List<Challenge> get filteredAvailableChallenges =>
+      _filterState.apply(_availableChallenges);
+
+  // Challenge counts by category for tab badges
+  Map<ChallengeType?, int> get challengeCountsByCategory {
+    final counts = <ChallengeType?, int>{null: _availableChallenges.length};
+    for (final type in ChallengeType.values) {
+      counts[type] = _availableChallenges.where((c) => c.type == type).length;
+    }
+    return counts;
+  }
+
+  // Challenge counts by difficulty
+  Map<ChallengeDifficulty, int> get challengeCountsByDifficulty {
+    final counts = <ChallengeDifficulty, int>{};
+    for (final difficulty in ChallengeDifficulty.values) {
+      counts[difficulty] =
+          _availableChallenges.where((c) => c.difficulty == difficulty).length;
+    }
+    return counts;
+  }
   List<Challenge> get activeChallenges =>
       _myChallenges.where((c) => c.isActive).toList();
   List<Challenge> get completedChallenges =>
@@ -133,6 +164,36 @@ class ChallengeProvider extends ChangeNotifier {
     return result;
   }
 
+  /// Perform check-in with photo verification
+  Future<CheckInResult?> checkInWithPhoto(
+    String challengeId,
+    File photo, {
+    String? note,
+  }) async {
+    if (_isDisposed) return null;
+
+    final result = await ChallengeService.checkInWithPhoto(
+      challengeId,
+      photo,
+      note: note,
+    );
+
+    if (result.success) {
+      // Emit check-in event for animations
+      _checkInController.add(CheckInEvent(
+        challengeId: challengeId,
+        newProgress: result.newProgress?.toInt() ?? 0,
+        pointsAwarded: result.pointsAwarded ?? 0,
+        challengeCompleted: result.challengeCompleted ?? false,
+      ));
+
+      // Refresh my challenges to get updated progress
+      await refreshMyChallenges(forceRefresh: true);
+    }
+
+    return result;
+  }
+
   /// Get challenge progress with check-in history
   Future<ChallengeProgress?> getChallengeProgress(String challengeId) async {
     return await ChallengeService.getChallengeProgress(challengeId);
@@ -176,6 +237,52 @@ class ChallengeProvider extends ChangeNotifier {
       _availableChallenges[availIndex] = updatedChallenge;
     }
 
+    _safeNotifyListeners();
+  }
+
+  /// Update the filter state
+  void updateFilter(ChallengeFilterState newState) {
+    if (_isDisposed) return;
+    _filterState = newState;
+    _safeNotifyListeners();
+  }
+
+  /// Set category filter
+  void setCategory(ChallengeType? category) {
+    if (_isDisposed) return;
+    _filterState = _filterState.copyWith(
+      selectedCategory: category,
+      clearCategory: category == null,
+    );
+    _safeNotifyListeners();
+  }
+
+  /// Toggle difficulty filter
+  void toggleDifficulty(ChallengeDifficulty difficulty) {
+    if (_isDisposed) return;
+    final newDifficulties = Set<ChallengeDifficulty>.from(
+      _filterState.selectedDifficulties,
+    );
+    if (newDifficulties.contains(difficulty)) {
+      newDifficulties.remove(difficulty);
+    } else {
+      newDifficulties.add(difficulty);
+    }
+    _filterState = _filterState.copyWith(selectedDifficulties: newDifficulties);
+    _safeNotifyListeners();
+  }
+
+  /// Set view mode
+  void setViewMode(ChallengeViewMode mode) {
+    if (_isDisposed) return;
+    _filterState = _filterState.copyWith(viewMode: mode);
+    _safeNotifyListeners();
+  }
+
+  /// Clear all filters
+  void clearFilters() {
+    if (_isDisposed) return;
+    _filterState = const ChallengeFilterState();
     _safeNotifyListeners();
   }
 
