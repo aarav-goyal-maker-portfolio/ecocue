@@ -220,17 +220,44 @@ export const uploadChallengePhoto = async (req, res) => {
 
     const photoRef = await photosRef.add(photoData);
 
-    // Trigger AI validation asynchronously
-    validatePhotoWithAI(uid, photoRef.id, url, verificationConfig.validationPrompt, challengeId)
-      .catch((err) => console.error("AI validation failed:", err));
+    // Run AI validation synchronously and wait for result
+    try {
+      const validationResult = await validatePhotoWithAI(
+        uid,
+        photoRef.id,
+        url,
+        verificationConfig.validationPrompt,
+        challengeId
+      );
 
-    res.status(200).json({
-      success: true,
-      message: "Photo uploaded successfully, awaiting validation",
-      photoId: photoRef.id,
-      photoUrl: url,
-      validationStatus: "pending",
-    });
+      if (validationResult.status === "approved") {
+        res.status(200).json({
+          success: true,
+          message: "Photo verified successfully! Check-in recorded.",
+          photoId: photoRef.id,
+          photoUrl: url,
+          validationStatus: "approved",
+          confidence: validationResult.confidence,
+        });
+      } else {
+        // Photo was rejected - return error so frontend shows failure
+        res.status(400).json({
+          success: false,
+          error: validationResult.reasoning || "Photo verification failed. Please submit a valid photo.",
+          photoId: photoRef.id,
+          photoUrl: url,
+          validationStatus: "rejected",
+          confidence: validationResult.confidence,
+        });
+      }
+    } catch (validationError) {
+      console.error("AI validation error:", validationError);
+      res.status(500).json({
+        success: false,
+        error: "Photo validation failed. Please try again.",
+        photoId: photoRef.id,
+      });
+    }
   } catch (error) {
     console.error("Error uploading photo:", error);
     res.status(500).json({
