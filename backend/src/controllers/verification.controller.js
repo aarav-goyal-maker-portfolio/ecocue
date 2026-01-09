@@ -269,21 +269,30 @@ async function validatePhotoWithAI(uid, photoId, photoUrl, prompt, challengeId) 
         };
       }
     } catch (parseError) {
+      // Fallback: be conservative - if we can't parse JSON, check for clear positive signals
+      // but also check for negative signals that would override
+      const lowerResult = result.toLowerCase();
+      const hasPositive = lowerResult.includes("is valid") || lowerResult.includes("shows food") || lowerResult.includes("shows a meal");
+      const hasNegative = lowerResult.includes("not valid") || lowerResult.includes("no food") || lowerResult.includes("not a meal") || lowerResult.includes("no meal");
+
       validationResult = {
-        isValid: result.toLowerCase().includes("yes") || result.toLowerCase().includes("valid"),
-        confidence: 0.5,
+        isValid: hasPositive && !hasNegative,
+        confidence: 0.3, // Low confidence for fallback parsing
         categories: [],
         reasoning: result,
       };
     }
 
-    // Determine status based on confidence
+    // Determine status based on isValid AND confidence
     let status = "rejected";
-    if (validationResult.isValid && validationResult.confidence >= VALIDATION_THRESHOLDS.autoApprove) {
-      status = "approved";
-    } else if (validationResult.confidence >= VALIDATION_THRESHOLDS.manualReview) {
-      status = "approved"; // Auto-approve with warning for medium confidence
+    if (validationResult.isValid) {
+      if (validationResult.confidence >= VALIDATION_THRESHOLDS.autoApprove) {
+        status = "approved";
+      } else if (validationResult.confidence >= VALIDATION_THRESHOLDS.manualReview) {
+        status = "approved"; // Auto-approve with warning for medium confidence
+      }
     }
+    // If isValid is false, status remains "rejected" regardless of confidence
 
     // Update photo document
     await photoRef.update({

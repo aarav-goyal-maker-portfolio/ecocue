@@ -350,7 +350,7 @@ class ChallengeService {
       final errorData = json.decode(response.body);
       return CheckInResult(
         success: false,
-        error: errorData['message']?.toString() ?? 'Photo verification failed',
+        error: errorData['error']?.toString() ?? errorData['message']?.toString() ?? 'Photo verification failed',
       );
     } catch (e) {
       debugPrint('Error checking in with photo: $e');
