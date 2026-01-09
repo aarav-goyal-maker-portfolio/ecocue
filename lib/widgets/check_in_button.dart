@@ -485,25 +485,60 @@ class _VerificationCheckInButtonState extends State<VerificationCheckInButton>
           widget.onChallengeCompleted?.call();
         }
 
+        // Close the photo sheet first
         if (mounted) {
-          Navigator.pop(context); // Close photo sheet
+          Navigator.pop(context);
+        }
+
+        // Show approval dialog with confidence
+        if (mounted) {
+          _showPhotoApprovalDialog(result?.confidence ?? 0.0);
         }
       } else {
-        setState(() {
-          _error = result?.error ?? 'Photo verification failed';
-        });
+        // Close the photo sheet first
+        if (mounted) {
+          Navigator.pop(context);
+        }
+
+        // Show error dialog with the rejection reason
+        if (mounted) {
+          _showPhotoRejectionDialog(result?.error ?? 'Photo verification failed');
+        }
       }
     } catch (e) {
+      // Close the photo sheet on error
       if (mounted) {
-        setState(() {
-          _error = e.toString();
-        });
+        Navigator.pop(context);
+        _showPhotoRejectionDialog(e.toString());
       }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  void _showPhotoRejectionDialog(String errorMessage) {
+    showDialog(
+      context: context,
+      builder: (context) => _PhotoRejectionDialog(
+        errorMessage: errorMessage,
+        onRetry: () {
+          Navigator.pop(context);
+          _showPhotoProofSheet();
+        },
+      ),
+    );
+  }
+
+  void _showPhotoApprovalDialog(double confidence) {
+    showDialog(
+      context: context,
+      builder: (context) => _PhotoApprovalDialog(
+        confidence: confidence,
+        onDismiss: () => Navigator.pop(context),
+      ),
+    );
   }
 
   Future<void> _performStandardCheckIn() async {
@@ -978,6 +1013,290 @@ class _PhotoProofSheetState extends State<_PhotoProofSheet> {
                   }
                 }
               },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Photo approval success dialog
+class _PhotoApprovalDialog extends StatelessWidget {
+  final double confidence;
+  final VoidCallback onDismiss;
+
+  const _PhotoApprovalDialog({
+    required this.confidence,
+    required this.onDismiss,
+  });
+
+  String _getConfidenceLabel() {
+    if (confidence >= 0.9) return 'Very High';
+    if (confidence >= 0.7) return 'High';
+    if (confidence >= 0.5) return 'Medium';
+    return 'Low';
+  }
+
+  Color _getConfidenceColor() {
+    if (confidence >= 0.9) return const Color(0xFF4CAF50);
+    if (confidence >= 0.7) return const Color(0xFF8BC34A);
+    if (confidence >= 0.5) return const Color(0xFFFF9800);
+    return const Color(0xFFF44336);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final confidencePercent = (confidence * 100).toInt();
+
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF4CAF50).withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.check_circle_rounded,
+                size: 40,
+                color: Color(0xFF4CAF50),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Photo Verified!',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: context.signUpTextHeader,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Your check-in has been recorded',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                color: context.dashboardEcoTipText,
+              ),
+            ),
+            const SizedBox(height: 20),
+            // Confidence indicator
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.black.withOpacity(0.03),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'AI Confidence',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 13,
+                          color: context.dashboardEcoTipText,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _getConfidenceColor().withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _getConfidenceLabel(),
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _getConfidenceColor(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Progress bar
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: confidence,
+                      minHeight: 8,
+                      backgroundColor: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.black.withOpacity(0.1),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        _getConfidenceColor(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '$confidencePercent% match',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: context.signUpTextHeader,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onDismiss,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF4CAF50),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 0,
+                ),
+                child: const Text(
+                  'Awesome!',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Photo rejection error dialog
+class _PhotoRejectionDialog extends StatelessWidget {
+  final String errorMessage;
+  final VoidCallback onRetry;
+
+  const _PhotoRejectionDialog({
+    required this.errorMessage,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF44336).withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.cancel_rounded,
+                size: 40,
+                color: Color(0xFFF44336),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Photo Rejected',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: context.signUpTextHeader,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.black.withOpacity(0.03),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                errorMessage,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 14,
+                  color: context.dashboardEcoTipText,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: context.dashboardEcoTipText,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                    label: const Text('Try Again'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: context.startButtonChallengesPage,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

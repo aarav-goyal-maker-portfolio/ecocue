@@ -11,13 +11,38 @@ const VERIFICATION_CONFIG = {
     type: "photo_proof",
     requiresProof: true,
     aiValidation: true,
-    validationPrompt: "Analyze this food photo. Determine if it shows a healthy, eco-friendly meal (plant-based, vegetarian, or low-carbon). Return JSON: { \"isValid\": boolean, \"confidence\": number (0-1), \"categories\": string[], \"reasoning\": string }",
+    validationPrompt: `Analyze this food photo for a sustainability challenge verification.
+
+IMPORTANT CHECKS:
+1. Does it show a real, authentic photo of food/meal (not AI-generated, not a stock photo, not a screenshot)?
+2. Is the food plant-based, vegetarian, or eco-friendly/low-carbon?
+
+REJECT if:
+- The image is AI-generated (look for artifacts, unnatural textures, inconsistent lighting)
+- The image is a stock photo (watermarks, overly professional staging, generic look)
+- The image is a screenshot from the internet
+- No food is visible in the image
+- The food is clearly not plant-based/eco-friendly (e.g., large meat portions)
+
+Return JSON only: { "isValid": boolean, "confidence": number (0-1), "categories": string[], "reasoning": string }`,
   },
   lifestyle: {
     type: "photo_proof",
     requiresProof: true,
     aiValidation: true,
-    validationPrompt: "Analyze this photo for eco-friendly activity or lifestyle choice. Return JSON: { \"isValid\": boolean, \"confidence\": number (0-1), \"categories\": string[], \"reasoning\": string }",
+    validationPrompt: `Analyze this photo for an eco-friendly lifestyle challenge verification.
+
+IMPORTANT CHECKS:
+1. Does it show a real, authentic photo (not AI-generated, not a stock photo, not a screenshot)?
+2. Does it show an eco-friendly activity or sustainable lifestyle choice?
+
+REJECT if:
+- The image is AI-generated (look for artifacts, unnatural textures, inconsistent lighting)
+- The image is a stock photo (watermarks, overly professional staging, generic look)
+- The image is a screenshot from the internet
+- No relevant eco-friendly activity is visible
+
+Return JSON only: { "isValid": boolean, "confidence": number (0-1), "categories": string[], "reasoning": string }`,
   },
   electricity: {
     type: "daily_log",
@@ -158,23 +183,24 @@ export const uploadChallengePhoto = async (req, res) => {
       });
     }
 
-    // Check if already verified today
+    // Check if already has an approved photo today (rejected photos can be retried)
     const today = new Date().toISOString().split("T")[0];
     const photosRef = db
       .collection("users")
       .doc(uid)
       .collection("challengePhotos");
 
-    const existingPhoto = await photosRef
+    const existingApprovedPhoto = await photosRef
       .where("challengeId", "==", challengeId)
       .where("date", "==", today)
+      .where("aiValidation.status", "==", "approved")
       .limit(1)
       .get();
 
-    if (!existingPhoto.empty) {
+    if (!existingApprovedPhoto.empty) {
       return res.status(400).json({
         success: false,
-        error: "Already submitted a photo for today",
+        error: "Already verified for today",
       });
     }
 

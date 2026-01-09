@@ -425,6 +425,9 @@ class CheckInResult {
   final bool? challengeCompleted;
   final String? error;
   final Map<String, dynamic>? gamification;
+  final double? confidence;
+  final String? validationStatus;
+  final String? message;
 
   CheckInResult({
     required this.success,
@@ -434,6 +437,9 @@ class CheckInResult {
     this.challengeCompleted,
     this.error,
     this.gamification,
+    this.confidence,
+    this.validationStatus,
+    this.message,
   });
 
   factory CheckInResult.fromJson(Map<String, dynamic> json) {
@@ -449,6 +455,9 @@ class CheckInResult {
       pointsAwarded: json['gamification']?['pointsDelta'] as int?,
       challengeCompleted: json['challengeCompleted'] as bool?,
       gamification: json['gamification'] as Map<String, dynamic>?,
+      confidence: (json['confidence'] as num?)?.toDouble(),
+      validationStatus: json['validationStatus'] as String?,
+      message: json['message'] as String?,
     );
   }
 }
