@@ -477,8 +477,22 @@ class ChallengeProgress {
           .toList();
     }
 
+    // Extract pointsEarned from rewards object (backend structure)
+    final rewards = json['rewards'] as Map<String, dynamic>?;
+    final pointsEarned = rewards?['pointsEarned'] as int? ?? json['pointsEarned'] as int? ?? 0;
+
+    // Extract progress data for raw progress count
+    final progress = json['progress'] as Map<String, dynamic>?;
+    final rawProgress = progress?['current'] as int? ?? 0;
+    final duration = progress?['target'] as int? ?? challenge.duration;
+    final progressPercentage = duration > 0 ? (rawProgress / duration) * 100 : 0.0;
+
     return ChallengeProgress(
-      challenge: challenge.copyWith(checkInHistory: checkInHistory),
+      challenge: challenge.copyWith(
+        checkInHistory: checkInHistory,
+        pointsEarned: pointsEarned,
+        progress: progressPercentage,
+      ),
       checkInHistory: checkInHistory,
       currentStreak: json['streak']?['current'] as int? ?? 0,
       longestStreak: json['streak']?['longest'] as int? ?? 0,

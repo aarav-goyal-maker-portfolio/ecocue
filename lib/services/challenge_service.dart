@@ -347,6 +347,32 @@ class ChallengeService {
     }
   }
 
+  /// Get verification status for a challenge
+  static Future<VerificationStatus?> getVerificationStatus(String challengeId) async {
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) return null;
+
+      final response = await http.get(
+        Uri.parse('$_baseUrl/challenges/$challengeId/verification-status'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return VerificationStatus.fromJson(data as Map<String, dynamic>);
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching verification status: $e');
+      return null;
+    }
+  }
+
   /// Get earned badges
   static Future<List<EarnedBadge>> getEarnedBadges() async {
     try {
@@ -460,4 +486,58 @@ class EarnedBadge {
       earnedAt: earnedDateTime,
     );
   }
+}
+
+/// Verification status model
+class VerificationStatus {
+  final String verificationType;
+  final bool requiresProof;
+  final bool aiValidation;
+  final bool canCheckIn;
+  final bool alreadyCheckedIn;
+  final int currentStreak;
+  final int longestStreak;
+  final double streakMultiplier;
+  final int streakBonusPoints;
+  final String challengeType;
+
+  VerificationStatus({
+    required this.verificationType,
+    required this.requiresProof,
+    required this.aiValidation,
+    required this.canCheckIn,
+    required this.alreadyCheckedIn,
+    required this.currentStreak,
+    required this.longestStreak,
+    required this.streakMultiplier,
+    required this.streakBonusPoints,
+    required this.challengeType,
+  });
+
+  factory VerificationStatus.fromJson(Map<String, dynamic> json) {
+    final verification = json['verification'] as Map<String, dynamic>? ?? {};
+    final streak = json['streak'] as Map<String, dynamic>? ?? {};
+
+    return VerificationStatus(
+      verificationType: verification['type']?.toString() ?? 'self_attestation',
+      requiresProof: verification['requiresProof'] as bool? ?? false,
+      aiValidation: verification['aiValidation'] as bool? ?? false,
+      canCheckIn: json['canCheckIn'] as bool? ?? true,
+      alreadyCheckedIn: json['alreadyCheckedIn'] as bool? ?? false,
+      currentStreak: streak['current'] as int? ?? 0,
+      longestStreak: streak['longest'] as int? ?? 0,
+      streakMultiplier: (streak['multiplier'] as num?)?.toDouble() ?? 1.0,
+      streakBonusPoints: streak['bonusPoints'] as int? ?? 0,
+      challengeType: json['challengeType']?.toString() ?? 'lifestyle',
+    );
+  }
+
+  /// Check if this verification type requires photo proof
+  bool get isPhotoProof => verificationType == 'photo_proof';
+
+  /// Check if this verification type is self-attestation
+  bool get isSelfAttestation => verificationType == 'self_attestation';
+
+  /// Check if this verification type requires daily log
+  bool get isDailyLog => verificationType == 'daily_log';
 }

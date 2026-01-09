@@ -2,6 +2,7 @@ import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/models/challenge_models.dart';
+import 'package:ecohealth/services/challenge_service.dart';
 import 'package:ecohealth/widgets/check_in_button.dart';
 import 'package:ecohealth/widgets/challenges/celebration_overlay.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ class ChallengeDetailsScreen extends StatefulWidget {
 
 class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
   Challenge? _challenge;
+  VerificationStatus? _verificationStatus;
   bool _isLoading = true;
   String? _error;
 
@@ -52,15 +54,21 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     if (_challenge == null) return;
 
     try {
-      final progress = await context
-          .read<ChallengeProvider>()
-          .getChallengeProgress(_challenge!.id);
+      // Fetch progress and verification status in parallel
+      final results = await Future.wait([
+        context.read<ChallengeProvider>().getChallengeProgress(_challenge!.id),
+        ChallengeService.getVerificationStatus(_challenge!.id),
+      ]);
+
+      final progress = results[0] as ChallengeProgress?;
+      final verificationStatus = results[1] as VerificationStatus?;
 
       if (mounted) {
         setState(() {
           if (progress != null) {
             _challenge = progress.challenge;
           }
+          _verificationStatus = verificationStatus;
           _isLoading = false;
         });
       }
@@ -132,6 +140,54 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
       type: CelebrationType.challengeComplete,
       challengeName: _challenge?.name,
       pointsEarned: _challenge?.pointsAwarded,
+    );
+  }
+
+  /// Determine the verification type for the check-in button
+  VerificationType _getVerificationType() {
+    // Use verification status from API if available
+    if (_verificationStatus != null) {
+      if (_verificationStatus!.isPhotoProof) {
+        return VerificationType.photoProof;
+      } else if (_verificationStatus!.isDailyLog) {
+        return VerificationType.dailyLog;
+      }
+      return VerificationType.selfAttestation;
+    }
+
+    // Fallback: determine based on challenge type
+    final challengeType = _challenge?.type.name.toLowerCase() ?? 'lifestyle';
+    switch (challengeType) {
+      case 'diet':
+      case 'lifestyle':
+        return VerificationType.photoProof;
+      case 'electricity':
+        return VerificationType.dailyLog;
+      case 'transport':
+      case 'digital':
+      default:
+        return VerificationType.selfAttestation;
+    }
+  }
+
+  /// Build the check-in section with the appropriate verification type
+  Widget _buildCheckInSection(Challenge challenge) {
+    final verificationType = _getVerificationType();
+    final canCheckIn = _verificationStatus?.canCheckIn ?? challenge.canCheckInToday;
+
+    return VerificationCheckInButton(
+      challengeId: challenge.id,
+      canCheckIn: canCheckIn,
+      verificationType: verificationType,
+      challengeType: challenge.type.name,
+      currentStreak: _verificationStatus?.currentStreak ?? challenge.currentStreak,
+      streakMultiplier: _verificationStatus?.streakMultiplier ?? 1.0,
+      onSuccess: _onCheckInSuccess,
+      onChallengeCompleted: _onChallengeCompleted,
+      onNavigateToDailyLog: () {
+        // Navigate to daily log screen
+        context.push('/daily-log');
+      },
     );
   }
 
@@ -212,17 +268,12 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             ),
           ),
 
-          // Check-in Button
+          // Check-in Button (verification-aware)
           if (challenge.isActive && !challenge.isCompleted)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                child: CheckInButton(
-                  challengeId: challenge.id,
-                  canCheckIn: challenge.canCheckInToday,
-                  onSuccess: _onCheckInSuccess,
-                  onChallengeCompleted: _onChallengeCompleted,
-                ),
+                child: _buildCheckInSection(challenge),
               ),
             ),
 

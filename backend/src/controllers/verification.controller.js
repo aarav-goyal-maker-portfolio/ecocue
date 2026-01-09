@@ -357,11 +357,24 @@ async function processVerifiedCheckIn(uid, challengeId, photoId) {
     verificationStatus: "approved",
   };
 
-  // Update progress
+  // Points per check-in
+  const pointsForCheckIn = 5;
+
+  // Update progress and accumulate points
   const currentProgress = challengeData.progress || 0;
   const newProgress = currentProgress + 1;
   const targetProgress = challengeData.duration || 7;
   const isNowCompleted = newProgress >= targetProgress;
+
+  // Track cumulative points earned during the challenge
+  const currentPointsEarned = challengeData.pointsEarned || 0;
+  let newPointsEarned = currentPointsEarned + pointsForCheckIn;
+
+  // Add completion bonus if challenge is now complete
+  if (isNowCompleted) {
+    const completionBonus = challengeData.pointsAwarded || 0;
+    newPointsEarned += completionBonus;
+  }
 
   const batch = db.batch();
 
@@ -370,16 +383,17 @@ async function processVerifiedCheckIn(uid, challengeId, photoId) {
     progress: newProgress,
     lastCheckInDate: today,
     lastProgressDate: today,
+    pointsEarned: newPointsEarned, // Accumulate points with each check-in
     ...(isNowCompleted && {
       isCompleted: true,
       completedAt: FieldValue.serverTimestamp(),
-      pointsEarned: challengeData.pointsAwarded,
+      badgeEarned: challengeData.badgeAwarded || null,
     }),
   });
 
   await batch.commit();
 
-  // Update gamification (simplified, reuse existing logic)
+  // Update gamification
   const gamificationRef = db
     .collection("users")
     .doc(uid)
@@ -387,12 +401,21 @@ async function processVerifiedCheckIn(uid, challengeId, photoId) {
     .doc("data");
 
   const gamificationDoc = await gamificationRef.get();
+  const pointsToAdd = isNowCompleted ? (challengeData.pointsAwarded || 0) + pointsForCheckIn : pointsForCheckIn;
+
   if (gamificationDoc.exists) {
     const gamificationData = gamificationDoc.data();
-    const pointsToAdd = isNowCompleted ? challengeData.pointsAwarded + 5 : 5;
-
     await gamificationRef.update({
       ecoPoints: (gamificationData.ecoPoints || 0) + pointsToAdd,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  } else {
+    // Create gamification doc if it doesn't exist
+    await gamificationRef.set({
+      ecoPoints: pointsToAdd,
+      level: 1,
+      badges: [],
+      createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
   }
@@ -499,7 +522,14 @@ export const selfAttestCheckIn = async (req, res) => {
     const basePoints = 5;
     let totalPoints = basePoints + streakBonus;
     if (isNowCompleted) {
-      totalPoints += challengeData.pointsAwarded;
+      totalPoints += challengeData.pointsAwarded || 0;
+    }
+
+    // Track cumulative points earned during the challenge
+    const currentPointsEarned = challengeData.pointsEarned || 0;
+    let newPointsEarned = currentPointsEarned + basePoints + streakBonus;
+    if (isNowCompleted) {
+      newPointsEarned += challengeData.pointsAwarded || 0;
     }
 
     const batch = db.batch();
@@ -509,6 +539,7 @@ export const selfAttestCheckIn = async (req, res) => {
       progress: newProgress,
       lastCheckInDate: today,
       lastProgressDate: today,
+      pointsEarned: newPointsEarned, // Accumulate points with each check-in
       streak: {
         current: newStreakCurrent,
         longest: newStreakLongest,
@@ -518,7 +549,7 @@ export const selfAttestCheckIn = async (req, res) => {
       ...(isNowCompleted && {
         isCompleted: true,
         completedAt: FieldValue.serverTimestamp(),
-        pointsEarned: challengeData.pointsAwarded,
+        badgeEarned: challengeData.badgeAwarded || null,
       }),
     });
 
@@ -561,6 +592,9 @@ export const selfAttestCheckIn = async (req, res) => {
         current: newProgress,
         target: targetProgress,
         percentage: progressPercentage,
+        daysCompleted: newProgress,
+        pointsEarned: newPointsEarned, // Current points earned in this challenge
+        pointsAwarded: challengeData.pointsAwarded || 0, // Total points possible (completion bonus)
       },
       streak: {
         current: newStreakCurrent,
