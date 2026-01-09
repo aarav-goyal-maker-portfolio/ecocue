@@ -222,11 +222,11 @@ export const joinChallenge = async (req, res) => {
       completedAt: null,
       pointsEarned: 0,
       badgeEarned: null,
-      challengeName: challengeData.name,
-      challengeType: challengeData.type,
-      pointsAwarded: challengeData.pointsAwarded,
-      badgeAwarded: challengeData.badgeAwarded,
-      criteria: challengeData.criteria,
+      challengeName: challengeData.name || "Challenge",
+      challengeType: challengeData.type || "lifestyle",
+      pointsAwarded: challengeData.pointsAwarded || 0,
+      badgeAwarded: challengeData.badgeAwarded || null,
+      criteria: challengeData.criteria || {},
       duration,
       endDate,
     };
@@ -1480,19 +1480,26 @@ export const checkInChallenge = async (req, res) => {
     let totalPointsAwarded = pointsForCheckIn;
     let challengeCompleted = false;
 
+    // Track cumulative points earned during the challenge
+    const currentPointsEarned = challengeData.pointsEarned || 0;
+    const newPointsEarned = currentPointsEarned + pointsForCheckIn;
+
     // Prepare update data
     const updateData = {
       progress: newProgress,
       lastCheckInDate: today,
       lastProgressDate: today,
+      pointsEarned: newPointsEarned, // Accumulate points with each check-in
     };
 
     if (isNowCompleted) {
       updateData.isCompleted = true;
       updateData.completedAt = new Date();
-      updateData.pointsEarned = challengeData.pointsAwarded;
-      updateData.badgeEarned = challengeData.badgeAwarded;
-      totalPointsAwarded += challengeData.pointsAwarded;
+      // Add completion bonus to points earned
+      const completionBonus = challengeData.pointsAwarded || 0;
+      updateData.pointsEarned = newPointsEarned + completionBonus;
+      updateData.badgeEarned = challengeData.badgeAwarded || null;
+      totalPointsAwarded += completionBonus;
       challengeCompleted = true;
     }
 
@@ -1584,6 +1591,8 @@ export const checkInChallenge = async (req, res) => {
           target: targetProgress,
           percentage: progressPercentage,
           daysCompleted: newProgress,
+          pointsEarned: updateData.pointsEarned, // Current points earned in this challenge
+          pointsAwarded: challengeData.pointsAwarded || 0, // Total points possible (completion bonus)
         },
         challengeCompleted,
         gamification: {
@@ -1594,7 +1603,7 @@ export const checkInChallenge = async (req, res) => {
             : "Daily challenge check-in",
           level: gamificationUpdate.level,
           streakDays: gamificationUpdate.streakDays,
-          badgeEarned: challengeCompleted ? challengeData.badgeAwarded : null,
+          badgeEarned: challengeCompleted ? (challengeData.badgeAwarded || null) : null,
         },
       });
     } else {
@@ -1640,6 +1649,8 @@ export const checkInChallenge = async (req, res) => {
           target: targetProgress,
           percentage: progressPercentage,
           daysCompleted: newProgress,
+          pointsEarned: updateData.pointsEarned, // Current points earned in this challenge
+          pointsAwarded: challengeData.pointsAwarded || 0, // Total points possible (completion bonus)
         },
         challengeCompleted,
         gamification: {
@@ -1650,7 +1661,7 @@ export const checkInChallenge = async (req, res) => {
             : "Daily challenge check-in",
           level: 1,
           streakDays: 1,
-          badgeEarned: challengeCompleted ? challengeData.badgeAwarded : null,
+          badgeEarned: challengeCompleted ? challengeData.badgeAwarded || null : null,
         },
       });
     }
