@@ -711,12 +711,15 @@ export const refreshToken = async (req, res, next) => {
     const { refreshAccessToken } = await import("../services/user.service.js");
     const tokens = await refreshAccessToken(refreshToken);
 
-    return sendSuccessResponse(
-      res,
-      200,
-      "Token refreshed successfully!",
-      tokens
-    );
+    // Compatibility: return both flat token fields and `data` wrapper
+    // so older mobile clients (expecting flat) and newer clients (expecting `data`) both work.
+    return res.status(200).json({
+      success: true,
+      message: "Token refreshed successfully!",
+      timestamp: new Date().toISOString(),
+      ...tokens,
+      data: tokens,
+    });
   } catch (error) {
     console.error("Token refresh failed:", error);
 

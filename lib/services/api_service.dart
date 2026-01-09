@@ -59,9 +59,9 @@ class ApiService {
       // Handle token expiry (backup check in case Firebase refresh didn't work)
       if (response.statusCode == 401) {
         print('Token expired, attempting to refresh...');
-        bool refreshed = await TokenManager.refreshAccessToken();
+        final refreshed = await TokenManager.refreshAccessToken();
 
-        if (refreshed) {
+        if (refreshed == true) {
           // Retry the request with new token
           accessToken = await TokenManager.getAccessToken();
           if (accessToken != null) {
@@ -89,11 +89,14 @@ class ApiService {
                 response = await http.get(uri, headers: headers);
             }
           }
-        } else {
+        } else if (refreshed == false) {
           // Refresh failed - DON'T clear tokens here
           // Let AuthProvider handle logout based on definite auth failures
           // This prevents logging out users due to temporary network issues
           print('Token refresh failed, returning 401 response');
+        } else {
+          // Network/temporary error while refreshing
+          print('Token refresh skipped due to network/temporary error');
         }
       }
 

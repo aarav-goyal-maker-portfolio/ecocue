@@ -573,15 +573,30 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🟢 Token refresh response body: ${response.body}');
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
+        final decoded = json.decode(response.body);
+        if (decoded is! Map<String, dynamic>) {
+          print('❌ Refresh response not a JSON object');
+          return null; // Unexpected server response; treat as temporary error
+        }
 
-        if (data['success'] == true) {
-          final newAccessToken = data['accessToken'];
-          final newRefreshToken = data['refreshToken'];
-          final expiresIn = int.parse(data['expiresIn'].toString());
+        if (decoded['success'] == true) {
+          final tokenDataRaw = decoded['data'] ?? decoded;
+          if (tokenDataRaw is! Map<String, dynamic>) {
+            print('❌ Refresh response missing token data');
+            return null;
+          }
+
+          final newAccessToken = tokenDataRaw['accessToken'];
+          final newRefreshToken = tokenDataRaw['refreshToken'];
+          final expiresIn = int.tryParse(tokenDataRaw['expiresIn'].toString()) ?? 3600;
           final newExpiresAt = currentTimestamp + expiresIn;
 
           final existingUserData = await getUserData();
+
+          if (newAccessToken == null || newRefreshToken == null) {
+            print('❌ Refresh response missing access/refresh token');
+            return null;
+          }
 
           await saveTokens(
             accessToken: newAccessToken,
@@ -594,7 +609,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           print('✅ Token refreshed successfully via backend');
           return true;
         } else {
-          print("❌ Backend refresh failed: ${data['message']}");
+          print("❌ Backend refresh failed: ${decoded['message']}");
           return false; // Auth failure - backend rejected the token
         }
       } else if (response.statusCode == 401 || response.statusCode == 403) {
@@ -621,7 +636,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
   }
 
   // Refresh with retry logic - only returns false for definite auth failures
-  static Future<bool> refreshAccessToken() async {
+  static Future<bool?> refreshAccessToken() async {
     const maxRetries = 3;
     const baseDelay = Duration(seconds: 1);
 
@@ -645,7 +660,32 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
     }
 
     print('❌ All token refresh attempts failed due to network issues');
-    return false;
+    return null;
+  }
+
+  static int? _tryGetJwtExp(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length < 2) return null;
+      final payload = parts[1];
+      final normalized = payload.padRight((payload.length + 3) & ~3, '=');
+      final decoded = utf8.decode(base64Url.decode(normalized));
+      final jsonPayload = json.decode(decoded);
+      if (jsonPayload is! Map<String, dynamic>) return null;
+      final exp = jsonPayload['exp'];
+      if (exp is int) return exp;
+      if (exp is num) return exp.toInt();
+      if (exp is String) return int.tryParse(exp);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static int? _minNonNullInt(int? a, int? b) {
+    if (a == null) return b;
+    if (b == null) return a;
+    return a < b ? a : b;
   }
 
   // Get valid access token - returns existing token if refresh fails (for API retry)
@@ -654,26 +694,34 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
     final accessToken = await getAccessToken();
     final expiresAt = await getExpiresAt();
 
+    // Derive expiry from JWT itself (more reliable than stored expiry if it was saved incorrectly).
+    final jwtExp = accessToken != null ? _tryGetJwtExp(accessToken) : null;
+    final effectiveExpiresAt = _minNonNullInt(expiresAt, jwtExp);
+
     // Check if access token is still valid (with 60 second buffer)
     if (accessToken != null &&
-        expiresAt != null &&
-        currentTimestamp < expiresAt - 60) {
+        effectiveExpiresAt != null &&
+        currentTimestamp < effectiveExpiresAt - 60) {
       return accessToken;
     }
 
     // Token expired or missing - try to refresh
     final refreshed = await refreshAccessToken();
-    if (refreshed) {
+    if (refreshed == true) {
       // Refresh succeeded - return new token
       return await getAccessToken();
     }
 
-    // Refresh failed - but still return the existing token if we have one
-    // This lets API calls try with the old token (might work if server is lenient,
-    // or will properly fail with 401 which triggers re-auth)
-    // Returning null here was causing the app to show 0 values
+    // Definite auth failure (invalid/expired refresh token) -> clear session.
+    if (refreshed == false) {
+      print('❌ Refresh token rejected; signing out');
+      await signOut();
+      return null;
+    }
+
+    // Temporary/network failure -> keep existing token (some requests may still succeed).
     if (accessToken != null) {
-      print('⚠️ Refresh failed, returning existing token for API retry');
+      print('⚠️ Refresh failed due to network/temporary error; using existing token');
       return accessToken;
     }
 
