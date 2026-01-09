@@ -9,6 +9,51 @@ class GeminiService {
     this.model = this.genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
   }
 
+  /**
+   * Analyze an image with Gemini AI for verification purposes
+   * @param {string} imageUrl - URL of the image to analyze
+   * @param {string} prompt - The prompt describing what to look for
+   * @returns {string} - The AI's analysis response
+   */
+  async analyzeImage(imageUrl, prompt) {
+    try {
+      // Fetch the image from URL and convert to base64
+      const imageResponse = await fetch(imageUrl);
+      if (!imageResponse.ok) {
+        throw new Error(`Failed to fetch image: ${imageResponse.status}`);
+      }
+
+      const imageBuffer = await imageResponse.arrayBuffer();
+      const base64Image = Buffer.from(imageBuffer).toString("base64");
+
+      // Determine mime type from URL or default to jpeg
+      let mimeType = "image/jpeg";
+      if (imageUrl.includes(".png")) {
+        mimeType = "image/png";
+      } else if (imageUrl.includes(".webp")) {
+        mimeType = "image/webp";
+      } else if (imageUrl.includes(".gif")) {
+        mimeType = "image/gif";
+      }
+
+      // Create the image part for Gemini
+      const imagePart = {
+        inlineData: {
+          data: base64Image,
+          mimeType: mimeType,
+        },
+      };
+
+      // Generate content with the image
+      const result = await this.model.generateContent([prompt, imagePart]);
+      const response = await result.response;
+      return response.text();
+    } catch (error) {
+      console.error("Error analyzing image with Gemini:", error);
+      throw new Error(`Image analysis failed: ${error.message}`);
+    }
+  }
+
   async generatePersonalizedChallenges(
     userProfile,
     recentDailyLogs,

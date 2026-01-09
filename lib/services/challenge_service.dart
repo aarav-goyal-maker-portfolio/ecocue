@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/challenge_models.dart';
 
@@ -303,14 +304,27 @@ class ChallengeService {
       // Add authorization header
       request.headers['Authorization'] = 'Bearer $accessToken';
 
-      // Add photo file
+      // Add photo file with proper content type
       final photoStream = http.ByteStream(photo.openRead());
       final photoLength = await photo.length();
+
+      // Determine MIME type from file extension
+      final extension = photo.path.split('.').last.toLowerCase();
+      final mimeType = switch (extension) {
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'gif' => 'image/gif',
+        'webp' => 'image/webp',
+        'heic' || 'heif' => 'image/heic',
+        _ => 'image/jpeg', // Default to JPEG
+      };
+
       final photoMultipart = http.MultipartFile(
         'photo',
         photoStream,
         photoLength,
-        filename: 'proof_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        filename: 'proof_${DateTime.now().millisecondsSinceEpoch}.$extension',
+        contentType: MediaType.parse(mimeType),
       );
       request.files.add(photoMultipart);
 

@@ -52,8 +52,10 @@
 	<true/>
 	<key>NSAllowsArbitraryLoads</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>EcoCue needs camera access to take photos for challenge verification.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>We need access to your photo library to select profile pictures.</string>
+	<string>EcoCue needs access to your photo library to select photos for challenge verification and profile pictures.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>
