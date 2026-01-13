@@ -10,6 +10,11 @@ import 'package:ecohealth/screens/helper_screens/daily_log_history_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_detail_page.dart';
 import 'package:ecohealth/screens/helper_screens/leaderboard_page.dart';
 import 'package:ecohealth/screens/helper_screens/email_verification_page.dart';
+import 'package:ecohealth/screens/helper_screens/community_discovery_screen.dart';
+import 'package:ecohealth/screens/helper_screens/community_detail_screen.dart';
+import 'package:ecohealth/screens/helper_screens/manage_communities_screen.dart';
+import 'package:ecohealth/screens/helper_screens/create_community_request_screen.dart';
+import 'package:ecohealth/models/community_models.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/screens/helper_screens/help_feedback_page.dart';
 import 'package:ecohealth/screens/helper_screens/no_connection_screen.dart';
@@ -309,6 +314,31 @@ class AppRouter {
               userName: extra['userName'],
             );
           },
+        ),
+
+        // Community routes
+        GoRoute(
+          path: '/community-discovery',
+          builder: (context, state) => const CommunityDiscoveryScreen(),
+        ),
+        GoRoute(
+          path: '/community-detail/:id',
+          builder: (context, state) {
+            final communityId = state.pathParameters['id']!;
+            final community = state.extra as Community?;
+            return CommunityDetailScreen(
+              communityId: communityId,
+              initialCommunity: community,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/manage-communities',
+          builder: (context, state) => const ManageCommunitiesScreen(),
+        ),
+        GoRoute(
+          path: '/create-community-request',
+          builder: (context, state) => const CreateCommunityRequestScreen(),
         ),
       ],
     );

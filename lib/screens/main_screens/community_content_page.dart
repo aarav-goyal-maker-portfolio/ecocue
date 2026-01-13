@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/core/provider/community_provider.dart';
+import 'package:ecohealth/models/community_models.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/animated_post_actions.dart';
@@ -153,6 +155,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Map<String, VideoPlayerController> _videoControllers = {};
   final ScrollController _scrollController = ScrollController();
 
+  // Community selection state (null = global feed)
+  String? _selectedCommunityId;
+
   @override
   void initState() {
     super.initState();
@@ -190,7 +195,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       // Fetch user profile and posts in parallel for faster loading
       final results = await Future.wait([
         ApiService.getUserProfile(),
-        _fetchPosts(),
+        _fetchPosts(communityId: _selectedCommunityId),
       ]);
 
       final freshProfile = results[0] as Map<String, dynamic>?;
@@ -222,7 +227,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
     });
 
     try {
-      final response = await _fetchPosts(lastPostId: lastPostId);
+      final response = await _fetchPosts(
+        lastPostId: lastPostId,
+        communityId: _selectedCommunityId,
+      );
       setState(() {
         posts.addAll(response.posts);
         hasMore = response.hasMore;
@@ -237,7 +245,20 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
   }
 
-  Future<FeedResponse> _fetchPosts({String? lastPostId}) async {
+  void _selectCommunity(String? communityId) {
+    if (_selectedCommunityId == communityId) return;
+
+    setState(() {
+      _selectedCommunityId = communityId;
+      posts = [];
+      lastPostId = null;
+      hasMore = true;
+    });
+
+    _loadPosts();
+  }
+
+  Future<FeedResponse> _fetchPosts({String? lastPostId, String? communityId}) async {
     final accessToken = await TokenManager.getValidAccessToken();
 
     if (accessToken == null) {
@@ -248,6 +269,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
         'https://bckn.bytespheredigital.com/api/feed/posts?limit=$limit';
     if (lastPostId != null) {
       url += '&lastPostId=$lastPostId';
+    }
+    if (communityId != null) {
+      url += '&communityId=$communityId';
     }
 
     final response = await http.get(
@@ -692,15 +716,21 @@ class _CommunityScreenState extends State<CommunityScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          lastPostId = null;
-          await _loadPosts();
-        },
-        child:
-            posts.isEmpty && isLoading
-                ? _buildSkeletonLoading()
-                : ListView.builder(
+      body: Column(
+        children: [
+          // Community selector chips
+          _buildCommunitySelector(),
+          // Posts list
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                lastPostId = null;
+                await _loadPosts();
+              },
+              child:
+                  posts.isEmpty && isLoading
+                      ? _buildSkeletonLoading()
+                      : ListView.builder(
                   controller: _scrollController,
                   itemCount: posts.length + (isLoading ? 1 : 0),
                   itemBuilder: (context, index) {
@@ -724,6 +754,119 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     );
                   },
                 ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommunitySelector() {
+    return Consumer<CommunityProvider>(
+      builder: (context, provider, child) {
+        final myCommunities = provider.myCommunities;
+
+        return Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              // Global feed chip (always first)
+              _buildCommunityChip(
+                label: 'Global',
+                icon: Icons.public,
+                isSelected: _selectedCommunityId == null,
+                onTap: () => _selectCommunity(null),
+              ),
+              const SizedBox(width: 8),
+              // User's communities
+              ...myCommunities.map((community) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _buildCommunityChip(
+                      label: community.name,
+                      icon: community.type.icon,
+                      color: community.type.color,
+                      isSelected: _selectedCommunityId == community.id,
+                      onTap: () => _selectCommunity(community.id),
+                    ),
+                  )),
+              // Discover more chip
+              _buildCommunityChip(
+                label: 'More',
+                icon: Icons.add,
+                isSelected: false,
+                onTap: () => context.push('/community-discovery'),
+                isAdd: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCommunityChip({
+    required String label,
+    required IconData icon,
+    Color? color,
+    required bool isSelected,
+    required VoidCallback onTap,
+    bool isAdd = false,
+  }) {
+    final isDark = context.isDarkMode;
+    final chipColor = color ?? context.startButtonChallengesPage;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? chipColor.withValues(alpha: 0.2)
+              : (isAdd
+                  ? Colors.transparent
+                  : (isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.05))),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? chipColor
+                : (isAdd
+                    ? chipColor.withValues(alpha: 0.5)
+                    : (isDark
+                        ? Colors.white.withValues(alpha: 0.15)
+                        : Colors.black.withValues(alpha: 0.1))),
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected || isAdd
+                  ? chipColor
+                  : context.profileSubtitleText,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected || isAdd
+                    ? (isDark ? Colors.white : chipColor)
+                    : context.profileSubtitleText,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -163,7 +163,7 @@ const uploadMedia = async (file, postId) => {
 // Create a new post
 export const createPost = async (req, res) => {
   try {
-    const { textContent } = req.body;
+    const { textContent, communityId } = req.body;
     const { uid, name, profilePictureUrl } = req.user;
 
     if (!textContent || textContent.length > 500) {
@@ -209,6 +209,7 @@ export const createPost = async (req, res) => {
       commentsCount: 0,
       sharesCount: 0,
       likedBy: [],
+      communityId: communityId || null, // null = global feed
     };
 
     // Only add fields that are not undefined
@@ -735,13 +736,20 @@ export const addComment = async (req, res) => {
 // Get all posts with pagination - OPTIMIZED
 export const getAllPosts = async (req, res) => {
   try {
-    const { limit = 10, lastPostId } = req.query;
+    const { limit = 10, lastPostId, communityId } = req.query;
     const { uid } = req.user;
 
-    let query = db
-      .collection("posts")
-      .orderBy("createdAt", "desc")
-      .limit(parseInt(limit));
+    let query = db.collection("posts");
+
+    // Filter by communityId: null/undefined = global feed, specific id = community feed
+    if (communityId) {
+      query = query.where("communityId", "==", communityId);
+    } else {
+      // Global feed: only posts without a communityId (or null)
+      query = query.where("communityId", "==", null);
+    }
+
+    query = query.orderBy("createdAt", "desc").limit(parseInt(limit));
 
     if (lastPostId) {
       const lastPostDoc = await db.collection("posts").doc(lastPostId).get();

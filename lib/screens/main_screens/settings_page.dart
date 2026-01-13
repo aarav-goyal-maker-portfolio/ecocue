@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:ecohealth/core/provider/challenge_provider.dart';
+import 'package:ecohealth/core/provider/community_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/core/theme/theme_provider.dart';
@@ -403,6 +404,7 @@ class _SettingsPageState extends State<SettingsPage> {
         Provider.of<EcoPointsProvider>(context, listen: false).clear();
         Provider.of<ChallengeProvider>(context, listen: false).clear();
         Provider.of<UserProfileProvider>(context, listen: false).clear();
+        Provider.of<CommunityProvider>(context, listen: false).clear();
         ClimateNewsService.clearCache();
         WeeklySummaryService.clearCache();
         // Clear notification preference from SharedPreferences
@@ -446,6 +448,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Provider.of<EcoPointsProvider>(context, listen: false).clear();
           Provider.of<ChallengeProvider>(context, listen: false).clear();
           Provider.of<UserProfileProvider>(context, listen: false).clear();
+          Provider.of<CommunityProvider>(context, listen: false).clear();
           ClimateNewsService.clearCache();
           WeeklySummaryService.clearCache();
           final prefs = await SharedPreferences.getInstance();
@@ -1058,6 +1061,9 @@ class _SettingsPageState extends State<SettingsPage> {
               SizedBox(height: MediaQuery.of(context).size.height * 0.014),
 
               // Menu Items
+              _buildMenuItem('Manage Communities', () {
+                context.push('/manage-communities');
+              }),
               _buildMenuItem('Reset Progress', () {
                 _resetProgress();
               }),

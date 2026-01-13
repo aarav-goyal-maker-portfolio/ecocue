@@ -922,7 +922,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Calendar grid
+        // Calendar grid with responsive wrapping
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -945,19 +945,34 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                     ),
                   ],
           ),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 1,
-            ),
-            itemCount: entries.length,
-            itemBuilder: (context, index) {
-              final entry = entries[index];
-              return _buildDayCell(context, entry, isDark);
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Calculate box size to fit max 7 per row with spacing
+              const spacing = 10.0;
+              const minBoxSize = 44.0;
+              const maxBoxSize = 56.0;
+
+              // Calculate how many boxes fit per row (max 7)
+              final availableWidth = constraints.maxWidth;
+              var boxesPerRow = ((availableWidth + spacing) / (minBoxSize + spacing)).floor();
+              boxesPerRow = boxesPerRow.clamp(1, 7);
+
+              // Calculate actual box size to fill the row evenly
+              final boxSize = ((availableWidth - (spacing * (boxesPerRow - 1))) / boxesPerRow)
+                  .clamp(minBoxSize, maxBoxSize);
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                alignment: WrapAlignment.center,
+                children: entries.map((entry) {
+                  return SizedBox(
+                    width: boxSize,
+                    height: boxSize,
+                    child: _buildDayCell(context, entry, isDark),
+                  );
+                }).toList(),
+              );
             },
           ),
         ),
@@ -1018,11 +1033,11 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                     : (isDark
                         ? Colors.white.withValues(alpha: isFuture ? 0.03 : 0.08)
                         : Colors.black.withValues(alpha: isFuture ? 0.02 : 0.04)))),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: isToday
             ? Border.all(
                 color: context.startButtonChallengesPage,
-                width: 2,
+                width: 2.5,
               )
             : null,
         boxShadow: isCompleted
@@ -1037,15 +1052,15 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
       ),
       child: Center(
         child: isCompleted
-            ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
+            ? const Icon(Icons.check_rounded, color: Colors.white, size: 22)
             : (isMissed
-                ? Icon(Icons.close_rounded, color: const Color(0xFFF44336), size: 16)
+                ? Icon(Icons.close_rounded, color: const Color(0xFFF44336), size: 20)
                 : Text(
                     '${entry.dayNumber}',
                     style: TextStyle(
                       fontFamily: 'Lexend',
-                      fontSize: 12,
-                      fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: 16,
+                      fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
                       color: isToday
                           ? context.startButtonChallengesPage
                           : (isFuture

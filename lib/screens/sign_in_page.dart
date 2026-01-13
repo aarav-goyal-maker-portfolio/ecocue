@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
@@ -471,6 +472,11 @@ class _SignInPageState extends State<SignInPage>
 
           // Refresh EcoPoints data after login
           ecoPointsProvider.refreshProfile(forceRefresh: true);
+
+          // Refresh UserProfile data after login
+          if (mounted) {
+            context.read<UserProfileProvider>().refreshProfile(forceRefresh: true);
+          }
 
           final userData = data['user'];
           _showSnackBar('Welcome back, ${userData['name']}!');

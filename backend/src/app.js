@@ -21,6 +21,7 @@ import adminRoutes from "./routes/admin.routes.js";
 import climateNewsRoutes from "./routes/climateNews.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import feedbackRoutes from "./routes/feedback.routes.js";
+import communitiesRoutes from "./routes/communities.routes.js";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -47,6 +48,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/news", climateNewsRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/feedback", feedbackRoutes);
+app.use("/api/communities", communitiesRoutes);
 
 // App version check endpoint (for forced updates)
 app.get("/api/app-version", (req, res) => {
