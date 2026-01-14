@@ -58,7 +58,7 @@ app.get("/api/app-version", (req, res) => {
   // Update these values when you need to force users to update
   const minVersions = {
     ios: "3.5.3",
-    android: "3.5.2",
+    android: "3.5.3",
   };
 
   const minVersion = minVersions[platform] || minVersions.android;
