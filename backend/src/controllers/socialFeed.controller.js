@@ -738,27 +738,53 @@ export const getAllPosts = async (req, res) => {
   try {
     const { limit = 10, lastPostId, communityId } = req.query;
     const { uid } = req.user;
+    const pageLimit = parseInt(limit);
 
     let query = db.collection("posts");
+    let snapshot;
 
-    // Filter by communityId: null/undefined = global feed, specific id = community feed
+    // Filter by communityId: specific id = community feed, otherwise = global feed
     if (communityId) {
+      // Community-specific feed - use where clause (requires index)
       query = query.where("communityId", "==", communityId);
-    } else {
-      // Global feed: only posts without a communityId (or null)
-      query = query.where("communityId", "==", null);
-    }
+      query = query.orderBy("createdAt", "desc").limit(pageLimit);
 
-    query = query.orderBy("createdAt", "desc").limit(parseInt(limit));
-
-    if (lastPostId) {
-      const lastPostDoc = await db.collection("posts").doc(lastPostId).get();
-      if (lastPostDoc.exists) {
-        query = query.startAfter(lastPostDoc);
+      if (lastPostId) {
+        const lastPostDoc = await db.collection("posts").doc(lastPostId).get();
+        if (lastPostDoc.exists) {
+          query = query.startAfter(lastPostDoc);
+        }
       }
-    }
 
-    const snapshot = await query.get();
+      snapshot = await query.get();
+    } else {
+      // Global feed: posts without communityId (null or field doesn't exist)
+      // Fetch more than needed, then filter in memory to handle old posts without the field
+      const fetchLimit = pageLimit * 3; // Fetch extra to account for filtering
+      query = query.orderBy("createdAt", "desc");
+
+      if (lastPostId) {
+        const lastPostDoc = await db.collection("posts").doc(lastPostId).get();
+        if (lastPostDoc.exists) {
+          query = query.startAfter(lastPostDoc);
+        }
+      }
+
+      query = query.limit(fetchLimit);
+      const rawSnapshot = await query.get();
+
+      // Filter to only include global posts (no communityId or communityId is null)
+      const globalDocs = rawSnapshot.docs.filter((doc) => {
+        const data = doc.data();
+        return !data.communityId; // includes null, undefined, or missing field
+      });
+
+      // Limit to requested page size
+      snapshot = {
+        docs: globalDocs.slice(0, pageLimit),
+        empty: globalDocs.length === 0,
+      };
+    }
 
     // Collect userIds that need fetching (posts without stored userName)
     const postAuthorUserIds = new Set();
@@ -861,7 +887,7 @@ export const getAllPosts = async (req, res) => {
 
     return res.status(200).json({
       posts,
-      hasMore: snapshot.docs.length === parseInt(limit),
+      hasMore: snapshot.docs.length === pageLimit,
       lastPostId:
         snapshot.docs.length > 0
           ? snapshot.docs[snapshot.docs.length - 1].id
