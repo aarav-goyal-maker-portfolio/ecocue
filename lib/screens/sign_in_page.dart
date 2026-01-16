@@ -428,6 +428,7 @@ class _SignInPageState extends State<SignInPage>
     // Capture providers before async gaps
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final ecoPointsProvider = context.read<EcoPointsProvider>();
+    final userProfileProvider = context.read<UserProfileProvider>();
 
     try {
       String? fcmToken;
@@ -470,13 +471,11 @@ class _SignInPageState extends State<SignInPage>
           if (!mounted) return;
           await authProvider.signIn();
 
-          // Refresh EcoPoints data after login
-          ecoPointsProvider.refreshProfile(forceRefresh: true);
-
-          // Refresh UserProfile data after login
-          if (mounted) {
-            context.read<UserProfileProvider>().refreshProfile(forceRefresh: true);
-          }
+          // Refresh EcoPoints and UserProfile data after login (await both)
+          await Future.wait([
+            ecoPointsProvider.refreshProfile(forceRefresh: true),
+            userProfileProvider.refreshProfile(forceRefresh: true),
+          ]);
 
           final userData = data['user'];
           _showSnackBar('Welcome back, ${userData['name']}!');

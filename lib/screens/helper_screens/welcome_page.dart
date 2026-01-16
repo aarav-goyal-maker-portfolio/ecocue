@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/connectivity_provider.dart';
+import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/app/app_startup.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/notification_service.dart';
@@ -219,9 +220,13 @@ class _WelcomePageState extends State<WelcomePage>
 
       final ecoPointsProvider = context.read<EcoPointsProvider>();
       final challengeProvider = context.read<ChallengeProvider>();
+      final userProfileProvider = context.read<UserProfileProvider>();
 
-      // Load profile first (most important)
-      await ecoPointsProvider.refreshProfile(forceRefresh: true).catchError((_) {});
+      // Load EcoPoints and UserProfile in parallel (most important)
+      await Future.wait([
+        ecoPointsProvider.refreshProfile(forceRefresh: true).catchError((_) {}),
+        userProfileProvider.refreshProfile(forceRefresh: true).catchError((_) {}),
+      ]);
 
       if (!mounted) return;
       _updateLoadingStep('Fetching eco points');

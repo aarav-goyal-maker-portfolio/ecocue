@@ -736,9 +736,20 @@ export const addComment = async (req, res) => {
 // Get all posts with pagination - OPTIMIZED
 export const getAllPosts = async (req, res) => {
   try {
-    const { limit = 10, lastPostId, communityId } = req.query;
+    const { limit = 10, lastPostId, communityId, sort = "newest" } = req.query;
     const { uid } = req.user;
     const pageLimit = parseInt(limit);
+
+    // Determine sort field and direction
+    let sortField = "createdAt";
+    let sortDirection = "desc";
+    if (sort === "oldest") {
+      sortField = "createdAt";
+      sortDirection = "asc";
+    } else if (sort === "trending") {
+      sortField = "likesCount";
+      sortDirection = "desc";
+    }
 
     let query = db.collection("posts");
     let snapshot;
@@ -747,7 +758,7 @@ export const getAllPosts = async (req, res) => {
     if (communityId) {
       // Community-specific feed - use where clause (requires index)
       query = query.where("communityId", "==", communityId);
-      query = query.orderBy("createdAt", "desc").limit(pageLimit);
+      query = query.orderBy(sortField, sortDirection).limit(pageLimit);
 
       if (lastPostId) {
         const lastPostDoc = await db.collection("posts").doc(lastPostId).get();
@@ -761,7 +772,7 @@ export const getAllPosts = async (req, res) => {
       // Global feed: posts without communityId (null or field doesn't exist)
       // Fetch more than needed, then filter in memory to handle old posts without the field
       const fetchLimit = pageLimit * 3; // Fetch extra to account for filtering
-      query = query.orderBy("createdAt", "desc");
+      query = query.orderBy(sortField, sortDirection);
 
       if (lastPostId) {
         const lastPostDoc = await db.collection("posts").doc(lastPostId).get();

@@ -186,7 +186,7 @@ class ContentModerationService {
       }
 
       final response = await http.post(
-        Uri.parse('$_baseUrl/moderation/check'),
+        Uri.parse('$_baseUrl/feed/moderation/check'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',

@@ -3,15 +3,16 @@ import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/core/provider/community_provider.dart';
 import 'package:ecohealth/models/community_models.dart';
+import 'package:ecohealth/models/post_filter_state.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/animated_post_actions.dart';
+import 'package:ecohealth/widgets/community_selector_sheet.dart';
 import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:ecohealth/widgets/report_dialog.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
@@ -158,6 +159,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
   // Community selection state (null = global feed)
   String? _selectedCommunityId;
 
+  // Post sort order
+  PostSortOrder _sortOrder = PostSortOrder.newest;
+
   @override
   void initState() {
     super.initState();
@@ -192,14 +196,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
     });
 
     try {
-      // Fetch user profile and posts in parallel for faster loading
-      final results = await Future.wait([
-        ApiService.getUserProfile(),
-        _fetchPosts(communityId: _selectedCommunityId),
-      ]);
+      // Fetch posts first (critical path)
+      final response = await _fetchPosts(communityId: _selectedCommunityId);
 
-      final freshProfile = results[0] as Map<String, dynamic>?;
-      final response = results[1] as FeedResponse;
+      // Fetch user profile separately (non-critical, don't block on failure)
+      Map<String, dynamic>? freshProfile;
+      try {
+        freshProfile = await ApiService.getUserProfile();
+      } catch (profileError) {
+        // Profile fetch failed, but we can continue with posts
+        debugPrint('Profile fetch failed: $profileError');
+      }
+
+      if (!mounted) return;
 
       setState(() {
         if (freshProfile != null) {
@@ -212,8 +221,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         isLoading = false;
+        lastPostId = null; // Reset to allow retry from beginning
+        hasMore = true; // Allow retry
       });
       _showError('Failed to load posts: $e');
     }
@@ -231,6 +243,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         lastPostId: lastPostId,
         communityId: _selectedCommunityId,
       );
+      if (!mounted) return;
       setState(() {
         posts.addAll(response.posts);
         hasMore = response.hasMore;
@@ -238,8 +251,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         isLoading = false;
+        // Don't reset lastPostId here - keep current position for retry
       });
       _showError('Failed to load more posts: $e');
     }
@@ -248,11 +263,38 @@ class _CommunityScreenState extends State<CommunityScreen> {
   void _selectCommunity(String? communityId) {
     if (_selectedCommunityId == communityId) return;
 
+    // Dispose old video controllers when switching communities
+    for (var controller in _videoControllers.values) {
+      controller.dispose();
+    }
+    _videoControllers.clear();
+
     setState(() {
       _selectedCommunityId = communityId;
       posts = [];
       lastPostId = null;
       hasMore = true;
+      isLoading = false; // Reset loading state to ensure _loadPosts triggers
+    });
+
+    _loadPosts();
+  }
+
+  void _changeSortOrder(PostSortOrder newOrder) {
+    if (_sortOrder == newOrder) return;
+
+    // Dispose old video controllers when changing sort
+    for (var controller in _videoControllers.values) {
+      controller.dispose();
+    }
+    _videoControllers.clear();
+
+    setState(() {
+      _sortOrder = newOrder;
+      posts = [];
+      lastPostId = null;
+      hasMore = true;
+      isLoading = false;
     });
 
     _loadPosts();
@@ -273,6 +315,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
     if (communityId != null) {
       url += '&communityId=$communityId';
     }
+    // Add sort parameter
+    url += '&sort=${_sortOrder.name}';
 
     final response = await http.get(
       Uri.parse(url),
@@ -718,8 +762,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
       ),
       body: Column(
         children: [
-          // Community selector chips
-          _buildCommunitySelector(),
+          // Community selector header (Reddit-style)
+          _buildCommunityHeader(),
+          // Sort filter row
+          _buildSortFilterRow(),
           // Posts list
           Expanded(
             child: RefreshIndicator(
@@ -761,112 +807,144 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildCommunitySelector() {
+  Widget _buildCommunityHeader() {
     return Consumer<CommunityProvider>(
       builder: (context, provider, child) {
-        final myCommunities = provider.myCommunities;
+        // Find selected community name
+        String displayName = 'Global Feed';
+        IconData displayIcon = Icons.public;
+        Color displayColor = context.startButtonChallengesPage;
 
-        return Container(
-          height: 50,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              // Global feed chip (always first)
-              _buildCommunityChip(
-                label: 'Global',
-                icon: Icons.public,
-                isSelected: _selectedCommunityId == null,
-                onTap: () => _selectCommunity(null),
+        if (_selectedCommunityId != null) {
+          final community = provider.myCommunities
+              .where((c) => c.id == _selectedCommunityId)
+              .firstOrNull;
+          if (community != null) {
+            displayName = community.name;
+            displayIcon = community.type.icon;
+            displayColor = community.type.color;
+          }
+        }
+
+        return GestureDetector(
+          onTap: () => CommunitySelectorSheet.show(
+            context: context,
+            selectedCommunityId: _selectedCommunityId,
+            onCommunitySelected: _selectCommunity,
+          ),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: context.isDarkMode
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: context.isDarkMode
+                    ? Colors.white.withValues(alpha: 0.1)
+                    : Colors.black.withValues(alpha: 0.08),
               ),
-              const SizedBox(width: 8),
-              // User's communities
-              ...myCommunities.map((community) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _buildCommunityChip(
-                      label: community.name,
-                      icon: community.type.icon,
-                      color: community.type.color,
-                      isSelected: _selectedCommunityId == community.id,
-                      onTap: () => _selectCommunity(community.id),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: displayColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Icon(displayIcon, color: displayColor, size: 16),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    displayName,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: context.communityPostContent,
                     ),
-                  )),
-              // Discover more chip
-              _buildCommunityChip(
-                label: 'More',
-                icon: Icons.add,
-                isSelected: false,
-                onTap: () => context.push('/community-discovery'),
-                isAdd: true,
-              ),
-            ],
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color: context.profileSubtitleText,
+                  size: 20,
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildCommunityChip({
-    required String label,
-    required IconData icon,
-    Color? color,
-    required bool isSelected,
-    required VoidCallback onTap,
-    bool isAdd = false,
-  }) {
+  Widget _buildSortFilterRow() {
     final isDark = context.isDarkMode;
-    final chipColor = color ?? context.startButtonChallengesPage;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? chipColor.withValues(alpha: 0.2)
-              : (isAdd
-                  ? Colors.transparent
-                  : (isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.05))),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? chipColor
-                : (isAdd
-                    ? chipColor.withValues(alpha: 0.5)
-                    : (isDark
-                        ? Colors.white.withValues(alpha: 0.15)
-                        : Colors.black.withValues(alpha: 0.1))),
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isSelected || isAdd
-                  ? chipColor
-                  : context.profileSubtitleText,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected || isAdd
-                    ? (isDark ? Colors.white : chipColor)
-                    : context.profileSubtitleText,
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: PostSortOrder.values.map((sortOption) {
+          final isSelected = _sortOrder == sortOption;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () => _changeSortOrder(sortOption),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? context.startButtonChallengesPage.withValues(alpha: isDark ? 0.2 : 0.15)
+                      : (isDark
+                          ? Colors.white.withValues(alpha: 0.05)
+                          : Colors.black.withValues(alpha: 0.03)),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? context.startButtonChallengesPage
+                        : (isDark
+                            ? Colors.white.withValues(alpha: 0.1)
+                            : Colors.black.withValues(alpha: 0.08)),
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      sortOption.icon,
+                      size: 14,
+                      color: isSelected
+                          ? context.startButtonChallengesPage
+                          : context.profileSubtitleText,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      sortOption.displayName,
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 12,
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        color: isSelected
+                            ? (isDark ? Colors.white : context.startButtonChallengesPage)
+                            : context.profileSubtitleText,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          );
+        }).toList(),
       ),
     );
   }

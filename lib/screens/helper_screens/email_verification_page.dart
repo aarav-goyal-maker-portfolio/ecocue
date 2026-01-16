@@ -10,6 +10,8 @@ import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/notification_service.dart';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:provider/provider.dart';
 
 class EmailVerificationPage extends StatefulWidget {
@@ -109,6 +111,10 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
   Future<void> _checkVerificationAndContinue() async {
     HapticFeedback.mediumImpact();
 
+    // Capture providers before async gaps
+    final ecoPointsProvider = context.read<EcoPointsProvider>();
+    final userProfileProvider = context.read<UserProfileProvider>();
+
     setState(() {
       _isChecking = true;
       _errorMessage = null;
@@ -152,6 +158,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
 
           if (!mounted) return;
           await Provider.of<AuthProvider>(context, listen: false).signIn();
+
+          // Refresh EcoPoints and UserProfile data after login (await both)
+          await Future.wait([
+            ecoPointsProvider.refreshProfile(forceRefresh: true),
+            userProfileProvider.refreshProfile(forceRefresh: true),
+          ]);
 
           final userData = data['user'];
 
