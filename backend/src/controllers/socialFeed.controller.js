@@ -736,9 +736,15 @@ export const addComment = async (req, res) => {
 // Get all posts with pagination - OPTIMIZED
 export const getAllPosts = async (req, res) => {
   try {
-    const { limit = 10, lastPostId, communityId, sort = "newest" } = req.query;
+    const { limit = 10, lastPostId, communityId, sort = "newest", search } = req.query;
     const { uid } = req.user;
     const pageLimit = parseInt(limit);
+
+    // Prepare search term (lowercase for case-insensitive matching)
+    const searchTerm = search ? search.toLowerCase().trim() : null;
+
+    // When searching, fetch more posts to filter through
+    const fetchLimit = searchTerm ? Math.max(pageLimit * 5, 50) : pageLimit;
 
     // Determine sort field and direction
     let sortField = "createdAt";
@@ -758,7 +764,7 @@ export const getAllPosts = async (req, res) => {
     if (communityId) {
       // Community-specific feed - use where clause (requires index)
       query = query.where("communityId", "==", communityId);
-      query = query.orderBy(sortField, sortDirection).limit(pageLimit);
+      query = query.orderBy(sortField, sortDirection).limit(fetchLimit);
 
       if (lastPostId) {
         const lastPostDoc = await db.collection("posts").doc(lastPostId).get();
@@ -771,7 +777,7 @@ export const getAllPosts = async (req, res) => {
     } else {
       // Global feed: posts without communityId (null or field doesn't exist)
       // Fetch more than needed, then filter in memory to handle old posts without the field
-      const fetchLimit = pageLimit * 3; // Fetch extra to account for filtering
+      const globalFetchLimit = searchTerm ? Math.max(fetchLimit * 3, 150) : fetchLimit * 3;
       query = query.orderBy(sortField, sortDirection);
 
       if (lastPostId) {
@@ -781,7 +787,7 @@ export const getAllPosts = async (req, res) => {
         }
       }
 
-      query = query.limit(fetchLimit);
+      query = query.limit(globalFetchLimit);
       const rawSnapshot = await query.get();
 
       // Filter to only include global posts (no communityId or communityId is null)
@@ -790,9 +796,10 @@ export const getAllPosts = async (req, res) => {
         return !data.communityId; // includes null, undefined, or missing field
       });
 
-      // Limit to requested page size
+      // Limit to requested page size (unless searching, then return more)
+      const sliceLimit = searchTerm ? globalFetchLimit : pageLimit;
       snapshot = {
-        docs: globalDocs.slice(0, pageLimit),
+        docs: globalDocs.slice(0, sliceLimit),
         empty: globalDocs.length === 0,
       };
     }
@@ -896,9 +903,23 @@ export const getAllPosts = async (req, res) => {
       };
     });
 
+    // Apply search filter if search term provided
+    let filteredPosts = posts;
+    if (searchTerm) {
+      filteredPosts = posts.filter((post) => {
+        // Search in text content
+        const textMatch = post.textContent &&
+          post.textContent.toLowerCase().includes(searchTerm);
+        // Search in username
+        const userMatch = post.userName &&
+          post.userName.toLowerCase().includes(searchTerm);
+        return textMatch || userMatch;
+      });
+    }
+
     return res.status(200).json({
-      posts,
-      hasMore: snapshot.docs.length === pageLimit,
+      posts: filteredPosts,
+      hasMore: searchTerm ? false : snapshot.docs.length === pageLimit, // Disable pagination for search results
       lastPostId:
         snapshot.docs.length > 0
           ? snapshot.docs[snapshot.docs.length - 1].id

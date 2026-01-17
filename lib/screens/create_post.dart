@@ -10,7 +10,14 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
 
 class CreatePostScreen extends StatefulWidget {
-  const CreatePostScreen({super.key});
+  final String? communityId;
+  final String? communityName;
+
+  const CreatePostScreen({
+    super.key,
+    this.communityId,
+    this.communityName,
+  });
 
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -148,6 +155,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       final result = await PostService.createPost(
         textContent: content,
         media: null,
+        communityId: widget.communityId,
       );
 
       if (result['success']) {
@@ -199,7 +207,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Your post will be visible to the community.',
+                widget.communityName != null
+                    ? 'Your post will be shared in ${widget.communityName}.'
+                    : 'Your post will be visible to everyone in the Global Feed.',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   color: context.dashboardEcoTipText,
@@ -421,7 +431,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     ),
                               const SizedBox(height: 2),
                               Text(
-                                'Sharing with the community',
+                                widget.communityName != null
+                                    ? 'Posting to ${widget.communityName}'
+                                    : 'Sharing with Global Feed',
                                 style: TextStyle(
                                   fontFamily: 'Lexend',
                                   fontSize: 13,

@@ -178,14 +178,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
   // Post sort order
   PostSortOrder _sortOrder = PostSortOrder.newest;
 
-  // PageController for swipeable feed card
-  late PageController _feedPageController;
-  int _currentFeedPage = 0;
+  // Search state
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
+  String? _searchQuery;
 
   @override
   void initState() {
     super.initState();
-    _feedPageController = PageController(viewportFraction: 0.92);
     _loadPosts();
     _scrollController.addListener(_onScroll);
   }
@@ -193,7 +193,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
-    _feedPageController.dispose();
+    _searchController.dispose();
     // Dispose all video controllers
     for (var controller in _videoControllers.values) {
       controller.dispose();
@@ -219,7 +219,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
     try {
       // Fetch posts first (critical path)
-      final response = await _fetchPosts(communityId: _selectedCommunityId);
+      final response = await _fetchPosts(
+        communityId: _selectedCommunityId,
+        search: _searchQuery,
+      );
 
       // Fetch user profile separately (non-critical, don't block on failure)
       Map<String, dynamic>? freshProfile;
@@ -264,6 +267,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       final response = await _fetchPosts(
         lastPostId: lastPostId,
         communityId: _selectedCommunityId,
+        search: _searchQuery,
       );
       if (!mounted) return;
       setState(() {
@@ -280,6 +284,30 @@ class _CommunityScreenState extends State<CommunityScreen> {
       });
       _showError('Failed to load more posts: $e');
     }
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchQuery = value.isEmpty ? null : value;
+    });
+    // Debounce search - only search if at least 2 characters or empty
+    if (value.isEmpty || value.length >= 2) {
+      // Reset and reload
+      lastPostId = null;
+      _loadPosts();
+    }
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      _isSearching = !_isSearching;
+      if (!_isSearching) {
+        _searchController.clear();
+        _searchQuery = null;
+        lastPostId = null;
+        _loadPosts();
+      }
+    });
   }
 
   void _selectCommunity(String? communityId) {
@@ -322,7 +350,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
     _loadPosts();
   }
 
-  Future<FeedResponse> _fetchPosts({String? lastPostId, String? communityId}) async {
+  Future<FeedResponse> _fetchPosts({
+    String? lastPostId,
+    String? communityId,
+    String? search,
+  }) async {
     final accessToken = await TokenManager.getValidAccessToken();
 
     if (accessToken == null) {
@@ -339,6 +371,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
     // Add sort parameter
     url += '&sort=${_sortOrder.name}';
+    // Add search parameter
+    if (search != null && search.isNotEmpty) {
+      url += '&search=${Uri.encodeComponent(search)}';
+    }
 
     final response = await http.get(
       Uri.parse(url),
@@ -734,591 +770,743 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.dashboardBackground,
-      appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          'EcoCue',
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Clean header with community selector and points
+            _buildCleanHeader(),
+            // Posts list
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  lastPostId = null;
+                  await _loadPosts();
+                },
+                child:
+                    posts.isEmpty && isLoading
+                        ? _buildSkeletonLoading()
+                        : ListView.builder(
+                    controller: _scrollController,
+                    itemCount: posts.length + (isLoading ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == posts.length) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: CircularProgressIndicator(),
+                          ),
+                        );
+                      }
+
+                      final post = posts[index];
+                      return AnimatedPostCard(
+                        index: index,
+                        delay: const Duration(milliseconds: 80),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 24.0),
+                          child: _buildPost(post),
+                        ),
+                      );
+                    },
+                  ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: _buildCreatePostFAB(),
+    );
+  }
+
+  Widget _buildCreatePostFAB() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: FloatingActionButton.extended(
+        onPressed: () async {
+          final ecoPointsProvider = context.read<EcoPointsProvider>();
+          final communityProvider = context.read<CommunityProvider>();
+
+          // Get community name for the selected community
+          String? communityName;
+          if (_selectedCommunityId != null) {
+            final community = communityProvider.myCommunities.firstWhere(
+              (c) => c.id == _selectedCommunityId,
+              orElse: () => communityProvider.myCommunities.first,
+            );
+            communityName = community.name;
+          }
+
+          final result = await context.push<Map<String, dynamic>>(
+            '/create-post',
+            extra: {
+              'communityId': _selectedCommunityId,
+              'communityName': communityName,
+            },
+          );
+          // If a post was created, refresh and trigger animation
+          if (result != null && result['created'] == true) {
+            // Trigger animation with gamification data after returning
+            if (result['gamification'] != null && mounted) {
+              ecoPointsProvider.updateFromApiResponse({
+                'gamification': result['gamification'],
+              });
+            }
+
+            lastPostId = null;
+            await _loadPosts();
+            // Scroll to top to show the new post
+            if (_scrollController.hasClients) {
+              _scrollController.animateTo(
+                0,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+              );
+            }
+          }
+        },
+        backgroundColor: context.startButtonChallengesPage,
+        foregroundColor: Colors.white,
+        elevation: 4,
+        highlightElevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        icon: const Icon(Icons.add, size: 22),
+        label: const Text(
+          'Post',
           style: TextStyle(
             fontFamily: 'Lexend',
-            color: context.communityPostContent,
-            fontSize: 20,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
         ),
-        actions: [
-          // EcoPoints widget with animations
-          const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: AnimatedEcoPointsWidget(showFloatingPoints: true),
-          ),
-          IconButton(
-            icon: Icon(Icons.add, color: context.communityPostContent),
-            onPressed: () async {
-              final ecoPointsProvider = context.read<EcoPointsProvider>();
-              final result = await context.push<Map<String, dynamic>>('/create-post');
-              // If a post was created, refresh and trigger animation
-              if (result != null && result['created'] == true) {
-                // Trigger animation with gamification data after returning
-                if (result['gamification'] != null && mounted) {
-                  ecoPointsProvider.updateFromApiResponse({
-                    'gamification': result['gamification'],
-                  });
-                }
-
-                lastPostId = null;
-                await _loadPosts();
-                // Scroll to top to show the new post
-                if (_scrollController.hasClients) {
-                  _scrollController.animateTo(
-                    0,
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOut,
-                  );
-                }
-              }
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Swipeable feed card with community info, sort dropdown, and page indicators
-          _buildFeedCard(),
-          // Posts list
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                lastPostId = null;
-                await _loadPosts();
-              },
-              child:
-                  posts.isEmpty && isLoading
-                      ? _buildSkeletonLoading()
-                      : ListView.builder(
-                  controller: _scrollController,
-                  itemCount: posts.length + (isLoading ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (index == posts.length) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(16.0),
-                          child: CircularProgressIndicator(),
-                        ),
-                      );
-                    }
-
-                    final post = posts[index];
-                    return AnimatedPostCard(
-                      index: index,
-                      delay: const Duration(milliseconds: 80),
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 24.0),
-                        child: _buildPost(post),
-                      ),
-                    );
-                  },
-                ),
-            ),
-          ),
-        ],
       ),
     );
   }
 
-  Widget _buildFeedCard() {
+  Widget _buildCleanHeader() {
     return Consumer<CommunityProvider>(
       builder: (context, provider, child) {
-        // Build list of feed options: Global + user's communities
-        final feedOptions = <_FeedOption>[
-          _FeedOption(
+        // Get current community info
+        _FeedOption currentOption;
+        if (_selectedCommunityId == null) {
+          currentOption = _FeedOption(
             id: null,
             name: 'Global Feed',
             subtitle: 'Posts from everyone',
             icon: Icons.public,
             color: context.startButtonChallengesPage,
-          ),
-          ...provider.myCommunities.map((c) => _FeedOption(
-                id: c.id,
-                name: c.name,
-                subtitle: '${c.memberCount} members',
-                icon: c.type.icon,
-                color: c.type.color,
-              )),
-        ];
+          );
+        } else {
+          final community = provider.myCommunities.firstWhere(
+            (c) => c.id == _selectedCommunityId,
+            orElse: () => provider.myCommunities.first,
+          );
+          currentOption = _FeedOption(
+            id: community.id,
+            name: community.name,
+            subtitle: '${community.memberCount} members',
+            icon: community.type.icon,
+            color: community.type.color,
+          );
+        }
 
-        // Find current page index based on selected community
-        final currentIndex = feedOptions.indexWhere(
-          (f) => f.id == _selectedCommunityId,
-        );
-        final safeIndex = currentIndex >= 0 ? currentIndex : 0;
+        final isDark = context.isDarkMode;
 
-        // Sync page controller if needed (e.g., after external selection)
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_feedPageController.hasClients &&
-              _feedPageController.page?.round() != safeIndex) {
-            _feedPageController.animateToPage(
-              safeIndex,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-            );
-          }
-        });
-
-        return Column(
-          children: [
-            // Swipeable feed cards
-            SizedBox(
-              height: 100,
-              child: PageView.builder(
-                controller: _feedPageController,
-                itemCount: feedOptions.length,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentFeedPage = index;
-                  });
-                  // Select the community when swiping
-                  final newCommunityId = feedOptions[index].id;
-                  if (newCommunityId != _selectedCommunityId) {
-                    _selectCommunity(newCommunityId);
-                  }
-                },
-                itemBuilder: (context, index) {
-                  final option = feedOptions[index];
-                  final isSelected = index == safeIndex;
-                  return _buildSingleFeedCard(
-                    option: option,
-                    isSelected: isSelected,
-                    onTap: () => _showCommunityChooser(feedOptions),
-                    totalCount: feedOptions.length,
-                  );
-                },
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: context.dashboardBackground,
+            border: Border(
+              bottom: BorderSide(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.06),
+                width: 1,
               ),
             ),
-            // Page indicators (dots)
-            const SizedBox(height: 8),
-            _buildPageIndicators(feedOptions.length, safeIndex),
-          ],
+          ),
+          child: _isSearching
+              ? _buildSearchHeader(isDark)
+              : Row(
+                  children: [
+                    // Tappable community selector - expanded hitbox
+                    Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => _showUnifiedCommunityChooser(provider),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                // Community icon
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: currentOption.color.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    currentOption.icon,
+                                    color: currentOption.color,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                // Community name and sort indicator
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              currentOption.name,
+                                              style: TextStyle(
+                                                fontFamily: 'Lexend',
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.w600,
+                                                color: context.communityPostContent,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            Icons.keyboard_arrow_down,
+                                            size: 20,
+                                            color: context.profileSubtitleText,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            _sortOrder.icon,
+                                            size: 12,
+                                            color: context.profileSubtitleText,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            _sortOrder.displayName,
+                                            style: TextStyle(
+                                              fontFamily: 'Lexend',
+                                              fontSize: 12,
+                                              color: context.profileSubtitleText,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Search button
+                    IconButton(
+                      onPressed: _toggleSearch,
+                      icon: Icon(
+                        Icons.search,
+                        color: context.profileSubtitleText,
+                      ),
+                      padding: const EdgeInsets.all(8),
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                    ),
+                    // EcoPoints widget
+                    const Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: AnimatedEcoPointsWidget(showFloatingPoints: true),
+                    ),
+                  ],
+                ),
         );
       },
     );
   }
 
-  Widget _buildSingleFeedCard({
-    required _FeedOption option,
-    required bool isSelected,
-    required VoidCallback onTap,
-    required int totalCount,
-  }) {
-    final isDark = context.isDarkMode;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              option.color.withValues(alpha: isDark ? 0.3 : 0.18),
-              option.color.withValues(alpha: isDark ? 0.12 : 0.06),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: option.color.withValues(alpha: isSelected ? 0.5 : 0.25),
-            width: isSelected ? 2 : 1,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: option.color.withValues(alpha: 0.2),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            // Large icon with animation
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: option.color.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: option.color.withValues(alpha: 0.5),
-                  width: 2,
-                ),
+  Widget _buildSearchHeader(bool isDark) {
+    return Row(
+      children: [
+        // Search input
+        Expanded(
+          child: Container(
+            height: 44,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E3322) : const Color(0xFFF5F5F5),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isDark ? const Color(0xFF3A5A40) : const Color(0xFFE0E0E0),
+                width: 1.5,
               ),
-              child: Icon(option.icon, color: option.color, size: 24),
             ),
-            const SizedBox(width: 14),
-            // Name and subtitle
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
+            child: Center(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    option.name,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: context.communityPostContent,
+                  Padding(
+                    padding: const EdgeInsets.only(left: 14),
+                    child: Icon(
+                      Icons.search,
+                      size: 20,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.6)
+                          : Colors.grey[600],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Text(
-                        option.subtitle,
-                        style: TextStyle(
-                          fontFamily: 'Lexend',
-                          fontSize: 12,
-                          color: context.profileSubtitleText,
+                  Expanded(
+                    child: Theme(
+                      data: Theme.of(context).copyWith(
+                        inputDecorationTheme: const InputDecorationTheme(
+                          filled: false,
+                          fillColor: Colors.transparent,
                         ),
                       ),
-                      if (totalCount > 1) ...[
-                        const SizedBox(width: 8),
-                        // Swipe hint
-                        Icon(
-                          Icons.swipe,
-                          size: 14,
-                          color: context.profileSubtitleText.withValues(alpha: 0.6),
+                      child: TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        cursorColor: isDark ? Colors.white : Colors.black,
+                        textAlignVertical: TextAlignVertical.center,
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 15,
+                          color: isDark ? Colors.white : Colors.black,
                         ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Swipe',
-                          style: TextStyle(
+                        decoration: InputDecoration(
+                          hintText: 'Search posts and users...',
+                          hintStyle: TextStyle(
                             fontFamily: 'Lexend',
-                            fontSize: 10,
-                            color: context.profileSubtitleText.withValues(alpha: 0.6),
+                            fontSize: 15,
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.4)
+                                : Colors.grey[500],
+                          ),
+                          filled: false,
+                          fillColor: Colors.transparent,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
                           ),
                         ),
-                      ],
-                    ],
+                        onChanged: _onSearchChanged,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            // Sort dropdown
-            _buildSortDropdown(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPageIndicators(int count, int currentIndex) {
-    if (count <= 1) return const SizedBox.shrink();
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (index) {
-        final isActive = index == currentIndex;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: isActive ? 20 : 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: isActive
-                ? context.startButtonChallengesPage
-                : context.profileSubtitleText.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(3),
           ),
-        );
-      }),
+        ),
+        const SizedBox(width: 8),
+        // Close search button
+        IconButton(
+          onPressed: _toggleSearch,
+          icon: Icon(
+            Icons.close,
+            color: context.profileSubtitleText,
+          ),
+          padding: const EdgeInsets.all(8),
+          constraints: const BoxConstraints(
+            minWidth: 40,
+            minHeight: 40,
+          ),
+        ),
+      ],
     );
   }
 
-  void _showCommunityChooser(List<_FeedOption> options) {
+  void _showUnifiedCommunityChooser(CommunityProvider provider) {
     final isDark = context.isDarkMode;
+
+    // Build list of feed options: Global + user's communities
+    final feedOptions = <_FeedOption>[
+      _FeedOption(
+        id: null,
+        name: 'Global Feed',
+        subtitle: 'Posts from everyone',
+        icon: Icons.public,
+        color: context.startButtonChallengesPage,
+      ),
+      ...provider.myCommunities.map((c) => _FeedOption(
+            id: c.id,
+            name: c.name,
+            subtitle: '${c.memberCount} members',
+            icon: c.type.icon,
+            color: c.type.color,
+          )),
+    ];
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (ctx) => Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.6,
-        ),
-        decoration: BoxDecoration(
-          color: context.dashboardBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle bar
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
-              decoration: BoxDecoration(
-                color: context.profileSubtitleText.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.75,
+          ),
+          decoration: BoxDecoration(
+            color: context.dashboardBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle bar
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                decoration: BoxDecoration(
+                  color: context.profileSubtitleText.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Row(
-                children: [
-                  Text(
-                    'Choose Feed',
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: context.communityPostContent,
-                    ),
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Text(
+                  'Feed',
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: context.communityPostContent,
                   ),
-                  const Spacer(),
-                  // Discover more button
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      context.push('/community-discovery');
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.startButtonChallengesPage
-                            .withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.explore,
-                            size: 16,
-                            color: context.startButtonChallengesPage,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Discover',
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: context.startButtonChallengesPage,
-                            ),
-                          ),
-                        ],
+                ),
+              ),
+              // Sort options section
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sort by',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: context.profileSubtitleText,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            Divider(
-              height: 1,
-              color: context.profileSubtitleText.withValues(alpha: 0.15),
-            ),
-            // Community list
-            Flexible(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                shrinkWrap: true,
-                itemCount: options.length,
-                itemBuilder: (context, index) {
-                  final option = options[index];
-                  final isSelected = option.id == _selectedCommunityId;
-
-                  return Material(
-                    color: isSelected
-                        ? option.color.withValues(alpha: isDark ? 0.15 : 0.1)
-                        : Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        if (option.id != _selectedCommunityId) {
-                          // Animate to the selected page
-                          final pageIndex = options.indexWhere(
-                            (o) => o.id == option.id,
-                          );
-                          _feedPageController.animateToPage(
-                            pageIndex,
-                            duration: const Duration(milliseconds: 400),
-                            curve: Curves.easeOutCubic,
-                          );
-                        }
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        child: Row(
-                          children: [
-                            // Icon
-                            Container(
-                              width: 44,
-                              height: 44,
+                    const SizedBox(height: 8),
+                    Row(
+                      children: PostSortOrder.values.map((sortOption) {
+                        final isSelected = _sortOrder == sortOption;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: GestureDetector(
+                            onTap: () {
+                              setModalState(() {});
+                              _changeSortOrder(sortOption);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
-                                color: option.color.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
+                                color: isSelected
+                                    ? context.startButtonChallengesPage
+                                        .withValues(alpha: 0.15)
+                                    : isDark
+                                        ? Colors.white.withValues(alpha: 0.05)
+                                        : Colors.black.withValues(alpha: 0.03),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? context.startButtonChallengesPage
+                                          .withValues(alpha: 0.5)
+                                      : isDark
+                                          ? Colors.white.withValues(alpha: 0.1)
+                                          : Colors.black.withValues(alpha: 0.08),
+                                ),
                               ),
-                              child: Icon(
-                                option.icon,
-                                color: option.color,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            // Text
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  Icon(
+                                    sortOption.icon,
+                                    size: 14,
+                                    color: isSelected
+                                        ? context.startButtonChallengesPage
+                                        : context.profileSubtitleText,
+                                  ),
+                                  const SizedBox(width: 6),
                                   Text(
-                                    option.name,
+                                    sortOption.displayName,
                                     style: TextStyle(
                                       fontFamily: 'Lexend',
-                                      fontSize: 15,
+                                      fontSize: 13,
                                       fontWeight: isSelected
                                           ? FontWeight.w600
                                           : FontWeight.w500,
-                                      color: context.communityPostContent,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    option.subtitle,
-                                    style: TextStyle(
-                                      fontFamily: 'Lexend',
-                                      fontSize: 12,
-                                      color: context.profileSubtitleText,
+                                      color: isSelected
+                                          ? context.startButtonChallengesPage
+                                          : context.profileSubtitleText,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            // Check mark
-                            if (isSelected)
-                              Icon(
-                                Icons.check_circle,
-                                color: option.color,
-                                size: 22,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(
+                height: 1,
+                color: context.profileSubtitleText.withValues(alpha: 0.15),
+              ),
+              // Community list
+              Flexible(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  shrinkWrap: true,
+                  itemCount: feedOptions.length,
+                  itemBuilder: (context, index) {
+                    final option = feedOptions[index];
+                    final isSelected = option.id == _selectedCommunityId;
+
+                    return Material(
+                      color: isSelected
+                          ? option.color.withValues(alpha: isDark ? 0.15 : 0.1)
+                          : Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          if (option.id != _selectedCommunityId) {
+                            _selectCommunity(option.id);
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              // Icon
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: option.color.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  option.icon,
+                                  color: option.color,
+                                  size: 22,
+                                ),
                               ),
-                          ],
+                              const SizedBox(width: 14),
+                              // Text
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      option.name,
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 15,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: context.communityPostContent,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      option.subtitle,
+                                      style: TextStyle(
+                                        fontFamily: 'Lexend',
+                                        fontSize: 12,
+                                        color: context.profileSubtitleText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Check mark
+                              if (isSelected)
+                                Icon(
+                                  Icons.check_circle,
+                                  color: option.color,
+                                  size: 22,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
+                    );
+                  },
+                ),
+              ),
+              // Discover communities button
+              Divider(
+                height: 1,
+                color: context.profileSubtitleText.withValues(alpha: 0.15),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push('/community-discovery');
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
                     ),
-                  );
-                },
-              ),
-            ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSortDropdown() {
-    final isDark = context.isDarkMode;
-
-    return PopupMenuButton<PostSortOrder>(
-      initialValue: _sortOrder,
-      onSelected: _changeSortOrder,
-      offset: const Offset(0, 40),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      color: context.dashboardBackground,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.1)
-              : Colors.black.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.15)
-                : Colors.black.withValues(alpha: 0.1),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _sortOrder.icon,
-              size: 14,
-              color: context.profileSubtitleText,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              _sortOrder.displayName,
-              style: TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: context.profileSubtitleText,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Icon(
-              Icons.arrow_drop_down,
-              size: 16,
-              color: context.profileSubtitleText,
-            ),
-          ],
-        ),
-      ),
-      itemBuilder: (context) => PostSortOrder.values.map((option) {
-        final isSelected = option == _sortOrder;
-        return PopupMenuItem<PostSortOrder>(
-          value: option,
-          child: Row(
-            children: [
-              Icon(
-                option.icon,
-                size: 18,
-                color: isSelected
-                    ? context.startButtonChallengesPage
-                    : context.profileSubtitleText,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                option.displayName,
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  fontSize: 14,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected
-                      ? context.startButtonChallengesPage
-                      : context.communityPostContent,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: context.startButtonChallengesPage.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.explore,
+                            color: context.startButtonChallengesPage,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Discover Communities',
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.startButtonChallengesPage,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Find and join new communities',
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 12,
+                                  color: context.profileSubtitleText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 20,
+                          color: context.startButtonChallengesPage,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              if (isSelected) ...[
-                const Spacer(),
-                Icon(
-                  Icons.check,
-                  size: 18,
-                  color: context.startButtonChallengesPage,
+              // Request new community section
+              Divider(
+                height: 1,
+                color: context.profileSubtitleText.withValues(alpha: 0.15),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push('/create-community-request');
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.black.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.add_rounded,
+                            color: context.profileSubtitleText,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Request a Community',
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: context.communityPostContent,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Suggest a new topic',
+                                style: TextStyle(
+                                  fontFamily: 'Lexend',
+                                  fontSize: 12,
+                                  color: context.profileSubtitleText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 20,
+                          color: context.profileSubtitleText,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
+              ),
+              SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
             ],
           ),
-        );
-      }).toList(),
+        ),
+      ),
     );
   }
 

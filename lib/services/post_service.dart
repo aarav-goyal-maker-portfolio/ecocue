@@ -13,6 +13,7 @@ class PostService {
   static Future<Map<String, dynamic>> createPost({
     required String textContent,
     File? media, // Changed from 'image' to 'media' to handle both
+    String? communityId, // Optional community ID - null means global feed
   }) async {
     try {
       // Get valid access token
@@ -26,12 +27,17 @@ class PostService {
 
       final uri = Uri.parse('$baseUrl/api/feed/create');
       final request = http.MultipartRequest('POST', uri);
-      
+
       // Add headers
       request.headers['Authorization'] = 'Bearer $accessToken';
-      
+
       // Add text content
       request.fields['textContent'] = textContent;
+
+      // Add communityId if provided (for community-specific posts)
+      if (communityId != null && communityId.isNotEmpty) {
+        request.fields['communityId'] = communityId;
+      }
       
       // Add media if provided
       if (media != null) {

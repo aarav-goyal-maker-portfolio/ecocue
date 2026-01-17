@@ -260,7 +260,15 @@ class AppRouter {
         ),
         GoRoute(
           path: '/create-post',
-          builder: (context, state) => const CreatePostScreen(),
+          builder: (context, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            final communityId = extra?['communityId'] as String?;
+            final communityName = extra?['communityName'] as String?;
+            return CreatePostScreen(
+              communityId: communityId,
+              communityName: communityName,
+            );
+          },
         ),
         GoRoute(
           path: '/help-feedback',

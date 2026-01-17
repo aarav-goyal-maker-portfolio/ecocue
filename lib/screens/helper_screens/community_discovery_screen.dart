@@ -38,9 +38,28 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
   }
 
   void _onTabChanged() {
-    if (!_tabController.indexIsChanging) {
+    // Called for both animation and direct tap
+    setState(() {
+      switch (_tabController.index) {
+        case 0:
+          _selectedType = null;
+          break;
+        case 1:
+          _selectedType = CommunityType.interest;
+          break;
+        case 2:
+          _selectedType = CommunityType.location;
+          break;
+      }
+    });
+    _loadCommunities();
+  }
+
+  void _onTabTapped(int index) {
+    // Handle direct tap on tabs - this ensures immediate response
+    if (_tabController.index != index) {
       setState(() {
-        switch (_tabController.index) {
+        switch (index) {
           case 0:
             _selectedType = null;
             break;
@@ -226,22 +245,72 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
           onPressed: () => context.pop(),
         ),
         title: _isSearching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                style: TextStyle(
-                  fontFamily: 'Lexend',
-                  color: primaryTextColor,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Search communities...',
-                  hintStyle: TextStyle(
-                    fontFamily: 'Lexend',
-                    color: context.profileSubtitleText,
+            ? Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E3322) : const Color(0xFFF5F5F5),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF3A5A40) : const Color(0xFFE0E0E0),
+                    width: 1.5,
                   ),
-                  border: InputBorder.none,
                 ),
-                onChanged: _onSearchChanged,
+                child: Center(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 14),
+                        child: Icon(
+                          Icons.search,
+                          size: 20,
+                          color: isDark ? Colors.white.withValues(alpha: 0.6) : Colors.grey[600],
+                        ),
+                      ),
+                      Expanded(
+                        child: Theme(
+                          data: Theme.of(context).copyWith(
+                            inputDecorationTheme: const InputDecorationTheme(
+                              filled: false,
+                              fillColor: Colors.transparent,
+                            ),
+                          ),
+                          child: TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            cursorColor: primaryTextColor,
+                            textAlignVertical: TextAlignVertical.center,
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 15,
+                              color: primaryTextColor,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Search communities...',
+                              hintStyle: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 15,
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.4)
+                                    : Colors.grey[500],
+                              ),
+                              filled: false,
+                              fillColor: Colors.transparent,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                            onChanged: _onSearchChanged,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               )
             : Text(
                 'Discover Communities',
@@ -270,6 +339,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
+          onTap: _onTabTapped,
           labelColor: context.startButtonChallengesPage,
           unselectedLabelColor: context.profileSubtitleText,
           indicatorColor: context.startButtonChallengesPage,
