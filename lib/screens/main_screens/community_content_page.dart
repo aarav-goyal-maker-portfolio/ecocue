@@ -7,7 +7,6 @@ import 'package:ecohealth/models/post_filter_state.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/widgets/animated_post_actions.dart';
-import 'package:ecohealth/widgets/community_selector_sheet.dart';
 import 'package:ecohealth/widgets/points_widget.dart';
 import 'package:ecohealth/widgets/report_dialog.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
@@ -138,6 +137,23 @@ class FeedResponse {
   }
 }
 
+// Feed option for the swipeable card
+class _FeedOption {
+  final String? id;
+  final String name;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  _FeedOption({
+    required this.id,
+    required this.name,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+}
+
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
 
@@ -162,9 +178,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
   // Post sort order
   PostSortOrder _sortOrder = PostSortOrder.newest;
 
+  // PageController for swipeable feed card
+  late PageController _feedPageController;
+  int _currentFeedPage = 0;
+
   @override
   void initState() {
     super.initState();
+    _feedPageController = PageController(viewportFraction: 0.92);
     _loadPosts();
     _scrollController.addListener(_onScroll);
   }
@@ -172,6 +193,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _feedPageController.dispose();
     // Dispose all video controllers
     for (var controller in _videoControllers.values) {
       controller.dispose();
@@ -762,10 +784,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
       ),
       body: Column(
         children: [
-          // Community selector header (Reddit-style)
-          _buildCommunityHeader(),
-          // Sort filter row
-          _buildSortFilterRow(),
+          // Swipeable feed card with community info, sort dropdown, and page indicators
+          _buildFeedCard(),
           // Posts list
           Expanded(
             child: RefreshIndicator(
@@ -807,145 +827,498 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
-  Widget _buildCommunityHeader() {
+  Widget _buildFeedCard() {
     return Consumer<CommunityProvider>(
       builder: (context, provider, child) {
-        // Find selected community name
-        String displayName = 'Global Feed';
-        IconData displayIcon = Icons.public;
-        Color displayColor = context.startButtonChallengesPage;
-
-        if (_selectedCommunityId != null) {
-          final community = provider.myCommunities
-              .where((c) => c.id == _selectedCommunityId)
-              .firstOrNull;
-          if (community != null) {
-            displayName = community.name;
-            displayIcon = community.type.icon;
-            displayColor = community.type.color;
-          }
-        }
-
-        return GestureDetector(
-          onTap: () => CommunitySelectorSheet.show(
-            context: context,
-            selectedCommunityId: _selectedCommunityId,
-            onCommunitySelected: _selectCommunity,
+        // Build list of feed options: Global + user's communities
+        final feedOptions = <_FeedOption>[
+          _FeedOption(
+            id: null,
+            name: 'Global Feed',
+            subtitle: 'Posts from everyone',
+            icon: Icons.public,
+            color: context.startButtonChallengesPage,
           ),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: context.isDarkMode
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: context.isDarkMode
-                    ? Colors.white.withValues(alpha: 0.1)
-                    : Colors.black.withValues(alpha: 0.08),
+          ...provider.myCommunities.map((c) => _FeedOption(
+                id: c.id,
+                name: c.name,
+                subtitle: '${c.memberCount} members',
+                icon: c.type.icon,
+                color: c.type.color,
+              )),
+        ];
+
+        // Find current page index based on selected community
+        final currentIndex = feedOptions.indexWhere(
+          (f) => f.id == _selectedCommunityId,
+        );
+        final safeIndex = currentIndex >= 0 ? currentIndex : 0;
+
+        // Sync page controller if needed (e.g., after external selection)
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_feedPageController.hasClients &&
+              _feedPageController.page?.round() != safeIndex) {
+            _feedPageController.animateToPage(
+              safeIndex,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+            );
+          }
+        });
+
+        return Column(
+          children: [
+            // Swipeable feed cards
+            SizedBox(
+              height: 100,
+              child: PageView.builder(
+                controller: _feedPageController,
+                itemCount: feedOptions.length,
+                onPageChanged: (index) {
+                  setState(() {
+                    _currentFeedPage = index;
+                  });
+                  // Select the community when swiping
+                  final newCommunityId = feedOptions[index].id;
+                  if (newCommunityId != _selectedCommunityId) {
+                    _selectCommunity(newCommunityId);
+                  }
+                },
+                itemBuilder: (context, index) {
+                  final option = feedOptions[index];
+                  final isSelected = index == safeIndex;
+                  return _buildSingleFeedCard(
+                    option: option,
+                    isSelected: isSelected,
+                    onTap: () => _showCommunityChooser(feedOptions),
+                    totalCount: feedOptions.length,
+                  );
+                },
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: displayColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(displayIcon, color: displayColor, size: 16),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    displayName,
-                    style: TextStyle(
-                      fontFamily: 'Lexend',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: context.communityPostContent,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.keyboard_arrow_down,
-                  color: context.profileSubtitleText,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
+            // Page indicators (dots)
+            const SizedBox(height: 8),
+            _buildPageIndicators(feedOptions.length, safeIndex),
+          ],
         );
       },
     );
   }
 
-  Widget _buildSortFilterRow() {
+  Widget _buildSingleFeedCard({
+    required _FeedOption option,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required int totalCount,
+  }) {
     final isDark = context.isDarkMode;
 
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: PostSortOrder.values.map((sortOption) {
-          final isSelected = _sortOrder == sortOption;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
-              onTap: () => _changeSortOrder(sortOption),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? context.startButtonChallengesPage.withValues(alpha: isDark ? 0.2 : 0.15)
-                      : (isDark
-                          ? Colors.white.withValues(alpha: 0.05)
-                          : Colors.black.withValues(alpha: 0.03)),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected
-                        ? context.startButtonChallengesPage
-                        : (isDark
-                            ? Colors.white.withValues(alpha: 0.1)
-                            : Colors.black.withValues(alpha: 0.08)),
-                    width: isSelected ? 1.5 : 1,
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              option.color.withValues(alpha: isDark ? 0.3 : 0.18),
+              option.color.withValues(alpha: isDark ? 0.12 : 0.06),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: option.color.withValues(alpha: isSelected ? 0.5 : 0.25),
+            width: isSelected ? 2 : 1,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: option.color.withValues(alpha: 0.2),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      sortOption.icon,
-                      size: 14,
-                      color: isSelected
-                          ? context.startButtonChallengesPage
-                          : context.profileSubtitleText,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      sortOption.displayName,
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                        color: isSelected
-                            ? (isDark ? Colors.white : context.startButtonChallengesPage)
-                            : context.profileSubtitleText,
-                      ),
-                    ),
-                  ],
+                ]
+              : null,
+        ),
+        child: Row(
+          children: [
+            // Large icon with animation
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: option.color.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: option.color.withValues(alpha: 0.5),
+                  width: 2,
                 ),
               ),
+              child: Icon(option.icon, color: option.color, size: 24),
             ),
-          );
-        }).toList(),
+            const SizedBox(width: 14),
+            // Name and subtitle
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    option.name,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: context.communityPostContent,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Text(
+                        option.subtitle,
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 12,
+                          color: context.profileSubtitleText,
+                        ),
+                      ),
+                      if (totalCount > 1) ...[
+                        const SizedBox(width: 8),
+                        // Swipe hint
+                        Icon(
+                          Icons.swipe,
+                          size: 14,
+                          color: context.profileSubtitleText.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Swipe',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 10,
+                            color: context.profileSubtitleText.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // Sort dropdown
+            _buildSortDropdown(),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildPageIndicators(int count, int currentIndex) {
+    if (count <= 1) return const SizedBox.shrink();
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(count, (index) {
+        final isActive = index == currentIndex;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          width: isActive ? 20 : 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: isActive
+                ? context.startButtonChallengesPage
+                : context.profileSubtitleText.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(3),
+          ),
+        );
+      }),
+    );
+  }
+
+  void _showCommunityChooser(List<_FeedOption> options) {
+    final isDark = context.isDarkMode;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.6,
+        ),
+        decoration: BoxDecoration(
+          color: context.dashboardBackground,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Handle bar
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 8),
+              decoration: BoxDecoration(
+                color: context.profileSubtitleText.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Row(
+                children: [
+                  Text(
+                    'Choose Feed',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: context.communityPostContent,
+                    ),
+                  ),
+                  const Spacer(),
+                  // Discover more button
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      context.push('/community-discovery');
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.startButtonChallengesPage
+                            .withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.explore,
+                            size: 16,
+                            color: context.startButtonChallengesPage,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Discover',
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: context.startButtonChallengesPage,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Divider(
+              height: 1,
+              color: context.profileSubtitleText.withValues(alpha: 0.15),
+            ),
+            // Community list
+            Flexible(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                shrinkWrap: true,
+                itemCount: options.length,
+                itemBuilder: (context, index) {
+                  final option = options[index];
+                  final isSelected = option.id == _selectedCommunityId;
+
+                  return Material(
+                    color: isSelected
+                        ? option.color.withValues(alpha: isDark ? 0.15 : 0.1)
+                        : Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        if (option.id != _selectedCommunityId) {
+                          // Animate to the selected page
+                          final pageIndex = options.indexWhere(
+                            (o) => o.id == option.id,
+                          );
+                          _feedPageController.animateToPage(
+                            pageIndex,
+                            duration: const Duration(milliseconds: 400),
+                            curve: Curves.easeOutCubic,
+                          );
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
+                        child: Row(
+                          children: [
+                            // Icon
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: option.color.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                option.icon,
+                                color: option.color,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            // Text
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    option.name,
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 15,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: context.communityPostContent,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    option.subtitle,
+                                    style: TextStyle(
+                                      fontFamily: 'Lexend',
+                                      fontSize: 12,
+                                      color: context.profileSubtitleText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Check mark
+                            if (isSelected)
+                              Icon(
+                                Icons.check_circle,
+                                color: option.color,
+                                size: 22,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortDropdown() {
+    final isDark = context.isDarkMode;
+
+    return PopupMenuButton<PostSortOrder>(
+      initialValue: _sortOrder,
+      onSelected: _changeSortOrder,
+      offset: const Offset(0, 40),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: context.dashboardBackground,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.1)
+              : Colors.black.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.15)
+                : Colors.black.withValues(alpha: 0.1),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _sortOrder.icon,
+              size: 14,
+              color: context.profileSubtitleText,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              _sortOrder.displayName,
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: context.profileSubtitleText,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 16,
+              color: context.profileSubtitleText,
+            ),
+          ],
+        ),
+      ),
+      itemBuilder: (context) => PostSortOrder.values.map((option) {
+        final isSelected = option == _sortOrder;
+        return PopupMenuItem<PostSortOrder>(
+          value: option,
+          child: Row(
+            children: [
+              Icon(
+                option.icon,
+                size: 18,
+                color: isSelected
+                    ? context.startButtonChallengesPage
+                    : context.profileSubtitleText,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                option.displayName,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 14,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  color: isSelected
+                      ? context.startButtonChallengesPage
+                      : context.communityPostContent,
+                ),
+              ),
+              if (isSelected) ...[
+                const Spacer(),
+                Icon(
+                  Icons.check,
+                  size: 18,
+                  color: context.startButtonChallengesPage,
+                ),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 

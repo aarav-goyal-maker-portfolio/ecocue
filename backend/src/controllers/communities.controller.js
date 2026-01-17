@@ -15,8 +15,8 @@ export const getAllCommunities = async (req, res) => {
     const { uid } = req.user;
     const pageLimit = Math.min(parseInt(limit) || 20, 50);
 
-    // Get all approved communities
-    let query = db.collection("communities").where("status", "==", "approved");
+    // Get all approved communities (using the approved boolean field)
+    let query = db.collection("communities").where("approved", "==", true);
 
     // Filter by type if specified
     if (type && COMMUNITY_TYPES.includes(type)) {
@@ -206,6 +206,9 @@ export const getMyCommunities = async (req, res) => {
 
       communitiesSnapshot.docs.forEach((doc) => {
         const data = doc.data();
+        // Only include approved communities
+        if (data.approved !== true) return;
+
         const membership = membershipMap.get(doc.id);
         const createdAt = data.createdAt?.toDate?.() || data.createdAt || new Date();
         const joinedAt = membership?.joinedAt?.toDate?.() || new Date();
@@ -265,7 +268,7 @@ export const getSuggestedCommunities = async (req, res) => {
     // Get approved communities sorted by popularity
     const snapshot = await db
       .collection("communities")
-      .where("status", "==", "approved")
+      .where("approved", "==", true)
       .get();
 
     if (snapshot.empty) {
@@ -339,7 +342,8 @@ export const joinCommunity = async (req, res) => {
 
     const communityData = communityDoc.data();
 
-    if (communityData.status !== "approved") {
+    // Check if community is approved (using the approved boolean field)
+    if (communityData.approved !== true) {
       return res.status(400).json({
         success: false,
         message: "This community is not available to join",
@@ -500,7 +504,7 @@ export const requestCommunity = async (req, res) => {
       });
     }
 
-    // Create community with pending status
+    // Create community with pending status (approved: false until admin approves)
     const communityId = uuidv4();
     const communityData = {
       communityId,
@@ -508,6 +512,7 @@ export const requestCommunity = async (req, res) => {
       description: description.trim(),
       type,
       status: "pending",
+      approved: false, // Admin must set this to true in Firebase for the community to be visible
       location: type === "location" ? location.trim() : null,
       tags: Array.isArray(tags) ? tags.map((t) => t.trim().toLowerCase()) : [],
       coverImageUrl: null,
@@ -640,6 +645,7 @@ export const approveCommunity = async (req, res) => {
 
     await db.collection("communities").doc(id).update({
       status: "approved",
+      approved: true, // Set the approved boolean to true
       approvedAt: admin.firestore.FieldValue.serverTimestamp(),
       approvedByAdminId: adminUid,
     });
@@ -707,6 +713,7 @@ export const rejectCommunity = async (req, res) => {
 
     await db.collection("communities").doc(id).update({
       status: "rejected",
+      approved: false, // Explicitly set to false
       rejectedAt: admin.firestore.FieldValue.serverTimestamp(),
       rejectedByAdminId: adminUid,
       rejectionReason: reason || null,
