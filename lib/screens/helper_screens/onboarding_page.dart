@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:ecohealth/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -75,15 +74,9 @@ class _OnboardingPageState extends State<OnboardingPage>
   }
 
   Future<void> _finishOnboarding() async {
-    final granted = await NotificationService.isPermissionGranted();
     if (!mounted) return;
-
-    if (granted) {
-      context.go('/signup');
-      return;
-    }
-
-    context.push('/notification-permission');
+    // Go directly to signup - notification permission will be requested after sign-in
+    context.go('/signup');
   }
 
   Future<void> _skip() async {

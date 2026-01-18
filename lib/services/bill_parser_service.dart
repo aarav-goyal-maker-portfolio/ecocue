@@ -72,17 +72,16 @@ class BillParserService {
   /// Returns a [BillParseResult] with extracted values or error info
   static Future<BillParseResult> parseBill(File billFile, String billType) async {
     try {
-      // Get auth token
-      final accessToken = await TokenManager.getValidAccessToken();
-      if (accessToken == null) {
-        return BillParseResult.error('Authentication failed. Please login again.');
-      }
-
       // Prepare the request
       final uri = Uri.parse('$baseUrl/api/onboarding/parse-bill');
       final request = http.MultipartRequest('POST', uri);
 
-      request.headers['Authorization'] = 'Bearer $accessToken';
+      // Add auth token if available (optional - works for both guests and logged-in users)
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken != null) {
+        request.headers['Authorization'] = 'Bearer $accessToken';
+      }
+
       request.fields['billType'] = billType;
 
       // Determine content type based on file extension

@@ -1071,9 +1071,10 @@ router.get("/dashboard", verifyToken, allCarbonData);
  *       500:
  *         description: Server error
  */
+// Bill parsing is public - allows guest users to parse bills without auth
+// The endpoint just uses Gemini AI to extract data, no user-specific data is stored
 router.post(
   "/parse-bill",
-  verifyToken,
   billUploadMiddleware,
   handleBillUploadErrors,
   parseBillController

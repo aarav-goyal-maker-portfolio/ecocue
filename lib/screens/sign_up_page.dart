@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:ecohealth/services/guest_session_service.dart';
 import 'package:ecohealth/widgets/sign_up_page_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -110,34 +111,7 @@ class _SignUpPageState extends State<SignUpPage>
                           padding: const EdgeInsets.symmetric(horizontal: 24),
                           child: Column(
                             children: [
-                              SizedBox(height: size.height * 0.04),
-
-                              // Icon
-                              Transform.scale(
-                                scale: 0.8 + 0.2 * entryT,
-                                child: Opacity(
-                                  opacity: entryT,
-                                  child: Container(
-                                    width: 80,
-                                    height: 80,
-                                    decoration: BoxDecoration(
-                                      color: accentGreen.withAlpha(40),
-                                      borderRadius: BorderRadius.circular(24),
-                                      border: Border.all(
-                                        color: accentGreen.withAlpha(80),
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      Icons.eco_rounded,
-                                      size: 40,
-                                      color: accentGreen,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              SizedBox(height: size.height * 0.03),
+                              SizedBox(height: size.height * 0.06),
 
                               // Title
                               Transform.translate(
@@ -250,6 +224,82 @@ class _SignUpPageState extends State<SignUpPage>
                                               textColor: textColor,
                                               accentGreen: accentGreen,
                                               isDark: true,
+                                            ),
+
+                                            const SizedBox(height: 20),
+
+                                            // Divider before guest option
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Container(
+                                                    height: 1,
+                                                    color: textColor.withAlpha(30),
+                                                  ),
+                                                ),
+                                                Padding(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                                  child: Text(
+                                                    'or',
+                                                    style: TextStyle(
+                                                      fontFamily: 'Lexend',
+                                                      fontSize: 13,
+                                                      fontWeight: FontWeight.w500,
+                                                      color: textColor.withAlpha(120),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  child: Container(
+                                                    height: 1,
+                                                    color: textColor.withAlpha(30),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+
+                                            const SizedBox(height: 20),
+
+                                            // Continue as Guest button
+                                            GestureDetector(
+                                              onTap: () async {
+                                                HapticFeedback.lightImpact();
+                                                await GuestSessionService.startGuestSession();
+                                                if (context.mounted) {
+                                                  context.go('/country-selection');
+                                                }
+                                              },
+                                              child: Container(
+                                                height: 56,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.transparent,
+                                                  borderRadius: BorderRadius.circular(16),
+                                                  border: Border.all(
+                                                    color: textColor.withAlpha(60),
+                                                    width: 1.5,
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.explore_outlined,
+                                                      size: 20,
+                                                      color: textColor.withAlpha(200),
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    Text(
+                                                      'Continue as Guest',
+                                                      style: TextStyle(
+                                                        fontFamily: 'Lexend',
+                                                        fontSize: 16,
+                                                        fontWeight: FontWeight.w600,
+                                                        color: textColor.withAlpha(200),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
                                             ),
                                           ],
                                         ),

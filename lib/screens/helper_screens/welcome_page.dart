@@ -118,7 +118,7 @@ class _WelcomePageState extends State<WelcomePage>
       }
 
       if (!isConnected) {
-        final destination = isSignedIn ? '/dashboard' : '/guest-landing';
+        final destination = isSignedIn ? '/dashboard' : '/onboarding';
         final from = Uri.encodeComponent(destination);
         _navigationTarget = '/no-connection?from=$from';
       } else if (!isSignedIn) {
@@ -127,7 +127,7 @@ class _WelcomePageState extends State<WelcomePage>
         if (hasGuestResults) {
           _navigationTarget = '/guest-results';
         } else {
-          _navigationTarget = '/guest-landing';
+          _navigationTarget = '/onboarding';
         }
       } else {
         // User is signed in - check if onboarding is completed
@@ -155,8 +155,8 @@ class _WelcomePageState extends State<WelcomePage>
       _navigationChecksComplete = true;
       _tryNavigate();
     } catch (_) {
-      // Fallback: just go to guest landing if everything fails
-      _navigationTarget = '/guest-landing';
+      // Fallback: just go to onboarding if everything fails
+      _navigationTarget = '/onboarding';
       _navigationChecksComplete = true;
       _tryNavigate();
     }

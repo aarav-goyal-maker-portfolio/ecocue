@@ -10,6 +10,7 @@ class GuestSessionService {
   static const String _guestResultsKey = 'guest_carbon_results';
   static const String _isGuestModeKey = 'is_guest_mode';
   static const String _guestSessionTimestampKey = 'guest_session_timestamp';
+  static const String _guestCountryKey = 'guest_country';
 
   // Guest data expires after 7 days
   static const int _expiryDays = 7;
@@ -65,6 +66,18 @@ class GuestSessionService {
   static Future<void> saveResults(Map<String, dynamic> results) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_guestResultsKey, jsonEncode(results));
+  }
+
+  /// Save guest's selected country
+  static Future<void> saveCountry(String country) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_guestCountryKey, country);
+  }
+
+  /// Get guest's selected country
+  static Future<String?> getCountry() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_guestCountryKey);
   }
 
   /// Get saved survey data for migration
@@ -129,6 +142,7 @@ class GuestSessionService {
     await prefs.remove(_guestResultsKey);
     await prefs.remove(_isGuestModeKey);
     await prefs.remove(_guestSessionTimestampKey);
+    await prefs.remove(_guestCountryKey);
   }
 
   /// Exit guest mode without clearing data
