@@ -36,6 +36,8 @@ import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/widgets/about_us_page.dart';
 import 'package:ecohealth/widgets/privacy_policy.dart';
 import 'package:ecohealth/widgets/terms_of_service.dart';
+import 'package:ecohealth/screens/helper_screens/guest_landing_page.dart';
+import 'package:ecohealth/screens/helper_screens/guest_results_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../screens/helper_screens/welcome_page.dart';
@@ -88,6 +90,10 @@ class AppRouter {
           '/reset-password',
           '/privacy-policy',
           '/terms-of-service',
+          // Guest mode routes (no auth required)
+          '/guest-landing',
+          '/guest-survey',
+          '/guest-results',
         };
 
         // ALWAYS allow survey with force parameter (for reset progress)
@@ -176,6 +182,19 @@ class AppRouter {
         GoRoute(
           path: '/onboarding',
           builder: (context, state) => const OnboardingPage(),
+        ),
+        // Guest mode routes
+        GoRoute(
+          path: '/guest-landing',
+          builder: (context, state) => const GuestLandingPage(),
+        ),
+        GoRoute(
+          path: '/guest-survey',
+          builder: (context, state) => const SurveyPage(isGuestMode: true),
+        ),
+        GoRoute(
+          path: '/guest-results',
+          builder: (context, state) => const GuestResultsPage(),
         ),
         GoRoute(
           path: '/update-required',

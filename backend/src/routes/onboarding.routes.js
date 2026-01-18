@@ -8,7 +8,9 @@ import {
   submitOnboarding,
   getDashboardData,
   allCarbonData,
-  getCarbonProfile
+  getCarbonProfile,
+  calculateCarbonOnly,
+  migrateGuestData,
 } from "../controllers/onboarding.controller.js";
 import {
   billUploadMiddleware,
@@ -286,7 +288,56 @@ const router = express.Router();
  *       500:
  *         description: Server error
  */
-router.get("/questions", verifyToken, getOnboardingQuestions);
+// Questions are public - allows guest users to fetch survey questions without auth
+router.get("/questions", getOnboardingQuestions);
+
+/**
+ * @swagger
+ * /api/onboarding/calculate:
+ *   post:
+ *     summary: Calculate carbon footprint without saving (for guest users)
+ *     tags: [Onboarding]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/OnboardingProfile'
+ *     responses:
+ *       200:
+ *         description: Carbon footprint calculated (not saved)
+ *       400:
+ *         description: Invalid data
+ *       500:
+ *         description: Server error
+ */
+router.post("/calculate", calculateCarbonOnly);
+
+/**
+ * @swagger
+ * /api/onboarding/migrate-guest:
+ *   post:
+ *     summary: Migrate guest survey data to authenticated user account
+ *     tags: [Onboarding]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/OnboardingProfile'
+ *     responses:
+ *       200:
+ *         description: Guest data migrated successfully
+ *       400:
+ *         description: Invalid data
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post("/migrate-guest", verifyToken, migrateGuestData);
 
 /**
  * @swagger

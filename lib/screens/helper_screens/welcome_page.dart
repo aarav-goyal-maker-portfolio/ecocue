@@ -10,6 +10,7 @@ import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:ecohealth/services/version_service.dart';
+import 'package:ecohealth/services/guest_session_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -117,11 +118,17 @@ class _WelcomePageState extends State<WelcomePage>
       }
 
       if (!isConnected) {
-        final destination = isSignedIn ? '/dashboard' : '/onboarding';
+        final destination = isSignedIn ? '/dashboard' : '/guest-landing';
         final from = Uri.encodeComponent(destination);
         _navigationTarget = '/no-connection?from=$from';
       } else if (!isSignedIn) {
-        _navigationTarget = '/onboarding';
+        // Check if guest has already completed the survey
+        final hasGuestResults = await GuestSessionService.hasCompletedSurvey();
+        if (hasGuestResults) {
+          _navigationTarget = '/guest-results';
+        } else {
+          _navigationTarget = '/guest-landing';
+        }
       } else {
         // User is signed in - check if onboarding is completed
         _updateLoadingStep('Checking profile');
@@ -148,8 +155,8 @@ class _WelcomePageState extends State<WelcomePage>
       _navigationChecksComplete = true;
       _tryNavigate();
     } catch (_) {
-      // Fallback: just go to onboarding if everything fails
-      _navigationTarget = '/onboarding';
+      // Fallback: just go to guest landing if everything fails
+      _navigationTarget = '/guest-landing';
       _navigationChecksComplete = true;
       _tryNavigate();
     }

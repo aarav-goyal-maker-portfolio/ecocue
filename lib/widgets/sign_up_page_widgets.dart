@@ -5,6 +5,8 @@ import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/services/guest_session_service.dart';
+import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -140,12 +142,24 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
 
         print('Google Sign-In successful');
 
+        // Check if there's guest survey data to migrate
+        final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        if (hasGuestData) {
+          print('Migrating guest survey data...');
+          final migrated = await OnboardingService.migrateGuestData();
+          if (migrated) {
+            print('Guest data migrated successfully');
+          }
+        }
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text(
-                'Successfully signed in with Google!',
-                style: TextStyle(fontFamily: 'Lexend'),
+              content: Text(
+                hasGuestData
+                    ? 'Account created! Your data has been saved.'
+                    : 'Successfully signed in with Google!',
+                style: const TextStyle(fontFamily: 'Lexend'),
               ),
               backgroundColor: widget.accentGreen,
               behavior: SnackBarBehavior.floating,
@@ -156,7 +170,10 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
             ),
           );
 
-          if (isProfileComplete) {
+          // If guest data was migrated, go straight to dashboard
+          if (hasGuestData) {
+            context.go('/dashboard');
+          } else if (isProfileComplete) {
             context.go('/dashboard');
           } else {
             context.go('/register-google', extra: email);
@@ -331,12 +348,24 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
 
         print('Apple Sign-In successful');
 
+        // Check if there's guest survey data to migrate
+        final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        if (hasGuestData) {
+          print('Migrating guest survey data...');
+          final migrated = await OnboardingService.migrateGuestData();
+          if (migrated) {
+            print('Guest data migrated successfully');
+          }
+        }
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text(
-                'Successfully signed in with Apple!',
-                style: TextStyle(fontFamily: 'Lexend'),
+              content: Text(
+                hasGuestData
+                    ? 'Account created! Your data has been saved.'
+                    : 'Successfully signed in with Apple!',
+                style: const TextStyle(fontFamily: 'Lexend'),
               ),
               backgroundColor: widget.accentGreen,
               behavior: SnackBarBehavior.floating,
@@ -347,7 +376,10 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
             ),
           );
 
-          if (isProfileComplete) {
+          // If guest data was migrated, go straight to dashboard
+          if (hasGuestData) {
+            context.go('/dashboard');
+          } else if (isProfileComplete) {
             context.go('/dashboard');
           } else {
             context.go('/register-google', extra: email);

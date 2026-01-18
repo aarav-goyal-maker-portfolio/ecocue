@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/services/api_service.dart';
+import 'package:ecohealth/services/guest_session_service.dart';
 
 /// Service to track onboarding completion status.
 /// Uses local flag for performance with backend verification as fallback.
@@ -98,5 +99,46 @@ class OnboardingService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_completedKey);
     await prefs.remove(_hasUsedAppKey);
+  }
+
+  /// Migrate guest survey data to the authenticated user's account.
+  /// Returns true if migration was successful, false otherwise.
+  static Future<bool> migrateGuestData() async {
+    try {
+      // Get saved guest survey data
+      final guestData = await GuestSessionService.getSurveyData();
+      if (guestData == null) {
+        return false;
+      }
+
+      // POST to migrate endpoint
+      final response = await ApiService.makeAuthenticatedRequest(
+        endpoint: '/api/onboarding/migrate-guest',
+        method: 'POST',
+        body: guestData,
+      );
+
+      if (response == null) {
+        return false;
+      }
+
+      if (response.statusCode == 200) {
+        // Clear guest data after successful migration
+        await GuestSessionService.clearGuestData();
+
+        // Mark onboarding as completed
+        await markCompleted();
+
+        // Mark app as used
+        await markAppUsed();
+
+        return true;
+      }
+
+      return false;
+    } catch (e) {
+      print('Error migrating guest data: $e');
+      return false;
+    }
   }
 }

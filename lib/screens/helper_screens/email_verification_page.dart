@@ -10,6 +10,8 @@ import 'package:ecohealth/constants/global_secrets.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/services/notification_service.dart';
+import 'package:ecohealth/services/guest_session_service.dart';
+import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:provider/provider.dart';
@@ -174,6 +176,19 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
           final userData = data['user'];
 
           if (!mounted) return;
+
+          // Check if there's guest survey data to migrate
+          final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+          if (hasGuestData) {
+            final migrated = await OnboardingService.migrateGuestData();
+            if (migrated) {
+              _showSnackBar('Welcome to EcoCue, ${userData['name']}! Your data has been saved.');
+              if (mounted) {
+                context.go('/dashboard');
+              }
+              return;
+            }
+          }
 
           _showSnackBar('Welcome to EcoCue, ${userData['name']}!');
 

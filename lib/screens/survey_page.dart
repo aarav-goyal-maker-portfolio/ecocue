@@ -1,6 +1,7 @@
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/onboarding_service.dart';
+import 'package:ecohealth/services/guest_session_service.dart';
 import 'package:ecohealth/widgets/bill_upload_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2331,8 +2332,9 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
 // ============================================================================
 class SurveyPage extends StatefulWidget {
   final bool forceReset;
+  final bool isGuestMode;
 
-  const SurveyPage({super.key, this.forceReset = false});
+  const SurveyPage({super.key, this.forceReset = false, this.isGuestMode = false});
 
   @override
   State<SurveyPage> createState() => _SurveyPageState();
@@ -2428,24 +2430,27 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         errorMessage = null;
       });
 
-      String? accessToken = await _getAccessToken();
+      // In guest mode, we don't need auth token - questions endpoint is public
+      Map<String, String> headers = {'Content-Type': 'application/json'};
 
-      if (accessToken == null) {
-        setState(() {
-          errorMessage = 'Authentication required. Please log in again.';
-          isLoading = false;
-        });
-        return;
+      if (!widget.isGuestMode) {
+        String? accessToken = await _getAccessToken();
+
+        if (accessToken == null) {
+          setState(() {
+            errorMessage = 'Authentication required. Please log in again.';
+            isLoading = false;
+          });
+          return;
+        }
+        headers['Authorization'] = 'Bearer $accessToken';
       }
 
       final response = await http.get(
         Uri.parse(
           'https://bckn.bytespheredigital.com/api/onboarding/questions',
         ),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
+        headers: headers,
       );
 
       if (response.statusCode == 200) {
@@ -2655,10 +2660,13 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     });
 
     try {
-      String? accessToken = await _getAccessToken();
-      if (accessToken == null) {
-        _showError('Authentication required. Please log in again.');
-        return;
+      String? accessToken;
+      if (!widget.isGuestMode) {
+        accessToken = await _getAccessToken();
+        if (accessToken == null) {
+          _showError('Authentication required. Please log in again.');
+          return;
+        }
       }
 
       Map<String, dynamic> submissionData = {};
@@ -2733,50 +2741,71 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         }
       }
 
+      // Different endpoints and headers for guest vs authenticated mode
+      final String endpoint = widget.isGuestMode
+          ? 'https://bckn.bytespheredigital.com/api/onboarding/calculate'
+          : 'https://bckn.bytespheredigital.com/api/onboarding/submit';
+
+      final Map<String, String> headers = {'Content-Type': 'application/json'};
+      if (!widget.isGuestMode && accessToken != null) {
+        headers['Authorization'] = 'Bearer $accessToken';
+      }
+
       final response = await http.post(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/submit'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
+        Uri.parse(endpoint),
+        headers: headers,
         body: json.encode(submissionData),
       );
 
       if (response.statusCode == 200) {
-        // Mark onboarding as completed locally
-        await OnboardingService.markCompleted();
-
         final responseData = json.decode(response.body);
         final carbonData = responseData['carbonData'];
         final totalFootprint = carbonData['totalCarbonFootprint'];
-
-        // Extract breakdown values from carbonData (new structure)
         final breakdown = carbonData['breakdown'] ?? carbonData;
 
-        // Fetch user profile to get country
-        String userCountry = 'India'; // Default
-        try {
-          final userProfile = await ApiService.getUserProfile();
-          if (userProfile != null && userProfile['country'] != null) {
-            userCountry = userProfile['country'];
-          }
-        } catch (e) {
-          // Use default country if fetch fails
-        }
+        if (widget.isGuestMode) {
+          // Guest mode: Save data locally and navigate to guest results
+          await GuestSessionService.saveSurveyData(submissionData);
+          await GuestSessionService.saveResults({
+            'totalCarbonFootprint': totalFootprint,
+            'breakdown': breakdown,
+            'unit': carbonData['unit'],
+            'category': carbonData['category'],
+            'calculatedAt': DateTime.now().toIso8601String(),
+          });
 
-        if (mounted) {
-          context.go(
-            '/carbon-footprint-result/${totalFootprint.toDouble()}',
-            extra: {
-              'electricity': breakdown['electricity'],
-              'homeFuels': breakdown['homeFuels'],
-              'transport': breakdown['transport'],
-              'flights': breakdown['flights'],
-              'food': breakdown['food'],
-              'lifestyle': breakdown['lifestyle'],
-              'country': userCountry,
-            },
-          );
+          if (mounted) {
+            context.go('/guest-results');
+          }
+        } else {
+          // Authenticated mode: Mark completed and navigate to results
+          await OnboardingService.markCompleted();
+
+          // Fetch user profile to get country
+          String userCountry = 'India'; // Default
+          try {
+            final userProfile = await ApiService.getUserProfile();
+            if (userProfile != null && userProfile['country'] != null) {
+              userCountry = userProfile['country'];
+            }
+          } catch (e) {
+            // Use default country if fetch fails
+          }
+
+          if (mounted) {
+            context.go(
+              '/carbon-footprint-result/${totalFootprint.toDouble()}',
+              extra: {
+                'electricity': breakdown['electricity'],
+                'homeFuels': breakdown['homeFuels'],
+                'transport': breakdown['transport'],
+                'flights': breakdown['flights'],
+                'food': breakdown['food'],
+                'lifestyle': breakdown['lifestyle'],
+                'country': userCountry,
+              },
+            );
+          }
         }
       } else {
         final errorData = json.decode(response.body);
