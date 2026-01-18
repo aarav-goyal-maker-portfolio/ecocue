@@ -477,6 +477,12 @@ class _SignInPageState extends State<SignInPage>
             userProfileProvider.refreshProfile(forceRefresh: true),
           ]);
 
+          // Precache profile picture if available
+          final profilePictureUrl = userProfileProvider.profilePictureUrl;
+          if (mounted && profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+            precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+          }
+
           final userData = data['user'];
           _showSnackBar('Welcome back, ${userData['name']}!');
 

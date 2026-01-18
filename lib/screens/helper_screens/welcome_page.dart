@@ -229,6 +229,14 @@ class _WelcomePageState extends State<WelcomePage>
       ]);
 
       if (!mounted) return;
+
+      // Precache profile picture if available
+      final profilePictureUrl = userProfileProvider.profilePictureUrl;
+      if (profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+        precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+      }
+
+      if (!mounted) return;
       _updateLoadingStep('Fetching eco points');
 
       // Load challenges

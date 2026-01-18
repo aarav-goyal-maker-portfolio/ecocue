@@ -1,6 +1,7 @@
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/onboarding_service.dart';
+import 'package:ecohealth/widgets/bill_upload_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -2449,7 +2450,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final questionsData = data['questions'] as Map<String, dynamic>;
+        final questionsData = Map<String, dynamic>.from(data['questions'] as Map);
 
         List<Map<String, dynamic>> allQuestions = [];
 
@@ -3395,7 +3396,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               .slideY(begin: 0.3, end: 0, duration: 300.ms),
           const SizedBox(height: 40),
           // Use kWh counter for electricity, simple stepper for others (e.g. household)
-          if (isElectricityQuestion)
+          if (isElectricityQuestion) ...[
             _KwhCounter(
                   value: currentValue,
                   min: question['min'] ?? 0,
@@ -3409,8 +3410,21 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 )
                 .animate()
                 .fadeIn(duration: 400.ms, delay: 150.ms)
-                .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms)
-          else
+                .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
+            const SizedBox(height: 24),
+            // Upload bill button for electricity
+            _buildUploadBillButton(
+              context: context,
+              isDark: isDark,
+              billType: BillType.electricity,
+              accentColor: accentColor,
+              onValueExtracted: (value, _) {
+                setState(() {
+                  selectedAnswers[questionIndex] = value.toInt();
+                });
+              },
+            ),
+          ] else
             _SimpleNumberStepper(
                   value: currentValue,
                   min: isPeopleCountQuestion ? 1 : (question['min'] ?? 0),
@@ -4155,6 +4169,12 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     final currentUnit = answerMap['unit'] ?? 'm3';
     final units = question['units'] as List<dynamic>? ?? [];
 
+    // Check if this is a water-related question
+    final field = (question['field'] ?? '').toString().toLowerCase();
+    final questionText = (question['question'] ?? '').toString().toLowerCase();
+    final isWaterQuestion = field.contains('water') ||
+        questionText.contains('water');
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4195,6 +4215,24 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
               .animate()
               .fadeIn(duration: 400.ms, delay: 150.ms)
               .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 150.ms),
+          // Upload bill button for water questions
+          if (isWaterQuestion) ...[
+            const SizedBox(height: 24),
+            _buildUploadBillButton(
+              context: context,
+              isDark: isDark,
+              billType: BillType.water,
+              accentColor: accentColor,
+              onValueExtracted: (value, unit) {
+                setState(() {
+                  selectedAnswers[questionIndex] = {
+                    'value': value,
+                    'unit': unit ?? 'm3',
+                  };
+                });
+              },
+            ),
+          ],
           const SizedBox(height: 40),
         ],
       ),
@@ -4255,6 +4293,75 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         ],
       ),
     );
+  }
+
+  // ============================================================================
+  // BILL UPLOAD BUTTON
+  // ============================================================================
+
+  Widget _buildUploadBillButton({
+    required BuildContext context,
+    required bool isDark,
+    required BillType billType,
+    required Color accentColor,
+    required Function(num value, String? unit) onValueExtracted,
+  }) {
+    return InkWell(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => BillUploadWidget(
+            billType: billType,
+            accentColor: accentColor,
+            onValueConfirmed: (value, unit) {
+              onValueExtracted(value, unit);
+            },
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: isDark
+              ? Colors.white.withOpacity(0.05)
+              : Colors.black.withOpacity(0.03),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: accentColor.withOpacity(0.3),
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.upload_file_rounded,
+              size: 22,
+              color: accentColor,
+            ),
+            const SizedBox(width: 12),
+            Text(
+              billType == BillType.electricity
+                  ? 'Upload electricity bill instead'
+                  : 'Upload water bill instead',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: accentColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    )
+    .animate()
+    .fadeIn(duration: 400.ms, delay: 300.ms)
+    .slideY(begin: 0.2, end: 0, duration: 400.ms, delay: 300.ms);
   }
 
   // ============================================================================

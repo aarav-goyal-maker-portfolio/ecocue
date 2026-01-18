@@ -165,6 +165,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
             userProfileProvider.refreshProfile(forceRefresh: true),
           ]);
 
+          // Precache profile picture if available
+          final profilePictureUrl = userProfileProvider.profilePictureUrl;
+          if (mounted && profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+            precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+          }
+
           final userData = data['user'];
 
           if (!mounted) return;

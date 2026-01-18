@@ -734,62 +734,141 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
   }
 
   Widget _buildJoinButton(BuildContext context, bool isJoined, bool isDark) {
+    if (isJoined) {
+      // Show "Joined" status with a separate "Leave" button
+      return Row(
+        children: [
+          // Joined status indicator
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: context.startButtonChallengesPage.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: context.startButtonChallengesPage.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.check_circle,
+                    color: context.startButtonChallengesPage,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Joined',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: context.startButtonChallengesPage,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Leave button
+          GestureDetector(
+            onTap: _isJoining ? null : _handleJoinLeave,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.red.withValues(alpha: 0.15)
+                    : Colors.red.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.red.withValues(alpha: 0.3),
+                ),
+              ),
+              child: _isJoining
+                  ? SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.red.withValues(alpha: 0.7),
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.logout_rounded,
+                          color: Colors.red.withValues(alpha: 0.8),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Leave',
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.red.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Not joined - show Join button
     return GestureDetector(
       onTap: _isJoining ? null : _handleJoinLeave,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          gradient: isJoined
-              ? null
-              : LinearGradient(
-                  colors: [
-                    context.startButtonChallengesPage,
-                    context.startButtonChallengesPage.withValues(alpha: 0.8),
-                  ],
-                ),
-          color: isJoined
-              ? (isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.black.withValues(alpha: 0.05))
-              : null,
+          gradient: LinearGradient(
+            colors: [
+              context.startButtonChallengesPage,
+              context.startButtonChallengesPage.withValues(alpha: 0.8),
+            ],
+          ),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: isJoined
-              ? null
-              : [
-                  BoxShadow(
-                    color: context.startButtonChallengesPage.withValues(alpha: 0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+          boxShadow: [
+            BoxShadow(
+              color: context.startButtonChallengesPage.withValues(alpha: 0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Center(
           child: _isJoining
-              ? SizedBox(
+              ? const SizedBox(
                   height: 24,
                   width: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: isJoined ? context.profileSubtitleText : Colors.white,
+                    color: Colors.white,
                   ),
                 )
-              : Row(
+              : const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isJoined ? Icons.check_circle : Icons.add_circle_outline,
-                      color: isJoined ? context.profileSubtitleText : Colors.white,
+                      Icons.add_circle_outline,
+                      color: Colors.white,
                       size: 22,
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Text(
-                      isJoined ? 'Joined' : 'Join Community',
+                      'Join Community',
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: isJoined ? context.profileSubtitleText : Colors.white,
+                        color: Colors.white,
                       ),
                     ),
                   ],

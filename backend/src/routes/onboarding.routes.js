@@ -10,6 +10,11 @@ import {
   allCarbonData,
   getCarbonProfile
 } from "../controllers/onboarding.controller.js";
+import {
+  billUploadMiddleware,
+  handleBillUploadErrors,
+  parseBillController,
+} from "../controllers/bill-parser.controller.js";
 
 const router = express.Router();
 
@@ -942,5 +947,85 @@ router.get("/carbon-profile", verifyToken, getCarbonProfile);
 router.post("/submit", verifyToken, submitOnboarding);
 router.get("/dashboard", verifyToken, getDashboardData);
 router.get("/dashboard", verifyToken, allCarbonData);
+
+/**
+ * @swagger
+ * /api/onboarding/parse-bill:
+ *   post:
+ *     summary: Parse a utility bill using AI to extract consumption data
+ *     description: Upload an electricity or water bill image/PDF to extract usage values using Gemini AI
+ *     tags: [Onboarding]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - bill
+ *               - billType
+ *             properties:
+ *               bill:
+ *                 type: string
+ *                 format: binary
+ *                 description: The bill image (JPG, PNG) or PDF file (max 15MB)
+ *               billType:
+ *                 type: string
+ *                 enum: [electricity, water]
+ *                 description: Type of bill being uploaded
+ *     responses:
+ *       200:
+ *         description: Bill parsed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 extracted:
+ *                   type: object
+ *                   properties:
+ *                     success:
+ *                       type: boolean
+ *                     kWh:
+ *                       type: number
+ *                       description: Extracted electricity usage (for electricity bills)
+ *                     value:
+ *                       type: number
+ *                       description: Extracted water usage value (for water bills)
+ *                     unit:
+ *                       type: string
+ *                       description: Unit of water measurement
+ *                     valueInM3:
+ *                       type: number
+ *                       description: Water usage converted to cubic meters
+ *                     confidence:
+ *                       type: string
+ *                       enum: [high, medium, low]
+ *                     billingPeriod:
+ *                       type: string
+ *                     notes:
+ *                       type: string
+ *                 billType:
+ *                   type: string
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Invalid request (missing file, invalid bill type)
+ *       413:
+ *         description: File too large
+ *       500:
+ *         description: Server error
+ */
+router.post(
+  "/parse-bill",
+  verifyToken,
+  billUploadMiddleware,
+  handleBillUploadErrors,
+  parseBillController
+);
 
 export default router;

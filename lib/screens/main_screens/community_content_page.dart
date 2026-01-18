@@ -287,15 +287,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   void _onSearchChanged(String value) {
+    final newQuery = value.length >= 3 ? value : null;
+
+    // Only reload if the search query actually changed
+    if (newQuery == _searchQuery) return;
+
+    // Clear posts and reset state, then reload
     setState(() {
-      _searchQuery = value.isEmpty ? null : value;
-    });
-    // Debounce search - only search if at least 2 characters or empty
-    if (value.isEmpty || value.length >= 2) {
-      // Reset and reload
+      _searchQuery = newQuery;
+      posts = [];
       lastPostId = null;
-      _loadPosts();
-    }
+      hasMore = true;
+    });
+    _loadPosts();
   }
 
   void _toggleSearch() {

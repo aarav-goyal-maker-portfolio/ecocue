@@ -132,6 +132,12 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
           userProfileProvider.refreshProfile(forceRefresh: true),
         ]);
 
+        // Precache profile picture if available
+        final profilePictureUrl = userProfileProvider.profilePictureUrl;
+        if (mounted && profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+          precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+        }
+
         print('Google Sign-In successful');
 
         if (mounted) {
@@ -316,6 +322,12 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
           ecoPointsProvider.refreshProfile(forceRefresh: true),
           userProfileProvider.refreshProfile(forceRefresh: true),
         ]);
+
+        // Precache profile picture if available
+        final profilePictureUrl = userProfileProvider.profilePictureUrl;
+        if (mounted && profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+          precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+        }
 
         print('Apple Sign-In successful');
 
