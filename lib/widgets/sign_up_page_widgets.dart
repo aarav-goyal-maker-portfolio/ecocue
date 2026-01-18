@@ -433,6 +433,340 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
   }
 }
 
+/// Compact Google Button for side-by-side layout
+class CompactGoogleButton extends StatefulWidget {
+  final Color accentGreen;
+  final bool isDark;
+
+  const CompactGoogleButton({
+    super.key,
+    required this.accentGreen,
+    required this.isDark,
+  });
+
+  @override
+  State<CompactGoogleButton> createState() => _CompactGoogleButtonState();
+}
+
+class _CompactGoogleButtonState extends State<CompactGoogleButton> {
+  bool _isLoading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _isLoading ? null : () => _handleGoogleSignIn(context),
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              widget.accentGreen,
+              widget.accentGreen.withAlpha(220),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: widget.accentGreen.withAlpha(50),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: _isLoading
+            ? const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                  ),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                    widget.isDark
+                        ? 'assets/images/google_logo.png'
+                        : 'assets/images/google_logo_white.png',
+                    width: 22,
+                    height: 22,
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.g_mobiledata_rounded,
+                      size: 22,
+                      color: widget.isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Google',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: widget.isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Future<void> _handleGoogleSignIn(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    setState(() => _isLoading = true);
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final ecoPointsProvider = context.read<EcoPointsProvider>();
+    final userProfileProvider = context.read<UserProfileProvider>();
+
+    try {
+      final result = await TokenManager.signInWithGoogle();
+      String email = result?['email'] ?? '';
+      bool isProfileComplete = result?['isProfileComplete'] ?? false;
+
+      if (result?['success'] == true) {
+        await authProvider.signIn();
+
+        await Future.wait([
+          ecoPointsProvider.refreshProfile(forceRefresh: true),
+          userProfileProvider.refreshProfile(forceRefresh: true),
+        ]);
+
+        final profilePictureUrl = userProfileProvider.profilePictureUrl;
+        if (mounted && profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+          precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+        }
+
+        final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        if (hasGuestData) {
+          await OnboardingService.migrateGuestData();
+        }
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                hasGuestData
+                    ? 'Account created! Your data has been saved.'
+                    : 'Successfully signed in with Google!',
+                style: const TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: widget.accentGreen,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+
+          if (hasGuestData) {
+            context.go('/dashboard');
+          } else if (isProfileComplete) {
+            context.go('/dashboard');
+          } else {
+            context.go('/register-google', extra: email);
+          }
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Sign-in failed. Please try again.', style: TextStyle(fontFamily: 'Lexend')),
+              backgroundColor: Colors.red.shade600,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          );
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('An unexpected error occurred', style: TextStyle(fontFamily: 'Lexend')),
+            backgroundColor: Colors.red.shade600,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+}
+
+/// Compact Apple Button for side-by-side layout (iOS only)
+class CompactAppleButton extends StatefulWidget {
+  final Color accentGreen;
+  final bool isDark;
+
+  const CompactAppleButton({
+    super.key,
+    required this.accentGreen,
+    required this.isDark,
+  });
+
+  @override
+  State<CompactAppleButton> createState() => _CompactAppleButtonState();
+}
+
+class _CompactAppleButtonState extends State<CompactAppleButton> {
+  bool _isLoading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Platform.isIOS) {
+      return const SizedBox.shrink();
+    }
+
+    return GestureDetector(
+      onTap: _isLoading ? null : () => _handleAppleSignIn(context),
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          color: widget.isDark ? Colors.white : Colors.black,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: (widget.isDark ? Colors.white : Colors.black).withAlpha(30),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: _isLoading
+            ? Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      widget.isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.apple,
+                    size: 24,
+                    color: widget.isDark ? Colors.black : Colors.white,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Apple',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: widget.isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Future<void> _handleAppleSignIn(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    setState(() => _isLoading = true);
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final ecoPointsProvider = context.read<EcoPointsProvider>();
+    final userProfileProvider = context.read<UserProfileProvider>();
+
+    try {
+      final result = await TokenManager.signInWithApple();
+      String email = result?['email'] ?? '';
+      bool isProfileComplete = result?['isProfileComplete'] ?? false;
+
+      if (result?['success'] == true) {
+        await authProvider.signIn();
+
+        await Future.wait([
+          ecoPointsProvider.refreshProfile(forceRefresh: true),
+          userProfileProvider.refreshProfile(forceRefresh: true),
+        ]);
+
+        final profilePictureUrl = userProfileProvider.profilePictureUrl;
+        if (mounted && profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+          precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+        }
+
+        final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        if (hasGuestData) {
+          await OnboardingService.migrateGuestData();
+        }
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                hasGuestData
+                    ? 'Account created! Your data has been saved.'
+                    : 'Successfully signed in with Apple!',
+                style: const TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: widget.accentGreen,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+
+          if (hasGuestData) {
+            context.go('/dashboard');
+          } else if (isProfileComplete) {
+            context.go('/dashboard');
+          } else {
+            context.go('/register-google', extra: email);
+          }
+        }
+      } else {
+        final errorMessage = result?['error'] ?? 'Apple Sign-in failed';
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                errorMessage.contains('cancelled') ? 'Sign-in cancelled' : 'Sign-in failed. Please try again.',
+                style: const TextStyle(fontFamily: 'Lexend'),
+              ),
+              backgroundColor: Colors.red.shade600,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          );
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('An unexpected error occurred', style: TextStyle(fontFamily: 'Lexend')),
+            backgroundColor: Colors.red.shade600,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+}
+
 /// Modern Email Button
 class ModernEmailButton extends StatelessWidget {
   final Color textColor;

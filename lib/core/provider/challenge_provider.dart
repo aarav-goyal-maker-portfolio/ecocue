@@ -27,9 +27,14 @@ class ChallengeProvider extends ChangeNotifier {
   // Filter state getter
   ChallengeFilterState get filterState => _filterState;
 
-  // Filtered challenges based on current filter state
-  List<Challenge> get filteredAvailableChallenges =>
-      _filterState.apply(_availableChallenges);
+  // Filtered challenges based on current filter state (excluding already joined)
+  List<Challenge> get filteredAvailableChallenges {
+    // Get IDs of joined challenges to exclude from explore section
+    final joinedIds = _myChallenges.map((c) => c.id).toSet();
+    // Filter out joined challenges, then apply category/difficulty filters
+    final notJoined = _availableChallenges.where((c) => !joinedIds.contains(c.id)).toList();
+    return _filterState.apply(notJoined);
+  }
 
   // Challenge counts by category for tab badges
   Map<ChallengeType?, int> get challengeCountsByCategory {

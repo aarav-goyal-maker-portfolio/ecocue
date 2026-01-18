@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:ecohealth/services/guest_session_service.dart';
@@ -171,16 +172,33 @@ class _SignUpPageState extends State<SignUpPage>
                                         ),
                                         child: Column(
                                           children: [
-                                            // Apple button (iOS only)
-                                            ModernAppleButton(
-                                              accentGreen: accentGreen,
-                                              isDark: true,
+                                            // Social sign-in buttons (side-by-side)
+                                            Row(
+                                              children: [
+                                                // Apple button (iOS only)
+                                                Expanded(
+                                                  child: CompactAppleButton(
+                                                    accentGreen: accentGreen,
+                                                    isDark: true,
+                                                  ),
+                                                ),
+                                                // Spacing between buttons (only on iOS)
+                                                if (Platform.isIOS) const SizedBox(width: 12),
+                                                // Google button
+                                                Expanded(
+                                                  child: CompactGoogleButton(
+                                                    accentGreen: accentGreen,
+                                                    isDark: true,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
 
                                             const SizedBox(height: 12),
 
-                                            // Google button
-                                            ModernGoogleButton(
+                                            // Email button
+                                            ModernEmailButton(
+                                              textColor: textColor,
                                               accentGreen: accentGreen,
                                               isDark: true,
                                             ),
@@ -218,47 +236,6 @@ class _SignUpPageState extends State<SignUpPage>
                                             ),
 
                                             const SizedBox(height: 16),
-
-                                            // Email button
-                                            ModernEmailButton(
-                                              textColor: textColor,
-                                              accentGreen: accentGreen,
-                                              isDark: true,
-                                            ),
-
-                                            const SizedBox(height: 20),
-
-                                            // Divider before guest option
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Container(
-                                                    height: 1,
-                                                    color: textColor.withAlpha(30),
-                                                  ),
-                                                ),
-                                                Padding(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                                                  child: Text(
-                                                    'or',
-                                                    style: TextStyle(
-                                                      fontFamily: 'Lexend',
-                                                      fontSize: 13,
-                                                      fontWeight: FontWeight.w500,
-                                                      color: textColor.withAlpha(120),
-                                                    ),
-                                                  ),
-                                                ),
-                                                Expanded(
-                                                  child: Container(
-                                                    height: 1,
-                                                    color: textColor.withAlpha(30),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-
-                                            const SizedBox(height: 20),
 
                                             // Continue as Guest button
                                             GestureDetector(

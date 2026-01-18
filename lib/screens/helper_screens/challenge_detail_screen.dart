@@ -922,8 +922,9 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Calendar grid with responsive wrapping
+        // Calendar grid with responsive wrapping - always full width
         Container(
+          width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isDark

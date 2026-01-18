@@ -1,6 +1,7 @@
 import cron from "node-cron";
 import AITipsService from "./aiTips.service.js";
 import { checkBrokenStreaks } from "../controllers/gamification.controller.js";
+import { checkExpiredChallenges } from "../controllers/challenges.controller.js";
 import NotificationService from "./notification.service.js";
 import { db } from "../config/firebase.js";
 
@@ -73,6 +74,20 @@ class SchedulerService {
       }
     );
 
+    // Challenge expiration check job (runs every 6 hours as fallback)
+    // Primary expiration check happens on-demand in getMyChallenges()
+    // This job catches users who haven't opened the app recently
+    const challengeExpirationJob = cron.schedule(
+      "0 */6 * * *",
+      async () => {
+        await this.runChallengeExpirationCheck();
+      },
+      {
+        scheduled: true,
+        timezone: "Asia/Kolkata",
+      }
+    );
+
     // Daily log reminder job - runs every 15 minutes to support all timezone offsets
     // (including 30-min and 45-min offsets like India, Nepal, Iran, etc.)
     // Sends reminders at 7 PM local time by querying users with matching notificationTimeUTC
@@ -110,6 +125,12 @@ class SchedulerService {
         name: "Streak Penalty Check",
         job: streakCheckJob,
         schedule: "12:05 AM daily",
+        isActive: true,
+      },
+      {
+        name: "Challenge Expiration Check",
+        job: challengeExpirationJob,
+        schedule: "Every 6 hours (fallback)",
         isActive: true,
       },
       {
@@ -203,6 +224,33 @@ class SchedulerService {
       console.log(`⏱️  Streak check completed in ${duration} seconds\n`);
     } catch (error) {
       console.error("💥 Critical error in streak penalty check:", error);
+    }
+  }
+
+  /**
+   * Challenge expiration check job - removes expired challenges from users' active lists
+   */
+  async runChallengeExpirationCheck() {
+    const startTime = new Date();
+    console.log(
+      `⏰ [${startTime.toISOString()}] Running challenge expiration check...`
+    );
+
+    try {
+      const result = await checkExpiredChallenges();
+
+      if (result.success) {
+        console.log(
+          `✅ Challenge expiration check completed: ${result.expiredCount} challenges expired`
+        );
+      } else {
+        console.error(`❌ Challenge expiration check failed`);
+      }
+
+      const duration = Math.round((new Date() - startTime) / 1000);
+      console.log(`⏱️  Challenge expiration check completed in ${duration} seconds\n`);
+    } catch (error) {
+      console.error("💥 Critical error in challenge expiration check:", error);
     }
   }
 

@@ -263,6 +263,11 @@ class NotificationService {
         body: `You completed '${params.challengeTitle}' and earned ${params.points} points!`,
         deepLink: "/challenges",
       },
+      challenge_expired: {
+        title: "Challenge Expired",
+        body: `Your '${params.challengeTitle}' challenge has ended. Don't worry - you can try again anytime!`,
+        deepLink: "/challenges",
+      },
     };
 
     return templates[type] || { title: "EcoCue", body: "You have a new notification", deepLink: "/" };

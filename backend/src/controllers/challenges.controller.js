@@ -315,9 +315,29 @@ export const getMyChallenges = async (req, res) => {
       .get();
 
     const challenges = [];
+    const now = new Date();
+    const expiredChallengeIds = [];
 
     for (const doc of snapshot.docs) {
       const userChallengeData = doc.data();
+
+      // Check if challenge has expired (on-demand expiration check)
+      if (!userChallengeData.isCompleted) {
+        const endDate = userChallengeData.endDate?.toDate
+          ? userChallengeData.endDate.toDate()
+          : userChallengeData.endDate
+          ? new Date(userChallengeData.endDate)
+          : null;
+
+        if (endDate && endDate < now) {
+          // Challenge expired - mark for deletion and notify user
+          expiredChallengeIds.push({
+            docId: doc.id,
+            challengeName: userChallengeData.challengeName,
+          });
+          continue; // Don't include in response
+        }
+      }
 
       const mainChallengeDoc = await db
         .collection("challenges")
@@ -337,6 +357,35 @@ export const getMyChallenges = async (req, res) => {
       });
     }
 
+    // Clean up expired challenges in the background (non-blocking)
+    if (expiredChallengeIds.length > 0) {
+      Promise.all(
+        expiredChallengeIds.map(async ({ docId, challengeName }) => {
+          // Delete the expired challenge
+          await db
+            .collection("users")
+            .doc(uid)
+            .collection("challenges")
+            .doc(docId)
+            .delete();
+
+          // Send notification
+          const notificationContent = NotificationService.getNotificationContent(
+            "challenge_expired",
+            { challengeTitle: challengeName }
+          );
+          await NotificationService.sendNotification(uid, {
+            title: notificationContent.title,
+            body: notificationContent.body,
+            deepLink: notificationContent.deepLink,
+            data: { type: "challenge_expired", challengeId: docId },
+          });
+        })
+      ).catch((err) =>
+        console.error("Error cleaning up expired challenges:", err.message)
+      );
+    }
+
     const activeChallenges = challenges.filter(
       (challenge) => !challenge.isCompleted
     );
@@ -349,6 +398,7 @@ export const getMyChallenges = async (req, res) => {
       activeChallenges,
       completedChallenges,
       totalChallenges: challenges.length,
+      expiredCount: expiredChallengeIds.length,
     });
   } catch (err) {
     console.error("Error fetching user challenges:", err);
@@ -1395,6 +1445,96 @@ export const deleteChallenge = async (req, res) => {
       error: "Failed to delete challenge",
       details: error.message,
     });
+  }
+};
+
+/**
+ * Check for expired challenges and remove them from users' active challenges.
+ * Called by the scheduler daily. Users can re-join these challenges later.
+ */
+export const checkExpiredChallenges = async () => {
+  console.log("🔄 Checking for expired challenges...");
+
+  try {
+    const now = new Date();
+    let expiredCount = 0;
+    let notificationsSent = 0;
+
+    // Get all users
+    const usersSnapshot = await db.collection("users").get();
+
+    for (const userDoc of usersSnapshot.docs) {
+      const uid = userDoc.id;
+
+      // Get user's active challenges
+      const challengesSnapshot = await db
+        .collection("users")
+        .doc(uid)
+        .collection("challenges")
+        .where("isCompleted", "==", false)
+        .get();
+
+      for (const challengeDoc of challengesSnapshot.docs) {
+        const challengeData = challengeDoc.data();
+        const endDate = challengeData.endDate?.toDate
+          ? challengeData.endDate.toDate()
+          : challengeData.endDate
+          ? new Date(challengeData.endDate)
+          : null;
+
+        // Skip if no endDate or not yet expired
+        if (!endDate || endDate > now) {
+          continue;
+        }
+
+        // Challenge has expired - delete it from user's challenges
+        await db
+          .collection("users")
+          .doc(uid)
+          .collection("challenges")
+          .doc(challengeDoc.id)
+          .delete();
+
+        expiredCount++;
+
+        // Send notification to user
+        const notificationContent = NotificationService.getNotificationContent(
+          "challenge_expired",
+          { challengeTitle: challengeData.challengeName }
+        );
+
+        NotificationService.sendNotification(uid, {
+          title: notificationContent.title,
+          body: notificationContent.body,
+          deepLink: notificationContent.deepLink,
+          data: {
+            type: "challenge_expired",
+            challengeId: challengeDoc.id,
+          },
+        })
+          .then((result) => {
+            if (result.success) notificationsSent++;
+          })
+          .catch((err) =>
+            console.error(
+              `Failed to send expiration notification to ${uid}:`,
+              err.message
+            )
+          );
+
+        console.log(
+          `  ⏰ Expired challenge '${challengeData.challengeName}' for user ${uid}`
+        );
+      }
+    }
+
+    console.log(
+      `✅ Challenge expiration check complete: ${expiredCount} challenges expired, ${notificationsSent} notifications queued`
+    );
+    return { success: true, expiredCount, notificationsSent };
+  } catch (error) {
+    console.error("💥 Error checking expired challenges:", error);
+    return { success: false, error: error.message };
   }
 };
 

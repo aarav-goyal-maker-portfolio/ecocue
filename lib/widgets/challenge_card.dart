@@ -1036,3 +1036,243 @@ class ActiveChallengeCard extends StatelessWidget {
     );
   }
 }
+
+/// Clean, professional challenge card with solid gradients
+/// Used for the redesigned challenges page
+class CleanChallengeCard extends StatelessWidget {
+  final Challenge challenge;
+  final bool isJoined;
+  final bool isLoading;
+  final VoidCallback? onTap;
+  final VoidCallback? onActionPressed;
+  final double? width;
+  final double? height;
+
+  const CleanChallengeCard({
+    super.key,
+    required this.challenge,
+    this.isJoined = false,
+    this.isLoading = false,
+    this.onTap,
+    this.onActionPressed,
+    this.width,
+    this.height,
+  });
+
+  IconData _getCategoryIcon(ChallengeType type) {
+    return switch (type) {
+      ChallengeType.electricity => Icons.bolt_rounded,
+      ChallengeType.digital => Icons.phone_iphone_rounded,
+      ChallengeType.transport => Icons.directions_bike_rounded,
+      ChallengeType.diet => Icons.restaurant_rounded,
+      ChallengeType.lifestyle => Icons.eco_rounded,
+    };
+  }
+
+  // Darken a color by blending with black
+  Color _darkenColor(Color color, [double amount = 0.15]) {
+    return Color.lerp(color, Colors.black, amount) ?? color;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Darken the gradient colors for a more muted, professional look
+    final startColor = _darkenColor(challenge.type.gradientStart, 0.1);
+    final endColor = _darkenColor(challenge.type.gradientEnd, 0.2);
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        (onTap ?? onActionPressed)?.call();
+      },
+      child: Container(
+        width: width,
+        height: height ?? 200,
+        margin: width != null ? const EdgeInsets.only(right: 16) : null,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [startColor, endColor],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.15),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: endColor.withValues(alpha: 0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+            child: Stack(
+              children: [
+                // Decorative category icon (right side, subtle)
+                Positioned(
+                  right: -15,
+                  bottom: -10,
+                  child: Icon(
+                    _getCategoryIcon(challenge.type),
+                    size: 120,
+                    color: Colors.white.withValues(alpha: 0.12),
+                  ),
+                ),
+                // Content
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title
+                      Text(
+                        challenge.name,
+                        style: const TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 8),
+                      // Duration
+                      Text(
+                        '${challenge.duration} days',
+                        style: TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                      const Spacer(),
+                      // Points OR Progress
+                      if (isJoined)
+                        _buildProgress(context)
+                      else
+                        _buildPoints(),
+                      const SizedBox(height: 14),
+                      // Details button
+                      _buildDetailsButton(context),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPoints() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          '${challenge.pointsAwarded}',
+          style: const TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          'pts',
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProgress(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${challenge.progress.toInt()}%',
+              style: const TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            Text(
+              '${challenge.daysCompleted}/${challenge.duration} days',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 12,
+                color: Colors.white.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: challenge.progress / 100,
+            minHeight: 6,
+            backgroundColor: Colors.white.withValues(alpha: 0.3),
+            valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailsButton(BuildContext context) {
+    return GestureDetector(
+      onTap: isLoading ? null : (onActionPressed ?? onTap),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: isLoading
+            ? SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    context.startButtonChallengesPage,
+                  ),
+                ),
+              )
+            : Text(
+                'DETAILS',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: context.startButtonChallengesPage,
+                  letterSpacing: 0.5,
+                ),
+              ),
+      ),
+    );
+  }
+}
