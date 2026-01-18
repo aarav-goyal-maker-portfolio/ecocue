@@ -210,13 +210,11 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                             child: Container(
                               decoration: BoxDecoration(
                                 color: isDark
-                                    ? Colors.white.withAlpha(10)
-                                    : accentGreen.withAlpha(12),
+                                    ? accentGreen.withAlpha(25)
+                                    : accentGreen.withAlpha(20),
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: isDark
-                                      ? Colors.white.withAlpha(15)
-                                      : accentGreen.withAlpha(30),
+                                  color: accentGreen.withAlpha(60),
                                 ),
                               ),
                               child: TextField(
@@ -237,7 +235,7 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                   ),
                                   prefixIcon: Icon(
                                     Icons.search_rounded,
-                                    color: textColor.withAlpha(100),
+                                    color: accentGreen,
                                   ),
                                   suffixIcon: _searchQuery.isNotEmpty
                                       ? IconButton(
@@ -251,6 +249,7 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                           },
                                         )
                                       : null,
+                                  filled: false,
                                   border: InputBorder.none,
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 16,

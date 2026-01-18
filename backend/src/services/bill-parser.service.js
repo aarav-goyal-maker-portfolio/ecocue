@@ -55,12 +55,19 @@ RESPONSE FORMAT (JSON only, no markdown):
 {
   "success": true,
   "value": <number as shown on bill>,
-  "unit": "m3" | "litres" | "gallons" | "kL" | "CCF" | "<other unit>",
+  "unit": "<MUST be one of: m3, litres, gallons, kL - normalize any variant to these exact strings>",
   "valueInM3": <converted value in cubic meters>,
   "confidence": "high" | "medium" | "low",
   "billingPeriod": "<detected period like 'Jan 2025' or null>",
   "notes": "<any relevant notes about the extraction or null>"
 }
+
+UNIT NORMALIZATION:
+- "m³", "cubic meters", "cubic metre", "cbm" → return "m3"
+- "L", "liters", "litres", "ltr" → return "litres"
+- "gal", "gallons", "US gal", "UK gal" → return "gallons"
+- "kL", "kilolitres", "kiloliters", "1000L" → return "kL"
+- For CCF/HCF: convert to m3 and return unit as "m3"
 
 If you cannot find water usage, return:
 {

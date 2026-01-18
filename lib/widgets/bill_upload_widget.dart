@@ -304,72 +304,58 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
   }
 
   Widget _buildUploadPrompt(bool isDark) {
-    return Column(
-      children: [
-        InkWell(
-          onTap: _showSourcePicker,
+    return InkWell(
+      onTap: _showSourcePicker,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        decoration: BoxDecoration(
+          color: isDark
+              ? Colors.white.withOpacity(0.05)
+              : Colors.black.withOpacity(0.03),
           borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 40),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withOpacity(0.05)
-                  : Colors.black.withOpacity(0.03),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark ? Colors.white24 : Colors.black12,
-                width: 2,
+          border: Border.all(
+            color: isDark ? Colors.white24 : Colors.black12,
+            width: 2,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: widget.accentColor.withOpacity(0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.upload_file_rounded,
+                size: 48,
+                color: widget.accentColor,
               ),
             ),
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: widget.accentColor.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.upload_file_rounded,
-                    size: 40,
-                    color: widget.accentColor,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Tap to upload bill',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: context.signUpTextHeader,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Supports JPG, PNG, and PDF',
-                  style: TextStyle(
-                    fontFamily: 'Lexend',
-                    fontSize: 13,
-                    color: context.dashboardEcoTipText,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 20),
+            Text(
+              'Tap to upload bill',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: context.signUpTextHeader,
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(
-            'Cancel',
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              color: context.dashboardEcoTipText,
+            const SizedBox(height: 8),
+            Text(
+              'Supports JPG, PNG, and PDF',
+              style: TextStyle(
+                fontFamily: 'Lexend',
+                fontSize: 14,
+                color: widget.accentColor.withOpacity(0.8),
+              ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
