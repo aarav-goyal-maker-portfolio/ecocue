@@ -180,9 +180,8 @@ export const updateChallengeProgressFixed = async (uid, dailyLogData) => {
             plant_based_week: 7,
             advanced_sustainability: 14,
           };
-          targetProgress =
-            defaultDurations[challengeId] ||
-            (actualType === "lifestyle" ? 7 : 1);
+          // Default to 7 days for any challenge type to prevent premature completion
+          targetProgress = defaultDurations[challengeId] || 7;
         }
 
         const isCompleted = newProgress >= targetProgress;

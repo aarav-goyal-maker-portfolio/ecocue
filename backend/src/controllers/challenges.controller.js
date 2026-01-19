@@ -662,9 +662,8 @@ export const updateChallengeProgress = async (uid, dailyLogData) => {
           .doc(challengeId);
 
         // Check if challenge is completed
-        // For challenges without duration, assume single-day completion
-        // For challenges with duration, use that value
-        const targetProgress = challengeData.duration || 1;
+        // Default to 7 days if duration not set (safer than 1 to prevent premature completion)
+        const targetProgress = challengeData.duration || 7;
         const isCompleted = newProgress >= targetProgress;
 
         const updateData = {
