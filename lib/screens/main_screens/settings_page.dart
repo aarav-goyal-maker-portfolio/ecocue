@@ -396,6 +396,14 @@ class _SettingsPageState extends State<SettingsPage> {
         // Continue with local logout even if API call fails
       }
 
+      // Unregister FCM token BEFORE clearing local tokens
+      // This API call requires valid auth tokens to authenticate with the backend
+      try {
+        await NotificationService.unregisterToken();
+      } catch (e) {
+        debugPrint('FCM unregister failed during logout: $e');
+      }
+
       // Perform local logout operations
       // Use TokenManager.signOut() which already handles both Google and Firebase signout
       await TokenManager.signOut(); // This already calls clearTokens() internally
@@ -436,8 +444,12 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       }
     } catch (e) {
-
       // Force clear everything even on error
+      // Try to unregister FCM token first (while we might still have valid tokens)
+      try {
+        await NotificationService.unregisterToken();
+      } catch (_) {}
+
       try {
         await TokenManager.signOut();
       } catch (clearError) {
@@ -641,6 +653,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ).timeout(Duration(seconds: 15));
 
                                     if (response.statusCode == 200 || response.statusCode == 204) {
+                                      // Unregister FCM token BEFORE clearing local tokens
+                                      try {
+                                        await NotificationService.unregisterToken();
+                                      } catch (_) {}
+
                                       try {
                                         await TokenManager.clearTokens();
                                       } catch (_) {}

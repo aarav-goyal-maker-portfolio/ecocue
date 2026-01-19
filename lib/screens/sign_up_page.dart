@@ -9,7 +9,9 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SignUpPage extends StatefulWidget {
-  const SignUpPage({super.key});
+  final bool isGuestConversion;
+
+  const SignUpPage({super.key, this.isGuestConversion = false});
 
   @override
   State<SignUpPage> createState() => _SignUpPageState();
@@ -208,81 +210,83 @@ class _SignUpPageState extends State<SignUpPage>
                                                     isDark: true,
                                                   ),
 
-                                                  const SizedBox(height: 16),
+                                                  // Continue as Guest button (hidden for guest conversion)
+                                                  if (!widget.isGuestConversion) ...[
+                                                    const SizedBox(height: 16),
 
-                                                  // Divider
-                                                  Row(
-                                                    children: [
-                                                      Expanded(
-                                                        child: Container(
-                                                          height: 1,
-                                                          color: textColor.withAlpha(30),
-                                                        ),
-                                                      ),
-                                                      Padding(
-                                                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                                                        child: Text(
-                                                          'or',
-                                                          style: TextStyle(
-                                                            fontFamily: 'Lexend',
-                                                            fontSize: 13,
-                                                            fontWeight: FontWeight.w500,
-                                                            color: textColor.withAlpha(120),
+                                                    // Divider
+                                                    Row(
+                                                      children: [
+                                                        Expanded(
+                                                          child: Container(
+                                                            height: 1,
+                                                            color: textColor.withAlpha(30),
                                                           ),
                                                         ),
-                                                      ),
-                                                      Expanded(
-                                                        child: Container(
-                                                          height: 1,
-                                                          color: textColor.withAlpha(30),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-
-                                                  const SizedBox(height: 16),
-
-                                                  // Continue as Guest button
-                                                  GestureDetector(
-                                                    onTap: () async {
-                                                      HapticFeedback.lightImpact();
-                                                      await GuestSessionService.startGuestSession();
-                                                      if (context.mounted) {
-                                                        context.go('/country-selection');
-                                                      }
-                                                    },
-                                                    child: Container(
-                                                      height: 56,
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.transparent,
-                                                        borderRadius: BorderRadius.circular(16),
-                                                        border: Border.all(
-                                                          color: textColor.withAlpha(60),
-                                                          width: 1.5,
-                                                        ),
-                                                      ),
-                                                      child: Row(
-                                                        mainAxisAlignment: MainAxisAlignment.center,
-                                                        children: [
-                                                          Icon(
-                                                            Icons.explore_outlined,
-                                                            size: 20,
-                                                            color: textColor.withAlpha(200),
-                                                          ),
-                                                          const SizedBox(width: 12),
-                                                          Text(
-                                                            'Continue as Guest',
+                                                        Padding(
+                                                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                                                          child: Text(
+                                                            'or',
                                                             style: TextStyle(
                                                               fontFamily: 'Lexend',
-                                                              fontSize: 16,
-                                                              fontWeight: FontWeight.w600,
-                                                              color: textColor.withAlpha(200),
+                                                              fontSize: 13,
+                                                              fontWeight: FontWeight.w500,
+                                                              color: textColor.withAlpha(120),
                                                             ),
                                                           ),
-                                                        ],
+                                                        ),
+                                                        Expanded(
+                                                          child: Container(
+                                                            height: 1,
+                                                            color: textColor.withAlpha(30),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+
+                                                    const SizedBox(height: 16),
+
+                                                    GestureDetector(
+                                                      onTap: () async {
+                                                        HapticFeedback.lightImpact();
+                                                        await GuestSessionService.startGuestSession();
+                                                        if (context.mounted) {
+                                                          context.go('/country-selection');
+                                                        }
+                                                      },
+                                                      child: Container(
+                                                        height: 56,
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.transparent,
+                                                          borderRadius: BorderRadius.circular(16),
+                                                          border: Border.all(
+                                                            color: textColor.withAlpha(60),
+                                                            width: 1.5,
+                                                          ),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisAlignment: MainAxisAlignment.center,
+                                                          children: [
+                                                            Icon(
+                                                              Icons.explore_outlined,
+                                                              size: 20,
+                                                              color: textColor.withAlpha(200),
+                                                            ),
+                                                            const SizedBox(width: 12),
+                                                            Text(
+                                                              'Continue as Guest',
+                                                              style: TextStyle(
+                                                                fontFamily: 'Lexend',
+                                                                fontSize: 16,
+                                                                fontWeight: FontWeight.w600,
+                                                                color: textColor.withAlpha(200),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
+                                                  ],
                                                 ],
                                               ),
                                             ),
@@ -291,43 +295,45 @@ class _SignUpPageState extends State<SignUpPage>
                                       ),
                                     ),
 
-                                    SizedBox(height: size.height * 0.03),
+                                    // Already have account (hidden for guest conversion)
+                                    if (!widget.isGuestConversion) ...[
+                                      SizedBox(height: size.height * 0.03),
 
-                                    // Already have account
-                                    Transform.translate(
-                                      offset: Offset(0, 20 * (1 - entryT)),
-                                      child: Opacity(
-                                        opacity: entryT,
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Text(
-                                              'Already have an account? ',
-                                              style: TextStyle(
-                                                fontFamily: 'Lexend',
-                                                fontSize: 14,
-                                                color: textColor.withAlpha(180),
-                                              ),
-                                            ),
-                                            GestureDetector(
-                                              onTap: () {
-                                                HapticFeedback.lightImpact();
-                                                context.push('/sign-in-page');
-                                              },
-                                              child: Text(
-                                                'Sign in',
+                                      Transform.translate(
+                                        offset: Offset(0, 20 * (1 - entryT)),
+                                        child: Opacity(
+                                          opacity: entryT,
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'Already have an account? ',
                                                 style: TextStyle(
                                                   fontFamily: 'Lexend',
                                                   fontSize: 14,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: accentGreen,
+                                                  color: textColor.withAlpha(180),
                                                 ),
                                               ),
-                                            ),
-                                          ],
+                                              GestureDetector(
+                                                onTap: () {
+                                                  HapticFeedback.lightImpact();
+                                                  context.push('/sign-in-page');
+                                                },
+                                                child: Text(
+                                                  'Sign in',
+                                                  style: TextStyle(
+                                                    fontFamily: 'Lexend',
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: accentGreen,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
-                                    ),
+                                    ],
 
                                     SizedBox(height: size.height * 0.08),
 

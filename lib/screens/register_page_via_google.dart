@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ecohealth/constants/countries.dart';
+import 'package:ecohealth/services/guest_session_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,7 +29,7 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
   bool _isLoading = false;
   bool _isLoadingName = true;
 
-  final List<String> _genders = ['Male', 'Female', 'Other'];
+  final List<String> _genders = ['Male', 'Female', 'Prefer not to say', 'Other'];
   final List<String> _countries = kAllCountries;
 
   late final AnimationController _entryController;
@@ -41,6 +42,16 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
       duration: const Duration(milliseconds: 600),
     )..forward();
     _loadUserName();
+    _loadGuestCountry();
+  }
+
+  Future<void> _loadGuestCountry() async {
+    final guestCountry = await GuestSessionService.getCountry();
+    if (guestCountry != null && _countries.contains(guestCountry)) {
+      if (mounted) {
+        setState(() => _selectedCountry = guestCountry);
+      }
+    }
   }
 
   Future<void> _loadUserName() async {

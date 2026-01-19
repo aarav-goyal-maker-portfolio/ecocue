@@ -182,6 +182,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
           if (hasGuestData) {
             final migrated = await OnboardingService.migrateGuestData();
             if (migrated) {
+              // Refresh providers again after migration to get updated ecopoints and profile
+              await Future.wait([
+                ecoPointsProvider.refreshProfile(forceRefresh: true),
+                userProfileProvider.refreshProfile(forceRefresh: true),
+              ]);
+
               _showSnackBar('Welcome to EcoCue, ${userData['name']}! Your data has been saved.');
               if (mounted) {
                 context.go('/dashboard');

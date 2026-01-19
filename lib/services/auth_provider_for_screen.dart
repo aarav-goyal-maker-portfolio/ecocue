@@ -108,10 +108,9 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // Call this when user logs out
+  // NOTE: FCM token should be unregistered by caller BEFORE clearing auth tokens
+  // (the API call requires valid authentication)
   Future<void> signOut() async {
-    // Unregister FCM token from backend before sign-out
-    await NotificationService.unregisterToken();
-
     // Clear onboarding completion flag
     await OnboardingService.clearCompletionFlag();
 

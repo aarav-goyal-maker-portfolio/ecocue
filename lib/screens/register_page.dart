@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:ecohealth/constants/countries.dart';
 import 'package:ecohealth/constants/global_secrets.dart';
+import 'package:ecohealth/services/guest_session_service.dart';
 import 'package:ecohealth/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -32,7 +33,7 @@ class _RegisterPageState extends State<RegisterPage>
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-  final List<String> _genders = ['Male', 'Female', 'Other'];
+  final List<String> _genders = ['Male', 'Female', 'Prefer not to say', 'Other'];
   final List<String> _countries = kAllCountries;
 
   late final AnimationController _entryController;
@@ -44,6 +45,16 @@ class _RegisterPageState extends State<RegisterPage>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     )..forward();
+    _loadGuestCountry();
+  }
+
+  Future<void> _loadGuestCountry() async {
+    final guestCountry = await GuestSessionService.getCountry();
+    if (guestCountry != null && _countries.contains(guestCountry)) {
+      if (mounted) {
+        setState(() => _selectedCountry = guestCountry);
+      }
+    }
   }
 
   @override
@@ -409,6 +420,35 @@ class _RegisterPageState extends State<RegisterPage>
     );
   }
 
+  String? _validatePassword(String password) {
+    if (password.length < 8) {
+      return 'Password must be at least 8 characters';
+    }
+    if (!RegExp(r'[a-z]').hasMatch(password)) {
+      return 'Password must contain at least 1 lowercase letter';
+    }
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'Password must contain at least 1 uppercase letter';
+    }
+    if (!RegExp(r'\d').hasMatch(password)) {
+      return 'Password must contain at least 1 number';
+    }
+    if (!RegExp(r'[!@#$%^&*]').hasMatch(password)) {
+      return 'Password must contain at least 1 special character (!@#\$%^&*)';
+    }
+    return null;
+  }
+
+  String? _validateName(String name) {
+    if (name.length < 3) {
+      return 'Name must be at least 3 characters';
+    }
+    if (name.length > 20) {
+      return 'Name cannot exceed 20 characters';
+    }
+    return null;
+  }
+
   void _showSnackBar(String message, {bool isError = false}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
@@ -440,6 +480,26 @@ class _RegisterPageState extends State<RegisterPage>
         _selectedGender == null ||
         _selectedCountry == null) {
       _showSnackBar('Please fill in all required fields', isError: true);
+      return;
+    }
+
+    // Validate name length
+    final nameError = _validateName(_nameController.text.trim());
+    if (nameError != null) {
+      _showSnackBar(nameError, isError: true);
+      return;
+    }
+
+    // Validate email format
+    if (!RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,}$').hasMatch(_emailController.text.trim())) {
+      _showSnackBar('Please enter a valid email address', isError: true);
+      return;
+    }
+
+    // Validate password requirements
+    final passwordError = _validatePassword(_passwordController.text);
+    if (passwordError != null) {
+      _showSnackBar(passwordError, isError: true);
       return;
     }
 

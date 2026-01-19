@@ -251,7 +251,7 @@ class _GuestResultsPageState extends State<GuestResultsPage>
 
   void _createAccount() {
     HapticFeedback.mediumImpact();
-    context.go('/signup');
+    context.go('/signup?guest=true');
   }
 
   void _continueWithoutAccount() {

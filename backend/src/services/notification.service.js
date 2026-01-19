@@ -220,52 +220,52 @@ class NotificationService {
     const templates = {
       // Daily log reminders (escalating)
       daily_log_reminder_1: {
-        title: "Time to Log Your Day!",
-        body: `You haven't logged in ${params.daysMissed || 2} days. Keep tracking your eco impact!`,
+        title: "📝 Time to Log Your Day!",
+        body: `You haven't logged in ${params.daysMissed || 2} days. Keep tracking your eco impact! 🌱`,
         deepLink: "/daily-log",
       },
       daily_log_reminder_2: {
-        title: "We Miss You!",
-        body: "Don't lose your progress - log today to stay on track!",
+        title: "👋 We Miss You!",
+        body: "Don't lose your progress — log today to stay on track! 📊",
         deepLink: "/daily-log",
       },
       daily_log_reminder_3: {
-        title: "Quick Check-in?",
-        body: "A quick daily log helps track your carbon footprint journey",
+        title: "🌿 Quick Check-in?",
+        body: "Take a moment to log your day and keep your eco streak alive! 💚",
         deepLink: "/daily-log",
       },
 
       // Gamification
       level_up: {
-        title: "Level Up!",
-        body: `You've reached Level ${params.level}! Keep up the great work!`,
+        title: "🎉 Level Up!",
+        body: `You've reached Level ${params.level}! Keep up the great work! 🚀`,
         deepLink: "/dashboard",
       },
       badge_earned: {
-        title: "New Badge Earned!",
-        body: `You've earned the '${params.badgeName}' badge!`,
+        title: "🏅 New Badge Earned!",
+        body: `You've earned the '${params.badgeName}' badge! 🎊`,
         deepLink: "/dashboard",
       },
       points_milestone: {
-        title: "Points Milestone!",
-        body: `Congratulations! You've reached ${params.points} eco points!`,
+        title: "🌟 Points Milestone!",
+        body: `Congratulations! You've reached ${params.points} eco points! 💪`,
         deepLink: "/dashboard",
       },
 
       // Challenges
       challenge_joined: {
-        title: "Challenge Joined!",
-        body: `You've joined '${params.challengeTitle}'. Good luck!`,
+        title: "✅ Challenge Joined!",
+        body: `You've joined '${params.challengeTitle}'. Good luck! 🍀`,
         deepLink: "/challenges",
       },
       challenge_completed: {
-        title: "Challenge Completed!",
-        body: `You completed '${params.challengeTitle}' and earned ${params.points} points!`,
+        title: "🏆 Challenge Completed!",
+        body: `You completed '${params.challengeTitle}' and earned ${params.points} points! 🎉`,
         deepLink: "/challenges",
       },
       challenge_expired: {
-        title: "Challenge Expired",
-        body: `Your '${params.challengeTitle}' challenge has ended. Don't worry - you can try again anytime!`,
+        title: "⏰ Challenge Expired",
+        body: `Your '${params.challengeTitle}' challenge has ended. Join a new one anytime! 💪`,
         deepLink: "/challenges",
       },
     };

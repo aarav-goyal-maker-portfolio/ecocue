@@ -149,6 +149,11 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
           final migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
             print('Guest data migrated successfully');
+            // Refresh providers again after migration to get updated ecopoints and profile
+            await Future.wait([
+              ecoPointsProvider.refreshProfile(forceRefresh: true),
+              userProfileProvider.refreshProfile(forceRefresh: true),
+            ]);
           }
         }
 
@@ -355,6 +360,11 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
           final migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
             print('Guest data migrated successfully');
+            // Refresh providers again after migration to get updated ecopoints and profile
+            await Future.wait([
+              ecoPointsProvider.refreshProfile(forceRefresh: true),
+              userProfileProvider.refreshProfile(forceRefresh: true),
+            ]);
           }
         }
 
@@ -543,7 +553,14 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
 
         final hasGuestData = await GuestSessionService.hasCompletedSurvey();
         if (hasGuestData) {
-          await OnboardingService.migrateGuestData();
+          final migrated = await OnboardingService.migrateGuestData();
+          if (migrated) {
+            // Refresh providers again after migration to get updated ecopoints and profile
+            await Future.wait([
+              ecoPointsProvider.refreshProfile(forceRefresh: true),
+              userProfileProvider.refreshProfile(forceRefresh: true),
+            ]);
+          }
         }
 
         if (mounted) {
@@ -705,7 +722,14 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
 
         final hasGuestData = await GuestSessionService.hasCompletedSurvey();
         if (hasGuestData) {
-          await OnboardingService.migrateGuestData();
+          final migrated = await OnboardingService.migrateGuestData();
+          if (migrated) {
+            // Refresh providers again after migration to get updated ecopoints and profile
+            await Future.wait([
+              ecoPointsProvider.refreshProfile(forceRefresh: true),
+              userProfileProvider.refreshProfile(forceRefresh: true),
+            ]);
+          }
         }
 
         if (mounted) {

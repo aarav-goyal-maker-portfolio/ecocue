@@ -207,7 +207,13 @@ class AppRouter {
           path: '/notification-permission',
           builder: (context, state) => const NotificationPermissionPage(),
         ),
-        GoRoute(path: '/signup', builder: (context, state) => SignUpPage()),
+        GoRoute(
+          path: '/signup',
+          builder: (context, state) {
+            final isGuestConversion = state.uri.queryParameters['guest'] == 'true';
+            return SignUpPage(isGuestConversion: isGuestConversion);
+          },
+        ),
         GoRoute(
           path: '/register',
           builder: (context, state) => const RegisterPage(),
