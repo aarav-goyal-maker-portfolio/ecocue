@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui';
 
 import 'package:ecohealth/services/guest_session_service.dart';
@@ -182,16 +181,13 @@ class _SignUpPageState extends State<SignUpPage>
                                                   // Social sign-in buttons (side-by-side)
                                                   Row(
                                                     children: [
-                                                      // Apple button (iOS only)
                                                       Expanded(
                                                         child: CompactAppleButton(
                                                           accentGreen: accentGreen,
                                                           isDark: true,
                                                         ),
                                                       ),
-                                                      // Spacing between buttons (only on iOS)
-                                                      if (Platform.isIOS) const SizedBox(width: 12),
-                                                      // Google button
+                                                      const SizedBox(width: 12),
                                                       Expanded(
                                                         child: CompactGoogleButton(
                                                           accentGreen: accentGreen,

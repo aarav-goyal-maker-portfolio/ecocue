@@ -24,20 +24,23 @@ class CachedProfileImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // SizedBox enforces tight constraints that cannot be overridden by parent Row/Column
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: showBorder
-            ? Border.all(
-                color: borderColor ?? context.ecoPointsGlow.withValues(alpha: 0.5),
-                width: borderWidth,
-              )
-            : null,
-      ),
-      child: ClipOval(
-        child: _buildImage(context),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: showBorder
+              ? Border.all(
+                  color: borderColor ?? context.ecoPointsGlow.withValues(alpha: 0.5),
+                  width: borderWidth,
+                )
+              : null,
+        ),
+        child: ClipOval(
+          child: _buildImage(context),
+        ),
       ),
     );
   }

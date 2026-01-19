@@ -52,6 +52,11 @@ class TokenManager {
   static const String googleServerClientId =
       '1074589421259-ap7phdb3gjgh5kc4mdpcoeur8id66e3g.apps.googleusercontent.com';
 
+  // Apple Sign-In configuration for Android/Web
+  static const String appleServiceId = 'com.health.ecocue';
+  static const String appleRedirectUri =
+      'https://bckn.bytespheredigital.com/callbacks/sign_in_with_apple';
+
   static Future<String?> _getFcmTokenBestEffort() async {
     try {
       final token = await NotificationService.getToken();
@@ -284,6 +289,13 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           AppleIDAuthorizationScopes.email,
           AppleIDAuthorizationScopes.fullName,
         ],
+        // Web authentication options required for Android
+        webAuthenticationOptions: Platform.isAndroid
+            ? WebAuthenticationOptions(
+                clientId: appleServiceId,
+                redirectUri: Uri.parse(appleRedirectUri),
+              )
+            : null,
       );
 
       print('Apple credential received');

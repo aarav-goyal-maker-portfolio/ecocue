@@ -71,6 +71,32 @@ app.get("/api/app-version", (req, res) => {
   });
 });
 
+// Apple Sign-In callback for Android
+// This endpoint receives the POST from Apple and redirects to the app
+app.post("/callbacks/sign_in_with_apple", express.urlencoded({ extended: true }), (req, res) => {
+  const { code, state, id_token, user, error } = req.body;
+
+  // Build the redirect URI for the Android app
+  const params = new URLSearchParams();
+  if (code) params.append('code', code);
+  if (state) params.append('state', state);
+  if (id_token) params.append('id_token', id_token);
+  if (user) params.append('user', user);
+  if (error) params.append('error', error);
+
+  // Redirect to Android app using intent scheme
+  const intentUri = `intent://callback?${params.toString()}#Intent;package=com.ecocue.health;scheme=signinwithapple;end`;
+
+  res.redirect(303, intentUri);
+});
+
+// Also handle GET requests (for testing/fallback)
+app.get("/callbacks/sign_in_with_apple", (req, res) => {
+  const params = new URLSearchParams(req.query);
+  const intentUri = `intent://callback?${params.toString()}#Intent;package=com.ecocue.health;scheme=signinwithapple;end`;
+  res.redirect(303, intentUri);
+});
+
 // Email verification success page
 app.get("/email-verified", (req, res) => {
   res.send(`

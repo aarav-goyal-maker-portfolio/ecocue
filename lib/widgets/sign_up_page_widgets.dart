@@ -1,6 +1,5 @@
 // ignore_for_file: avoid_print
 
-import 'dart:io';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
@@ -250,11 +249,6 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
 
   @override
   Widget build(BuildContext context) {
-    // Only show on iOS
-    if (!Platform.isIOS) {
-      return const SizedBox.shrink();
-    }
-
     return GestureDetector(
       onTap: _isLoading ? null : () => _handleAppleSignIn(context),
       child: Container(
@@ -638,10 +632,6 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (!Platform.isIOS) {
-      return const SizedBox.shrink();
-    }
-
     return GestureDetector(
       onTap: _isLoading ? null : () => _handleAppleSignIn(context),
       child: Container(
