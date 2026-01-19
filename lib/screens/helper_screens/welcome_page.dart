@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/connectivity_provider.dart';
@@ -143,9 +144,26 @@ class _WelcomePageState extends State<WelcomePage>
         }
       }
 
-      // If we're headed to the dashboard, ensure carbon footprint data is ready
-      // so the dashboard doesn't flash a loader.
+      // If we're headed to the dashboard, ensure data is ready
+      // so the dashboard doesn't flash loaders.
       if (isConnected && isSignedIn && _navigationTarget == '/dashboard') {
+        _updateLoadingStep('Loading your profile');
+
+        // Store provider reference before async gap
+        final userProfileProvider = context.read<UserProfileProvider>();
+        await userProfileProvider.refreshProfile(forceRefresh: true).catchError((_) {});
+        if (!mounted) return;
+
+        // Precache profile picture and wait for it to complete
+        final profilePictureUrl = userProfileProvider.profilePictureUrl;
+        if (profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
+          _updateLoadingStep('Loading profile picture');
+          if (mounted) {
+            await precacheImage(CachedNetworkImageProvider(profilePictureUrl), context).catchError((_) {});
+          }
+          if (!mounted) return;
+        }
+
         _updateLoadingStep('Loading carbon footprint');
         await _ensureCarbonFootprintPrefetched(forceRefresh: true).catchError((_) {});
         if (!mounted) return;
@@ -237,10 +255,10 @@ class _WelcomePageState extends State<WelcomePage>
 
       if (!mounted) return;
 
-      // Precache profile picture if available
+      // Precache profile picture if available (uses CachedNetworkImage for disk caching)
       final profilePictureUrl = userProfileProvider.profilePictureUrl;
       if (profilePictureUrl != null && profilePictureUrl.isNotEmpty) {
-        precacheImage(NetworkImage(profilePictureUrl), context).catchError((_) {});
+        precacheImage(CachedNetworkImageProvider(profilePictureUrl), context).catchError((_) {});
       }
 
       if (!mounted) return;

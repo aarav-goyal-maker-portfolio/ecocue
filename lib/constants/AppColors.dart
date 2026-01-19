@@ -25,7 +25,7 @@ class AppColors {
   static const Color lightPostButtonsColors = Color(0xFFB8D4C6);
   static const Color lightChallengeCardText = Color(0xFF2B4724); // Dark green for readability
   static const Color lightChallengeCardBackground = Color(0xFFFFFFFF); // White background
-  static const Color lightDashboardBackground = Color(0xFFFFFFFF); // White
+  static const Color lightDashboardBackground = Color(0xFFF5F5F5); // Off-white
   static const Color lightDashboardProgressBarBg = Color(0xFFE8F5E8);
   static const Color lightDashboardProgressBarFg = Color(0xFF4CAF50);
   static const Color lightDashboardChartLine = Color(0xFF4F967A);

@@ -1,6 +1,7 @@
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/core/theme/theme_provider.dart';
+import 'package:ecohealth/widgets/cached_profile_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:provider/provider.dart';
@@ -127,44 +128,10 @@ class UserInfoStuff extends StatelessWidget {
 
     return Row(
       children: [
-        Container(
-          width: MediaQuery.of(context).size.width * 0.24,
-          height: MediaQuery.of(context).size.width * 0.24,
-          decoration: BoxDecoration(
-            color: Color(0xFFD4A574), // Tan color
-            shape: BoxShape.circle,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(
-              MediaQuery.of(context).size.width * 0.12,
-            ),
-            child:
-                (profilePictureUrl != null && profilePictureUrl.isNotEmpty)
-                    ? Image.network(
-                      profilePictureUrl,
-                      fit: BoxFit.cover,
-                      width: 100,
-                      height: 100,
-                      key: ValueKey(profilePictureUrl),
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) return child;
-                        return Center(
-                          child: CircularProgressIndicator(
-                            value:
-                                loadingProgress.expectedTotalBytes != null
-                                    ? loadingProgress.cumulativeBytesLoaded /
-                                        loadingProgress.expectedTotalBytes!
-                                    : null,
-                          ),
-                        );
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        print('Error loading profile picture: $error');
-                        return _buildFallbackAvatar(context, name);
-                      },
-                    )
-                    : _buildFallbackAvatar(context, name),
-          ),
+        CachedProfileImage(
+          imageUrl: profilePictureUrl,
+          size: MediaQuery.of(context).size.width * 0.24,
+          fallbackInitial: name,
         ),
         SizedBox(width: 20),
         Expanded(
@@ -194,20 +161,6 @@ class UserInfoStuff extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildFallbackAvatar(BuildContext context, String name) {
-    return Center(
-      child: Text(
-        name.isNotEmpty ? name[0].toUpperCase() : 'U',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 36,
-          fontWeight: FontWeight.bold,
-          fontFamily: 'Lexend',
-        ),
-      ),
     );
   }
 }

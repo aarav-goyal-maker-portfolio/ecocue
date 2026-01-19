@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:ecohealth/widgets/cached_profile_image.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -358,44 +359,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         // Profile Picture
         Container(
-          width: 52,
-          height: 52,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(
-              color: context.ecoPointsGlow.withOpacity(0.5),
-              width: 2,
-            ),
             boxShadow: [
               BoxShadow(
-                color: context.ecoPointsGlow.withOpacity(0.2),
+                color: context.ecoPointsGlow.withValues(alpha: 0.2),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
-          child: ClipOval(
-            child: profilePictureUrl != null && profilePictureUrl.isNotEmpty
-                ? Image.network(
-                    profilePictureUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: context.ecoPointsGradientStart,
-                      child: Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  )
-                : Container(
-                    color: context.ecoPointsGradientStart,
-                    child: Icon(
-                      Icons.person,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
+          child: CachedProfileImage(
+            imageUrl: profilePictureUrl,
+            size: 52,
+            fallbackInitial: firstName,
+            showBorder: true,
+            borderColor: context.ecoPointsGlow.withValues(alpha: 0.5),
+            borderWidth: 2,
           ),
         ),
         const SizedBox(width: 16),

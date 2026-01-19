@@ -14,6 +14,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http_parser/http_parser.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 
 class EditProfilePage extends StatefulWidget {
@@ -30,6 +31,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   // Controllers for form fields
   final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
 
   // Dropdown values
   String? selectedGender;
@@ -45,15 +47,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void initState() {
     super.initState();
     _loadUserProfile();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      imageCache.clear();
-      imageCache.clearLiveImages();
-    });
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -194,9 +193,13 @@ Future<void> _uploadProfilePicture() async {
         if (profilePictureUrl != null) {
           _showSuccessSnackBar('Profile picture uploaded successfully');
 
-          // Generate cache-busted URL
-          final bustedUrl =
-              '$profilePictureUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+          // Clear old profile image from cache
+          final oldUrl = userProfile?['profilePictureUrl'] as String?;
+          if (oldUrl != null && oldUrl.isNotEmpty) {
+            await CachedNetworkImage.evictFromCache(oldUrl);
+          }
+          // Also evict the new URL to ensure fresh fetch
+          await CachedNetworkImage.evictFromCache(profilePictureUrl);
 
           // Update cached user data with the clean URL
           final currentUserData = await TokenManager.getUserData();
@@ -212,13 +215,14 @@ Future<void> _uploadProfilePicture() async {
             }
           }
 
-          // Refresh the UserProfileProvider so dashboard updates immediately
+          // Invalidate and refresh the UserProfileProvider so dashboard updates immediately
           if (mounted) {
-            context.read<UserProfileProvider>().refreshProfile();
+            context.read<UserProfileProvider>().invalidateCache();
+            context.read<UserProfileProvider>().refreshProfile(forceRefresh: true);
           }
 
           setState(() {
-            userProfile?['profilePictureUrl'] = bustedUrl;
+            userProfile?['profilePictureUrl'] = profilePictureUrl;
             _selectedImage = null;
           });
         } else {
@@ -339,6 +343,7 @@ Future<void> _uploadProfilePicture() async {
     setState(() {
       userProfile = profile;
       _nameController.text = profile['name'] ?? '';
+      _emailController.text = profile['email'] ?? '';
 
       selectedGender = profile['gender'];
 
@@ -640,6 +645,18 @@ Future<void> _uploadProfilePicture() async {
                       child: _buildTextField(
                         _nameController,
                         hintText: 'Enter your full name',
+                      ),
+                    ),
+                    SizedBox(height: 20),
+
+                    // Email Field (read-only)
+                    _buildFormField(
+                      label: 'Email',
+                      icon: Icons.email_outlined,
+                      child: _buildTextField(
+                        _emailController,
+                        hintText: 'Email address',
+                        enabled: false,
                       ),
                     ),
                     SizedBox(height: 20),

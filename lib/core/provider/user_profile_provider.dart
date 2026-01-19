@@ -7,6 +7,14 @@ class UserProfileProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _hasInitialized = false;
   bool _isDisposed = false;
+  DateTime? _lastFetchTime;
+
+  static const Duration _cacheValidDuration = Duration(minutes: 5);
+
+  bool get _isCacheFresh {
+    if (_lastFetchTime == null) return false;
+    return DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration;
+  }
 
   // Getters
   Map<String, dynamic>? get profile => _profile;
@@ -31,6 +39,11 @@ class UserProfileProvider extends ChangeNotifier {
   Future<void> refreshProfile({bool forceRefresh = false}) async {
     if (_isDisposed) return;
 
+    // Skip API call if cache is fresh and not forcing refresh
+    if (!forceRefresh && _isCacheFresh && _profile != null) {
+      return;
+    }
+
     _isLoading = true;
     _safeNotifyListeners();
 
@@ -41,6 +54,13 @@ class UserProfileProvider extends ChangeNotifier {
         if (!_isDisposed && cachedData != null) {
           _profile = cachedData;
           _safeNotifyListeners();
+
+          // If cache is still fresh, skip API call
+          if (_isCacheFresh) {
+            _isLoading = false;
+            _safeNotifyListeners();
+            return;
+          }
         }
       }
 
@@ -48,6 +68,7 @@ class UserProfileProvider extends ChangeNotifier {
       final freshProfile = await ApiService.getUserProfile();
       if (!_isDisposed && freshProfile != null) {
         _profile = freshProfile;
+        _lastFetchTime = DateTime.now();
 
         // Update cache with fresh data
         final accessToken = await TokenManager.getAccessToken();
@@ -66,6 +87,11 @@ class UserProfileProvider extends ChangeNotifier {
     }
   }
 
+  /// Invalidate cache to force fresh fetch on next refresh
+  void invalidateCache() {
+    _lastFetchTime = null;
+  }
+
   /// Update the local profile data (useful after edit profile saves)
   void updateProfile(Map<String, dynamic> newProfile) {
     if (_isDisposed) return;
@@ -78,6 +104,7 @@ class UserProfileProvider extends ChangeNotifier {
     if (_isDisposed) return;
     _profile = null;
     _hasInitialized = false;
+    _lastFetchTime = null;
     _safeNotifyListeners();
   }
 

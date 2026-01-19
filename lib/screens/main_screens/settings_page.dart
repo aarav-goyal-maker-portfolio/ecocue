@@ -22,6 +22,7 @@ import 'package:provider/provider.dart';
 import '../../services/api_service.dart';
 import '../../services/token_manager.dart';
 import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/onboarding_service.dart';
 // For the extension
 
 class SettingsPage extends StatefulWidget {
@@ -876,6 +877,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
         if (response.statusCode == 200) {
           final responseData = json.decode(response.body);
+
+          // Clear local onboarding completion flag so app restart goes to survey
+          await OnboardingService.clearCompletionFlag();
 
           if (mounted) {
             // Show success message with details from API response

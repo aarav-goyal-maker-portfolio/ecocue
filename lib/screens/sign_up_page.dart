@@ -108,173 +108,219 @@ class _SignUpPageState extends State<SignUpPage>
 
                       // Content
                       Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Column(
-                            children: [
-                              SizedBox(height: size.height * 0.06),
-
-                              // Title
-                              Transform.translate(
-                                offset: Offset(0, 20 * (1 - entryT)),
-                                child: Opacity(
-                                  opacity: entryT,
-                                  child: const Text(
-                                    'Join the Movement',
-                                    style: TextStyle(
-                                      fontFamily: 'Lexend',
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w700,
-                                      color: textColor,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            return SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(horizontal: 24),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: constraints.maxHeight,
                                 ),
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              // Subtitle
-                              Transform.translate(
-                                offset: Offset(0, 20 * (1 - entryT)),
-                                child: Opacity(
-                                  opacity: entryT,
-                                  child: Text(
-                                    'Track your carbon footprint and build\nsustainable habits—one step at a time.',
-                                    style: TextStyle(
-                                      fontFamily: 'Lexend',
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w400,
-                                      color: textColor.withAlpha(180),
-                                      height: 1.5,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-
-                              SizedBox(height: size.height * 0.05),
-
-                              // Buttons card with glassmorphism
-                              Transform.translate(
-                                offset: Offset(0, 30 * (1 - entryT)),
-                                child: Opacity(
-                                  opacity: entryT,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(24),
-                                    child: BackdropFilter(
-                                      filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(24),
-                                        decoration: BoxDecoration(
-                                          color: cardColor,
-                                          borderRadius: BorderRadius.circular(24),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    // Title
+                                    Transform.translate(
+                                      offset: Offset(0, 20 * (1 - entryT)),
+                                      child: Opacity(
+                                        opacity: entryT,
+                                        child: const Text(
+                                          'Join the Movement',
+                                          style: TextStyle(
+                                            fontFamily: 'Lexend',
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w700,
+                                            color: textColor,
+                                          ),
+                                          textAlign: TextAlign.center,
                                         ),
-                                        child: Column(
-                                          children: [
-                                            // Social sign-in buttons (side-by-side)
-                                            Row(
-                                              children: [
-                                                // Apple button (iOS only)
-                                                Expanded(
-                                                  child: CompactAppleButton(
+                                      ),
+                                    ),
+
+                                    const SizedBox(height: 12),
+
+                                    // Subtitle
+                                    Transform.translate(
+                                      offset: Offset(0, 20 * (1 - entryT)),
+                                      child: Opacity(
+                                        opacity: entryT,
+                                        child: Text(
+                                          'Track your carbon footprint and build\nsustainable habits—one step at a time.',
+                                          style: TextStyle(
+                                            fontFamily: 'Lexend',
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w400,
+                                            color: textColor.withAlpha(180),
+                                            height: 1.5,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+
+                                    SizedBox(height: size.height * 0.05),
+
+                                    // Buttons card with glassmorphism
+                                    Transform.translate(
+                                      offset: Offset(0, 30 * (1 - entryT)),
+                                      child: Opacity(
+                                        opacity: entryT,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(24),
+                                          child: BackdropFilter(
+                                            filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+                                            child: Container(
+                                              padding: const EdgeInsets.all(24),
+                                              decoration: BoxDecoration(
+                                                color: cardColor,
+                                                borderRadius: BorderRadius.circular(24),
+                                              ),
+                                              child: Column(
+                                                children: [
+                                                  // Social sign-in buttons (side-by-side)
+                                                  Row(
+                                                    children: [
+                                                      // Apple button (iOS only)
+                                                      Expanded(
+                                                        child: CompactAppleButton(
+                                                          accentGreen: accentGreen,
+                                                          isDark: true,
+                                                        ),
+                                                      ),
+                                                      // Spacing between buttons (only on iOS)
+                                                      if (Platform.isIOS) const SizedBox(width: 12),
+                                                      // Google button
+                                                      Expanded(
+                                                        child: CompactGoogleButton(
+                                                          accentGreen: accentGreen,
+                                                          isDark: true,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+
+                                                  const SizedBox(height: 12),
+
+                                                  // Email button
+                                                  ModernEmailButton(
+                                                    textColor: textColor,
                                                     accentGreen: accentGreen,
                                                     isDark: true,
                                                   ),
-                                                ),
-                                                // Spacing between buttons (only on iOS)
-                                                if (Platform.isIOS) const SizedBox(width: 12),
-                                                // Google button
-                                                Expanded(
-                                                  child: CompactGoogleButton(
-                                                    accentGreen: accentGreen,
-                                                    isDark: true,
+
+                                                  const SizedBox(height: 16),
+
+                                                  // Divider
+                                                  Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: Container(
+                                                          height: 1,
+                                                          color: textColor.withAlpha(30),
+                                                        ),
+                                                      ),
+                                                      Padding(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                                                        child: Text(
+                                                          'or',
+                                                          style: TextStyle(
+                                                            fontFamily: 'Lexend',
+                                                            fontSize: 13,
+                                                            fontWeight: FontWeight.w500,
+                                                            color: textColor.withAlpha(120),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      Expanded(
+                                                        child: Container(
+                                                          height: 1,
+                                                          color: textColor.withAlpha(30),
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                ),
-                                              ],
-                                            ),
 
-                                            const SizedBox(height: 12),
+                                                  const SizedBox(height: 16),
 
-                                            // Email button
-                                            ModernEmailButton(
-                                              textColor: textColor,
-                                              accentGreen: accentGreen,
-                                              isDark: true,
-                                            ),
-
-                                            const SizedBox(height: 16),
-
-                                            // Divider
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Container(
-                                                    height: 1,
-                                                    color: textColor.withAlpha(30),
-                                                  ),
-                                                ),
-                                                Padding(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                                                  child: Text(
-                                                    'or',
-                                                    style: TextStyle(
-                                                      fontFamily: 'Lexend',
-                                                      fontSize: 13,
-                                                      fontWeight: FontWeight.w500,
-                                                      color: textColor.withAlpha(120),
-                                                    ),
-                                                  ),
-                                                ),
-                                                Expanded(
-                                                  child: Container(
-                                                    height: 1,
-                                                    color: textColor.withAlpha(30),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-
-                                            const SizedBox(height: 16),
-
-                                            // Continue as Guest button
-                                            GestureDetector(
-                                              onTap: () async {
-                                                HapticFeedback.lightImpact();
-                                                await GuestSessionService.startGuestSession();
-                                                if (context.mounted) {
-                                                  context.go('/country-selection');
-                                                }
-                                              },
-                                              child: Container(
-                                                height: 56,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.transparent,
-                                                  borderRadius: BorderRadius.circular(16),
-                                                  border: Border.all(
-                                                    color: textColor.withAlpha(60),
-                                                    width: 1.5,
-                                                  ),
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  children: [
-                                                    Icon(
-                                                      Icons.explore_outlined,
-                                                      size: 20,
-                                                      color: textColor.withAlpha(200),
-                                                    ),
-                                                    const SizedBox(width: 12),
-                                                    Text(
-                                                      'Continue as Guest',
-                                                      style: TextStyle(
-                                                        fontFamily: 'Lexend',
-                                                        fontSize: 16,
-                                                        fontWeight: FontWeight.w600,
-                                                        color: textColor.withAlpha(200),
+                                                  // Continue as Guest button
+                                                  GestureDetector(
+                                                    onTap: () async {
+                                                      HapticFeedback.lightImpact();
+                                                      await GuestSessionService.startGuestSession();
+                                                      if (context.mounted) {
+                                                        context.go('/country-selection');
+                                                      }
+                                                    },
+                                                    child: Container(
+                                                      height: 56,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.transparent,
+                                                        borderRadius: BorderRadius.circular(16),
+                                                        border: Border.all(
+                                                          color: textColor.withAlpha(60),
+                                                          width: 1.5,
+                                                        ),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisAlignment: MainAxisAlignment.center,
+                                                        children: [
+                                                          Icon(
+                                                            Icons.explore_outlined,
+                                                            size: 20,
+                                                            color: textColor.withAlpha(200),
+                                                          ),
+                                                          const SizedBox(width: 12),
+                                                          Text(
+                                                            'Continue as Guest',
+                                                            style: TextStyle(
+                                                              fontFamily: 'Lexend',
+                                                              fontSize: 16,
+                                                              fontWeight: FontWeight.w600,
+                                                              color: textColor.withAlpha(200),
+                                                            ),
+                                                          ),
+                                                        ],
                                                       ),
                                                     ),
-                                                  ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                    SizedBox(height: size.height * 0.03),
+
+                                    // Already have account
+                                    Transform.translate(
+                                      offset: Offset(0, 20 * (1 - entryT)),
+                                      child: Opacity(
+                                        opacity: entryT,
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Text(
+                                              'Already have an account? ',
+                                              style: TextStyle(
+                                                fontFamily: 'Lexend',
+                                                fontSize: 14,
+                                                color: textColor.withAlpha(180),
+                                              ),
+                                            ),
+                                            GestureDetector(
+                                              onTap: () {
+                                                HapticFeedback.lightImpact();
+                                                context.push('/sign-in-page');
+                                              },
+                                              child: Text(
+                                                'Sign in',
+                                                style: TextStyle(
+                                                  fontFamily: 'Lexend',
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: accentGreen,
                                                 ),
                                               ),
                                             ),
@@ -282,95 +328,57 @@ class _SignUpPageState extends State<SignUpPage>
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              ),
 
-                              SizedBox(height: size.height * 0.03),
+                                    SizedBox(height: size.height * 0.08),
 
-                              // Already have account
-                              Transform.translate(
-                                offset: Offset(0, 20 * (1 - entryT)),
-                                child: Opacity(
-                                  opacity: entryT,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Already have an account? ',
-                                        style: TextStyle(
-                                          fontFamily: 'Lexend',
-                                          fontSize: 14,
-                                          color: textColor.withAlpha(180),
-                                        ),
-                                      ),
-                                      GestureDetector(
-                                        onTap: () {
-                                          HapticFeedback.lightImpact();
-                                          context.push('/sign-in-page');
-                                        },
-                                        child: Text(
-                                          'Sign in',
-                                          style: TextStyle(
-                                            fontFamily: 'Lexend',
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: accentGreen,
+                                    // Photo credit
+                                    Opacity(
+                                      opacity: entryT,
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            'Photo by Jai Bhandari (',
+                                            style: TextStyle(
+                                              fontFamily: 'Lexend',
+                                              fontSize: 11,
+                                              color: textColor.withAlpha(100),
+                                            ),
                                           ),
-                                        ),
+                                          GestureDetector(
+                                            onTap: () => launchUrl(
+                                              Uri.parse('https://instagram.com/seasalt.jpeg'),
+                                              mode: LaunchMode.externalApplication,
+                                            ),
+                                            child: Text(
+                                              '@seasalt.jpeg',
+                                              style: TextStyle(
+                                                fontFamily: 'Lexend',
+                                                fontSize: 11,
+                                                color: textColor.withAlpha(150),
+                                                decoration: TextDecoration.underline,
+                                                decorationColor: textColor.withAlpha(150),
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            ')',
+                                            style: TextStyle(
+                                              fontFamily: 'Lexend',
+                                              fontSize: 11,
+                                              color: textColor.withAlpha(100),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                                    ),
 
-                              SizedBox(height: size.height * 0.08),
-
-                              // Photo credit
-                              Opacity(
-                                opacity: entryT,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'Photo by Jai Bhandari (',
-                                      style: TextStyle(
-                                        fontFamily: 'Lexend',
-                                        fontSize: 11,
-                                        color: textColor.withAlpha(100),
-                                      ),
-                                    ),
-                                    GestureDetector(
-                                      onTap: () => launchUrl(
-                                        Uri.parse('https://instagram.com/seasalt.jpeg'),
-                                        mode: LaunchMode.externalApplication,
-                                      ),
-                                      child: Text(
-                                        '@seasalt.jpeg',
-                                        style: TextStyle(
-                                          fontFamily: 'Lexend',
-                                          fontSize: 11,
-                                          color: textColor.withAlpha(150),
-                                          decoration: TextDecoration.underline,
-                                          decorationColor: textColor.withAlpha(150),
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      ')',
-                                      style: TextStyle(
-                                        fontFamily: 'Lexend',
-                                        fontSize: 11,
-                                        color: textColor.withAlpha(100),
-                                      ),
-                                    ),
+                                    SizedBox(height: size.height * 0.03),
                                   ],
                                 ),
                               ),
-
-                              SizedBox(height: size.height * 0.03),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ),
                     ],
