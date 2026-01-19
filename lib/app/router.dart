@@ -229,8 +229,11 @@ class AppRouter {
         GoRoute(
           path: '/register-google',
           builder: (context, state) {
-            final email = state.extra as String;
-            return RegisterPageGoogleLogin(email: email);
+            final data = state.extra as Map<String, String?>;
+            return RegisterPageGoogleLogin(
+              email: data['email'] ?? '',
+              guestCountry: data['country'],
+            );
           },
         ),
         GoRoute(

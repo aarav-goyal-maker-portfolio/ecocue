@@ -143,6 +143,9 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
 
         // Check if there's guest survey data to migrate
         final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        // Save guest country BEFORE migration (migration clears guest data)
+        final guestCountry = await GuestSessionService.getCountry();
+
         if (hasGuestData) {
           print('Migrating guest survey data...');
           final migrated = await OnboardingService.migrateGuestData();
@@ -174,13 +177,11 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
             ),
           );
 
-          // If guest data was migrated, go straight to dashboard
-          if (hasGuestData) {
-            context.go('/dashboard');
-          } else if (isProfileComplete) {
+          // Always check if profile is complete, even after guest data migration
+          if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: email);
+            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
           }
         }
       } else {
@@ -349,6 +350,9 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
 
         // Check if there's guest survey data to migrate
         final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        // Save guest country BEFORE migration (migration clears guest data)
+        final guestCountry = await GuestSessionService.getCountry();
+
         if (hasGuestData) {
           print('Migrating guest survey data...');
           final migrated = await OnboardingService.migrateGuestData();
@@ -380,13 +384,11 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
             ),
           );
 
-          // If guest data was migrated, go straight to dashboard
-          if (hasGuestData) {
-            context.go('/dashboard');
-          } else if (isProfileComplete) {
+          // Always check if profile is complete, even after guest data migration
+          if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: email);
+            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
           }
         }
       } else {
@@ -546,6 +548,9 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
         }
 
         final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        // Save guest country BEFORE migration (migration clears guest data)
+        final guestCountry = await GuestSessionService.getCountry();
+
         if (hasGuestData) {
           final migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
@@ -573,12 +578,10 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
             ),
           );
 
-          if (hasGuestData) {
-            context.go('/dashboard');
-          } else if (isProfileComplete) {
+          if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: email);
+            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
           }
         }
       } else {
@@ -711,6 +714,9 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
         }
 
         final hasGuestData = await GuestSessionService.hasCompletedSurvey();
+        // Save guest country BEFORE migration (migration clears guest data)
+        final guestCountry = await GuestSessionService.getCountry();
+
         if (hasGuestData) {
           final migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
@@ -738,12 +744,10 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
             ),
           );
 
-          if (hasGuestData) {
-            context.go('/dashboard');
-          } else if (isProfileComplete) {
+          if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: email);
+            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
           }
         }
       } else {

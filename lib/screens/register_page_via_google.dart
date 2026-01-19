@@ -1,17 +1,19 @@
 import 'dart:convert';
 
-import 'package:ecohealth/constants/countries.dart';
-import 'package:ecohealth/services/guest_session_service.dart';
+import 'package:ecohealth/constants/country_co2e_averages.dart';
+import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
 class RegisterPageGoogleLogin extends StatefulWidget {
   final String email;
+  final String? guestCountry;
 
-  const RegisterPageGoogleLogin({super.key, required this.email});
+  const RegisterPageGoogleLogin({super.key, required this.email, this.guestCountry});
 
   @override
   State<RegisterPageGoogleLogin> createState() =>
@@ -30,29 +32,29 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
   bool _isLoadingName = true;
 
   final List<String> _genders = ['Male', 'Female', 'Prefer not to say', 'Other'];
-  final List<String> _countries = kAllCountries;
-
-  late final AnimationController _entryController;
+  late final List<String> _countries;
 
   @override
   void initState() {
     super.initState();
+    // Use the same country list as the country selection page
+    final countries = CountryCO2eAverages.averages.keys.toList();
+    countries.sort();
+    _countries = countries;
+
+    // Pre-populate country if passed from guest flow
+    if (widget.guestCountry != null && _countries.contains(widget.guestCountry)) {
+      _selectedCountry = widget.guestCountry;
+    }
+
     _entryController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 600),
     )..forward();
     _loadUserName();
-    _loadGuestCountry();
   }
 
-  Future<void> _loadGuestCountry() async {
-    final guestCountry = await GuestSessionService.getCountry();
-    if (guestCountry != null && _countries.contains(guestCountry)) {
-      if (mounted) {
-        setState(() => _selectedCountry = guestCountry);
-      }
-    }
-  }
+  late final AnimationController _entryController;
 
   Future<void> _loadUserName() async {
     // Try to get name from stored user data
@@ -332,8 +334,10 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
         throw Exception('No valid access token available');
       }
 
-      // Use PUT to update existing user profile
-      final response = await http.put(
+      // Use POST to create/update user profile (upsert)
+      // POST uses .set() with merge which works for new users (social login)
+      // PUT uses .update() which requires the doc to already exist
+      final response = await http.post(
         Uri.parse('https://bckn.bytespheredigital.com/api/user/profile'),
         headers: {
           'Authorization': 'Bearer $accessToken',
@@ -355,6 +359,10 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         if (responseData['success'] == true) {
+          // Refresh the cached user profile so the rest of the app shows updated data
+          if (mounted) {
+            await context.read<UserProfileProvider>().refreshProfile(forceRefresh: true);
+          }
           _showSnackBar(responseData['message'] ?? 'Profile completed!');
           if (mounted) {
             context.go('/survey');
