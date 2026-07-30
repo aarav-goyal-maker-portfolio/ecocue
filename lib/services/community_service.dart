@@ -5,7 +5,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/community_models.dart';
 
 class CommunityService {
-  static const String _baseUrl = 'https://ecocue-api.duckdns.org/api';
+  static const String _baseUrl = 'https://api.aaravgoyal.me/api';
 
   // Cache storage
   static List<Community>? _cachedMyCommunities;

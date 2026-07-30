@@ -79,7 +79,7 @@ class ReportResult {
 }
 
 class ContentModerationService {
-  static const String _baseUrl = 'https://ecocue-api.duckdns.org/api';
+  static const String _baseUrl = 'https://api.aaravgoyal.me/api';
 
   /// Profanity word list for local filtering
   /// This catches common profanity - server-side check catches more sophisticated attempts

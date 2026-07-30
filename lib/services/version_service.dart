@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 class VersionService {
-  static const String _baseUrl = 'https://ecocue-api.duckdns.org';
+  static const String _baseUrl = 'https://api.aaravgoyal.me';
 
   /// Current app version (should match pubspec.yaml version)
   static const String currentVersion = '3.6.1';

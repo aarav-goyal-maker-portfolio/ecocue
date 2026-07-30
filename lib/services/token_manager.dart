@@ -22,7 +22,7 @@ class TokenManager {
   static const String _loginMethodKey = 'login_method';
 
   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
-  static const String backendUrl = 'https://ecocue-api.duckdns.org/api/auth/social-login';
+  static const String backendUrl = 'https://api.aaravgoyal.me/api/auth/social-login';
 
   /// Get the device's IANA timezone identifier based on offset
   static String _getDeviceTimezone() {
@@ -55,7 +55,7 @@ class TokenManager {
   // Apple Sign-In configuration for Android/Web
   static const String appleServiceId = 'com.health.ecocue';
   static const String appleRedirectUri =
-      'https://ecocue-api.duckdns.org/callbacks/sign_in_with_apple';
+      'https://api.aaravgoyal.me/callbacks/sign_in_with_apple';
 
   static Future<String?> _getFcmTokenBestEffort() async {
     try {
@@ -574,7 +574,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🔄 Refreshing access token using backend...');
 
       // Call backend token refresh endpoint with timeout
-      final url = 'https://ecocue-api.duckdns.org/api/auth/refresh-token';
+      final url = 'https://api.aaravgoyal.me/api/auth/refresh-token';
       final response = await http.post(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},

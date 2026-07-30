@@ -338,7 +338,7 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
       // POST uses .set() with merge which works for new users (social login)
       // PUT uses .update() which requires the doc to already exist
       final response = await http.post(
-        Uri.parse('https://ecocue-api.duckdns.org/api/user/profile'),
+        Uri.parse('https://api.aaravgoyal.me/api/user/profile'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',

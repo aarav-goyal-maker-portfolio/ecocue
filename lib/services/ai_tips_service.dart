@@ -8,7 +8,7 @@ import '../models/ai_tip_models.dart';
 import 'token_manager.dart';
 
 class AiTipsService {
-  static const String _baseUrl = 'https://ecocue-api.duckdns.org';
+  static const String _baseUrl = 'https://api.aaravgoyal.me';
   
   // Get today's tip from the new API endpoint
   static Future<AiTipResponse?> getTodaysTip() async {
