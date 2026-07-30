@@ -19,7 +19,16 @@ ecohealth_frontend/
 .idea/
 
 /backend/node_modules/
+
+# Secrets (DO NOT COMMIT)
+.env
+.env.*
 /backend/.env
+/backend/.env.*
+**/firebase-service-account.json
+**/serviceAccountKey.json
+**/*service-account*.json
+
 # The .vscode folder contains launch configuration and tasks you configure in
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.

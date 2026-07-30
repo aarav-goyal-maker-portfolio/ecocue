@@ -107,8 +107,13 @@ export const signup = async (req, res, next) => {
 
       referrerData = referrerQuery.docs[0].data();
 
-      // Prevent self-referral
-      if (referrerData.uid === email) {
+      // Prevent self-referral: compare the referrer's email to the signup
+      // email (case-insensitive). The old check compared a UID to an email
+      // and was therefore never true.
+      if (
+        referrerData.email &&
+        referrerData.email.toLowerCase() === String(email).toLowerCase()
+      ) {
         return sendErrorResponse(res, 400, "You cannot refer yourself.");
       }
 

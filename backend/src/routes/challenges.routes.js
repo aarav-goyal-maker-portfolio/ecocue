@@ -380,7 +380,7 @@ router.post("/", verifyToken, verifyAdmin, createChallenge);
  *       500:
  *         description: Internal server error
  */
-router.post("/seed-defaults", verifyToken, seedDefaultChallenges);
+router.post("/seed-defaults", verifyToken, verifyAdmin, seedDefaultChallenges);
 
 /**
  * @swagger

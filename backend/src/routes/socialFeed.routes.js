@@ -2,6 +2,7 @@ import express from "express";
 import multer from "multer";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 import { verifyAdmin } from "../middlewares/admin.middleware.js";
+import { uploadLimiter } from "../middlewares/rateLimiter.middleware.js";
 import {
   createPost,
   toggleLike as likePost,
@@ -593,7 +594,13 @@ router.post("/create", verifyToken, upload.single("media"), createPost);
  *                   example: "Failed to create post"
  */
 
-router.post("/onboarding-post", upload.single("media"), OnboardingPost);
+router.post(
+  "/onboarding-post",
+  verifyToken,
+  uploadLimiter,
+  upload.single("media"),
+  OnboardingPost
+);
 
 /**
  * @swagger
@@ -681,7 +688,13 @@ router.post("/onboarding-post", upload.single("media"), OnboardingPost);
  *                   example: "Failed to create post"
  */
 
-router.post("/splash", upload.single("media"), SplashPost);
+router.post(
+  "/splash",
+  verifyToken,
+  uploadLimiter,
+  upload.single("media"),
+  SplashPost
+);
 
 /**
  * @swagger

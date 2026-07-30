@@ -22,12 +22,45 @@ function isNewApiFormat(body) {
   );
 }
 
+/**
+ * Real YYYY-MM-DD calendar date (rejects e.g. 2026-02-31).
+ */
+function isValidDateFormat(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+  const parsed = new Date(date + "T00:00:00Z");
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date
+  );
+}
+
+/**
+ * Absolute submit window [utcToday - 2, utcToday + 1]: wide enough for any
+ * client timezone, tight enough to block backfill/future-date abuse (the date
+ * is used verbatim as a Firestore doc ID). Phase 1 replaces this with a
+ * per-user timezone-aware window.
+ */
+function isWithinSubmitWindow(date) {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const todayMs = Date.parse(
+    new Date().toISOString().slice(0, 10) + "T00:00:00Z"
+  );
+  const diffDays = Math.round(
+    (Date.parse(date + "T00:00:00Z") - todayMs) / dayMs
+  );
+  return diffDays >= -2 && diffDays <= 1;
+}
+
 export const submitDailyLog = async (req, res) => {
   const { uid } = req.user;
   const body = req.body;
   const { date, aiTipId } = body;
 
-  if (!date) return res.status(400).json({ message: "Date is required" });
+  if (!isValidDateFormat(date) || !isWithinSubmitWindow(date)) {
+    return res.status(400).json({ message: "Invalid or out-of-range date." });
+  }
 
   try {
     // ✅ Fetch user profile for calculations and defaults
@@ -256,6 +289,10 @@ export const submitDailyLog = async (req, res) => {
 export const getDailyLog = async (req, res) => {
   const { uid } = req.user;
   const { date } = req.params;
+
+  if (!isValidDateFormat(date)) {
+    return res.status(400).json({ message: "Invalid date format." });
+  }
 
   try {
     const doc = await db

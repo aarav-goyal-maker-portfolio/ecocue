@@ -2,6 +2,7 @@
 
 import express from "express";
 import { verifyToken } from "../middlewares/auth.middleware.js";
+import { verifyAdmin } from "../middlewares/admin.middleware.js";
 import {
   registerFcmToken,
   removeFcmToken,
@@ -183,6 +184,6 @@ router.post("/test", verifyToken, sendTestNotification);
  *       401:
  *         description: Unauthorized
  */
-router.post("/test-all", verifyToken, sendTestToAllUsers);
+router.post("/test-all", verifyToken, verifyAdmin, sendTestToAllUsers);
 
 export default router;

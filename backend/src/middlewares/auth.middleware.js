@@ -165,8 +165,10 @@ export const verifyAdmin = async (req, res, next) => {
 
     const userData = userDoc.data();
 
-    // Check if user has admin role
-    if (!userData.isAdmin && userData.role !== "admin") {
+    // Admin is determined by role only. The legacy `isAdmin` boolean flag is
+    // intentionally NOT honored here — a stray isAdmin:true must not grant
+    // admin (keeps this consistent with admin.middleware.js).
+    if (userData.role !== "admin") {
       return sendErrorResponse(
         res,
         403,

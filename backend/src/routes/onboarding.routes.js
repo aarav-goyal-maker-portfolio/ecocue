@@ -2,6 +2,7 @@
 
 import express from "express";
 import { verifyToken } from "../middlewares/auth.middleware.js";
+import { geminiLimiter } from "../middlewares/rateLimiter.middleware.js";
 import {
   getOnboardingQuestions,
   getOnboardingProgress,
@@ -1075,6 +1076,7 @@ router.get("/dashboard", verifyToken, allCarbonData);
 // The endpoint just uses Gemini AI to extract data, no user-specific data is stored
 router.post(
   "/parse-bill",
+  geminiLimiter,
   billUploadMiddleware,
   handleBillUploadErrors,
   parseBillController

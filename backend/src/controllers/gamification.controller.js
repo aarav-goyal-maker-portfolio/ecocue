@@ -154,25 +154,32 @@ export const updateGamificationAfterDailyLog = async (uid, carbonFootprint) => {
   }
 };
 
-// Update gamification via API endpoint
+// Update gamification via API endpoint.
+//
+// SECURITY: this endpoint used to mint EcoPoints from a client-supplied
+// `carbonFootprint` (Math.max(0,(5-cf)*10)) and bump the streak with no real
+// log — trivially exploitable. Points are now awarded server-side only, as a
+// side effect of submitting a real daily log. This handler is kept (the live
+// client does not call it, but old builds might) as a read-only no-op that
+// returns the current profile in the original response shape.
 export const updateGamificationAPI = async (req, res) => {
   try {
     const { uid } = req.user;
-    const { carbonFootprint } = req.body;
 
     if (!uid) {
       return res.status(400).json({ message: "User ID is required" });
     }
 
-    if (carbonFootprint === undefined) {
-      return res.status(400).json({ message: "Carbon footprint is required" });
-    }
-
-    const result = await updateGamificationAfterDailyLog(uid, carbonFootprint);
+    const snapshot = await db
+      .collection("users")
+      .doc(uid)
+      .collection("gamification")
+      .doc("data")
+      .get();
 
     return res.status(200).json({
-      message: "Gamification updated successfully",
-      gamification: result,
+      message: "Gamification is updated automatically when you log your day.",
+      gamification: snapshot.exists ? snapshot.data() : null,
     });
   } catch (err) {
     console.error("updateGamificationAPI error:", err);

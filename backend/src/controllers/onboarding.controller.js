@@ -484,6 +484,15 @@ export const submitOnboarding = async (req, res) => {
       return res.status(400).json({ error: "Invalid onboarding data format" });
     }
 
+    // Log-only validation for now (does not reject) so we can measure how much
+    // real traffic would fail before enforcing. Flip to a 400 in a later phase.
+    const onboardingValidation = validateOnboardingData(onboardingData);
+    if (!onboardingValidation.isValid) {
+      console.warn(
+        `[onboarding] validation issues for ${uid}: ${onboardingValidation.message}`
+      );
+    }
+
     const db = admin.firestore();
     const DAYS_PER_MONTH = 30.4;
 

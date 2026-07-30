@@ -24,16 +24,42 @@ import feedbackRoutes from "./routes/feedback.routes.js";
 import communitiesRoutes from "./routes/communities.routes.js";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
+import { generalLimiter } from "./middlewares/rateLimiter.middleware.js";
 
 dotenv.config();
 
 const app = express();
-setupSwaggerDocs(app);
+
+// Server binds 127.0.0.1 behind a reverse proxy — trust the first hop so
+// express-rate-limit and req.ip see the real client IP, not the proxy's.
+app.set("trust proxy", 1);
+
+// Swagger exposes the entire API surface (including admin routes). Keep it off
+// in production unless explicitly enabled via ENABLE_API_DOCS=true.
+if (process.env.ENABLE_API_DOCS === "true") {
+  setupSwaggerDocs(app);
+}
+
 //  Middlewares
-app.use(cors());
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      // Non-browser clients (the mobile app, curl) send no Origin — allow them.
+      if (!origin) return cb(null, true);
+      if (allowedOrigins.includes(origin)) return cb(null, true);
+      return cb(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(morgan("dev"));
+app.use(generalLimiter);
 
 // Routes
 app.use("/api/auth", authRoutes);
@@ -60,7 +86,6 @@ app.get("/api/app-version", (req, res) => {
     ios: "3.6.1",
     android: "3.6.1",
   };
-
   const minVersion = minVersions[platform] || minVersions.android;
 
   res.json({
