@@ -5,7 +5,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/climate_news_models.dart';
 
 class ClimateNewsService {
-  static const String _baseUrl = 'https://api.aaravgoyal.me/api';
+  static const String _baseUrl = 'https://ecocue-api.aaravgoyal.me/api';
 
   // In-memory cache
   static List<ClimateNewsArticle>? _cachedArticles;

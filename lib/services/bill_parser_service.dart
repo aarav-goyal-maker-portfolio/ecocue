@@ -62,7 +62,7 @@ class BillParseResult {
 
 /// Service for parsing utility bills using AI
 class BillParserService {
-  static const String baseUrl = 'https://api.aaravgoyal.me';
+  static const String baseUrl = 'https://ecocue-api.aaravgoyal.me';
 
   /// Parse a utility bill and extract consumption data
   ///

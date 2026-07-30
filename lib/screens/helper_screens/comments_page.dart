@@ -198,7 +198,7 @@ class _CommentsPageState extends State<CommentsPage> {
     }
 
     String url =
-        'https://api.aaravgoyal.me/api/feed/${widget.postId}/comments?limit=$limit';
+        'https://ecocue-api.aaravgoyal.me/api/feed/${widget.postId}/comments?limit=$limit';
     if (lastCommentId != null) {
       url += '&lastCommentId=$lastCommentId';
     }
@@ -252,7 +252,7 @@ class _CommentsPageState extends State<CommentsPage> {
       }
 
       final response = await http.post(
-        Uri.parse('https://api.aaravgoyal.me/api/feed/${widget.postId}/comment'),
+        Uri.parse('https://ecocue-api.aaravgoyal.me/api/feed/${widget.postId}/comment'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -641,7 +641,7 @@ Future<void> _deleteComment(CommentDetail comment) async {
     }
 
     // You'll need to replace 'postId' with the actual post ID variable from your comments page
-    String url = 'https://api.aaravgoyal.me/api/feed/${widget.postId}/comments/${comment.commentId}';
+    String url = 'https://ecocue-api.aaravgoyal.me/api/feed/${widget.postId}/comments/${comment.commentId}';
 
     final response = await http.delete(
       Uri.parse(url),
