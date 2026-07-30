@@ -2391,7 +2391,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       if (accessToken == null) return;
 
       final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/progress'),
+        Uri.parse('https://ecocue-api.duckdns.org/api/onboarding/progress'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $accessToken',
@@ -2448,7 +2448,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       final response = await http.get(
         Uri.parse(
-          'https://bckn.bytespheredigital.com/api/onboarding/questions',
+          'https://ecocue-api.duckdns.org/api/onboarding/questions',
         ),
         headers: headers,
       );
@@ -2743,8 +2743,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       // Different endpoints and headers for guest vs authenticated mode
       final String endpoint = widget.isGuestMode
-          ? 'https://bckn.bytespheredigital.com/api/onboarding/calculate'
-          : 'https://bckn.bytespheredigital.com/api/onboarding/submit';
+          ? 'https://ecocue-api.duckdns.org/api/onboarding/calculate'
+          : 'https://ecocue-api.duckdns.org/api/onboarding/submit';
 
       final Map<String, String> headers = {'Content-Type': 'application/json'};
       if (!widget.isGuestMode && accessToken != null) {

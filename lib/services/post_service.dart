@@ -8,7 +8,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:path/path.dart' as path;
 
 class PostService {
-  static const String baseUrl = 'https://bckn.bytespheredigital.com';
+  static const String baseUrl = 'https://ecocue-api.duckdns.org';
   
   static Future<Map<String, dynamic>> createPost({
     required String textContent,

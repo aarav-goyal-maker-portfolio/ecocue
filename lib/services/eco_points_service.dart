@@ -4,7 +4,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/eco_points_models.dart';
 
 class EcoPointsService {
-  static const String _baseUrl = 'https://bckn.bytespheredigital.com/api';
+  static const String _baseUrl = 'https://ecocue-api.duckdns.org/api';
 
   // Cache for the profile data
   static EcoPointsProfile? _cachedProfile;

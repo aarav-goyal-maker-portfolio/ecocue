@@ -741,7 +741,7 @@ class BaselineFootprintCache {
       }
 
       final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/carbon-profile'),
+        Uri.parse('https://ecocue-api.duckdns.org/api/onboarding/carbon-profile'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -774,7 +774,7 @@ class BaselineFootprintCache {
 
 // Service Class
 class WeeklySummaryService {
-  static const String _baseUrl = 'https://bckn.bytespheredigital.com/api/daily-logs/weekly-summary';
+  static const String _baseUrl = 'https://ecocue-api.duckdns.org/api/daily-logs/weekly-summary';
 
   static WeeklySummary? _cachedSummary;
   static DateTime? _lastFetchTime;
@@ -909,7 +909,7 @@ class WeeklySummaryService {
       }
 
       final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/history?days=$days'),
+        Uri.parse('https://ecocue-api.duckdns.org/api/daily-logs/history?days=$days'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',

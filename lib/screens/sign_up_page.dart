@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:ecohealth/services/guest_session_service.dart';
 import 'package:ecohealth/widgets/sign_up_page_widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -178,16 +179,21 @@ class _SignUpPageState extends State<SignUpPage>
                                               ),
                                               child: Column(
                                                 children: [
-                                                  // Social sign-in buttons (side-by-side)
+                                                  // Social sign-in buttons (side-by-side).
+                                                  // Apple sign-in shows on iOS only; on Android
+                                                  // Google takes the full width.
                                                   Row(
                                                     children: [
-                                                      Expanded(
-                                                        child: CompactAppleButton(
-                                                          accentGreen: accentGreen,
-                                                          isDark: true,
+                                                      if (defaultTargetPlatform ==
+                                                          TargetPlatform.iOS) ...[
+                                                        Expanded(
+                                                          child: CompactAppleButton(
+                                                            accentGreen: accentGreen,
+                                                            isDark: true,
+                                                          ),
                                                         ),
-                                                      ),
-                                                      const SizedBox(width: 12),
+                                                        const SizedBox(width: 12),
+                                                      ],
                                                       Expanded(
                                                         child: CompactGoogleButton(
                                                           accentGreen: accentGreen,

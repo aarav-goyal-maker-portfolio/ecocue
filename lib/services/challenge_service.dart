@@ -7,7 +7,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/challenge_models.dart';
 
 class ChallengeService {
-  static const String _baseUrl = 'https://bckn.bytespheredigital.com/api';
+  static const String _baseUrl = 'https://ecocue-api.duckdns.org/api';
 
   // Cache storage
   static List<Challenge>? _cachedAvailableChallenges;

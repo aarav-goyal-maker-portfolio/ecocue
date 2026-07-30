@@ -5,7 +5,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/leaderboard_models.dart';
 
 class LeaderboardService {
-  static const String _baseUrl = 'https://bckn.bytespheredigital.com/api';
+  static const String _baseUrl = 'https://ecocue-api.duckdns.org/api';
 
   // Cache for leaderboard data per period
   static final Map<LeaderboardPeriod, LeaderboardResponse?> _cache = {};

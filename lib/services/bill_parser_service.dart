@@ -62,7 +62,7 @@ class BillParseResult {
 
 /// Service for parsing utility bills using AI
 class BillParserService {
-  static const String baseUrl = 'https://bckn.bytespheredigital.com';
+  static const String baseUrl = 'https://ecocue-api.duckdns.org';
 
   /// Parse a utility bill and extract consumption data
   ///

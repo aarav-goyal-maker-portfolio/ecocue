@@ -6,7 +6,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:path/path.dart' as path;
 
 class FeedbackService {
-  static const String baseUrl = 'https://bckn.bytespheredigital.com';
+  static const String baseUrl = 'https://ecocue-api.duckdns.org';
 
   /// Submit user feedback with optional screenshot
   static Future<Map<String, dynamic>> submitFeedback({

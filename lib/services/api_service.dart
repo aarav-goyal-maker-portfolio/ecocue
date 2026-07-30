@@ -5,7 +5,7 @@ import 'package:ecohealth/services/token_manager.dart';
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  static const String baseUrl = 'https://bckn.bytespheredigital.com';
+  static const String baseUrl = 'https://ecocue-api.duckdns.org';
 
   // Make authenticated API calls - Updated to use Firebase token management
   static Future<http.Response?> makeAuthenticatedRequest({

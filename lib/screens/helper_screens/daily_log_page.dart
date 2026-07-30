@@ -237,7 +237,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
       if (token == null) return;
 
       final response = await http.get(
-        Uri.parse('https://bckn.bytespheredigital.com/api/onboarding/profile'),
+        Uri.parse('https://ecocue-api.duckdns.org/api/onboarding/profile'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -1643,7 +1643,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
       }
 
       final response = await http.post(
-        Uri.parse('https://bckn.bytespheredigital.com/api/daily-logs/submit'),
+        Uri.parse('https://ecocue-api.duckdns.org/api/daily-logs/submit'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',

@@ -136,7 +136,7 @@ Future<void> _uploadProfilePicture() async {
     print('Token obtained: ${token.substring(0, 20)}...');
 
     final uri = Uri.parse(
-      'https://bckn.bytespheredigital.com/api/user/profile-picture',
+      'https://ecocue-api.duckdns.org/api/user/profile-picture',
     );
     print('Request URL: $uri');
 
@@ -396,7 +396,7 @@ Future<void> _uploadProfilePicture() async {
       };
 
       final response = await http.put(
-        Uri.parse('https://bckn.bytespheredigital.com/api/user/profile'),
+        Uri.parse('https://ecocue-api.duckdns.org/api/user/profile'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',

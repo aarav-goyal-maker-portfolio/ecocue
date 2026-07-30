@@ -384,7 +384,7 @@ class _SettingsPageState extends State<SettingsPage> {
       try {
         final response = await http
             .post(
-              Uri.parse('https://bckn.bytespheredigital.com/api/auth/logout'),
+              Uri.parse('https://ecocue-api.duckdns.org/api/auth/logout'),
               headers: {
                 'Content-Type': 'application/json',
                 if (token != null) 'Authorization': 'Bearer $token',
@@ -642,7 +642,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       return;
                                     }
 
-                                    final uri = Uri.parse('https://bckn.bytespheredigital.com/api/auth/delete-account');
+                                    final uri = Uri.parse('https://ecocue-api.duckdns.org/api/auth/delete-account');
 
                                     final response = await http.delete(
                                       uri,
@@ -884,7 +884,7 @@ class _SettingsPageState extends State<SettingsPage> {
         // Make API call to reset progress
         final response = await http.post(
           Uri.parse(
-            'https://bckn.bytespheredigital.com/api/user/reset-progress',
+            'https://ecocue-api.duckdns.org/api/user/reset-progress',
           ),
           headers: {
             'Authorization': 'Bearer $accessToken',
