@@ -115,6 +115,23 @@ class FootprintVerdict {
   /// Server verdict when present, identical client bands otherwise.
   factory FootprintVerdict.resolve(dynamic serverVerdict, double dailyKg) =>
       fromServer(serverVerdict) ?? FootprintVerdict.fromDailyKg(dailyKg);
+
+  /// Compact form for chips and badges.
+  String get shortLabel {
+    switch (band) {
+      case 'on_track':
+        return 'ON TRACK';
+      case 'moderate':
+        return 'ABOVE TARGET';
+      case 'high':
+        return 'WELL ABOVE TARGET';
+      default:
+        return 'FAR ABOVE TARGET';
+    }
+  }
+
+  /// The global target expressed per day, for visual comparisons.
+  double get targetKgPerDay => globalTargetTonnes * 1000 / 365;
 }
 
 /// The national number, kept but honestly framed: it divides ALL of a

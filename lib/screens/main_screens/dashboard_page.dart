@@ -421,7 +421,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Your $previousStreak-day streak ended — no points were taken. Log today to start a new one!',
+                'Your $previousStreak-day streak ended. No points lost. Log today to restart!',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 13,
@@ -503,10 +503,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Text(
                     logged
                         ? (yesterdayMissing
-                            ? 'Tap to edit — or backfill yesterday'
+                            ? 'Edit today or backfill yesterday'
                             : 'Tap to view or edit before midnight')
                         : (yesterdayMissing
-                            ? 'Under a minute — yesterday can be backfilled too'
+                            ? 'Log today or backfill yesterday'
                             : 'Takes under a minute'),
                     style: TextStyle(
                       fontFamily: 'Lexend',

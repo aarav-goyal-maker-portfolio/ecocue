@@ -326,7 +326,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
               content: Text(
                 wasEdit
                     ? "Today's log updated."
-                    : "Yesterday's log saved — streak preserved!",
+                    : "Yesterday's log saved!",
                 style: const TextStyle(fontFamily: 'Lexend'),
               ),
               backgroundColor: context.eco.success,
@@ -933,13 +933,13 @@ class _DailyLogPageState extends State<DailyLogPage> {
     final IconData icon;
     if (_editingExisting) {
       text =
-          "Editing today's log — your numbers update, points already earned don't change.";
+          "Editing today's log. Points you've earned stay put.";
       icon = Icons.edit_rounded;
     } else if (_backfilling) {
-      text = 'Logging for yesterday — your streak stays safe.';
+      text = 'Logging for yesterday. Your streak stays safe.';
       icon = Icons.history_toggle_off_rounded;
     } else {
-      text = 'Draft restored — pick up where you left off.';
+      text = 'Draft restored. Pick up where you left off.';
       icon = Icons.restore_rounded;
     }
 
@@ -987,7 +987,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Same as yesterday — prefill trips, meals & home use',
+                'Same as yesterday',
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 13,
