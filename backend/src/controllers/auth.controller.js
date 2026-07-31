@@ -17,9 +17,10 @@ import {
   sendVerificationEmail,
   sendWelcomeEmail,
   sendResendVerificationEmail,
+  sendAccountDeletionEmail,
+  transporter,
 } from "../utils/emailService.js";
 import dotenv from "dotenv";
-import nodemailer from "nodemailer";
 import NotificationService from "../services/notification.service.js";
 import schedulerService, { SchedulerService } from "../services/scheduler.service.js";
 
@@ -570,14 +571,6 @@ export const socialLogin = async (req, res, next) => {
   }
 };
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_PASS,
-  },
-});
-
 export const sendPasswordResetEmail = async (req, res, next) => {
   try {
     const { email } = req.body;
@@ -947,36 +940,11 @@ export const deleteAccount = async (req, res) => {
       console.warn(`⚠️ Error deleting posts: ${postsError.message}`);
     }
 
-    // Step 4: Delete user's subcollections
-    const subcollections = ["gamification", "onboarding", "dailyLogs"];
-
-    for (const subcollection of subcollections) {
-      try {
-        const snapshot = await db
-          .collection("users")
-          .doc(uid)
-          .collection(subcollection)
-          .get();
-        const batch = db.batch();
-
-        snapshot.docs.forEach((doc) => {
-          batch.delete(doc.ref);
-        });
-
-        if (snapshot.docs.length > 0) {
-          await batch.commit();
-          console.log(
-            `📊 Deleted ${snapshot.docs.length} ${subcollection} documents for user: ${email}`
-          );
-        }
-      } catch (error) {
-        console.warn(`⚠️ Error deleting ${subcollection}: ${error.message}`);
-      }
-    }
-
-    // Step 5: Delete user document from Firestore
-    await userRef.delete();
-    console.log(`👤 User document deleted for: ${email}`);
+    // Steps 4+5: Delete the user document and every subcollection under it
+    // (dailyLogs, gamification, onboarding, pointsLedger, events, …) in one
+    // recursive pass, so new subcollections can never be orphaned.
+    await db.recursiveDelete(userRef);
+    console.log(`👤 User document and subcollections deleted for: ${email}`);
 
     // Step 6: Delete user from Firebase Authentication
     try {
@@ -989,127 +957,17 @@ export const deleteAccount = async (req, res) => {
       // Continue even if auth deletion fails
     }
 
-    // Step 7: Send account deletion confirmation email
-    try {
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: {
-          user: process.env.GMAIL_USER,
-          pass: process.env.GMAIL_PASS,
-        },
-      });
-
-      const mailOptions = {
-        from: `"EcoCue" <${process.env.GMAIL_USER}>`,
-        to: email,
-        subject: "Account Deleted - EcoCue",
-        html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          </head>
-          <body style="margin: 0; padding: 0; background-color: #f4f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f4; padding: 40px 20px;">
-              <tr>
-                <td align="center">
-                  <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(43, 71, 36, 0.08);">
-                    <!-- Header -->
-                    <tr>
-                      <td style="background: linear-gradient(135deg, #5C8A78 0%, #2B4724 100%); padding: 40px 40px; text-align: center;">
-                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                          <tr>
-                            <td align="center">
-                              <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">EcoCue</h1>
-                              <p style="color: rgba(255, 255, 255, 0.85); margin: 12px 0 0 0; font-size: 14px; font-weight: 400;">Account Deleted</p>
-                            </td>
-                          </tr>
-                        </table>
-                      </td>
-                    </tr>
-                    <!-- Body -->
-                    <tr>
-                      <td style="padding: 48px 40px;">
-                        <h2 style="color: #2B4724; margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">Goodbye, ${userData.name || "User"}</h2>
-                        <p style="color: #5C8A78; margin: 0 0 32px 0; font-size: 16px; line-height: 1.5;">Your EcoCue account has been successfully deleted. All your data has been permanently removed from our servers.</p>
-
-                        <div style="background: #f8faf8; border-radius: 12px; padding: 24px; margin-bottom: 32px; border-left: 4px solid #5C8A78;">
-                          <p style="color: #2B4724; margin: 0 0 16px 0; font-size: 15px; font-weight: 600;">What was deleted:</p>
-                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                            <tr>
-                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
-                                <span style="margin-right: 8px;">•</span> Profile information and pictures
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
-                                <span style="margin-right: 8px;">•</span> All posts and media files
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
-                                <span style="margin-right: 8px;">•</span> Activity logs and daily records
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
-                                <span style="margin-right: 8px;">•</span> Gamification data and badges
-                              </td>
-                            </tr>
-                            <tr>
-                              <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
-                                <span style="margin-right: 8px;">•</span> Onboarding responses
-                              </td>
-                            </tr>
-                          </table>
-                        </div>
-
-                        <div style="background: linear-gradient(135deg, #f0f7ec 0%, #e8f5e0 100%); border-radius: 12px; padding: 24px; text-align: center;">
-                          <p style="color: #2B4724; margin: 0; font-size: 15px; line-height: 1.6;">
-                            Thank you for being part of our eco-conscious community. We hope to see you again someday.
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                    <!-- Footer -->
-                    <tr>
-                      <td style="background-color: #f8faf8; padding: 24px 40px; border-top: 1px solid #e8f2ed;">
-                        <p style="color: #9EBAAB; font-size: 12px; margin: 0;">
-                          Questions? Reach out to our support team anytime.
-                        </p>
-                      </td>
-                    </tr>
-                    <!-- Copyright -->
-                    <tr>
-                      <td style="padding: 20px 40px; text-align: center;">
-                        <p style="color: #9EBAAB; font-size: 11px; margin: 0;">© 2025 EcoCue. All rights reserved.</p>
-                      </td>
-                    </tr>
-                  </table>
-                </td>
-              </tr>
-            </table>
-          </body>
-          </html>
-        `,
-      };
-
-      await transporter.sendMail(mailOptions);
-      console.log(`📧 Account deletion confirmation email sent to: ${email}`);
-    } catch (emailError) {
-      console.warn(
-        `⚠️ Error sending deletion confirmation email: ${emailError.message}`
-      );
-      // Don't fail the deletion if email fails
-    }
-
-    return sendSuccessResponse(res, 200, "Account deleted successfully! 👋", {
+    // Respond immediately — the confirmation email must never delay or fail
+    // the deletion (it handles its own errors), so it goes out after the
+    // response, fire-and-forget.
+    sendSuccessResponse(res, 200, "Account deleted successfully! 👋", {
       message:
         "Your account and all associated data have been permanently deleted.",
       email,
       deletedAt: new Date().toISOString(),
     });
+    sendAccountDeletionEmail(email, userData?.name);
+    return;
   } catch (error) {
     console.error("Delete account error:", error);
     return sendErrorResponse(

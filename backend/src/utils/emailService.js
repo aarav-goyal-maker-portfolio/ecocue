@@ -3,13 +3,22 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// Configure email transporter
-const transporter = nodemailer.createTransport({
-  service: "gmail",
+// Shared email transporter. Explicit host/port instead of service:"gmail" so
+// the connection parameters are visible, and short timeouts so a broken SMTP
+// path fails in seconds — nodemailer's default connection timeout is 2 minutes,
+// which held API responses (e.g. account deletion) open past the app's own
+// 15-second HTTP timeout.
+export const transporter = nodemailer.createTransport({
+  host: "smtp.gmail.com",
+  port: 465,
+  secure: true,
   auth: {
     user: process.env.GMAIL_USER,
     pass: process.env.GMAIL_PASS, // Use App Password for Gmail
   },
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 20_000,
 });
 
 /**
@@ -364,5 +373,120 @@ export const sendResendVerificationEmail = async (
   } catch (error) {
     console.error("❌ Error sending resend verification email:", error);
     throw error;
+  }
+};
+
+/**
+ * Send account deletion confirmation email. Callers should NOT await this in a
+ * request path — the account is already gone, so fire-and-forget.
+ * @param {string} email - Recipient email
+ * @param {string} name - User's name
+ */
+export const sendAccountDeletionEmail = async (email, name) => {
+  const mailOptions = {
+    from: `"EcoCue" <${process.env.GMAIL_USER}>`,
+    to: email,
+    subject: "Account Deleted - EcoCue",
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #f4f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f7f4; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(43, 71, 36, 0.08);">
+                <!-- Header -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #5C8A78 0%, #2B4724 100%); padding: 40px 40px; text-align: center;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center">
+                          <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">EcoCue</h1>
+                          <p style="color: rgba(255, 255, 255, 0.85); margin: 12px 0 0 0; font-size: 14px; font-weight: 400;">Account Deleted</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <!-- Body -->
+                <tr>
+                  <td style="padding: 48px 40px;">
+                    <h2 style="color: #2B4724; margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">Goodbye, ${name || "User"}</h2>
+                    <p style="color: #5C8A78; margin: 0 0 32px 0; font-size: 16px; line-height: 1.5;">Your EcoCue account has been successfully deleted. All your data has been permanently removed from our servers.</p>
+
+                    <div style="background: #f8faf8; border-radius: 12px; padding: 24px; margin-bottom: 32px; border-left: 4px solid #5C8A78;">
+                      <p style="color: #2B4724; margin: 0 0 16px 0; font-size: 15px; font-weight: 600;">What was deleted:</p>
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                            <span style="margin-right: 8px;">•</span> Profile information and pictures
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                            <span style="margin-right: 8px;">•</span> All posts and media files
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                            <span style="margin-right: 8px;">•</span> Activity logs and daily records
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                            <span style="margin-right: 8px;">•</span> Gamification data and badges
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 6px 0; color: #5C8A78; font-size: 14px;">
+                            <span style="margin-right: 8px;">•</span> Onboarding responses
+                          </td>
+                        </tr>
+                      </table>
+                    </div>
+
+                    <div style="background: linear-gradient(135deg, #f0f7ec 0%, #e8f5e0 100%); border-radius: 12px; padding: 24px; text-align: center;">
+                      <p style="color: #2B4724; margin: 0; font-size: 15px; line-height: 1.6;">
+                        Thank you for being part of our eco-conscious community. We hope to see you again someday.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #f8faf8; padding: 24px 40px; border-top: 1px solid #e8f2ed;">
+                    <p style="color: #9EBAAB; font-size: 12px; margin: 0;">
+                      Questions? Reach out to our support team anytime.
+                    </p>
+                  </td>
+                </tr>
+                <!-- Copyright -->
+                <tr>
+                  <td style="padding: 20px 40px; text-align: center;">
+                    <p style="color: #9EBAAB; font-size: 11px; margin: 0;">© 2025 EcoCue. All rights reserved.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    console.log(`📧 Account deletion confirmation email sent to: ${email}`);
+    return true;
+  } catch (error) {
+    console.warn(
+      `⚠️ Error sending deletion confirmation email: ${error.message}`
+    );
+    return false;
   }
 };

@@ -51,7 +51,11 @@ app.use(
       // Non-browser clients (the mobile app, curl) send no Origin — allow them.
       if (!origin) return cb(null, true);
       if (allowedOrigins.includes(origin)) return cb(null, true);
-      return cb(new Error("Not allowed by CORS"));
+      // 403, not a generic 500 — keeps scanner/bot hits out of the error log
+      // as full stack traces.
+      const err = new Error("Not allowed by CORS");
+      err.status = 403;
+      return cb(err);
     },
     credentials: true,
   })
