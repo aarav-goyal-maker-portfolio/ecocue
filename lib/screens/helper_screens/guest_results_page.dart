@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ecohealth/constants/semantic_colors.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -821,7 +822,7 @@ class _BreakdownSection extends StatelessWidget {
             label: 'Electricity',
             kg: electricity,
             percentage: electricityPercent,
-            color: const Color(0xFFFFB300),
+            color: EcoCategoryColors.electricity,
             isDark: isDark,
             textColor: textColor,
           ),
@@ -831,7 +832,7 @@ class _BreakdownSection extends StatelessWidget {
             label: 'Home Fuels',
             kg: homeFuels,
             percentage: homeFuelsPercent,
-            color: const Color(0xFFFF7043),
+            color: EcoCategoryColors.homeFuels,
             isDark: isDark,
             textColor: textColor,
           ),
@@ -841,7 +842,7 @@ class _BreakdownSection extends StatelessWidget {
             label: 'Transport',
             kg: transport,
             percentage: transportPercent,
-            color: const Color(0xFF2196F3),
+            color: EcoCategoryColors.transport,
             isDark: isDark,
             textColor: textColor,
           ),
@@ -851,7 +852,7 @@ class _BreakdownSection extends StatelessWidget {
             label: 'Flights',
             kg: flights,
             percentage: flightsPercent,
-            color: const Color(0xFF9C27B0),
+            color: EcoCategoryColors.flights,
             isDark: isDark,
             textColor: textColor,
           ),
@@ -861,7 +862,7 @@ class _BreakdownSection extends StatelessWidget {
             label: 'Food',
             kg: food,
             percentage: foodPercent,
-            color: const Color(0xFF4CAF50),
+            color: EcoCategoryColors.food,
             isDark: isDark,
             textColor: textColor,
           ),
@@ -871,7 +872,7 @@ class _BreakdownSection extends StatelessWidget {
             label: 'Lifestyle',
             kg: lifestyle,
             percentage: lifestylePercent,
-            color: const Color(0xFF00BCD4),
+            color: EcoCategoryColors.lifestyle,
             isDark: isDark,
             textColor: textColor,
           ),

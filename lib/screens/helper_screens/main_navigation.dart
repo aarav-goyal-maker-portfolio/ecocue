@@ -166,7 +166,7 @@ Widget _buildNavItem(IconData icon, String label, int index) {
           children: [
             Icon(
               icon,
-              color: isActive ? context.eco.accent : Color(0xFF9EC794),
+              color: isActive ? context.eco.accent : context.eco.textSecondary,
               size: 24,
             ),
             const SizedBox(height: 4),
@@ -174,7 +174,7 @@ Widget _buildNavItem(IconData icon, String label, int index) {
               label,
               style: TextStyle(
                 fontSize: 12,
-                color: isActive ? context.eco.accent : Color(0xFF9EC794),
+                color: isActive ? context.eco.accent : context.eco.textSecondary,
               ),
             ),
           ],

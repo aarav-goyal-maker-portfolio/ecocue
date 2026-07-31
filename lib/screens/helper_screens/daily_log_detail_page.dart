@@ -473,35 +473,35 @@ class DailyLogDetailPage extends StatelessWidget {
     if (isV2) {
       // V2 - show all 8 categories
       if (breakdown.transport > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Transport', breakdown.transport, Icons.directions_car_rounded, const Color(0xFF2196F3)));
+        breakdownItems.add(_BreakdownDisplayItem('Transport', breakdown.transport, Icons.directions_car_rounded, EcoCategoryColors.transport));
       }
       if (breakdown.electricity > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Electricity', breakdown.electricity, Icons.bolt_rounded, const Color(0xFFFF9800)));
+        breakdownItems.add(_BreakdownDisplayItem('Electricity', breakdown.electricity, Icons.bolt_rounded, EcoCategoryColors.electricity));
       }
       if (breakdown.homeFuels > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Home Fuels', breakdown.homeFuels, Icons.local_fire_department_rounded, const Color(0xFFE91E63)));
+        breakdownItems.add(_BreakdownDisplayItem('Home Fuels', breakdown.homeFuels, Icons.local_fire_department_rounded, EcoCategoryColors.homeFuels));
       }
       if (breakdown.food > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Food', breakdown.food, Icons.restaurant_rounded, const Color(0xFF4CAF50)));
+        breakdownItems.add(_BreakdownDisplayItem('Food', breakdown.food, Icons.restaurant_rounded, EcoCategoryColors.food));
       }
       if (breakdown.flights > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Flights', breakdown.flights, Icons.flight_rounded, const Color(0xFF9C27B0)));
+        breakdownItems.add(_BreakdownDisplayItem('Flights', breakdown.flights, Icons.flight_rounded, EcoCategoryColors.flights));
       }
       if (breakdown.hotels > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Hotels', breakdown.hotels, Icons.hotel_rounded, const Color(0xFF00BCD4)));
+        breakdownItems.add(_BreakdownDisplayItem('Hotels', breakdown.hotels, Icons.hotel_rounded, EcoCategoryColors.hotels));
       }
       if (breakdown.water > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Water', breakdown.water, Icons.water_drop_rounded, const Color(0xFF03A9F4)));
+        breakdownItems.add(_BreakdownDisplayItem('Water', breakdown.water, Icons.water_drop_rounded, EcoCategoryColors.water));
       }
       if (breakdown.lifestyle > 0) {
-        breakdownItems.add(_BreakdownDisplayItem('Lifestyle', breakdown.lifestyle, Icons.devices_rounded, const Color(0xFF795548)));
+        breakdownItems.add(_BreakdownDisplayItem('Lifestyle', breakdown.lifestyle, Icons.devices_rounded, EcoCategoryColors.lifestyle));
       }
     } else {
       // V1 - show legacy categories
-      breakdownItems.add(_BreakdownDisplayItem('Transport', breakdown.transport, Icons.directions_car_rounded, const Color(0xFF2196F3)));
-      breakdownItems.add(_BreakdownDisplayItem('Diet', breakdown.diet, Icons.restaurant_rounded, const Color(0xFF4CAF50)));
-      breakdownItems.add(_BreakdownDisplayItem('Energy', breakdown.electricity, Icons.bolt_rounded, const Color(0xFFFF9800)));
-      breakdownItems.add(_BreakdownDisplayItem('Lifestyle', breakdown.lifestyle, Icons.home_rounded, const Color(0xFF795548)));
+      breakdownItems.add(_BreakdownDisplayItem('Transport', breakdown.transport, Icons.directions_car_rounded, EcoCategoryColors.transport));
+      breakdownItems.add(_BreakdownDisplayItem('Diet', breakdown.diet, Icons.restaurant_rounded, EcoCategoryColors.food));
+      breakdownItems.add(_BreakdownDisplayItem('Energy', breakdown.electricity, Icons.bolt_rounded, EcoCategoryColors.electricity));
+      breakdownItems.add(_BreakdownDisplayItem('Lifestyle', breakdown.lifestyle, Icons.home_rounded, EcoCategoryColors.lifestyle));
     }
 
     // Sort by value descending
