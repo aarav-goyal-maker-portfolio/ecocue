@@ -551,6 +551,40 @@ class _GuestResultsPageState extends State<GuestResultsPage>
 
                         const SizedBox(height: 12),
 
+                        // Preview what the app looks like before the ask
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              HapticFeedback.lightImpact();
+                              context.push('/guest-dashboard');
+                            },
+                            icon: const Icon(Icons.space_dashboard_rounded,
+                                size: 18),
+                            label: const Text(
+                              'Preview the app',
+                              style: TextStyle(
+                                fontFamily: 'Lexend',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: accentGreen,
+                              side: BorderSide(
+                                  color: accentGreen.withOpacity(0.5)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        )
+                            .animate(controller: _entryController)
+                            .fadeIn(delay: 1000.ms, duration: 450.ms),
+
+                        const SizedBox(height: 12),
+
                         // Secondary - Continue without account
                         TextButton(
                           onPressed: _continueWithoutAccount,

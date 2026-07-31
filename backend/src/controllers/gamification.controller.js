@@ -46,6 +46,8 @@ export const getGamificationEvents = async (req, res) => {
         day: data.day || null,
         previousStreak: data.previousStreak ?? null,
         lastLogDay: data.lastLogDay || null,
+        frozenDay: data.frozenDay || null,
+        freezesLeft: data.freezesLeft ?? null,
         pointsDeducted: data.pointsDeducted ?? 0,
         seen: data.seen === true,
         createdAt: data.createdAt?.toDate?.()?.toISOString?.() || null,
@@ -78,6 +80,7 @@ export const getGamificationProfile = async (req, res) => {
       const defaultGamification = {
         ecoPoints: 0,
         level: 1,
+        streakFreezes: 1,
         dailyLogStreak: 0,
         communityPostStreak: 0,
         lastDailyLogDate: null,
@@ -257,6 +260,49 @@ export const sweepBrokenStreaks = async () => {
       const userData = userDoc.exists ? userDoc.data() : {};
       const today = todayFor(userData);
       if (diffDays(lastDay, today) <= 1) continue; // still in grace locally
+
+      // Streak freeze (Phase 5): a token silently covers exactly ONE missed
+      // day for streaks worth saving (>=3). The frozen day becomes part of
+      // the streak (frozenDays feeds computeStreak on the next submit) and
+      // lastDailyLogDate advances so display logic sees no gap.
+      const freezes = data.streakFreezes ?? 1; // pre-freeze users hold the starting token
+      if (streak >= 3 && freezes > 0 && diffDays(lastDay, today) === 2) {
+        const frozenDay = addDays(lastDay, 1);
+        await doc.ref.update({
+          streakFreezes: freezes - 1,
+          frozenDays: admin.firestore.FieldValue.arrayUnion(frozenDay),
+          lastDailyLogDate: frozenDay,
+          updatedAt: new Date(),
+        });
+        await db
+          .collection("users")
+          .doc(uid)
+          .collection("events")
+          .doc(`streak_freeze_used_${frozenDay}`)
+          .set(
+            {
+              type: "streak_freeze_used",
+              previousStreak: streak,
+              frozenDay,
+              freezesLeft: freezes - 1,
+              day: today,
+              pointsDeducted: 0,
+              seen: false,
+              createdAt: new Date(),
+            },
+            { merge: true }
+          );
+        const freezePrefs = userData.notificationPreferences || {};
+        if (freezePrefs.enabled !== false && userData.fcmToken) {
+          NotificationService.sendNotification(uid, {
+            title: "Streak freeze used ❄️",
+            body: `We protected your ${streak}-day streak. Log today to keep it alive!`,
+            deepLink: "/daily-log",
+            data: { type: "streak_freeze_used", previousStreak: String(streak) },
+          }).catch(() => {});
+        }
+        continue;
+      }
 
       await doc.ref.update({
         dailyLogStreak: 0,

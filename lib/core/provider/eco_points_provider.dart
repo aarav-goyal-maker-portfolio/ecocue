@@ -18,6 +18,7 @@ class EcoPointsProvider extends ChangeNotifier {
   int get currentPoints => _profile?.currentPoints ?? 0;
   int get dailyLogStreak => _profile?.dailyLogStreak ?? 0;
   int get communityPostStreak => _profile?.communityPostStreak ?? 0;
+  int get streakFreezes => _profile?.streakFreezes ?? 1;
   bool get isLoading => _isLoading;
   bool get hasInitialized => _hasInitialized;
 

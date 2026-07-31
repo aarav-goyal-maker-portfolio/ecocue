@@ -9,6 +9,7 @@ import {
   validateReferralCode,
   resetProgress,
   updateTimezone,
+  getLatestDigestHandler,
 } from "../controllers/user.controller.js";
 import {
   uploadProfilePicture,
@@ -389,6 +390,8 @@ router.get(
   verifyToken,
   checkProfileCompletion
 );
+// Weekly digest for the dashboard card (Phase 5)
+router.get("/digest/latest", generalLimiter, verifyToken, getLatestDigestHandler);
 router.post(
   "/profile-picture",
   generalLimiter,

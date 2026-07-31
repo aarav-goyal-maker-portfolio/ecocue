@@ -8,6 +8,7 @@ import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/bill_upload_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -216,6 +217,72 @@ class _DailyLogPageState extends State<DailyLogPage> {
   }
 
   // -------------------------------------------------------------------------
+  // Bill scan (U9): a fresh bill updates the monthly kWh prior the daily
+  // electricity model anchors on, and the server recomputes the baseline.
+  // -------------------------------------------------------------------------
+
+  void _openBillScan() {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => BillUploadWidget(
+        billType: BillType.electricity,
+        accentColor: context.eco.glow,
+        onValueConfirmed: (value, _) => _updateElectricityPrior(value),
+      ),
+    );
+  }
+
+  Future<void> _updateElectricityPrior(num kwhMonth) async {
+    try {
+      final token = await TokenManager.getValidAccessToken();
+      if (token == null) throw Exception('no token');
+
+      final response = await http.put(
+        Uri.parse('${ApiService.baseUrl}/api/onboarding/electricity-prior'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({'kwhMonth': kwhMonth}),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('status ${response.statusCode}');
+      }
+
+      BaselineFootprintCache.clearCache();
+      if (mounted) {
+        setState(() {
+          _userProfile?['electricity'] = {'kwhMonth': kwhMonth};
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Monthly usage updated to ${kwhMonth.round()} kWh. Baseline recalculated.',
+              style: const TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: context.eco.success,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Couldn't update your usage. Please try again.",
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
   // Submit
   // -------------------------------------------------------------------------
 
@@ -334,7 +401,32 @@ class _DailyLogPageState extends State<DailyLogPage> {
           );
         }
 
-        // Backfilled yesterday but today is still empty → offer today next.
+        // Phase 5: show that the log moved challenges forward.
+        final advanced =
+            (responseData['challengesAdvanced'] as List?) ?? const [];
+        if (advanced.isNotEmpty) {
+          final first = advanced.first as Map;
+          final completedCount = advanced
+              .whereType<Map>()
+              .where((c) => c['completed'] == true)
+              .length;
+          final message = advanced.length == 1
+              ? (first['completed'] == true
+                  ? 'Challenge completed: ${first['challengeName']} 🎉'
+                  : 'Your log advanced "${first['challengeName']}" (${first['progress']}/${first['target']})')
+              : completedCount > 0
+                  ? 'Your log advanced ${advanced.length} challenges, $completedCount completed 🎉'
+                  : 'Your log advanced ${advanced.length} challenges 🎯';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text(message, style: const TextStyle(fontFamily: 'Lexend')),
+              backgroundColor: context.eco.success,
+            ),
+          );
+        }
+
+        // Backfilled yesterday but today is still empty: offer today next.
         if (wasBackfill && _todayLog == null) {
           await _enterForm(_today);
         }
@@ -795,6 +887,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
             showDetails: showElectricityDetails,
             onToggleDetails: () => setState(
                 () => showElectricityDetails = !showElectricityDetails),
+            onScanBill: _openBillScan,
           ),
 
           if (hasHomeFuels) ...[

@@ -309,6 +309,9 @@ class ElectricitySection extends StatelessWidget {
   final bool showDetails;
   final VoidCallback onToggleDetails;
 
+  /// U9: opens the bill scanner to update the monthly kWh prior.
+  final VoidCallback? onScanBill;
+
   const ElectricitySection({
     super.key,
     required this.state,
@@ -316,6 +319,7 @@ class ElectricitySection extends StatelessWidget {
     required this.isDark,
     required this.showDetails,
     required this.onToggleDetails,
+    this.onScanBill,
   });
 
   @override
@@ -367,6 +371,40 @@ class ElectricitySection extends StatelessWidget {
         if (showDetails) ...[
           const SizedBox(height: 16),
           _buildDetails(context),
+        ],
+        if (onScanBill != null) ...[
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: onScanBill,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: context.eco.glow.withOpacity(0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: context.eco.glow.withOpacity(0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.receipt_long_rounded,
+                      size: 18, color: context.eco.glow),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Scan a bill to update your monthly usage',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: context.eco.glow,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded,
+                      size: 18, color: context.eco.glow.withOpacity(0.7)),
+                ],
+              ),
+            ),
+          ),
         ],
       ],
     );

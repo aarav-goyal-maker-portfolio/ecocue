@@ -501,6 +501,10 @@ const saveOnboardingAndBaseline = async (uid, rawData, extraProfileFields = {}) 
     ...sanitizeForFirestore(profileData),
     completedAt: FieldValue.serverTimestamp(),
     version: "4.0",
+    // Survey shortening (Phase 5): true when the user finished the quick
+    // core and deferred the detail questions — drives the app's
+    // "Complete your profile" card. Cleared by a full submission.
+    quickComplete: rawData.quickComplete === true,
     ...extraProfileFields,
   });
 
@@ -735,6 +739,68 @@ export const allCarbonData = async (req, res) => {
   } catch (error) {
     console.error("Error fetching all carbon data:", error);
     return res.status(500).json({ error: "Failed to fetch all carbon data." });
+  }
+};
+
+/**
+ * Update the monthly electricity prior (U9: "Scan bill" in the daily loop).
+ * The daily-log electricity model anchors its non-discretionary floor on
+ * this number, so a fresh bill makes every subsequent day more accurate.
+ * Recomputes and persists the baseline with the new figure.
+ */
+export const updateElectricityPrior = async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const kwhMonth = parseFloat(req.body?.kwhMonth);
+    if (!Number.isFinite(kwhMonth) || kwhMonth < 0 || kwhMonth > 100000) {
+      return res
+        .status(400)
+        .json({ error: "kwhMonth must be a number between 0 and 100000" });
+    }
+
+    const db = admin.firestore();
+    const profileRef = db.doc(`users/${uid}/onboardingProfile/data`);
+    const profileDoc = await profileRef.get();
+    if (!profileDoc.exists || !profileDoc.data()?.profile) {
+      return res.status(404).json({
+        error: "Onboarding profile not found",
+        message: "Complete the survey before updating your electricity usage",
+      });
+    }
+
+    await profileRef.set(
+      {
+        electricity: { kwhMonth },
+        electricityPriorUpdatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    const profile = {
+      ...profileDoc.data(),
+      electricity: { ...(profileDoc.data().electricity || {}), kwhMonth },
+    };
+    const baseline = await computeBaseline(profile, getEf);
+    const countryComparison = await buildCountryComparison(
+      profile.profile.country,
+      getEf
+    );
+    const carbonData = {
+      ...baseline,
+      ...(countryComparison ? { countryComparison } : {}),
+      verdict: buildVerdict(baseline.annualEstimate.totalTonnes),
+      calculatedAt: FieldValue.serverTimestamp(),
+    };
+    await db.doc(`users/${uid}/carbonProfile/baseline`).set(carbonData);
+
+    return res.status(200).json({
+      message: "Electricity usage updated",
+      kwhMonth,
+      carbonData,
+    });
+  } catch (error) {
+    console.error("updateElectricityPrior error:", error);
+    return res.status(500).json({ error: "Failed to update electricity usage" });
   }
 };
 

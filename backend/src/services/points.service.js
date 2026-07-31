@@ -18,6 +18,7 @@ import { isoWeekOf, monthOf } from "../utils/day.js";
 const GAMIFICATION_DEFAULTS = {
   ecoPoints: 0,
   level: 1,
+  streakFreezes: 1,
   dailyLogStreak: 0,
   communityPostStreak: 0,
   lastDailyLogDate: null,

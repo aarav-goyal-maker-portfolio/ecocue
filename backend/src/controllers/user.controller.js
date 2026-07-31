@@ -3,6 +3,20 @@ import { sendSuccessResponse, sendErrorResponse } from "../utils/response.js";
 import { db, admin } from "../config/firebase.js";
 import { isValidTimezone } from "../utils/day.js";
 import { SchedulerService } from "../services/scheduler.service.js";
+import { getLatestDigest } from "../services/digest.service.js";
+
+/**
+ * Latest weekly digest for the dashboard card (Phase 5).
+ */
+export const getLatestDigestHandler = async (req, res) => {
+  try {
+    const digest = await getLatestDigest(req.user.uid);
+    return sendSuccessResponse(res, 200, "Latest digest.", { digest });
+  } catch (err) {
+    console.error("getLatestDigest error:", err);
+    return sendErrorResponse(res, 500, "Failed to fetch digest.");
+  }
+};
 
 // PUT /api/user/timezone — the app sends the device's real IANA timezone at
 // login and after daily-log submits (Design A/E). Recomputes the user's 7 PM

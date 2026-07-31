@@ -280,9 +280,19 @@ export const submitDailyLog = async (req, res) => {
       // Don't fail the daily log submission if gamification fails
     }
 
-    // Challenge auto-progress (per-day idempotent, keyed on the log's day)
+    // Challenge auto-progress (per-day idempotent, keyed on the log's day).
+    // The advanced list goes into the response so the app can SHOW that a
+    // log moved challenges forward (Phase 5) instead of it happening silently.
+    let challengesAdvanced = [];
     try {
-      await updateChallengeProgressFixed(uid, documentData, { day: date });
+      const challengeResult = await updateChallengeProgressFixed(
+        uid,
+        documentData,
+        { day: date }
+      );
+      if (challengeResult?.advancedChallenges?.length) {
+        challengesAdvanced = challengeResult.advancedChallenges;
+      }
     } catch (challengeError) {
       countFailure("daily_log_challenge_progress", challengeError);
     }
@@ -292,6 +302,7 @@ export const submitDailyLog = async (req, res) => {
       message: "Daily log submitted",
       carbonFootprint: carbonFootprint.total,
       breakdown: carbonFootprint.breakdown,
+      challengesAdvanced,
       // Additive v2 fields (absent on the surviving legacy-format path)
       ...(carbonFootprint.comparableDaily
         ? {
@@ -550,8 +561,9 @@ const applyDailyLogGamification = async (uid, userData, logDay) => {
     .collection("dailyLogs")
     .listDocuments();
   const today = todayFor(userData);
+  // Frozen days (streak-freeze tokens spent by the sweep) count as logged.
   const { streak, lastDay, startDay } = computeStreak(
-    logDayRefs.map((d) => d.id),
+    [...logDayRefs.map((d) => d.id), ...(gamificationData.frozenDays || [])],
     today
   );
 
@@ -607,6 +619,21 @@ const applyDailyLogGamification = async (uid, userData, logDay) => {
   };
   if (award.awarded) {
     streakUpdate.totalDailyLogsSubmitted = FieldValue.increment(1);
+  }
+
+  // Streak-freeze tokens (Phase 5): +1 per completed 7-day stretch, cap 2.
+  // freezeMilestonesEarned is monotonic so same-day resubmits can't re-earn.
+  const currentFreezes = gamificationData.streakFreezes ?? 1;
+  const milestonesEarned = gamificationData.freezeMilestonesEarned ?? 0;
+  const milestone = Math.floor(streak / 7);
+  if (milestone > milestonesEarned) {
+    streakUpdate.freezeMilestonesEarned = milestone;
+    streakUpdate.streakFreezes = Math.min(
+      2,
+      currentFreezes + (milestone - milestonesEarned)
+    );
+  } else if (gamificationData.streakFreezes === undefined) {
+    streakUpdate.streakFreezes = 1; // everyone starts with one token
   }
   await gamificationRef.set(streakUpdate, { merge: true });
 

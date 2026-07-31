@@ -20,6 +20,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/widgets/cached_profile_image.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -60,10 +61,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Streak-transparency events (U8): what the backend did to the streak
   List<Map<String, dynamic>> _streakEvents = [];
 
+  // Weekly digest card (Phase 5)
+  Map<String, dynamic>? _digest;
+  bool _digestDismissed = false;
+
+  // "Complete your profile" card (Phase 5 survey shortening)
+  bool _quickComplete = false;
+
   @override
   void initState() {
     super.initState();
     _loadStreakEvents();
+    _loadPhase5Extras();
     // Mark that user has successfully reached the dashboard
     // This helps distinguish returning users from mid-onboarding users
     OnboardingService.markAppUsed();
@@ -293,6 +302,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// Pull-to-refresh: force-refresh everything the dashboard shows.
   Future<void> _refreshAll() async {
     await _loadStreakEvents();
+    await _loadPhase5Extras();
     await Future.wait([
       WeeklySummaryService.getWeeklySummary(forceRefresh: true)
           .then((summary) {
@@ -327,6 +337,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // Quick-log card: the daily loop's front door
               _buildQuickLogCard(context),
               const SizedBox(height: 16),
+
+              // Weekly digest + profile-completion cards (Phase 5)
+              ..._buildWeeklyDigestCard(context),
+              ..._buildCompleteProfileCard(context),
 
               // 1. EcoPoints Banner Section (tappable to open leaderboard)
               GestureDetector(
@@ -384,6 +398,245 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Future<void> _loadPhase5Extras() async {
+    try {
+      final token = await TokenManager.getValidAccessToken();
+      if (token == null) return;
+      final headers = {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      };
+
+      // Latest weekly digest
+      final digestResponse = await http
+          .get(Uri.parse('${ApiService.baseUrl}/api/user/digest/latest'),
+              headers: headers)
+          .timeout(const Duration(seconds: 8));
+      if (digestResponse.statusCode == 200) {
+        final digest =
+            json.decode(digestResponse.body)['data']?['digest'] as Map?;
+        bool dismissed = false;
+        if (digest != null) {
+          final prefs = await SharedPreferences.getInstance();
+          dismissed =
+              prefs.getBool('digest_dismissed_${digest['isoWeek']}') ?? false;
+        }
+        if (mounted) {
+          setState(() {
+            _digest = digest?.map((k, v) => MapEntry(k.toString(), v));
+            _digestDismissed = dismissed;
+          });
+        }
+      }
+
+      // Quick-complete flag from the onboarding profile
+      final profileResponse = await http
+          .get(Uri.parse('${ApiService.baseUrl}/api/onboarding/profile'),
+              headers: headers)
+          .timeout(const Duration(seconds: 8));
+      if (profileResponse.statusCode == 200 && mounted) {
+        final profile = json.decode(profileResponse.body);
+        setState(
+            () => _quickComplete = profile?['quickComplete'] == true);
+      }
+    } catch (_) {
+      // Cards are optional extras; the dashboard works without them.
+    }
+  }
+
+  Future<void> _dismissDigest() async {
+    final isoWeek = _digest?['isoWeek'];
+    setState(() => _digestDismissed = true);
+    if (isoWeek != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('digest_dismissed_$isoWeek', true);
+    }
+  }
+
+  // =====================================================
+  // Weekly digest card (Phase 5)
+  // =====================================================
+  List<Widget> _buildWeeklyDigestCard(BuildContext context) {
+    final digest = _digest;
+    if (digest == null || _digestDismissed) return const [];
+    final createdAt = DateTime.tryParse(digest['createdAt'] as String? ?? '');
+    if (createdAt == null ||
+        DateTime.now().difference(createdAt).inDays > 3) {
+      return const [];
+    }
+    final avgKg = (digest['avgKg'] as num?)?.toDouble();
+    if (avgKg == null) return const [];
+    final deltaPct = (digest['deltaPct'] as num?)?.toDouble();
+    final insight = digest['insight'] as String?;
+    final improved = deltaPct != null && deltaPct <= 0;
+
+    return [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: context.trackCardBackground,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: context.trackCardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.calendar_month_rounded,
+                    size: 18, color: context.eco.glow),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your week in carbon',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: context.signUpTextHeader,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _dismissDigest,
+                  child: Icon(Icons.close_rounded,
+                      size: 18, color: context.dashboardEcoTipText),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  avgKg.toStringAsFixed(1),
+                  style: TextStyle(
+                    fontFamily: 'Lexend',
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                    color: context.signUpTextHeader,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 2),
+                  child: Text(
+                    'kg/day avg · ${digest['daysLogged']} day${digest['daysLogged'] == 1 ? '' : 's'} logged',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 12,
+                      color: context.dashboardEcoTipText,
+                    ),
+                  ),
+                ),
+                if (deltaPct != null) ...[
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: (improved ? context.eco.glow : Colors.red)
+                          .withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${improved ? '↓' : '↑'} ${deltaPct.abs().toStringAsFixed(0)}%',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: improved ? context.eco.glow : Colors.red,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (insight != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                insight,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 12,
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  // =====================================================
+  // "Complete your profile" card (Phase 5 survey shortening)
+  // =====================================================
+  List<Widget> _buildCompleteProfileCard(BuildContext context) {
+    if (!_quickComplete) return const [];
+    return [
+      GestureDetector(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          context.go('/survey?refine=true');
+        },
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: context.trackCardBackground,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: context.trackCardBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: context.eco.warning.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.tune_rounded,
+                    color: context.eco.warning, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Complete your profile',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: context.signUpTextHeader,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'A few more questions make your footprint more accurate',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 12,
+                        color: context.dashboardEcoTipText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  color: context.dashboardEcoTipText),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
   // =====================================================
   // Streak-transparency strip (U8): show the most recent
   // streak event from the last 7 days, kindly worded.
@@ -391,7 +644,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<Widget> _buildStreakEventStrip(BuildContext context) {
     Map<String, dynamic>? recent;
     for (final event in _streakEvents) {
-      if (event['type'] != 'streak_lost') continue;
+      final type = event['type'];
+      if (type != 'streak_lost' && type != 'streak_freeze_used') continue;
       final createdAt = DateTime.tryParse(event['createdAt'] as String? ?? '');
       if (createdAt == null ||
           DateTime.now().difference(createdAt).inDays > 7) {
@@ -405,6 +659,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final previousStreak = (recent['previousStreak'] as num?)?.toInt() ?? 0;
     if (previousStreak < 1) return const [];
 
+    final isFreeze = recent['type'] == 'streak_freeze_used';
+    final message = isFreeze
+        ? 'Streak freeze used ❄️ Your $previousStreak-day streak survived a missed day.'
+        : 'Your $previousStreak-day streak ended. No points lost. Log today to restart!';
+
     return [
       Container(
         width: double.infinity,
@@ -416,12 +675,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         child: Row(
           children: [
-            Icon(Icons.local_fire_department_outlined,
-                size: 20, color: context.eco.warning),
+            Icon(
+              isFreeze
+                  ? Icons.ac_unit_rounded
+                  : Icons.local_fire_department_outlined,
+              size: 20,
+              color: isFreeze ? const Color(0xFF4FC3F7) : context.eco.warning,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Your $previousStreak-day streak ended. No points lost. Log today to restart!',
+                message,
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 13,
@@ -698,6 +962,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ],
               ),
+              if (provider.streakFreezes > 0) ...[
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.ac_unit_rounded,
+                        size: 14, color: Color(0xFF4FC3F7)),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${provider.streakFreezes} streak freeze${provider.streakFreezes == 1 ? '' : 's'} ready',
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: context.dashboardEcoTipText,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         );

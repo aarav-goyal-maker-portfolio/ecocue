@@ -91,6 +91,7 @@ class EcoPointsProfile {
   final int currentPoints;
   final int dailyLogStreak;
   final int communityPostStreak;
+  final int streakFreezes;
   final DateTime? lastDailyLogDate;
   final DateTime? lastPostDate;
   final List<PointsTransaction> recentTransactions;
@@ -99,6 +100,7 @@ class EcoPointsProfile {
     required this.currentPoints,
     required this.dailyLogStreak,
     required this.communityPostStreak,
+    this.streakFreezes = 1,
     this.lastDailyLogDate,
     this.lastPostDate,
     this.recentTransactions = const [],
@@ -112,6 +114,7 @@ class EcoPointsProfile {
       currentPoints: data['ecoPoints'] ?? data['currentPoints'] ?? 0,
       dailyLogStreak: data['dailyLogStreak'] ?? 0,
       communityPostStreak: data['communityPostStreak'] ?? 0,
+      streakFreezes: data['streakFreezes'] ?? 1,
       lastDailyLogDate: _parseDate(data['lastDailyLogDate']),
       lastPostDate: _parseDate(data['lastPostDate']),
       recentTransactions: (data['recentTransactions'] as List<dynamic>?)

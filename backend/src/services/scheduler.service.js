@@ -4,6 +4,7 @@ import AITipsService from "./aiTips.service.js";
 import { sweepBrokenStreaks } from "../controllers/gamification.controller.js";
 import { checkExpiredChallenges } from "../controllers/challenges.controller.js";
 import { rebuildLeaderboards } from "./leaderboard.service.js";
+import { sendWeeklyDigests } from "./digest.service.js";
 import { countFailure } from "../utils/metrics.js";
 import NotificationService from "./notification.service.js";
 import { db } from "../config/firebase.js";
@@ -72,6 +73,20 @@ class SchedulerService {
       "10 * * * *",
       async () => {
         await this.runStreakSweep();
+      },
+      {
+        scheduled: true,
+        timezone: "UTC",
+      }
+    );
+
+    // Weekly digest (hourly at :45 UTC): each pass digests exactly the
+    // users whose LOCAL time is Sunday 18:00–18:59. Idempotent via the
+    // digests/{isoWeek} doc, so hourly re-runs can't double-send.
+    const weeklyDigestJob = cron.schedule(
+      "45 * * * *",
+      async () => {
+        await this.runWeeklyDigests();
       },
       {
         scheduled: true,
@@ -265,6 +280,22 @@ class SchedulerService {
       console.log(`⏱️  Streak sweep completed in ${duration} seconds\n`);
     } catch (error) {
       countFailure("scheduler_streak_sweep", error);
+    }
+  }
+
+  /**
+   * Weekly digest job — Sunday-local summaries (Phase 5).
+   */
+  async runWeeklyDigests() {
+    const startTime = new Date();
+    console.log(`📬 [${startTime.toISOString()}] Running weekly digests...`);
+    try {
+      const result = await sendWeeklyDigests();
+      console.log(
+        `✅ Weekly digests: ${result.sent} sent, ${result.skipped} skipped (no logs)`
+      );
+    } catch (error) {
+      countFailure("scheduler_weekly_digest", error);
     }
   }
 

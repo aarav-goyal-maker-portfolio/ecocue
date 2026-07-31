@@ -12,6 +12,7 @@ import {
   getCarbonProfile,
   calculateCarbonOnly,
   migrateGuestData,
+  updateElectricityPrior,
 } from "../controllers/onboarding.controller.js";
 import {
   billUploadMiddleware,
@@ -996,6 +997,8 @@ router.get("/progress", verifyToken, getOnboardingProgress);
  */
 router.get("/carbon-data", verifyToken, allCarbonData);
 router.get("/carbon-profile", verifyToken, getCarbonProfile);
+// U9: bill scan in the daily loop updates the monthly kWh prior
+router.put("/electricity-prior", verifyToken, updateElectricityPrior);
 router.post("/submit", verifyToken, submitOnboarding);
 router.get("/dashboard", verifyToken, getDashboardData);
 
