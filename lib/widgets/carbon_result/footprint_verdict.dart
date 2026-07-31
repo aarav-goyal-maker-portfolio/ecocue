@@ -89,12 +89,12 @@ class FootprintVerdict {
       color = const Color(0xFFFFC107);
     } else if (annualTonnes <= 10) {
       band = 'high';
-      label = 'Well above the global target';
+      label = 'High footprint, over double the global target';
       emoji = '⚠️';
       color = const Color(0xFFFF9800);
     } else {
       band = 'very_high';
-      label = 'Far above the global target';
+      label = 'Very high footprint, far beyond the global target';
       emoji = '🔥';
       color = const Color(0xFFF44336);
     }
@@ -116,7 +116,8 @@ class FootprintVerdict {
   factory FootprintVerdict.resolve(dynamic serverVerdict, double dailyKg) =>
       fromServer(serverVerdict) ?? FootprintVerdict.fromDailyKg(dailyKg);
 
-  /// Compact form for chips and badges.
+  /// Compact form for chips and badges. Worded so the bad bands read as
+  /// bad — "well above target" could scan as praise.
   String get shortLabel {
     switch (band) {
       case 'on_track':
@@ -124,9 +125,9 @@ class FootprintVerdict {
       case 'moderate':
         return 'ABOVE TARGET';
       case 'high':
-        return 'WELL ABOVE TARGET';
+        return 'HIGH FOOTPRINT';
       default:
-        return 'FAR ABOVE TARGET';
+        return 'VERY HIGH FOOTPRINT';
     }
   }
 

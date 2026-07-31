@@ -43,21 +43,75 @@ class ResultHeroCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF101210) : Colors.white,
+        color: isDark ? const Color(0xFF0D0D0D) : Colors.white,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: textColor.withOpacity(0.08), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: verdict.color.withOpacity(isDark ? 0.12 : 0.15),
-            blurRadius: 32,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        border: Border.all(
+            color: textColor.withOpacity(isDark ? 0.10 : 0.08),
+            width: isDark ? 1.5 : 2),
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: verdict.color.withOpacity(0.15),
+                  blurRadius: 40,
+                  spreadRadius: -10,
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: verdict.color.withOpacity(0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                  spreadRadius: -4,
+                ),
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 40,
+                  offset: const Offset(0, 16),
+                ),
+              ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
         child: Stack(
           children: [
+            // Verdict-tinted gradient wash (dark mode), like the original card
+            if (isDark)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        verdict.color.withOpacity(0.12),
+                        accentGreen.withOpacity(0.06),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.3, 0.7],
+                    ),
+                  ),
+                ),
+              ),
+            // Light mode: soft top accent
+            if (!isDark)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 120,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        verdict.color.withOpacity(0.07),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             Positioned.fill(
               child: CustomPaint(
                 painter: _StripePainter(color: textColor.withOpacity(0.025)),

@@ -192,14 +192,14 @@ export const VERDICT_BANDS = [
   {
     band: "high",
     maxTonnes: 10,
-    label: "Well above the global target",
+    label: "High footprint, over double the global target",
     emoji: "⚠️",
     color: "#FF9800",
   },
   {
     band: "very_high",
     maxTonnes: Infinity,
-    label: "Far above the global target",
+    label: "Very high footprint, far beyond the global target",
     emoji: "🔥",
     color: "#F44336",
   },
