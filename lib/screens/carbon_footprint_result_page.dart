@@ -1,21 +1,18 @@
-import 'package:flutter/material.dart';
 import 'package:ecohealth/constants/semantic_colors.dart';
-import 'package:flutter/rendering.dart';
+import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/services/eco_points_service.dart';
+import 'package:ecohealth/services/footprint_service.dart';
+import 'package:ecohealth/services/notification_service.dart';
+import 'package:ecohealth/widgets/carbon_result/footprint_verdict.dart';
+import 'package:ecohealth/widgets/carbon_result/result_hero_card.dart';
+import 'package:ecohealth/widgets/carbon_result/result_widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:ecohealth/constants/country_co2e_averages.dart';
-import 'package:ecohealth/widgets/carbon_result/footprint_verdict.dart';
-import 'package:ecohealth/widgets/carbon_result/result_hero_card.dart';
-import 'package:ecohealth/services/footprint_service.dart';
-import 'package:ecohealth/services/eco_points_service.dart';
-import 'package:ecohealth/core/provider/eco_points_provider.dart';
-import 'package:ecohealth/services/notification_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:ui' as ui;
-import 'dart:math' as math;
 
 class CarbonFootprintResultPage extends StatefulWidget {
   final double carbonFootprint;
@@ -66,25 +63,21 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
   void initState() {
     super.initState();
 
-    // Background animation
     _bgController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 20),
     )..repeat();
 
-    // Entry animation for staggered reveals
     _entryController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     );
 
-    // Pulse animation for the value
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     )..repeat(reverse: true);
 
-    // Count-up animation
     _countController = AnimationController(
       duration: const Duration(milliseconds: 2000),
       vsync: this,
@@ -102,7 +95,6 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
       curve: Curves.easeOutCubic,
     ));
 
-    // Start animations after a short delay
     Future.delayed(const Duration(milliseconds: 200), () {
       if (mounted) {
         _entryController.forward();
@@ -151,6 +143,15 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
     if (mounted) context.go('/dashboard');
   }
 
+  void _close() {
+    HapticFeedback.lightImpact();
+    if (widget.fromDashboard) {
+      context.pop();
+    } else {
+      _continueToDashboard();
+    }
+  }
+
   bool get _hasValidFootprint {
     final value = widget.carbonFootprint;
     return !value.isNaN && !value.isInfinite && value > 0;
@@ -167,265 +168,64 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
   CountryComparisonInfo? get _countryInfo => CountryComparisonInfo.resolve(
       widget.carbonData?['countryComparison'], widget.country);
 
-  /// Honest state for an invalid/missing result — replaces the old
-  /// fabricated "30.0 kg" that was shown as if it were real data.
-  Widget _buildInvalidState(BuildContext context, bool isDark,
-      Color accentGreen, Color textColor, Color bgColor) {
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Icon(Icons.calculate_outlined,
-                  size: 56, color: textColor.withOpacity(0.4)),
-              const SizedBox(height: 20),
-              Text(
-                "We couldn't calculate your footprint",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: textColor,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Something went wrong with the calculation. Your answers are saved — please try again from the dashboard.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: textColor.withOpacity(0.6),
-                ),
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                height: 52,
-                child: FilledButton(
-                  onPressed: () {
-                    HapticFeedback.mediumImpact();
-                    if (widget.fromDashboard) {
-                      context.pop();
-                    } else {
-                      _continueToDashboard();
-                    }
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accentGreen,
-                    foregroundColor: isDark ? Colors.black : Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'Continue to Dashboard',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _shareResultsCard() async {
+  Future<void> _share() async {
     if (_isSharing) return;
-    HapticFeedback.mediumImpact();
-
-    final pixelRatio = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
-
     setState(() => _isSharing = true);
-    try {
-      if (_countController.status != AnimationStatus.completed) {
-        _countController.value = 1.0;
-      }
-      await WidgetsBinding.instance.endOfFrame;
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      final boundary =
-          _shareCardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) {
-        throw StateError('Share card boundary not found');
-      }
-
-      final image = await boundary.toImage(pixelRatio: pixelRatio);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) {
-        throw StateError('Failed to encode share image');
-      }
-
-      final pngBytes = byteData.buffer.asUint8List();
-      final file = XFile.fromData(
-        pngBytes,
-        mimeType: 'image/png',
-        name: 'ecocue-carbon-footprint.png',
-      );
-
-      final value = _footprintValue;
-      final verdict = _verdict;
-      final level = verdict.label;
-      final emoji = verdict.emoji;
-
-      if (!mounted) return;
-
-      // Get render box for iOS share sheet positioning
-      final box = context.findRenderObject() as RenderBox?;
-      final sharePositionOrigin = box != null
-          ? box.localToGlobal(Offset.zero) & box.size
-          : null;
-
-      await Share.shareXFiles(
-        [file],
-        text: '$emoji My carbon footprint is ${value.toStringAsFixed(1)} kg CO₂e/day, rated "$level"!\n\nTrack yours with EcoCue now!\n\nDownload & Explore: https://linktr.ee/EcoCue',
-        subject: 'My EcoCue Carbon Footprint Results',
-        sharePositionOrigin: sharePositionOrigin,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Couldn\'t share right now. Please try again.'),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isSharing = false);
-    }
+    await shareResultCard(
+      context: context,
+      boundaryKey: _shareCardKey,
+      countController: _countController,
+      value: _footprintValue,
+      verdict: _verdict,
+    );
+    if (mounted) setState(() => _isSharing = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final eco = context.eco;
     final size = MediaQuery.sizeOf(context);
 
-    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF8F8F8);
-    final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    if (!_hasValidFootprint) {
+      return ResultInvalidState(
+        message:
+            'Something went wrong with the calculation. Your answers are saved — please try again from the dashboard.',
+        ctaLabel: 'Continue to Dashboard',
+        onPressed: _close,
+      );
+    }
 
     final value = _footprintValue;
     final verdict = _verdict;
-    final countryInfo = _countryInfo;
-    final footprintColor = verdict.color;
-
-    if (!_hasValidFootprint) {
-      return _buildInvalidState(context, isDark, accentGreen, textColor, bgColor);
-    }
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: eco.background,
       body: Stack(
         children: [
-          // Animated background with floating leaves
-          AnimatedBuilder(
+          ResultBackground(
             animation: _bgController,
-            builder: (context, _) {
-              final t = _bgController.value;
-              return Stack(
-                children: [
-                  // Gradient background
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        center: Alignment(
-                          math.sin(t * math.pi * 2) * 0.5,
-                          math.cos(t * math.pi * 2) * 0.3 - 0.3,
-                        ),
-                        radius: 1.8,
-                        colors: [
-                          footprintColor.withAlpha((30 + 20 * math.sin(t * math.pi * 4)).round()),
-                          accentGreen.withAlpha((15 + 10 * math.sin(t * math.pi * 2)).round()),
-                          bgColor,
-                        ],
-                        stops: const [0.0, 0.4, 1.0],
-                      ),
-                    ),
-                  ),
-                  // Floating leaves overlay
-                  CustomPaint(
-                    painter: _FloatingLeavesPainter(
-                      animationValue: t,
-                      isDark: isDark,
-                      accentColor: accentGreen,
-                      footprintColor: footprintColor,
-                    ),
-                    size: Size.infinite,
-                  ),
-                ],
-              );
-            },
+            footprintColor: verdict.color,
           ),
-
-          // Content
           SafeArea(
             child: Column(
               children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  child: Row(
-                    children: [
-                      _GlassButton(
-                        icon: Icons.close_rounded,
-                        isDark: isDark,
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          if (widget.fromDashboard) {
-                            // Just go back to dashboard without clearing caches
-                            context.pop();
-                          } else {
-                            _continueToDashboard();
-                          }
-                        },
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.fromDashboard ? 'YOUR BASELINE' : 'SURVEY COMPLETE',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.5,
-                                color: accentGreen,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              widget.fromDashboard ? 'Carbon Footprint Profile' : 'Your Carbon Footprint',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _GlassButton(
-                        icon: Icons.ios_share_rounded,
-                        isDark: isDark,
-                        onPressed: _isSharing ? null : _shareResultsCard,
-                        loading: _isSharing,
-                        accentColor: accentGreen,
-                      ),
-                    ],
+                ResultHeader(
+                  kicker:
+                      widget.fromDashboard ? 'YOUR BASELINE' : 'SURVEY COMPLETE',
+                  title: widget.fromDashboard
+                      ? 'Carbon Footprint Profile'
+                      : 'Your Carbon Footprint',
+                  leading: ResultGlassButton(
+                    icon: Icons.close_rounded,
+                    semanticLabel: 'Close',
+                    onPressed: _close,
                   ),
+                  sharing: _isSharing,
+                  onShare: _share,
                 )
                     .animate(controller: _entryController)
                     .fadeIn(duration: 400.ms)
                     .slideY(begin: -0.2, duration: 400.ms, curve: Curves.easeOut),
-
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -436,11 +236,11 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                         RepaintBoundary(
                           key: _shareCardKey,
                           child: ResultHeroCard(
-                            isDark: isDark,
-                            accentGreen: accentGreen,
-                            textColor: textColor,
+                            isDark: context.isDarkMode,
+                            accentGreen: eco.accent,
+                            textColor: eco.textBody,
                             verdict: verdict,
-                            countryInfo: countryInfo,
+                            countryInfo: _countryInfo,
                             countAnimation: _countAnimation,
                             pulseAnimation: _pulseController,
                             heroValue: value,
@@ -448,24 +248,25 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                         )
                             .animate(controller: _entryController)
                             .fadeIn(delay: 200.ms, duration: 600.ms)
-                            .slideY(begin: 0.1, delay: 200.ms, duration: 600.ms, curve: Curves.easeOutCubic)
-                            .scale(begin: const Offset(0.95, 0.95), delay: 200.ms, duration: 600.ms),
+                            .slideY(
+                                begin: 0.1,
+                                delay: 200.ms,
+                                duration: 600.ms,
+                                curve: Curves.easeOutCubic)
+                            .scale(
+                                begin: const Offset(0.95, 0.95),
+                                delay: 200.ms,
+                                duration: 600.ms),
 
                         const SizedBox(height: 20),
 
-                        // Breakdown cards
-                        _BreakdownSection(
-                          isDark: isDark,
-                          accentGreen: accentGreen,
-                          textColor: textColor,
-                          footprintColor: footprintColor,
-                          value: value,
-                          electricityCarbon: widget.electricityCarbon,
-                          homeFuelsCarbon: widget.homeFuelsCarbon,
-                          transportCarbon: widget.transportCarbon,
-                          flightsCarbon: widget.flightsCarbon,
-                          foodCarbon: widget.foodCarbon,
-                          lifestyleCarbon: widget.lifestyleCarbon,
+                        ResultBreakdownSection(
+                          electricity: widget.electricityCarbon,
+                          homeFuels: widget.homeFuelsCarbon,
+                          transport: widget.transportCarbon,
+                          flights: widget.flightsCarbon,
+                          food: widget.foodCarbon,
+                          lifestyle: widget.lifestyleCarbon,
                         )
                             .animate(controller: _entryController)
                             .fadeIn(delay: 500.ms, duration: 500.ms)
@@ -473,17 +274,18 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
 
                         const SizedBox(height: 20),
 
-                        // Next steps card
-                        _NextStepsCard(
-                          isDark: isDark,
-                          accentGreen: accentGreen,
-                          textColor: textColor,
+                        const ResultInfoCard(
+                          icon: Icons.auto_awesome_rounded,
+                          title: 'Ready to reduce your impact?',
+                          subtitle:
+                              'Explore AI-powered tips and daily challenges.',
                         )
                             .animate(controller: _entryController)
                             .fadeIn(delay: 700.ms, duration: 450.ms)
                             .slideY(begin: 0.12, delay: 700.ms, duration: 450.ms),
 
-                        // Continue button - only show for onboarding flow (not when coming from dashboard)
+                        // Continue button — onboarding flow only (not when
+                        // viewing the baseline from the dashboard).
                         if (!widget.fromDashboard) ...[
                           const SizedBox(height: 24),
                           SizedBox(
@@ -495,8 +297,8 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                                 _continueToDashboard();
                               },
                               style: FilledButton.styleFrom(
-                                backgroundColor: accentGreen,
-                                foregroundColor: isDark ? Colors.black : Colors.white,
+                                backgroundColor: eco.accent,
+                                foregroundColor: eco.onAccent,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
@@ -520,7 +322,8 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                           )
                               .animate(controller: _entryController)
                               .fadeIn(delay: 900.ms, duration: 450.ms)
-                              .slideY(begin: 0.15, delay: 900.ms, duration: 450.ms),
+                              .slideY(
+                                  begin: 0.15, delay: 900.ms, duration: 450.ms),
                         ],
                       ],
                     ),
@@ -533,515 +336,4 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
       ),
     );
   }
-}
-
-// Glass-style button with blur effect
-class _GlassButton extends StatelessWidget {
-  final IconData icon;
-  final bool isDark;
-  final VoidCallback? onPressed;
-  final bool loading;
-  final Color? accentColor;
-
-  const _GlassButton({
-    required this.icon,
-    required this.isDark,
-    required this.onPressed,
-    this.loading = false,
-    this.accentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final baseColor = isDark ? Colors.white : Colors.black;
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: baseColor.withOpacity(isDark ? 0.08 : 0.06),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: baseColor.withOpacity(isDark ? 0.12 : 0.08),
-            width: 1.5,
-          ),
-          boxShadow: isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-        ),
-        child: Center(
-          child: loading
-              ? SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      accentColor ?? baseColor.withOpacity(0.7),
-                    ),
-                  ),
-                )
-              : Icon(
-                  icon,
-                  color: onPressed == null
-                      ? baseColor.withOpacity(0.35)
-                      : baseColor.withOpacity(0.85),
-                  size: 22,
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-// Breakdown section with category percentages
-class _BreakdownSection extends StatelessWidget {
-  final bool isDark;
-  final Color accentGreen;
-  final Color textColor;
-  final Color footprintColor;
-  final double value;
-  final double? electricityCarbon;
-  final double? homeFuelsCarbon;
-  final double? transportCarbon;
-  final double? flightsCarbon;
-  final double? foodCarbon;
-  final double? lifestyleCarbon;
-
-  const _BreakdownSection({
-    required this.isDark,
-    required this.accentGreen,
-    required this.textColor,
-    required this.footprintColor,
-    required this.value,
-    this.electricityCarbon,
-    this.homeFuelsCarbon,
-    this.transportCarbon,
-    this.flightsCarbon,
-    this.foodCarbon,
-    this.lifestyleCarbon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final baseColor = isDark ? Colors.white : Colors.black;
-
-    // Calculate percentages from actual breakdown values if available
-    final hasBreakdown = electricityCarbon != null ||
-                         homeFuelsCarbon != null ||
-                         transportCarbon != null ||
-                         flightsCarbon != null ||
-                         foodCarbon != null ||
-                         lifestyleCarbon != null;
-
-    final electricity = electricityCarbon ?? 0.0;
-    final homeFuels = homeFuelsCarbon ?? 0.0;
-    final transport = transportCarbon ?? 0.0;
-    final flights = flightsCarbon ?? 0.0;
-    final food = foodCarbon ?? 0.0;
-    final lifestyle = lifestyleCarbon ?? 0.0;
-
-    final total = electricity + homeFuels + transport + flights + food + lifestyle;
-
-    // No breakdown → say so honestly (the old code fabricated a
-    // 12/12/22/22/17/15 split and presented it as the user's data).
-    if (!hasBreakdown || total <= 0) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: baseColor.withOpacity(isDark ? 0.04 : 0.03),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: baseColor.withOpacity(isDark ? 0.08 : 0.06),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.pie_chart_outline_rounded,
-                color: textColor.withOpacity(0.4), size: 22),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Category breakdown isn\'t available for this result.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: textColor.withOpacity(0.6),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    int electricityPercent = ((electricity / total) * 100).round();
-    int homeFuelsPercent = ((homeFuels / total) * 100).round();
-    int transportPercent = ((transport / total) * 100).round();
-    int flightsPercent = ((flights / total) * 100).round();
-    int foodPercent = ((food / total) * 100).round();
-    int lifestylePercent = ((lifestyle / total) * 100).round();
-
-    // Ensure percentages add up to 100% by adjusting the largest value
-    final sum = electricityPercent + homeFuelsPercent + transportPercent + flightsPercent + foodPercent + lifestylePercent;
-    if (sum != 100) {
-      final diff = 100 - sum;
-      final percentages = [electricityPercent, homeFuelsPercent, transportPercent, flightsPercent, foodPercent, lifestylePercent];
-      final maxVal = percentages.reduce((a, b) => a > b ? a : b);
-      if (electricityPercent == maxVal) {
-        electricityPercent += diff;
-      } else if (homeFuelsPercent == maxVal) {
-        homeFuelsPercent += diff;
-      } else if (transportPercent == maxVal) {
-        transportPercent += diff;
-      } else if (flightsPercent == maxVal) {
-        flightsPercent += diff;
-      } else if (foodPercent == maxVal) {
-        foodPercent += diff;
-      } else {
-        lifestylePercent += diff;
-      }
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: baseColor.withOpacity(isDark ? 0.04 : 0.03),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: baseColor.withOpacity(isDark ? 0.08 : 0.06),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: accentGreen.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.pie_chart_rounded,
-                  color: accentGreen,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'What Makes Up Your Footprint',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: textColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _BreakdownItem(
-            icon: Icons.bolt_rounded,
-            label: 'Electricity',
-            kg: electricity,
-            percentage: electricityPercent,
-            color: EcoCategoryColors.electricity,
-            isDark: isDark,
-            textColor: textColor,
-          ),
-          const SizedBox(height: 10),
-          _BreakdownItem(
-            icon: Icons.local_fire_department_rounded,
-            label: 'Home Fuels',
-            kg: homeFuels,
-            percentage: homeFuelsPercent,
-            color: EcoCategoryColors.homeFuels,
-            isDark: isDark,
-            textColor: textColor,
-          ),
-          const SizedBox(height: 10),
-          _BreakdownItem(
-            icon: Icons.directions_car_rounded,
-            label: 'Transport',
-            kg: transport,
-            percentage: transportPercent,
-            color: EcoCategoryColors.transport,
-            isDark: isDark,
-            textColor: textColor,
-          ),
-          const SizedBox(height: 10),
-          _BreakdownItem(
-            icon: Icons.flight_rounded,
-            label: 'Flights',
-            kg: flights,
-            percentage: flightsPercent,
-            color: EcoCategoryColors.flights,
-            isDark: isDark,
-            textColor: textColor,
-          ),
-          const SizedBox(height: 10),
-          _BreakdownItem(
-            icon: Icons.restaurant_rounded,
-            label: 'Food',
-            kg: food,
-            percentage: foodPercent,
-            color: EcoCategoryColors.food,
-            isDark: isDark,
-            textColor: textColor,
-          ),
-          const SizedBox(height: 10),
-          _BreakdownItem(
-            icon: Icons.devices_rounded,
-            label: 'Lifestyle',
-            kg: lifestyle,
-            percentage: lifestylePercent,
-            color: EcoCategoryColors.lifestyle,
-            isDark: isDark,
-            textColor: textColor,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BreakdownItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final double kg;
-  final int percentage;
-  final Color color;
-  final bool isDark;
-  final Color textColor;
-
-  const _BreakdownItem({
-    required this.icon,
-    required this.label,
-    required this.kg,
-    required this.percentage,
-    required this.color,
-    required this.isDark,
-    required this.textColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 18, color: color),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: textColor.withOpacity(0.85),
-                    ),
-                  ),
-                  Text(
-                    '${kg.toStringAsFixed(1)} kg · $percentage%',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: percentage / 100,
-                  backgroundColor: (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-                  valueColor: AlwaysStoppedAnimation(color),
-                  minHeight: 6,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _NextStepsCard extends StatelessWidget {
-  final bool isDark;
-  final Color accentGreen;
-  final Color textColor;
-
-  const _NextStepsCard({
-    required this.isDark,
-    required this.accentGreen,
-    required this.textColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final baseColor = isDark ? Colors.white : Colors.black;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accentGreen.withOpacity(isDark ? 0.12 : 0.08),
-            baseColor.withOpacity(isDark ? 0.04 : 0.02),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: accentGreen.withOpacity(0.20),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: accentGreen.withOpacity(0.18),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: accentGreen.withOpacity(0.20),
-                  blurRadius: 12,
-                  spreadRadius: -2,
-                ),
-              ],
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: accentGreen,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Ready to reduce your impact?',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Explore AI-powered tips and daily challenges.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: textColor.withOpacity(0.65),
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Floating leaves painter
-class _FloatingLeavesPainter extends CustomPainter {
-  final double animationValue;
-  final bool isDark;
-  final Color accentColor;
-  final Color footprintColor;
-
-  _FloatingLeavesPainter({
-    required this.animationValue,
-    required this.isDark,
-    required this.accentColor,
-    required this.footprintColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final random = math.Random(42);
-
-    // Draw floating leaf particles
-    for (int i = 0; i < 12; i++) {
-      final baseX = random.nextDouble() * size.width;
-      final baseY = random.nextDouble() * size.height;
-      final leafSize = 8 + random.nextDouble() * 12;
-      final speed = 0.3 + random.nextDouble() * 0.5;
-      final wobble = math.sin((animationValue + i * 0.15) * 2 * math.pi) * 25;
-      final rotation = animationValue * math.pi * 2 * (0.5 + random.nextDouble());
-
-      final x = baseX + wobble;
-      final y = (baseY + animationValue * size.height * speed) % (size.height + 50);
-
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(rotation);
-
-      // Draw leaf shape
-      final leafPaint = Paint()
-        ..color = accentColor.withOpacity((isDark ? 0.25 : 0.18) + random.nextDouble() * 0.08);
-
-      final path = Path()
-        ..moveTo(0, -leafSize / 2)
-        ..quadraticBezierTo(leafSize / 3, -leafSize / 4, leafSize / 4, 0)
-        ..quadraticBezierTo(leafSize / 3, leafSize / 4, 0, leafSize / 2)
-        ..quadraticBezierTo(-leafSize / 3, leafSize / 4, -leafSize / 4, 0)
-        ..quadraticBezierTo(-leafSize / 3, -leafSize / 4, 0, -leafSize / 2);
-
-      canvas.drawPath(path, leafPaint);
-      canvas.restore();
-    }
-
-    // Draw subtle glow orbs
-    for (int i = 0; i < 5; i++) {
-      final orbX = random.nextDouble() * size.width;
-      final orbY = random.nextDouble() * size.height * 0.7;
-      final orbSize = 60 + random.nextDouble() * 80;
-      final phase = (animationValue + i * 0.2) * 2 * math.pi;
-      final opacity = 0.03 + math.sin(phase).abs() * 0.04;
-
-      final orbPaint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            footprintColor.withOpacity(opacity),
-            footprintColor.withOpacity(0),
-          ],
-        ).createShader(Rect.fromCircle(center: Offset(orbX, orbY), radius: orbSize));
-
-      canvas.drawCircle(Offset(orbX, orbY), orbSize, orbPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _FloatingLeavesPainter oldDelegate) =>
-      animationValue != oldDelegate.animationValue;
 }
