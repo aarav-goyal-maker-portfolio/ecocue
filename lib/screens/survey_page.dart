@@ -2871,6 +2871,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       }
 
       // Different endpoints and headers for guest vs authenticated mode
+      // Guests have no account for the server to read a country from — send
+      // the one they picked on the country-selection screen, or every guest
+      // silently gets the United Kingdom fallback (wrong grid factor, wrong
+      // EV/hotel factors, wrong comparison).
+      if (widget.isGuestMode) {
+        final guestCountry = await GuestSessionService.getCountry();
+        if (guestCountry != null && guestCountry.isNotEmpty) {
+          submissionData['country'] = guestCountry;
+        }
+      }
+
       final String endpoint = widget.isGuestMode
           ? '${ApiService.baseUrl}/api/onboarding/calculate'
           : '${ApiService.baseUrl}/api/onboarding/submit';
