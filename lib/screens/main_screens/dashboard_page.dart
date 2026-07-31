@@ -65,8 +65,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _digest;
   bool _digestDismissed = false;
 
-  // "Complete your profile" card (Phase 5 survey shortening)
-  bool _quickComplete = false;
 
   @override
   void initState() {
@@ -338,9 +336,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _buildQuickLogCard(context),
               const SizedBox(height: 16),
 
-              // Weekly digest + profile-completion cards (Phase 5)
+              // Weekly digest card (Phase 5)
               ..._buildWeeklyDigestCard(context),
-              ..._buildCompleteProfileCard(context),
 
               // 1. EcoPoints Banner Section (tappable to open leaderboard)
               GestureDetector(
@@ -427,17 +424,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _digestDismissed = dismissed;
           });
         }
-      }
-
-      // Quick-complete flag from the onboarding profile
-      final profileResponse = await http
-          .get(Uri.parse('${ApiService.baseUrl}/api/onboarding/profile'),
-              headers: headers)
-          .timeout(const Duration(seconds: 8));
-      if (profileResponse.statusCode == 200 && mounted) {
-        final profile = json.decode(profileResponse.body);
-        setState(
-            () => _quickComplete = profile?['quickComplete'] == true);
       }
     } catch (_) {
       // Cards are optional extras; the dashboard works without them.
@@ -565,72 +551,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ],
-        ),
-      ),
-      const SizedBox(height: 16),
-    ];
-  }
-
-  // =====================================================
-  // "Complete your profile" card (Phase 5 survey shortening)
-  // =====================================================
-  List<Widget> _buildCompleteProfileCard(BuildContext context) {
-    if (!_quickComplete) return const [];
-    return [
-      GestureDetector(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          context.go('/survey?refine=true');
-        },
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: context.trackCardBackground,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: context.trackCardBorder),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: context.eco.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.tune_rounded,
-                    color: context.eco.warning, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Complete your profile',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: context.signUpTextHeader,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'A few more questions make your footprint more accurate',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: 12,
-                        color: context.dashboardEcoTipText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded,
-                  color: context.dashboardEcoTipText),
-            ],
-          ),
         ),
       ),
       const SizedBox(height: 16),

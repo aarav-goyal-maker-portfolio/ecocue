@@ -248,8 +248,7 @@ class AppRouter {
           path: '/survey',
           builder: (context, state) {
             final forceReset = state.uri.queryParameters['force'] == 'true';
-            final refine = state.uri.queryParameters['refine'] == 'true';
-            return SurveyPage(forceReset: forceReset, refine: refine);
+            return SurveyPage(forceReset: forceReset);
           },
         ),
         GoRoute(

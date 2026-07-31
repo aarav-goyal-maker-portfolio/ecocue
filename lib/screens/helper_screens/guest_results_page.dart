@@ -181,7 +181,7 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                 child: FilledButton(
                   onPressed: () {
                     HapticFeedback.mediumImpact();
-                    context.go('/signup?guest=true');
+                    context.push('/signup?guest=true');
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: accentGreen,

@@ -97,7 +97,11 @@ class _SignUpPageState extends State<SignUpPage>
                               textColor: textColor,
                               onPressed: () {
                                 HapticFeedback.lightImpact();
-                                context.pop();
+                                if (context.canPop()) {
+                                  context.pop();
+                                } else {
+                                  context.go('/welcome');
+                                }
                               },
                             ),
                             const Spacer(),

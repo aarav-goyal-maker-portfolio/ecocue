@@ -6,7 +6,7 @@ class AITipsService {
     if (!process.env.GEMINI_API_KEY) {
       throw new Error("GEMINI_API_KEY is required");
     }
-    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY.trim());
     this.model = this.genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
   }
 

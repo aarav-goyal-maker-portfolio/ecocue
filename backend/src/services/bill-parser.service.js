@@ -86,9 +86,14 @@ class BillParserService {
     if (!process.env.GEMINI_API_KEY) {
       throw new Error("GEMINI_API_KEY is required");
     }
-    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    // Use gemini-2.5-flash for better vision capabilities
-    this.model = this.genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+    // Trim defensively: a stray space/newline pasted into .env yields the
+    // confusing "API key not valid" error.
+    this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY.trim());
+    // gemini-2.5-flash: solid vision OCR, available on the free tier.
+    // Override with GEMINI_BILL_MODEL (e.g. gemini-2.5-flash-lite for more
+    // free-tier daily headroom) without a code change.
+    this.modelName = process.env.GEMINI_BILL_MODEL || "gemini-2.5-flash";
+    this.model = this.genAI.getGenerativeModel({ model: this.modelName });
   }
 
   /**

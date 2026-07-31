@@ -501,10 +501,6 @@ const saveOnboardingAndBaseline = async (uid, rawData, extraProfileFields = {}) 
     ...sanitizeForFirestore(profileData),
     completedAt: FieldValue.serverTimestamp(),
     version: "4.0",
-    // Survey shortening (Phase 5): true when the user finished the quick
-    // core and deferred the detail questions — drives the app's
-    // "Complete your profile" card. Cleared by a full submission.
-    quickComplete: rawData.quickComplete === true,
     ...extraProfileFields,
   });
 

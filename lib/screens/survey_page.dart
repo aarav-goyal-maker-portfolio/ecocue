@@ -2335,15 +2335,7 @@ class SurveyPage extends StatefulWidget {
   final bool forceReset;
   final bool isGuestMode;
 
-  /// Phase 5 "refine later": reopen a completed quick survey, prefill the
-  /// core answers from the stored profile, and jump to the detail questions.
-  final bool refine;
-
-  const SurveyPage(
-      {super.key,
-      this.forceReset = false,
-      this.isGuestMode = false,
-      this.refine = false});
+  const SurveyPage({super.key, this.forceReset = false, this.isGuestMode = false});
 
   @override
   State<SurveyPage> createState() => _SurveyPageState();
@@ -2352,8 +2344,8 @@ class SurveyPage extends StatefulWidget {
 class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   PageController _pageController = PageController();
 
-  // Survey shortening (Phase 5): the required core. Everything else is
-  // optional detail that smart defaults cover until the user refines it.
+  // The high-impact core questions, asked first so the survey front-loads
+  // what matters most for the footprint.
   static const Set<String> _coreQuestionIds = {
     'profile_1', // household size
     'electricity_1', // monthly kWh
@@ -2366,19 +2358,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     'diet_2', // meals/day
   };
 
-  bool _isCore(int index) =>
-      _coreQuestionIds.contains(questions[index]['id']);
-
-  /// True when [index] is the last visible core question (the next visible
-  /// one is optional detail) — where the quick-finish offer appears.
-  bool _isEndOfCore(int index) {
-    if (questions.isEmpty || !_isCore(index)) return false;
-    for (int i = index + 1; i < questions.length; i++) {
-      if (!_shouldShowQuestion(i)) continue;
-      return !_isCore(i);
-    }
-    return false;
-  }
   int currentQuestionIndex = 0;
   List<dynamic> selectedAnswers = [];
   List<Map<String, dynamic>> questions = [];
@@ -2508,109 +2487,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     }
   }
 
-  /// Refine mode (Phase 5): prefill the core answers from the stored
-  /// profile and land on the first unanswered detail question, so
-  /// "Complete your profile" never re-asks what the user already answered.
-  Future<void> _prefillForRefine() async {
-    try {
-      final token = await _getAccessToken();
-      if (token == null) return;
-      final response = await http.get(
-        Uri.parse('${ApiService.baseUrl}/api/onboarding/profile'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-      if (response.statusCode != 200 || !mounted) return;
-      final profile = json.decode(response.body) as Map<String, dynamic>;
-
-      int? optionIndexOf(Map<String, dynamic> question, dynamic value) {
-        final options = question['options'] as List?;
-        if (options == null || value == null) return null;
-        for (int i = 0; i < options.length; i++) {
-          if (options[i]['value'] == value) return i;
-        }
-        return null;
-      }
-
-      setState(() {
-        for (int i = 0; i < questions.length; i++) {
-          final q = questions[i];
-          switch (q['id']) {
-            case 'profile_1':
-              final size = profile['profile']?['householdSize'];
-              if (size is num) selectedAnswers[i] = size.toInt();
-              break;
-            case 'electricity_1':
-              final kwh = profile['electricity']?['kwhMonth'];
-              if (kwh is num && kwh > 0) selectedAnswers[i] = kwh.toInt();
-              break;
-            case 'transport_1':
-              selectedAnswers[i] =
-                  optionIndexOf(q, profile['transport']?['primaryMode']) ??
-                      selectedAnswers[i];
-              break;
-            case 'transport_2':
-              selectedAnswers[i] =
-                  optionIndexOf(q, profile['transport']?['carFuelType']) ??
-                      selectedAnswers[i];
-              break;
-            case 'transport_3':
-              final range = profile['transport']?['distanceRange'];
-              final rangeIndex = optionIndexOf(q, range);
-              if (rangeIndex != null) {
-                final kmPerDay =
-                    (profile['transport']?['kmPerDay'] as num?)?.toInt();
-                selectedAnswers[i] = {
-                  'index': rangeIndex,
-                  if (range == '51_plus' && kmPerDay != null)
-                    'exactValue': kmPerDay,
-                };
-              }
-              break;
-            case 'transport_5':
-              final occ = profile['transport']?['occupancy'];
-              if (occ is num) selectedAnswers[i] = occ.toInt();
-              break;
-            case 'transport_6':
-              selectedAnswers[i] =
-                  optionIndexOf(q, profile['transport']?['mileageBracket']) ??
-                      selectedAnswers[i];
-              break;
-            case 'diet_1':
-              selectedAnswers[i] =
-                  optionIndexOf(q, profile['diet']?['category']) ??
-                      selectedAnswers[i];
-              break;
-            case 'diet_2':
-              selectedAnswers[i] =
-                  optionIndexOf(q, profile['diet']?['mealsPerDay']) ??
-                      selectedAnswers[i];
-              break;
-          }
-        }
-
-        // Land on the first unanswered detail question.
-        for (int i = 0; i < questions.length; i++) {
-          if (!_coreQuestionIds.contains(questions[i]['id']) &&
-              _shouldShowQuestion(i) &&
-              selectedAnswers[i] == null) {
-            currentQuestionIndex = i;
-            break;
-          }
-        }
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _pageController.hasClients) {
-          _pageController.jumpToPage(currentQuestionIndex);
-        }
-      });
-    } catch (_) {
-      // Prefill is best-effort; the survey still works from scratch.
-    }
-  }
-
   Future<void> _checkProgress() async {
     try {
       String? accessToken = await _getAccessToken();
@@ -2630,9 +2506,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           progressData = data;
           hasExistingProgress = data['completedQuestions'] > 0;
 
-          if (data['isCompleted'] == true &&
-              !widget.forceReset &&
-              !widget.refine) {
+          if (data['isCompleted'] == true && !widget.forceReset) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               context.go('/dashboard');
             });
@@ -2830,10 +2704,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           }
         });
 
-        // Core questions first (Phase 5): a quick setup answers ~8
-        // questions; the rest is optional detail behind "refine later".
-        // Stable partition, so conditional questions keep their dependency
-        // order within each group.
+        // Core questions first: the survey front-loads the answers that
+        // matter most for the footprint. Stable partition, so conditional
+        // questions keep their dependency order within each group.
         final orderedQuestions = [
           ...allQuestions.where((q) => _coreQuestionIds.contains(q['id'])),
           ...allQuestions.where((q) => !_coreQuestionIds.contains(q['id'])),
@@ -2879,10 +2752,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             );
           });
         }
-
-        if (widget.refine) {
-          await _prefillForRefine();
-        }
       } else if (response.statusCode == 401) {
         setState(() {
           errorMessage = 'Session expired. Please log in again.';
@@ -2902,7 +2771,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     }
   }
 
-  Future<void> _submitSurvey({bool quick = false}) async {
+  Future<void> _submitSurvey() async {
     if (isSubmitting) return;
 
     setState(() {
@@ -3000,10 +2869,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           }
         }
       }
-
-      // Survey shortening (Phase 5): quick completions are flagged so the
-      // dashboard can offer "Complete your profile" until refined.
-      submissionData['quickComplete'] = quick;
 
       // Different endpoints and headers for guest vs authenticated mode
       final String endpoint = widget.isGuestMode
@@ -4959,7 +4824,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'About 2 minutes for the essentials',
+                                  'Takes about 3-4 minutes',
                                   style: TextStyle(
                                     color: textColor.withAlpha(128),
                                     fontSize: 14,
@@ -5283,64 +5148,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     },
                   ),
                 ),
-
-                // Quick-finish offer at the end of the core (Phase 5)
-                if (_isEndOfCore(currentQuestionIndex) &&
-                    _isCurrentQuestionAnswered() &&
-                    !isSubmitting &&
-                    !widget.refine)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: accentColor.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(16),
-                        border:
-                            Border.all(color: accentColor.withOpacity(0.35)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "That's the essentials! The rest fine-tunes your accuracy.",
-                            style: TextStyle(
-                              fontFamily: 'Lexend',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: isDark ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 44,
-                            child: OutlinedButton(
-                              onPressed: () {
-                                HapticFeedback.mediumImpact();
-                                _submitSurvey(quick: true);
-                              },
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: accentColor,
-                                side: BorderSide(color: accentColor),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(22),
-                                ),
-                              ),
-                              child: const Text(
-                                'Finish now, refine later',
-                                style: TextStyle(
-                                  fontFamily: 'Lexend',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
 
                 // Next/Finish button
                 Padding(
