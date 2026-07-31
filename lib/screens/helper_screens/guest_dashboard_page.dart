@@ -90,7 +90,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                                 child: Text(
                                   'PREVIEW',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.4,
@@ -102,7 +101,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                               Text(
                                 'Your EcoCue dashboard',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
                                   color: eco.textPrimary,
@@ -136,7 +134,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                           Text(
                             'YOUR BASELINE',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.4,
@@ -150,7 +147,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                               Text(
                                 _baseline.toStringAsFixed(1),
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 40,
                                   fontWeight: FontWeight.w800,
                                   height: 1,
@@ -163,7 +159,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                                 child: Text(
                                   'kg CO₂e/day',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 13,
                                     color: eco.textSecondary,
                                   ),
@@ -182,7 +177,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                                 child: Text(
                                   verdict.shortLabel,
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.8,
@@ -259,7 +253,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                       child: const Text(
                         'Create free account',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -270,7 +263,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                   Text(
                     'Keeps your survey answers and this baseline',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                       color: eco.textSecondary,
                     ),
@@ -312,7 +304,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                 child: Text(
                   'Your trend',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: eco.textPrimary,
@@ -329,7 +320,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                 child: Text(
                   'SAMPLE',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
@@ -343,7 +333,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
           Text(
             'Log each day to see your real one',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: eco.textSecondary,
             ),
@@ -424,7 +413,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: eco.textPrimary.withOpacity(0.8),
@@ -434,7 +422,6 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 12,
                     color: eco.textSecondary,
                   ),

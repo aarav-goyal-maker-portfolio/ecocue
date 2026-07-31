@@ -49,6 +49,11 @@ class EcoColors extends ThemeExtension<EcoColors> {
   /// Brand highlight/glow, points and streaks (from ecoPointsGlow).
   final Color glow;
 
+  /// Text-field / input fill. Replaces the four divergent fills
+  /// (profileTextFieldBackground, fieldFillColor, dailyLogTextField,
+  /// textFieldDarkerBg) with one role.
+  final Color field;
+
   const EcoColors({
     required this.textPrimary,
     required this.textBody,
@@ -63,6 +68,7 @@ class EcoColors extends ThemeExtension<EcoColors> {
     required this.warning,
     required this.error,
     required this.glow,
+    required this.field,
   });
 
   static const light = EcoColors(
@@ -79,6 +85,7 @@ class EcoColors extends ThemeExtension<EcoColors> {
     warning: Color(0xFFFF9800),
     error: Color(0xFFD32F2F),
     glow: Color(0xFF4CAF50),
+    field: Color(0xFFEAF1E7),
   );
 
   static const dark = EcoColors(
@@ -95,6 +102,7 @@ class EcoColors extends ThemeExtension<EcoColors> {
     warning: Color(0xFFFF9800),
     error: Color(0xFFEF5350),
     glow: Color(0xFF3BB814),
+    field: Color(0xFF2B3630),
   );
 
   static EcoColors of(BuildContext context) =>
@@ -116,6 +124,7 @@ class EcoColors extends ThemeExtension<EcoColors> {
     Color? warning,
     Color? error,
     Color? glow,
+    Color? field,
   }) {
     return EcoColors(
       textPrimary: textPrimary ?? this.textPrimary,
@@ -131,6 +140,7 @@ class EcoColors extends ThemeExtension<EcoColors> {
       warning: warning ?? this.warning,
       error: error ?? this.error,
       glow: glow ?? this.glow,
+      field: field ?? this.field,
     );
   }
 
@@ -151,6 +161,7 @@ class EcoColors extends ThemeExtension<EcoColors> {
       warning: Color.lerp(warning, other.warning, t)!,
       error: Color.lerp(error, other.error, t)!,
       glow: Color.lerp(glow, other.glow, t)!,
+      field: Color.lerp(field, other.field, t)!,
     );
   }
 }

@@ -30,7 +30,6 @@ class DifficultyBadge extends StatelessWidget {
       child: Text(
         difficulty.displayName,
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: compact ? 10 : 12,
           fontWeight: FontWeight.w600,
           color: difficulty.color,

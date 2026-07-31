@@ -127,7 +127,6 @@ class _DifficultyChip extends StatelessWidget {
             Text(
               difficulty.displayName,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? color : context.dashboardEcoTipText,
@@ -147,7 +146,6 @@ class _DifficultyChip extends StatelessWidget {
                 child: Text(
                   '$count',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: isSelected

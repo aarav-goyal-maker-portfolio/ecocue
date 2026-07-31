@@ -60,7 +60,7 @@ class _AppWithRouter extends StatelessWidget {
       builder: (context, themeProvider, child) {
         return MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          title: 'EcoHealth',
+          title: 'EcoCue',
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode:
@@ -69,6 +69,18 @@ class _AppWithRouter extends StatelessWidget {
                   : (themeProvider.isDarkTheme
                       ? ThemeMode.dark
                       : ThemeMode.light),
+          // Respect the user's font-size setting, but keep extreme scales from
+          // shattering layouts (D4): scale caps at 1.4x, floors at 0.85x.
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: media.textScaler
+                    .clamp(minScaleFactor: 0.85, maxScaleFactor: 1.4),
+              ),
+              child: child!,
+            );
+          },
           routerConfig: router,
         );
       },

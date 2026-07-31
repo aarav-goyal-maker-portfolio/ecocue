@@ -87,7 +87,6 @@ class CachedProfileImage extends StatelessWidget {
             color: Colors.white,
             fontSize: size * 0.4,
             fontWeight: FontWeight.bold,
-            fontFamily: 'Lexend',
           ),
         ),
       ),

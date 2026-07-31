@@ -103,7 +103,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           SnackBar(
             content: const Text(
               'Left challenge',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: context.dashboardEcoTipText,
             behavior: SnackBarBehavior.floating,
@@ -117,7 +117,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           SnackBar(
             content: const Text(
               'Failed to leave challenge',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
@@ -228,7 +228,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               Text(
                 _error ?? 'Error loading challenge',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   color: context.dashboardEcoTipText,
                 ),
               ),
@@ -381,7 +380,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                             Text(
                               'Leave',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.postLikedColor,
@@ -434,7 +432,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   challenge.name,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     color: context.signUpTextHeader,
@@ -500,7 +497,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: isDark ? Colors.white : color,
@@ -587,7 +583,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: context.signUpTextHeader,
@@ -596,7 +591,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 10,
               color: context.dashboardEcoTipText,
             ),
@@ -637,7 +631,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               Text(
                 'Progress',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: context.signUpTextHeader,
@@ -652,7 +645,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 child: Text(
                   '${challenge.progress.toInt()}%',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: isDark ? Colors.white : challenge.type.gradientStart,
@@ -749,7 +741,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                           : Text(
                               '$milestone',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 8,
                                 fontWeight: FontWeight.w600,
                                 color: context.dashboardEcoTipText,
@@ -761,7 +752,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   Text(
                     '$milestone%',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 10,
                       fontWeight: reached ? FontWeight.w600 : FontWeight.normal,
                       color: reached
@@ -825,7 +815,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 Text(
                   'Challenge Complete! 🎉',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: context.signUpTextHeader,
@@ -835,7 +824,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 Text(
                   'You earned ${challenge.pointsAwarded} points',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 13,
                     color: context.dashboardEcoTipText,
                   ),
@@ -878,7 +866,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 Text(
                   'Your Journey',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: context.signUpTextHeader,
@@ -897,7 +884,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               child: Text(
                 '${challenge.daysCompleted}/${challenge.duration} days',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: context.dashboardEcoTipText,
@@ -997,7 +983,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 10,
             color: context.dashboardEcoTipText,
           ),
@@ -1059,7 +1044,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 : Text(
                     '${entry.dayNumber}',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
                       color: isToday
@@ -1121,7 +1105,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               Text(
                 'About This Challenge',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: context.signUpTextHeader,
@@ -1133,7 +1116,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           Text(
             challenge.description,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.dashboardEcoTipText,
               height: 1.6,
@@ -1194,7 +1176,6 @@ class _LeaveConfirmationSheet extends StatelessWidget {
           Text(
             'Leave Challenge?',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: context.signUpTextHeader,
@@ -1207,7 +1188,6 @@ class _LeaveConfirmationSheet extends StatelessWidget {
             'Your progress will be lost and you\'ll need to start over if you rejoin.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.dashboardEcoTipText,
               height: 1.4,
@@ -1233,7 +1213,6 @@ class _LeaveConfirmationSheet extends StatelessWidget {
                       child: Text(
                         'Cancel',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: context.dashboardEcoTipText,
@@ -1269,7 +1248,6 @@ class _LeaveConfirmationSheet extends StatelessWidget {
                       child: Text(
                         'Leave',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,

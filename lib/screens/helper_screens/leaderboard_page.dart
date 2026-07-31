@@ -174,7 +174,6 @@ class _LeaderboardPageState extends State<LeaderboardPage>
           Text(
             'Leaderboard',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 20,
               fontWeight: FontWeight.w600,
               color: context.signUpTextHeader,
@@ -205,12 +204,10 @@ class _LeaderboardPageState extends State<LeaderboardPage>
         labelColor: Colors.white,
         unselectedLabelColor: context.dashboardEcoTipText,
         labelStyle: const TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
         unselectedLabelStyle: const TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 13,
           fontWeight: FontWeight.w500,
         ),
@@ -274,7 +271,6 @@ class _LeaderboardPageState extends State<LeaderboardPage>
                   Text(
                     '${_data!.totalParticipants} participants',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 13,
                       color: context.dashboardEcoTipText,
                     ),
@@ -358,7 +354,6 @@ class _LeaderboardPageState extends State<LeaderboardPage>
           Text(
             'Loading rankings...',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.dashboardEcoTipText,
             ),
@@ -384,7 +379,6 @@ class _LeaderboardPageState extends State<LeaderboardPage>
             Text(
               _errorMessage ?? 'Something went wrong',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 color: context.dashboardEcoTipText,
               ),
@@ -407,7 +401,6 @@ class _LeaderboardPageState extends State<LeaderboardPage>
               child: const Text(
                 'Retry',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontWeight: FontWeight.w600,
                 ),
               ),

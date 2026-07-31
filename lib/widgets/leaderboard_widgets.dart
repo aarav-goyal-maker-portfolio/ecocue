@@ -104,7 +104,6 @@ class PodiumWidget extends StatelessWidget {
           child: Text(
             entry.displayName,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: isFirst ? 14 : 12,
               fontWeight: FontWeight.w600,
               color: context.signUpTextHeader,
@@ -129,7 +128,6 @@ class PodiumWidget extends StatelessWidget {
             Text(
               _formatPoints(entry.ecoPoints),
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: context.signUpTextHeader,
@@ -164,7 +162,6 @@ class PodiumWidget extends StatelessWidget {
             child: Text(
               '$rank',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: isFirst ? 32 : 26,
                 fontWeight: FontWeight.bold,
                 color: Colors.white.withOpacity(0.95),
@@ -271,7 +268,6 @@ class LeaderboardEntryTile extends StatelessWidget {
                   Text(
                     entry.displayName,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: context.signUpTextHeader,
@@ -292,7 +288,6 @@ class LeaderboardEntryTile extends StatelessWidget {
                         Text(
                           '${entry.dailyLogStreak} day streak',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 11,
                             color: context.dashboardEcoTipText,
                           ),
@@ -319,7 +314,6 @@ class LeaderboardEntryTile extends StatelessWidget {
                     Text(
                       _formatPoints(entry.ecoPoints),
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: context.signUpTextHeader,
@@ -330,7 +324,6 @@ class LeaderboardEntryTile extends StatelessWidget {
                 Text(
                   'pts',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 11,
                     color: context.dashboardEcoTipText,
                   ),
@@ -362,7 +355,6 @@ class LeaderboardEntryTile extends StatelessWidget {
           child: Text(
             '$rank',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: badgeColor,
@@ -377,7 +369,6 @@ class LeaderboardEntryTile extends StatelessWidget {
       child: Text(
         '#$rank',
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: context.dashboardEcoTipText,
@@ -447,7 +438,6 @@ class CurrentUserBanner extends StatelessWidget {
               child: Text(
                 'YOUR RANK',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: context.ecoPointsGlow,
@@ -460,7 +450,6 @@ class CurrentUserBanner extends StatelessWidget {
             Text(
               '#${entry.rank}',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -487,7 +476,6 @@ class CurrentUserBanner extends StatelessWidget {
                 Text(
                   '${entry.ecoPoints}',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: context.signUpTextHeader,
@@ -528,7 +516,6 @@ class LeaderboardEmptyState extends StatelessWidget {
             Text(
               message,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 color: context.dashboardEcoTipText,
               ),
@@ -538,7 +525,6 @@ class LeaderboardEmptyState extends StatelessWidget {
             Text(
               'Start logging your daily activities to earn EcoPoints!',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 color: context.dashboardEcoTipText.withOpacity(0.7),
               ),

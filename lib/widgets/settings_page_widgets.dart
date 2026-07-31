@@ -144,7 +144,6 @@ class UserInfoStuff extends StatelessWidget {
                   color: context.communityPostContent,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'Lexend',
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -154,7 +153,6 @@ class UserInfoStuff extends StatelessWidget {
                 style: TextStyle(
                   color: context.communityPostContent,
                   fontSize: 16,
-                  fontFamily: 'Lexend',
                 ),
               ),
             ],
@@ -180,7 +178,6 @@ class NotificationsPanel extends StatelessWidget {
               color: context.communityPostContent,
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              fontFamily: 'Lexend',
             ),
           ),
           SizedBox(height: 4),
@@ -189,7 +186,6 @@ class NotificationsPanel extends StatelessWidget {
             style: TextStyle(
               color: Color(0xFF9CBABA),
               fontSize: 14,
-              fontFamily: 'Lexend',
             ),
           ),
         ],
@@ -213,7 +209,6 @@ class ThemePanel extends StatelessWidget {
               color: context.communityPostContent,
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              fontFamily: 'Lexend',
             ),
           ),
           SizedBox(height: 4),
@@ -222,7 +217,6 @@ class ThemePanel extends StatelessWidget {
             style: TextStyle(
               color: Color(0xFF9CBABA),
               fontSize: 14,
-              fontFamily: 'Lexend',
             ),
           ),
         ],
@@ -255,7 +249,6 @@ class LogOutButton extends StatelessWidget {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            fontFamily: 'Lexend',
           ),
         ),
       ),

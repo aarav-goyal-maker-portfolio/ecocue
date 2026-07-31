@@ -241,7 +241,6 @@ class _NoConnectionScreenState extends State<NoConnectionScreen>
                         Text(
                           'No Connection',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 28,
                             fontWeight: FontWeight.w600,
                             color: textColor,
@@ -256,7 +255,6 @@ class _NoConnectionScreenState extends State<NoConnectionScreen>
                           'Check your internet connection\nand try again',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                             color: textColor.withOpacity(0.6),
@@ -348,7 +346,6 @@ class _RetryButton extends StatelessWidget {
                 Text(
                   isLoading ? 'Connecting...' : 'Try Again',
                   style: const TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,

@@ -103,7 +103,7 @@ class _ReportDialogState extends State<ReportDialog> {
               Expanded(
                 child: Text(
                   result.message ?? 'Report submitted',
-                  style: const TextStyle(fontFamily: 'Lexend'),
+                  style: const TextStyle(),
                 ),
               ),
             ],
@@ -161,7 +161,6 @@ class _ReportDialogState extends State<ReportDialog> {
                   Text(
                     widget.commentId != null ? 'Report Comment' : 'Report Post',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: context.signUpTextHeader,
@@ -173,7 +172,6 @@ class _ReportDialogState extends State<ReportDialog> {
               Text(
                 'Help us understand what\'s wrong with this content.',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: context.dashboardEcoTipText,
                 ),
@@ -184,7 +182,6 @@ class _ReportDialogState extends State<ReportDialog> {
               Text(
                 'Why are you reporting this?',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: context.signUpTextHeader,
@@ -221,7 +218,6 @@ class _ReportDialogState extends State<ReportDialog> {
                       child: Text(
                         reason.displayName,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                           color: isSelected
@@ -239,7 +235,6 @@ class _ReportDialogState extends State<ReportDialog> {
               Text(
                 'Additional details (optional)',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: context.dashboardEcoTipText,
                 ),
@@ -250,14 +245,12 @@ class _ReportDialogState extends State<ReportDialog> {
                 maxLines: 3,
                 maxLength: 500,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: context.signUpTextHeader,
                 ),
                 decoration: InputDecoration(
                   hintText: 'Tell us more about why you\'re reporting this...',
                   hintStyle: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.dashboardEcoTipText.withValues(alpha: 0.6),
                   ),
                   filled: true,
@@ -278,7 +271,6 @@ class _ReportDialogState extends State<ReportDialog> {
                     ),
                   ),
                   counterStyle: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.dashboardEcoTipText,
                   ),
                 ),
@@ -308,7 +300,6 @@ class _ReportDialogState extends State<ReportDialog> {
                         child: Text(
                           _error!,
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 13,
                             color: AppColors.postLikedColor,
                           ),
@@ -346,7 +337,6 @@ class _ReportDialogState extends State<ReportDialog> {
                       : const Text(
                           'Submit Report',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -363,7 +353,6 @@ class _ReportDialogState extends State<ReportDialog> {
                   child: Text(
                     'Cancel',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       color: context.dashboardEcoTipText,
                     ),

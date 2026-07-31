@@ -18,7 +18,6 @@ InputDecoration dailyLogFieldDecoration(
     labelText: label,
     hintText: hint,
     labelStyle: TextStyle(
-      fontFamily: 'Lexend',
       fontSize: 14,
       color: context.communityPostContent.withOpacity(0.6),
     ),
@@ -88,7 +87,6 @@ class DailyLogSectionHeader extends StatelessWidget {
           child: Text(
             title,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: context.communityPostContent,
@@ -105,7 +103,6 @@ class DailyLogSectionHeader extends StatelessWidget {
             child: Text(
               'Optional',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 11,
                 color: context.communityPostContent.withOpacity(0.6),
               ),
@@ -148,7 +145,6 @@ class LevelSelector extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 14,
             color: context.communityPostContent.withOpacity(0.7),
           ),
@@ -211,7 +207,6 @@ class LevelSelector extends StatelessWidget {
                       Text(
                         labels[index],
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           color: isSelected
                               ? accent
@@ -290,7 +285,6 @@ class EcoStepper extends StatelessWidget {
                 '$value',
                 key: ValueKey(value),
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: compact ? 14 : 16,
                   fontWeight: FontWeight.w600,
                   color: context.communityPostContent,
@@ -322,7 +316,6 @@ class EcoStepper extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: context.communityPostContent.withOpacity(0.6),
             ),
@@ -369,7 +362,6 @@ class AddTileButton extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: accent,

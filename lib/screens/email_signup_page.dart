@@ -59,7 +59,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
               duration: const Duration(seconds: 3),
               content: Text(
                 responseData['message'] ?? 'Failed to send verification email.',
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: Colors.red,
             ),
@@ -71,7 +71,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
             duration: const Duration(seconds: 3),
             content: Text(
               responseData['message'] ?? 'Failed to send verification email.',
-              style: const TextStyle(fontFamily: 'Lexend'),
+              style: const TextStyle(),
             ),
             backgroundColor: Colors.red,
           ),
@@ -84,7 +84,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
           duration: const Duration(seconds: 3),
           content: Text(
             'An error occurred: $e',
-            style: const TextStyle(fontFamily: 'Lexend'),
+            style: const TextStyle(),
           ),
           backgroundColor: Colors.red,
         ),
@@ -131,7 +131,6 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                 Text(
                   'Sign Up with Email',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 28,
                     fontWeight: FontWeight.w600,
                     color: context.signUpTextHeader,
@@ -141,7 +140,6 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                 Text(
                   'Enter your email to get started. We\'ll send you a verification link.',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.signUpTextHeader.withOpacity(0.7),
                   ),
@@ -153,13 +151,11 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.signUpTextHeader,
                   ),
                   decoration: InputDecoration(
                     labelText: 'Email',
                     labelStyle: TextStyle(
-                      fontFamily: 'Lexend',
                       color: context.signUpTextHeader.withOpacity(0.6),
                     ),
                     filled: true,
@@ -197,13 +193,11 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.signUpTextHeader,
                   ),
                   decoration: InputDecoration(
                     labelText: 'Password',
                     labelStyle: TextStyle(
-                      fontFamily: 'Lexend',
                       color: context.signUpTextHeader.withOpacity(0.6),
                     ),
                     filled: true,
@@ -272,7 +266,6 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                       : const Text(
                           'Continue',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
                           ),

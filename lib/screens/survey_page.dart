@@ -4529,7 +4529,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   ? 'Upload electricity bill instead'
                   : 'Upload water bill instead',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
                 color: accentColor,

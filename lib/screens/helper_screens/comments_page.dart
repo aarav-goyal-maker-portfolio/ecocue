@@ -360,7 +360,6 @@ class _CommentsPageState extends State<CommentsPage> {
                     Text(
                       widget.userName, // You might want to pass userName for the original post as well
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                         color: context.communityPostContent,
@@ -369,7 +368,6 @@ class _CommentsPageState extends State<CommentsPage> {
                     Text(
                       _getTimeAgo(widget.createdAt),
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 12,
                         color: context.communityPostContent.withAlpha(153),
                       ),
@@ -383,7 +381,6 @@ class _CommentsPageState extends State<CommentsPage> {
           Text(
             widget.postContent,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.communityPostContent,
               height: 1.4,
@@ -435,7 +432,6 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                     Text(
                       comment.userName,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                         color: context.communityPostContent,
@@ -445,7 +441,6 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                     Text(
                       _getTimeAgo(comment.createdAt),
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 11,
                         color: context.communityPostContent.withAlpha(153),
                       ),
@@ -467,7 +462,6 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                 Text(
                   comment.textContent,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 13,
                     color: context.communityPostContent,
                     height: 1.3,
@@ -495,7 +489,6 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                 child: Text(
                   comment.textContent,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 13,
                     color: context.communityPostContent,
                     height: 1.3,
@@ -506,7 +499,6 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
               Text(
                 _getTimeAgo(comment.createdAt),
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 11,
                   color: context.communityPostContent.withAlpha(153),
                 ),
@@ -566,7 +558,6 @@ void _showCommentOptions(BuildContext context, CommentDetail comment) {
                 'Delete Comment',
                 style: TextStyle(
                   color: Colors.red,
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                 ),
               ),
@@ -595,20 +586,19 @@ void _showDeleteCommentConfirmation(BuildContext context, CommentDetail comment)
           'Delete Comment',
           style: TextStyle(
             color: Colors.white,
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.bold,
           ),
         ),
         content: Text(
           'Are you sure you want to delete this comment? This action cannot be undone.',
-          style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+          style: TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(
               'Cancel',
-              style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+              style: TextStyle(color: Colors.white70),
             ),
           ),
           TextButton(
@@ -620,7 +610,6 @@ void _showDeleteCommentConfirmation(BuildContext context, CommentDetail comment)
               'Delete',
               style: TextStyle(
                 color: Colors.red,
-                fontFamily: 'Lexend',
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -664,7 +653,7 @@ Future<void> _deleteComment(CommentDetail comment) async {
         SnackBar(
           content: Text(
             'Comment deleted successfully',
-            style: TextStyle(fontFamily: 'Lexend'),
+            style: TextStyle(),
           ),
           backgroundColor: Colors.green,
           duration: Duration(seconds: 2),
@@ -681,7 +670,7 @@ Future<void> _deleteComment(CommentDetail comment) async {
       SnackBar(
         content: Text(
           'Failed to delete comment. Please try again.',
-          style: TextStyle(fontFamily: 'Lexend'),
+          style: TextStyle(),
         ),
         backgroundColor: Colors.red,
         duration: Duration(seconds: 2),
@@ -719,7 +708,6 @@ Future<void> _deleteComment(CommentDetail comment) async {
                         child: Text(
                           '$commentsCount ${commentsCount == 1 ? 'Comment' : 'Comments'}',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontWeight: FontWeight.w600,
                             fontSize: 16,
                             color: context.communityPostContent,
@@ -741,7 +729,6 @@ Future<void> _deleteComment(CommentDetail comment) async {
                         'No comments yet.\nBe the first to comment!',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           color: context.communityPostContent.withAlpha(153),
                           fontSize: 14,
                         ),
@@ -815,7 +802,6 @@ Future<void> _deleteComment(CommentDetail comment) async {
                       child: Text(
                         moderationError!,
                         style: const TextStyle(
-                          fontFamily: 'Lexend',
                           color: Colors.red,
                           fontSize: 12,
                         ),
@@ -844,14 +830,12 @@ Future<void> _deleteComment(CommentDetail comment) async {
                         maxLength: 500,
                         enabled: !isSubmittingComment && !isCheckingModeration,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           color: isDark ? Colors.white : context.signUpTextHeader,
                         ),
                         decoration: InputDecoration(
                           hintText: 'Write a comment...',
                           hintStyle: TextStyle(
-                            fontFamily: 'Lexend',
                             color: isDark
                                 ? Colors.white.withAlpha(128)
                                 : context.communityPostContent.withAlpha(102),
@@ -940,7 +924,6 @@ class AppBarHeader extends StatelessWidget {
     return Text(
       'Comments',
       style: TextStyle(
-        fontFamily: 'Lexend',
         color: context.communityPostContent,
         fontSize: 18,
         fontWeight: FontWeight.w600,

@@ -161,7 +161,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Failed to update preference', style: TextStyle(fontFamily: 'Lexend')),
+              content: Text('Failed to update preference', style: TextStyle()),
               backgroundColor: Colors.red,
             ),
           );
@@ -222,7 +222,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SnackBar(
                 content: Text(
                   'Notifications are blocked in your device settings. Enable them there to get reminders.',
-                  style: TextStyle(fontFamily: 'Lexend'),
+                  style: TextStyle(),
                 ),
                 backgroundColor: Colors.orange,
                 duration: Duration(seconds: 3),
@@ -240,7 +240,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SnackBar(
               content: Text(
                 'Notifications enabled',
-                style: TextStyle(fontFamily: 'Lexend'),
+                style: TextStyle(),
               ),
               backgroundColor: context.switchActiveColor,
               duration: Duration(seconds: 2),
@@ -256,7 +256,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SnackBar(
               content: Text(
                 'Notifications disabled',
-                style: TextStyle(fontFamily: 'Lexend'),
+                style: TextStyle(),
               ),
               backgroundColor: Colors.grey,
               duration: Duration(seconds: 2),
@@ -274,7 +274,7 @@ class _SettingsPageState extends State<SettingsPage> {
           SnackBar(
             content: Text(
               'Failed to update notification settings',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.red,
             duration: Duration(seconds: 2),
@@ -333,7 +333,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Log Out',
                 style: TextStyle(
                   color: isDark ? Colors.white : Colors.black87,
-                  fontFamily: 'Lexend',
                   fontWeight: FontWeight.bold,
                   fontSize: 22,
                 ),
@@ -345,7 +344,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: isDark ? Colors.white60 : Colors.black54,
-                  fontFamily: 'Lexend',
                   fontSize: 15,
                 ),
               ),
@@ -369,7 +367,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         'Cancel',
                         style: TextStyle(
                           color: isDark ? Colors.white70 : Colors.black54,
-                          fontFamily: 'Lexend',
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
                         ),
@@ -392,7 +389,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         'Log Out',
                         style: TextStyle(
                           color: Colors.white,
-                          fontFamily: 'Lexend',
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
                         ),
@@ -470,7 +466,7 @@ class _SettingsPageState extends State<SettingsPage> {
           SnackBar(
             content: Text(
               'Successfully logged out',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: context.switchActiveColor,
             duration: Duration(seconds: 2),
@@ -519,7 +515,7 @@ class _SettingsPageState extends State<SettingsPage> {
           SnackBar(
             content: Text(
               'Logged out with errors',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.orange,
             duration: Duration(seconds: 2),
@@ -580,7 +576,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     'Delete Account',
                     style: TextStyle(
                       color: isDark ? Colors.white : Colors.black87,
-                      fontFamily: 'Lexend',
                       fontWeight: FontWeight.bold,
                       fontSize: 22,
                     ),
@@ -592,7 +587,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: isDark ? Colors.white60 : Colors.black54,
-                      fontFamily: 'Lexend',
                       fontSize: 15,
                     ),
                   ),
@@ -614,7 +608,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             'This action cannot be undone',
                             style: TextStyle(
                               color: Colors.red,
-                              fontFamily: 'Lexend',
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
                             ),
@@ -643,7 +636,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             'Cancel',
                             style: TextStyle(
                               color: isDark ? Colors.white70 : Colors.black54,
-                              fontFamily: 'Lexend',
                               fontWeight: FontWeight.w600,
                               fontSize: 15,
                             ),
@@ -666,7 +658,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                           SnackBar(
                                             content: Text(
                                               'Unable to delete account: not authenticated',
-                                              style: TextStyle(fontFamily: 'Lexend'),
+                                              style: TextStyle(),
                                             ),
                                             backgroundColor: Colors.red,
                                           ),
@@ -709,7 +701,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                           SnackBar(
                                             content: Text(
                                               'Account deleted successfully.',
-                                              style: TextStyle(fontFamily: 'Lexend'),
+                                              style: TextStyle(),
                                             ),
                                             backgroundColor: Colors.green,
                                           ),
@@ -720,7 +712,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       if (mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
-                                            content: Text(msg, style: TextStyle(fontFamily: 'Lexend')),
+                                            content: Text(msg, style: TextStyle()),
                                             backgroundColor: Colors.red,
                                           ),
                                         );
@@ -730,7 +722,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
-                                          content: Text('Network error. Please try again.', style: TextStyle(fontFamily: 'Lexend')),
+                                          content: Text('Network error. Please try again.', style: TextStyle()),
                                           backgroundColor: Colors.red,
                                         ),
                                       );
@@ -758,7 +750,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                   'Delete Account',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontFamily: 'Lexend',
                                     fontWeight: FontWeight.w600,
                                     fontSize: 15,
                                   ),
@@ -833,7 +824,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Reset Progress',
                 style: TextStyle(
                   color: isDark ? Colors.white : Colors.black87,
-                  fontFamily: 'Lexend',
                   fontWeight: FontWeight.bold,
                   fontSize: 22,
                 ),
@@ -845,7 +835,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: isDark ? Colors.white60 : Colors.black54,
-                  fontFamily: 'Lexend',
                   fontSize: 15,
                 ),
               ),
@@ -869,7 +858,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         'Cancel',
                         style: TextStyle(
                           color: isDark ? Colors.white70 : Colors.black54,
-                          fontFamily: 'Lexend',
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
                         ),
@@ -892,7 +880,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         'Reset',
                         style: TextStyle(
                           color: Colors.white,
-                          fontFamily: 'Lexend',
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
                         ),
@@ -938,7 +925,7 @@ class _SettingsPageState extends State<SettingsPage> {
               SnackBar(
                 content: Text(
                   'Progress reset successfully!',
-                  style: TextStyle(fontFamily: 'Lexend'),
+                  style: TextStyle(),
                 ),
                 backgroundColor: context.switchActiveColor,
                 duration: Duration(seconds: 3),
@@ -955,7 +942,7 @@ class _SettingsPageState extends State<SettingsPage> {
               SnackBar(
                 content: Text(
                   'Failed to reset progress (${response.statusCode}). Please try again.',
-                  style: TextStyle(fontFamily: 'Lexend'),
+                  style: TextStyle(),
                 ),
                 backgroundColor: Colors.red,
                 duration: Duration(seconds: 2),
@@ -970,7 +957,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SnackBar(
               content: Text(
                 'Network error. Please check your connection and try again.',
-                style: TextStyle(fontFamily: 'Lexend'),
+                style: TextStyle(),
               ),
               backgroundColor: Colors.red,
               duration: Duration(seconds: 2),
@@ -1074,7 +1061,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             Text(
                               'Notification Types',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
                                 color: context.communityPostContent.withOpacity(0.7),
@@ -1171,7 +1157,6 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(
                 title,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontWeight: FontWeight.w500,
                   fontSize: 15,
                   color: context.communityPostContent,
@@ -1181,7 +1166,6 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(
                 subtitle,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 12,
                   color: context.communityPostContent.withAlpha(153),
                 ),
@@ -1221,7 +1205,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 color: context.communityPostContent,
                 fontSize: 18,
                 fontWeight: FontWeight.w500,
-                fontFamily: 'Lexend',
               ),
             ),
             Icon(Icons.chevron_right, color: context.communityPostContent),
@@ -1273,7 +1256,6 @@ class _EditButtonState extends State<EditButton> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w500,
-            fontFamily: 'Lexend',
           ),
         ),
       ),
@@ -1293,7 +1275,6 @@ class CustomSettingsPageSubtitleHeader extends StatelessWidget {
         color: context.communityPostContent,
         fontSize: 28,
         fontWeight: FontWeight.bold,
-        fontFamily: 'Lexend',
       ),
     );
   }
@@ -1329,7 +1310,6 @@ class ReferralCodeBox extends StatelessWidget {
                     color: Colors.black87,
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
-                    fontFamily: 'Lexend',
                   ),
                 ),
               ),

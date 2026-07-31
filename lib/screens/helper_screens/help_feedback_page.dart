@@ -85,7 +85,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                 Text(
                   'Add Screenshot',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: isDark ? Colors.white : Colors.black,
@@ -174,7 +173,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: isDark ? Colors.white : Colors.black,
@@ -227,7 +225,7 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: const TextStyle(fontFamily: 'Lexend')),
+        content: Text(message, style: const TextStyle()),
         backgroundColor: isError ? Colors.red.shade600 : accentGreen,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -273,7 +271,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                       Text(
                         'Help & Feedback',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                           color: textColor,
@@ -346,7 +343,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                             child: Text(
                               'Help us improve EcoCue with your suggestions',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 14,
                                 color: subtitleColor,
                               ),
@@ -392,7 +388,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                                       return null;
                                     },
                                     style: TextStyle(
-                                      fontFamily: 'Lexend',
                                       fontSize: 16,
                                       color: isDark ? Colors.white : Colors.black87,
                                       height: 1.5,
@@ -400,7 +395,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                                     decoration: InputDecoration(
                                       hintText: 'Tell us what you think, report a bug, or suggest a feature...',
                                       hintStyle: TextStyle(
-                                        fontFamily: 'Lexend',
                                         color: isDark
                                             ? Colors.white.withAlpha(128)
                                             : Colors.grey[500],
@@ -419,7 +413,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                                     child: Text(
                                       '${_feedbackController.text.length} / 2000',
                                       style: TextStyle(
-                                        fontFamily: 'Lexend',
                                         fontSize: 12,
                                         color: _feedbackController.text.length > 2000
                                             ? Colors.red
@@ -477,7 +470,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                                               ? 'Change Screenshot'
                                               : 'Add Screenshot',
                                           style: TextStyle(
-                                            fontFamily: 'Lexend',
                                             fontSize: 14,
                                             fontWeight: FontWeight.w500,
                                             color: textColor,
@@ -592,7 +584,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
         Text(
           title,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: textColor,
@@ -643,7 +634,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
           child: Text(
             'No FAQs available',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: subtitleColor,
             ),
@@ -699,7 +689,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                           child: Text(
                             faq['question'] ?? '',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
                               color: textColor,
@@ -733,7 +722,6 @@ class _HelpFeedbackScreenState extends State<HelpFeedbackScreen>
                     child: Text(
                       faq['answer'] ?? '',
                       style: TextStyle(
-                        fontFamily: 'Manrope',
                         fontSize: 14,
                         color: subtitleColor,
                         height: 1.6,
@@ -856,7 +844,6 @@ class _SubmitButton extends StatelessWidget {
                   Text(
                     loadingLabel,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: isDark ? Colors.black : Colors.white,
@@ -868,7 +855,6 @@ class _SubmitButton extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: isDark ? Colors.black : Colors.white,

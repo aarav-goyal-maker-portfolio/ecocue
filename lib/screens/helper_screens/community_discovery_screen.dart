@@ -114,7 +114,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
           SnackBar(
             content: Text(
               'Joined ${community.name}',
-              style: const TextStyle(fontFamily: 'Lexend'),
+              style: const TextStyle(),
             ),
             backgroundColor: context.successGreen,
             behavior: SnackBarBehavior.floating,
@@ -128,7 +128,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
           SnackBar(
             content: Text(
               result.error ?? 'Failed to join community',
-              style: const TextStyle(fontFamily: 'Lexend'),
+              style: const TextStyle(),
             ),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
@@ -153,7 +153,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             title: Text(
               'Community Limit',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontWeight: FontWeight.w600,
                 color: isDark ? Colors.white : Colors.black,
               ),
@@ -161,7 +160,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             content: Text(
               'You\'ve joined ${provider.joinedCount} communities. We recommend staying focused with 5 or fewer for the best experience.\n\nJoin anyway?',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: context.profileSubtitleText,
               ),
             ),
@@ -171,7 +169,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
                 child: Text(
                   'Cancel',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.profileSubtitleText,
                   ),
                 ),
@@ -181,7 +178,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
                 child: Text(
                   'Join Anyway',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.startButtonChallengesPage,
                   ),
                 ),
@@ -202,7 +198,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
         title: Text(
           'Maximum Communities Reached',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.w600,
             color: isDark ? Colors.white : Colors.black,
           ),
@@ -210,7 +205,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
         content: Text(
           'You\'ve reached the maximum of 10 communities. Please leave a community before joining a new one.',
           style: TextStyle(
-            fontFamily: 'Lexend',
             color: context.profileSubtitleText,
           ),
         ),
@@ -220,7 +214,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             child: Text(
               'OK',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: context.startButtonChallengesPage,
               ),
             ),
@@ -281,14 +274,12 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
                             cursorColor: primaryTextColor,
                             textAlignVertical: TextAlignVertical.center,
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 15,
                               color: primaryTextColor,
                             ),
                             decoration: InputDecoration(
                               hintText: 'Search communities...',
                               hintStyle: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 15,
                                 color: isDark
                                     ? Colors.white.withValues(alpha: 0.4)
@@ -315,7 +306,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             : Text(
                 'Discover Communities',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontWeight: FontWeight.w600,
                   color: primaryTextColor,
                 ),
@@ -344,7 +334,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
           unselectedLabelColor: context.profileSubtitleText,
           indicatorColor: context.startButtonChallengesPage,
           labelStyle: const TextStyle(
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.w600,
           ),
           tabs: const [
@@ -400,7 +389,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
         label: const Text(
           'Request New',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
@@ -428,7 +416,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             Text(
               'No communities found',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: primaryTextColor,
@@ -440,7 +427,6 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
                   ? 'Try a different search term'
                   : 'Be the first to request a community!',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: context.profileSubtitleText,
               ),
               textAlign: TextAlign.center,
@@ -502,7 +488,6 @@ class _CommunityCard extends StatelessWidget {
                     Text(
                       community.name,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: primaryTextColor,
@@ -514,7 +499,6 @@ class _CommunityCard extends StatelessWidget {
                     Text(
                       community.description,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         color: context.profileSubtitleText,
                       ),
@@ -533,7 +517,6 @@ class _CommunityCard extends StatelessWidget {
                         Text(
                           '${community.memberCount} members',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 12,
                             color: context.profileSubtitleText,
                           ),
@@ -551,7 +534,6 @@ class _CommunityCard extends StatelessWidget {
                           child: Text(
                             community.type.displayName,
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                               color: community.type.color,
@@ -576,7 +558,6 @@ class _CommunityCard extends StatelessWidget {
                   child: Text(
                     'Joined',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: context.startButtonChallengesPage,
@@ -598,7 +579,6 @@ class _CommunityCard extends StatelessWidget {
                   child: const Text(
                     'Join',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),

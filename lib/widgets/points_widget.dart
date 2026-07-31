@@ -221,7 +221,6 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                             : Text(
                                 '${provider.currentPoints}',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: widget.fontSize,
                                   fontWeight: FontWeight.w700,
                                   color: context.communityPostContent,
@@ -258,7 +257,6 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                           child: Text(
                             _lastEvent!.displayDelta,
                             style: const TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -300,7 +298,6 @@ class PointsWidget extends StatelessWidget {
         Text(
           'Daily Challenges',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 28,
             fontWeight: FontWeight.bold,
             color: context.signUpTextHeader,

@@ -21,7 +21,6 @@ class Header extends StatelessWidget {
           Text(
             'Create Post',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: context.signUpTextHeader,
@@ -54,7 +53,6 @@ class AddEmojiButton extends StatelessWidget {
           Text(
             'Add Emoji',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: context.signUpTextHeader,
             ),
@@ -88,7 +86,6 @@ class UserInfo extends StatelessWidget {
               Text(
                 'User',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: context.signUpTextHeader,
@@ -97,7 +94,6 @@ class UserInfo extends StatelessWidget {
               Text(
                 'Full Name',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: context.signUpTextHeader,
                 ),
@@ -129,14 +125,12 @@ class TextPostContentBox extends StatelessWidget {
         expands: true,
         textAlignVertical: TextAlignVertical.top,
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 16,
           color: context.signUpTextHeader,
         ),
         decoration: InputDecoration(
           hintText: "What's on your mind?",
           hintStyle: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 16,
             color: context.dashboardEcoTipText.withAlpha(150),
           ),
@@ -176,7 +170,6 @@ class AddImageButton extends StatelessWidget {
         Text(
           'Add Image',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 12,
             color: _isPosting ? Colors.grey : context.signUpTextHeader,
           ),

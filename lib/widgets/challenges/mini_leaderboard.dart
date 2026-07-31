@@ -71,7 +71,6 @@ class MiniLeaderboard extends StatelessWidget {
                       Text(
                         'Leaderboard',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: context.signUpTextHeader,
@@ -80,7 +79,6 @@ class MiniLeaderboard extends StatelessWidget {
                       Text(
                         '$totalParticipants participants',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 12,
                           color: context.dashboardEcoTipText,
                         ),
@@ -94,7 +92,6 @@ class MiniLeaderboard extends StatelessWidget {
                     child: Text(
                       'View All',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: context.startButtonChallengesPage,
@@ -129,7 +126,6 @@ class MiniLeaderboard extends StatelessWidget {
                     Text(
                       'No participants yet',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 14,
                         color: context.dashboardEcoTipText,
                       ),
@@ -332,7 +328,6 @@ class _PodiumPosition extends StatelessWidget {
         Text(
           participant.displayName.split(' ').first,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: context.signUpTextHeader,
@@ -345,7 +340,6 @@ class _PodiumPosition extends StatelessWidget {
         Text(
           '${participant.progressPercentage}%',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 11,
             color: context.dashboardEcoTipText,
           ),
@@ -370,7 +364,6 @@ class _PodiumPosition extends StatelessWidget {
             child: Text(
               '#$rank',
               style: const TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -397,7 +390,6 @@ class _PodiumPosition extends StatelessWidget {
         child: Text(
           initial,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: size * 0.4,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -457,7 +449,6 @@ class _LeaderboardEntry extends StatelessWidget {
             child: Text(
               '#$rank',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
                 color: context.dashboardEcoTipText,
@@ -495,7 +486,6 @@ class _LeaderboardEntry extends StatelessWidget {
                   child: Text(
                     participant.displayName,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 13,
                       fontWeight: isCurrentUser ? FontWeight.w600 : FontWeight.w500,
                       color: context.signUpTextHeader,
@@ -514,7 +504,6 @@ class _LeaderboardEntry extends StatelessWidget {
                     child: const Text(
                       'You',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -540,7 +529,6 @@ class _LeaderboardEntry extends StatelessWidget {
             child: Text(
               '${participant.progressPercentage}%',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: participant.isCompleted
@@ -567,7 +555,6 @@ class _LeaderboardEntry extends StatelessWidget {
         child: Text(
           initial,
           style: const TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 14,
             fontWeight: FontWeight.bold,
             color: Colors.white,

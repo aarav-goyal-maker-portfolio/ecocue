@@ -87,7 +87,6 @@ class _UserDisplayWidgetState extends State<UserDisplayWidget> {
                 Text(
                   displayName,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: widget.nameSize,
                     fontWeight: FontWeight.w600,
                     color: context.signUpTextHeader,
@@ -99,7 +98,6 @@ class _UserDisplayWidgetState extends State<UserDisplayWidget> {
                   Text(
                     widget.subtitle ?? email ?? '',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: (widget.nameSize! * 0.8),
                       color: context.signUpTextHeader.withOpacity(0.6),
                     ),
@@ -258,7 +256,6 @@ class UserAvatar extends StatelessWidget {
             color: Colors.white,
             fontSize: size * 0.4,
             fontWeight: FontWeight.w600,
-            fontFamily: 'Lexend',
           ),
         ),
       ),

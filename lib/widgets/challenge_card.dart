@@ -95,7 +95,6 @@ class ModernChallengeCard extends StatelessWidget {
                             Text(
                               challenge.type.displayName,
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 color: context.signUpTextHeader,
@@ -109,7 +108,6 @@ class ModernChallengeCard extends StatelessWidget {
                       Text(
                         '${challenge.duration} days',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 12,
                           color: context.dashboardEcoTipText,
                         ),
@@ -128,7 +126,6 @@ class ModernChallengeCard extends StatelessWidget {
                             ? '${challenge.pointsEarned}'
                             : '${challenge.pointsAwarded}',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 52,
                           fontWeight: FontWeight.w800,
                           color: context.signUpTextHeader,
@@ -141,7 +138,6 @@ class ModernChallengeCard extends StatelessWidget {
                           child: Text(
                             '/ ${challenge.pointsAwarded}',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 20,
                               fontWeight: FontWeight.w500,
                               color: context.dashboardEcoTipText,
@@ -155,7 +151,6 @@ class ModernChallengeCard extends StatelessWidget {
                         child: Text(
                           'pts',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
                             color: context.dashboardEcoTipText,
@@ -171,7 +166,6 @@ class ModernChallengeCard extends StatelessWidget {
                   Text(
                     challenge.name,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: context.signUpTextHeader,
@@ -247,7 +241,6 @@ class ModernChallengeCard extends StatelessWidget {
                                                   ? 'Results'
                                                   : 'Start'),
                                       style: TextStyle(
-                                        fontFamily: 'Lexend',
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
                                         color: isJoined
@@ -290,7 +283,6 @@ class ModernChallengeCard extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: color,
@@ -330,7 +322,6 @@ class ModernChallengeCard extends StatelessWidget {
           Text(
             '${challenge.progress.toInt()}%',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: context.startButtonChallengesPage,
@@ -351,7 +342,6 @@ class ModernChallengeCard extends StatelessWidget {
       child: Text(
         challenge.difficulty.displayName,
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: challenge.difficulty.color,
@@ -496,7 +486,6 @@ class GridChallengeCard extends StatelessWidget {
                                 ? '${challenge.pointsEarned}'
                                 : '${challenge.pointsAwarded}',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 36,
                               fontWeight: FontWeight.w800,
                               color: context.signUpTextHeader,
@@ -509,7 +498,6 @@ class GridChallengeCard extends StatelessWidget {
                               child: Text(
                                 '/${challenge.pointsAwarded}',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                   color: context.dashboardEcoTipText,
@@ -522,7 +510,6 @@ class GridChallengeCard extends StatelessWidget {
                             child: Text(
                               'pts',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 12,
                                 color: context.dashboardEcoTipText,
                               ),
@@ -537,7 +524,6 @@ class GridChallengeCard extends StatelessWidget {
                       Text(
                         challenge.name,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: context.signUpTextHeader,
@@ -567,7 +553,6 @@ class GridChallengeCard extends StatelessWidget {
                             Text(
                               '${challenge.duration}d',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 color: context.dashboardEcoTipText,
@@ -610,7 +595,6 @@ class GridChallengeCard extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 9,
               fontWeight: FontWeight.w600,
               color: color,
@@ -631,7 +615,6 @@ class GridChallengeCard extends StatelessWidget {
       child: Text(
         '${challenge.progress.toInt()}%',
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 10,
           fontWeight: FontWeight.w600,
           color: context.startButtonChallengesPage,
@@ -682,7 +665,6 @@ class GridChallengeCard extends StatelessWidget {
                             ? 'Done'
                             : 'Start',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: isStartButton
@@ -760,7 +742,6 @@ class CompactChallengeItem extends StatelessWidget {
                       Text(
                         challenge.name,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: context.signUpTextHeader,
@@ -792,7 +773,6 @@ class CompactChallengeItem extends StatelessWidget {
                               Text(
                                 'Completed',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFF4CAF50),
@@ -816,7 +796,6 @@ class CompactChallengeItem extends StatelessWidget {
                     Text(
                       '${challenge.pointsEarned}',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: context.signUpTextHeader,
@@ -825,7 +804,6 @@ class CompactChallengeItem extends StatelessWidget {
                     Text(
                       '/ ${challenge.pointsAwarded} pts',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 11,
                         color: context.dashboardEcoTipText,
                       ),
@@ -866,7 +844,6 @@ class CompactChallengeItem extends StatelessWidget {
                 Text(
                   '${challenge.progress.toInt()}%',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: context.dashboardEcoTipText,
@@ -941,7 +918,6 @@ class ActiveChallengeCard extends StatelessWidget {
                   child: Text(
                     challenge.name,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: context.signUpTextHeader,
@@ -973,7 +949,6 @@ class ActiveChallengeCard extends StatelessWidget {
                           Text(
                             '${challenge.daysCompleted}',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 24,
                               fontWeight: FontWeight.w700,
                               color: context.signUpTextHeader,
@@ -982,7 +957,6 @@ class ActiveChallengeCard extends StatelessWidget {
                           Text(
                             ' / ${challenge.duration} days',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 13,
                               color: context.dashboardEcoTipText,
                             ),
@@ -1020,7 +994,6 @@ class ActiveChallengeCard extends StatelessWidget {
                     child: Text(
                       '${challenge.progress.toInt()}%',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: isDark ? Colors.white : challenge.type.gradientStart,
@@ -1134,7 +1107,6 @@ class CleanChallengeCard extends StatelessWidget {
                       Text(
                         challenge.name,
                         style: const TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -1148,7 +1120,6 @@ class CleanChallengeCard extends StatelessWidget {
                       Text(
                         '${challenge.duration} days',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: Colors.white.withValues(alpha: 0.85),
@@ -1182,7 +1153,6 @@ class CleanChallengeCard extends StatelessWidget {
         Text(
           '${challenge.pointsAwarded}',
           style: const TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 32,
             fontWeight: FontWeight.w800,
             color: Colors.white,
@@ -1192,7 +1162,6 @@ class CleanChallengeCard extends StatelessWidget {
         Text(
           'pts',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 14,
             fontWeight: FontWeight.w500,
             color: Colors.white.withValues(alpha: 0.7),
@@ -1212,7 +1181,6 @@ class CleanChallengeCard extends StatelessWidget {
             Text(
               '${challenge.progress.toInt()}%',
               style: const TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -1221,7 +1189,6 @@ class CleanChallengeCard extends StatelessWidget {
             Text(
               '${challenge.daysCompleted}/${challenge.duration} days',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 12,
                 color: Colors.white.withValues(alpha: 0.7),
               ),
@@ -1265,7 +1232,6 @@ class CleanChallengeCard extends StatelessWidget {
             : Text(
                 'DETAILS',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: context.startButtonChallengesPage,

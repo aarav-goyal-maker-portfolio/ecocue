@@ -186,7 +186,6 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                 "We couldn't calculate your footprint",
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: textColor,
@@ -197,7 +196,6 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                 'Something went wrong with the calculation. Your answers are saved — please try again from the dashboard.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: textColor.withOpacity(0.6),
                 ),
@@ -224,7 +222,6 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                   child: const Text(
                     'Continue to Dashboard',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -396,7 +393,6 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                             Text(
                               widget.fromDashboard ? 'YOUR BASELINE' : 'SURVEY COMPLETE',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.5,
@@ -407,7 +403,6 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                             Text(
                               widget.fromDashboard ? 'Carbon Footprint Profile' : 'Your Carbon Footprint',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                                 color: textColor,
@@ -512,7 +507,6 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                                   Text(
                                     'Continue to Dashboard',
                                     style: TextStyle(
-                                      fontFamily: 'Lexend',
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -676,7 +670,6 @@ class _BreakdownSection extends StatelessWidget {
               child: Text(
                 'Category breakdown isn\'t available for this result.',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 13,
                   color: textColor.withOpacity(0.6),
                 ),
@@ -745,7 +738,6 @@ class _BreakdownSection extends StatelessWidget {
               Text(
                 'What Makes Up Your Footprint',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: textColor,
@@ -862,7 +854,6 @@ class _BreakdownItem extends StatelessWidget {
                   Text(
                     label,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: textColor.withOpacity(0.85),
@@ -871,7 +862,6 @@ class _BreakdownItem extends StatelessWidget {
                   Text(
                     '${kg.toStringAsFixed(1)} kg · $percentage%',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: color,
@@ -957,7 +947,6 @@ class _NextStepsCard extends StatelessWidget {
                 Text(
                   'Ready to reduce your impact?',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: textColor,
@@ -967,7 +956,6 @@ class _NextStepsCard extends StatelessWidget {
                 Text(
                   'Explore AI-powered tips and daily challenges.',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     color: textColor.withOpacity(0.65),

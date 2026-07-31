@@ -147,7 +147,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
       SnackBar(
         content: Text(
           message,
-          style: const TextStyle(fontFamily: 'Lexend'),
+          style: const TextStyle(),
         ),
         backgroundColor: isSuccess ? context.successGreen : Colors.red,
         behavior: SnackBarBehavior.floating,
@@ -196,7 +196,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 Text(
                   'Leave Community?',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.white : Colors.black,
@@ -207,7 +206,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   'You can rejoin anytime, but you\'ll miss community updates while away.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.profileSubtitleText,
                     height: 1.4,
@@ -231,7 +229,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                             child: Text(
                               'Cancel',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: context.profileSubtitleText,
@@ -255,7 +252,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                             child: Text(
                               'Leave',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
@@ -286,7 +282,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             title: Text(
               'Community Limit',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontWeight: FontWeight.w600,
                 color: isDark ? Colors.white : Colors.black,
               ),
@@ -294,7 +289,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             content: Text(
               'You\'ve joined ${provider.joinedCount} communities. We recommend staying focused with 5 or fewer for the best experience.\n\nJoin anyway?',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: context.profileSubtitleText,
               ),
             ),
@@ -304,7 +298,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 child: Text(
                   'Cancel',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.profileSubtitleText,
                   ),
                 ),
@@ -314,7 +307,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 child: Text(
                   'Join Anyway',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     color: context.startButtonChallengesPage,
                   ),
                 ),
@@ -335,7 +327,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         title: Text(
           'Maximum Communities Reached',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.w600,
             color: isDark ? Colors.white : Colors.black,
           ),
@@ -343,7 +334,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         content: Text(
           'You\'ve reached the maximum of 10 communities. Please leave a community before joining a new one.',
           style: TextStyle(
-            fontFamily: 'Lexend',
             color: context.profileSubtitleText,
           ),
         ),
@@ -353,7 +343,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             child: Text(
               'OK',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: context.startButtonChallengesPage,
               ),
             ),
@@ -403,7 +392,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               Text(
                 _error ?? 'Error loading community',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   color: context.profileSubtitleText,
                 ),
               ),
@@ -415,7 +403,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 ),
                 child: const Text(
                   'Retry',
-                  style: TextStyle(fontFamily: 'Lexend', color: Colors.white),
+                  style: TextStyle( color: Colors.white),
                 ),
               ),
             ],
@@ -552,7 +540,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                         Text(
                           community.type.displayName,
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: isDark ? Colors.white : community.type.color,
@@ -605,7 +592,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   community.name,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     color: primaryTextColor,
@@ -630,7 +616,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                       Text(
                         community.location!,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           color: context.profileSubtitleText,
                         ),
@@ -714,7 +699,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: isDark ? Colors.white : Colors.black,
@@ -723,7 +707,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: context.profileSubtitleText,
             ),
@@ -761,7 +744,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   Text(
                     'Joined',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: context.startButtonChallengesPage,
@@ -807,7 +789,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                         Text(
                           'Leave',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: Colors.red.withValues(alpha: 0.8),
@@ -865,7 +846,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                     Text(
                       'Join Community',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
@@ -925,7 +905,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               Text(
                 'About',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: primaryTextColor,
@@ -937,7 +916,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
           Text(
             community.description,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.profileSubtitleText,
               height: 1.6,
@@ -970,7 +948,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             Text(
               'Tags',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: isDark ? Colors.white : Colors.black,
@@ -995,7 +972,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               child: Text(
                 tag,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: isDark ? Colors.white : community.type.color,

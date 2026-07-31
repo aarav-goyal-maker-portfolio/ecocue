@@ -136,7 +136,6 @@ class ResultHeroCard extends StatelessWidget {
                             Text(
                               'EcoCue',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: accentGreen,
@@ -154,7 +153,6 @@ class ResultHeroCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.1,
@@ -183,7 +181,6 @@ class ResultHeroCard extends StatelessWidget {
                             Text(
                               countAnimation.value.toStringAsFixed(1),
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 64,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -2,
@@ -196,7 +193,6 @@ class ResultHeroCard extends StatelessWidget {
                               child: Text(
                                 'kg',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 26,
                                   fontWeight: FontWeight.w600,
                                   color: verdict.color,
@@ -214,7 +210,6 @@ class ResultHeroCard extends StatelessWidget {
                       Text(
                         'CO₂e per day',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: muted,
@@ -231,7 +226,6 @@ class ResultHeroCard extends StatelessWidget {
                         child: Text(
                           '≈ ${verdict.annualTonnes.toStringAsFixed(1)} t a year',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: textColor.withOpacity(0.7),
@@ -247,7 +241,6 @@ class ResultHeroCard extends StatelessWidget {
                   Text(
                     'HOW YOU COMPARE',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.4,
@@ -289,13 +282,11 @@ class ResultHeroCard extends StatelessWidget {
 
   Widget _buildBar(_BarRow row, double scale) {
     final labelStyle = TextStyle(
-      fontFamily: 'Lexend',
       fontSize: 12,
       fontWeight: row.bold ? FontWeight.w700 : FontWeight.w500,
       color: row.bold ? textColor : textColor.withOpacity(0.6),
     );
     final valueStyle = TextStyle(
-      fontFamily: 'Lexend',
       fontSize: 12,
       fontWeight: FontWeight.w700,
       color: row.bold ? row.color : textColor.withOpacity(0.55),

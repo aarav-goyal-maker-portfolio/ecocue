@@ -59,7 +59,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
         SnackBar(
           content: const Text(
             'Challenge joined!',
-            style: TextStyle(fontFamily: 'Lexend'),
+            style: TextStyle(),
           ),
           backgroundColor: context.startButtonChallengesPage,
           behavior: SnackBarBehavior.floating,
@@ -74,7 +74,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
         SnackBar(
           content: Text(
             result.error ?? 'Failed to join challenge',
-            style: const TextStyle(fontFamily: 'Lexend'),
+            style: const TextStyle(),
           ),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
@@ -123,7 +123,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                       Text(
                         'Challenges',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
                           color: context.signUpTextHeader,
@@ -159,7 +158,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                         Text(
                           'ONGOING',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
@@ -225,7 +223,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                           Text(
                             'Explore',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                               color: context.signUpTextHeader,
@@ -236,7 +233,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                           Text(
                             '${filteredChallenges.length} available',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 13,
                               color: context.dashboardEcoTipText,
                             ),
@@ -376,7 +372,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: isSelected
@@ -413,7 +408,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
             Text(
               'Something went wrong',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: context.signUpTextHeader,
@@ -424,7 +418,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
               provider.error ?? 'Unable to load challenges',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.dashboardEcoTipText,
               ),
@@ -444,7 +437,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                 child: const Text(
                   'Try again',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
@@ -482,7 +474,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
           Text(
             hasFilters ? 'No matches found' : 'No challenges yet',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: context.signUpTextHeader,
@@ -495,7 +486,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                 : 'Check back later for new challenges',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.dashboardEcoTipText,
             ),
@@ -521,7 +511,6 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                 child: Text(
                   'Clear filters',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontWeight: FontWeight.w600,
                     color: context.startButtonChallengesPage,
                   ),

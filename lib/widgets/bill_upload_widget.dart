@@ -266,7 +266,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                     ? 'Upload Electricity Bill'
                     : 'Upload Water Bill',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: context.signUpTextHeader,
@@ -277,7 +276,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
               Text(
                 'We\'ll extract the usage from your bill',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: context.dashboardEcoTipText,
                 ),
@@ -338,7 +336,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
             Text(
               'Tap to upload bill',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: context.signUpTextHeader,
@@ -348,7 +345,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
             Text(
               'Supports JPG, PNG, and PDF',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: widget.accentColor.withOpacity(0.8),
               ),
@@ -379,7 +375,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
         Text(
           'Analyzing your bill...',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: context.signUpTextHeader,
@@ -389,7 +384,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
         Text(
           'This may take a few seconds',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 14,
             color: context.dashboardEcoTipText,
           ),
@@ -436,7 +430,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                       Text(
                         'Value extracted!',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: context.signUpTextHeader,
@@ -446,7 +439,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                         Text(
                           'Period: ${_parseResult!.billingPeriod}',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 12,
                             color: context.dashboardEcoTipText,
                           ),
@@ -464,7 +456,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
           Text(
             'Extracted value (you can edit if needed):',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.dashboardEcoTipText,
             ),
@@ -480,7 +471,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     color: context.signUpTextHeader,
@@ -521,7 +511,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                   child: Text(
                     'kWh',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: widget.accentColor,
@@ -539,7 +528,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
             Text(
               _parseResult!.notes!,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
                 color: context.dashboardEcoTipText,
@@ -569,7 +557,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                 Text(
                   'Confirm Value',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -585,7 +572,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
             child: Text(
               'Upload different bill',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: context.dashboardEcoTipText,
               ),
             ),
@@ -631,7 +617,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                 child: Text(
                   _errorMessage!,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.signUpTextHeader,
                   ),
@@ -662,7 +647,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
               Text(
                 'Try Different Photo',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -676,7 +660,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
           child: Text(
             'Enter values manually instead',
             style: TextStyle(
-              fontFamily: 'Lexend',
               color: context.dashboardEcoTipText,
             ),
           ),
@@ -721,7 +704,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                     Text(
                       'PDF Document',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 14,
                         color: context.signUpTextHeader,
                       ),
@@ -761,7 +743,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
       child: Text(
         label,
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 10,
           fontWeight: FontWeight.w600,
           color: color,
@@ -790,7 +771,6 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
               child: Text(
                 unit,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: widget.accentColor,
@@ -854,7 +834,6 @@ class _SourcePickerSheet extends StatelessWidget {
             Text(
               'Upload Bill',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -864,7 +843,6 @@ class _SourcePickerSheet extends StatelessWidget {
             Text(
               'Choose how you want to upload your ${billType == BillType.electricity ? "electricity" : "water"} bill',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.dashboardEcoTipText,
               ),
@@ -957,7 +935,6 @@ class _SourceOption extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: context.signUpTextHeader,

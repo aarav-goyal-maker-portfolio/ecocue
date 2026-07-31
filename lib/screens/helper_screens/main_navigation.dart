@@ -173,7 +173,6 @@ Widget _buildNavItem(IconData icon, String label, int index) {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 12,
                 color: isActive ? context.activeNavIconColor : Color(0xFF9EC794),
               ),

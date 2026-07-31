@@ -879,7 +879,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
         label: const Text(
           'Post',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -972,7 +971,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                             child: Text(
                                               currentOption.name,
                                               style: TextStyle(
-                                                fontFamily: 'Lexend',
                                                 fontSize: 17,
                                                 fontWeight: FontWeight.w600,
                                                 color: context.communityPostContent,
@@ -1001,7 +999,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                           Text(
                                             _sortOrder.displayName,
                                             style: TextStyle(
-                                              fontFamily: 'Lexend',
                                               fontSize: 12,
                                               color: context.profileSubtitleText,
                                             ),
@@ -1085,14 +1082,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         cursorColor: isDark ? Colors.white : Colors.black,
                         textAlignVertical: TextAlignVertical.center,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 15,
                           color: isDark ? Colors.white : Colors.black,
                         ),
                         decoration: InputDecoration(
                           hintText: 'Search posts and users...',
                           hintStyle: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 15,
                             color: isDark
                                 ? Colors.white.withValues(alpha: 0.4)
@@ -1188,7 +1183,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 child: Text(
                   'Feed',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: context.communityPostContent,
@@ -1204,7 +1198,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     Text(
                       'Sort by',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: context.profileSubtitleText,
@@ -1258,7 +1251,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                   Text(
                                     sortOption.displayName,
                                     style: TextStyle(
-                                      fontFamily: 'Lexend',
                                       fontSize: 13,
                                       fontWeight: isSelected
                                           ? FontWeight.w600
@@ -1333,7 +1325,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                     Text(
                                       option.name,
                                       style: TextStyle(
-                                        fontFamily: 'Lexend',
                                         fontSize: 15,
                                         fontWeight: isSelected
                                             ? FontWeight.w600
@@ -1345,7 +1336,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                     Text(
                                       option.subtitle,
                                       style: TextStyle(
-                                        fontFamily: 'Lexend',
                                         fontSize: 12,
                                         color: context.profileSubtitleText,
                                       ),
@@ -1408,7 +1398,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               Text(
                                 'Discover Communities',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: context.startButtonChallengesPage,
@@ -1418,7 +1407,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               Text(
                                 'Find and join new communities',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 12,
                                   color: context.profileSubtitleText,
                                 ),
@@ -1478,7 +1466,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               Text(
                                 'Request a Community',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,
                                   color: context.communityPostContent,
@@ -1488,7 +1475,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               Text(
                                 'Suggest a new topic',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 12,
                                   color: context.profileSubtitleText,
                                 ),
@@ -1550,7 +1536,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     Text(
                       post.userName,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         color: context.communityPostContent,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -1559,7 +1544,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     Text(
                       _getTimeAgo(post.createdAt),
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         color: AppColors.postButtonsColors,
                         fontSize: 14,
                       ),
@@ -1585,7 +1569,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
           child: Text(
             post.textContent,
             style: TextStyle(
-              fontFamily: 'Lexend',
               color: context.communityPostContent,
               fontSize: 14,
               height: 1.4,
@@ -1724,7 +1707,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     'Report Post',
                     style: TextStyle(
                       color: context.signUpTextHeader,
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                     ),
                   ),
@@ -1732,7 +1714,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     'Report inappropriate content',
                     style: TextStyle(
                       color: context.dashboardEcoTipText,
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                     ),
                   ),
@@ -1761,7 +1742,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     'Delete Post',
                     style: TextStyle(
                       color: AppColors.postLikedColor,
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                     ),
                   ),
@@ -1769,7 +1749,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     'Permanently remove this post',
                     style: TextStyle(
                       color: context.dashboardEcoTipText,
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                     ),
                   ),
@@ -1797,20 +1776,19 @@ class _CommunityScreenState extends State<CommunityScreen> {
             'Delete Post',
             style: TextStyle(
               color: Colors.white,
-              fontFamily: 'Lexend',
               fontWeight: FontWeight.bold,
             ),
           ),
           content: Text(
             'Are you sure you want to delete this post? This action cannot be undone.',
-            style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+            style: TextStyle(color: Colors.white70),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(
                 'Cancel',
-                style: TextStyle(color: Colors.white70, fontFamily: 'Lexend'),
+                style: TextStyle(color: Colors.white70),
               ),
             ),
             TextButton(
@@ -1822,7 +1800,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 'Delete',
                 style: TextStyle(
                   color: Colors.red,
-                  fontFamily: 'Lexend',
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -1863,7 +1840,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           SnackBar(
             content: Text(
               'Post deleted successfully',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
@@ -1879,7 +1856,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         SnackBar(
           content: Text(
             'Failed to delete post. Please try again.',
-            style: TextStyle(fontFamily: 'Lexend'),
+            style: TextStyle(),
           ),
           backgroundColor: Colors.red,
           duration: Duration(seconds: 2),

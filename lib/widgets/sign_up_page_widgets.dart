@@ -69,7 +69,6 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
                   Text(
                     'Signing in...',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: widget.isDark ? Colors.black : Colors.white,
@@ -96,7 +95,6 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
                   Text(
                     'Continue with Google',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: widget.isDark ? Colors.black : Colors.white,
@@ -167,7 +165,7 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
                 hasGuestData
                     ? 'Account created! Your data has been saved.'
                     : 'Successfully signed in with Google!',
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: widget.accentGreen,
               behavior: SnackBarBehavior.floating,
@@ -200,7 +198,7 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
             SnackBar(
               content: const Text(
                 'Sign-in failed. Please try again.',
-                style: TextStyle(fontFamily: 'Lexend'),
+                style: TextStyle(),
               ),
               backgroundColor: Colors.red.shade600,
               behavior: SnackBarBehavior.floating,
@@ -219,7 +217,7 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
           SnackBar(
             content: const Text(
               'An unexpected error occurred',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.red.shade600,
             behavior: SnackBarBehavior.floating,
@@ -290,7 +288,6 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
                   Text(
                     'Signing in...',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: widget.isDark ? Colors.black : Colors.white,
@@ -310,7 +307,6 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
                   Text(
                     'Continue with Apple',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: widget.isDark ? Colors.black : Colors.white,
@@ -381,7 +377,7 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
                 hasGuestData
                     ? 'Account created! Your data has been saved.'
                     : 'Successfully signed in with Apple!',
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: widget.accentGreen,
               behavior: SnackBarBehavior.floating,
@@ -416,7 +412,7 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
                 errorMessage.contains('cancelled')
                     ? 'Sign-in cancelled'
                     : 'Sign-in failed. Please try again.',
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: Colors.red.shade600,
               behavior: SnackBarBehavior.floating,
@@ -435,7 +431,7 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
           SnackBar(
             content: const Text(
               'An unexpected error occurred',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.red.shade600,
             behavior: SnackBarBehavior.floating,
@@ -523,7 +519,6 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
                   Text(
                     'Google',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: widget.isDark ? Colors.black : Colors.white,
@@ -584,7 +579,7 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
                 hasGuestData
                     ? 'Account created! Your data has been saved.'
                     : 'Successfully signed in with Google!',
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: widget.accentGreen,
               behavior: SnackBarBehavior.floating,
@@ -609,7 +604,7 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Sign-in failed. Please try again.', style: TextStyle(fontFamily: 'Lexend')),
+              content: const Text('Sign-in failed. Please try again.', style: TextStyle()),
               backgroundColor: Colors.red.shade600,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -621,7 +616,7 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('An unexpected error occurred', style: TextStyle(fontFamily: 'Lexend')),
+            content: const Text('An unexpected error occurred', style: TextStyle()),
             backgroundColor: Colors.red.shade600,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -696,7 +691,6 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
                   Text(
                     'Apple',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: widget.isDark ? Colors.black : Colors.white,
@@ -757,7 +751,7 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
                 hasGuestData
                     ? 'Account created! Your data has been saved.'
                     : 'Successfully signed in with Apple!',
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: widget.accentGreen,
               behavior: SnackBarBehavior.floating,
@@ -785,7 +779,7 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
             SnackBar(
               content: Text(
                 errorMessage.contains('cancelled') ? 'Sign-in cancelled' : 'Sign-in failed. Please try again.',
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: Colors.red.shade600,
               behavior: SnackBarBehavior.floating,
@@ -798,7 +792,7 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('An unexpected error occurred', style: TextStyle(fontFamily: 'Lexend')),
+            content: const Text('An unexpected error occurred', style: TextStyle()),
             backgroundColor: Colors.red.shade600,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -855,7 +849,6 @@ class ModernEmailButton extends StatelessWidget {
             Text(
               'Continue with Email',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: textColor,
@@ -912,7 +905,6 @@ class AlreadyHaveAccountRow extends StatelessWidget {
         Text(
           'Already have an account? ',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 14,
             color: palette.textSecondary,
           ),
@@ -925,7 +917,6 @@ class AlreadyHaveAccountRow extends StatelessWidget {
           child: Text(
             'Sign in',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: palette.accent,

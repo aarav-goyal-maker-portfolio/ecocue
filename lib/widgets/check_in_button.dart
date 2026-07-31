@@ -131,7 +131,6 @@ class _CheckInButtonState extends State<CheckInButton>
           Text(
             _error!,
             style: const TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: Colors.red,
             ),
@@ -191,7 +190,6 @@ class _CheckInButtonState extends State<CheckInButton>
                       ? 'Already Checked In'
                       : 'Check In Today',
               style: const TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -274,7 +272,6 @@ class _InlineCheckInButtonState extends State<InlineCheckInButton> {
                   Text(
                     'Tap to check in',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
@@ -615,7 +612,6 @@ class _VerificationCheckInButtonState extends State<VerificationCheckInButton>
           Text(
             _error!,
             style: const TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: Colors.red,
             ),
@@ -676,7 +672,6 @@ class _VerificationCheckInButtonState extends State<VerificationCheckInButton>
                       ? 'Already Checked In'
                       : config.label,
               style: const TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -755,7 +750,6 @@ class _StreakBonusIndicator extends StatelessWidget {
           Text(
             '$streak day streak',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: hasBonus ? const Color(0xFFFF5722) : context.signUpTextHeader,
@@ -772,7 +766,6 @@ class _StreakBonusIndicator extends StatelessWidget {
               child: Text(
                 '${multiplier}x bonus',
                 style: const TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -827,7 +820,6 @@ class _SelfAttestationDialog extends StatelessWidget {
             Text(
               'Confirm Completion',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -837,7 +829,6 @@ class _SelfAttestationDialog extends StatelessWidget {
             Text(
               'Did you complete today\'s challenge activity?',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.dashboardEcoTipText,
               ),
@@ -864,7 +855,6 @@ class _SelfAttestationDialog extends StatelessWidget {
                     Text(
                       '${streakMultiplier}x streak bonus active!',
                       style: const TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFFFF5722),
@@ -890,7 +880,6 @@ class _SelfAttestationDialog extends StatelessWidget {
                     child: Text(
                       'Cancel',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: context.dashboardEcoTipText,
@@ -914,7 +903,6 @@ class _SelfAttestationDialog extends StatelessWidget {
                     child: const Text(
                       'Yes, I did!',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
@@ -980,7 +968,6 @@ class _PhotoProofSheetState extends State<_PhotoProofSheet> {
             Text(
               'Photo Verification',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -990,7 +977,6 @@ class _PhotoProofSheetState extends State<_PhotoProofSheet> {
             Text(
               'Upload a photo as proof of completion',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.dashboardEcoTipText,
               ),
@@ -1074,7 +1060,6 @@ class _PhotoApprovalDialog extends StatelessWidget {
             Text(
               'Photo Verified!',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -1084,7 +1069,6 @@ class _PhotoApprovalDialog extends StatelessWidget {
             Text(
               'Your check-in has been recorded',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.dashboardEcoTipText,
               ),
@@ -1107,7 +1091,6 @@ class _PhotoApprovalDialog extends StatelessWidget {
                       Text(
                         'AI Confidence',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 13,
                           color: context.dashboardEcoTipText,
                         ),
@@ -1124,7 +1107,6 @@ class _PhotoApprovalDialog extends StatelessWidget {
                         child: Text(
                           _getConfidenceLabel(),
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: _getConfidenceColor(),
@@ -1152,7 +1134,6 @@ class _PhotoApprovalDialog extends StatelessWidget {
                   Text(
                     '$confidencePercent% match',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: context.signUpTextHeader,
@@ -1178,7 +1159,6 @@ class _PhotoApprovalDialog extends StatelessWidget {
                 child: const Text(
                   'Awesome!',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1230,7 +1210,6 @@ class _PhotoRejectionDialog extends StatelessWidget {
             Text(
               'Photo Rejected',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -1248,7 +1227,6 @@ class _PhotoRejectionDialog extends StatelessWidget {
               child: Text(
                 errorMessage,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: context.dashboardEcoTipText,
                   height: 1.4,
@@ -1271,7 +1249,6 @@ class _PhotoRejectionDialog extends StatelessWidget {
                     child: Text(
                       'Cancel',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: context.dashboardEcoTipText,
@@ -1343,7 +1320,6 @@ class _DailyLogCheckDialog extends StatelessWidget {
             Text(
               'Daily Log Verification',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -1353,7 +1329,6 @@ class _DailyLogCheckDialog extends StatelessWidget {
             Text(
               'This challenge requires you to log your daily electricity usage. Have you completed today\'s log?',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.dashboardEcoTipText,
               ),
@@ -1397,7 +1372,6 @@ class _DailyLogCheckDialog extends StatelessWidget {
                 child: const Text(
                   'I\'ve Already Logged Today',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),

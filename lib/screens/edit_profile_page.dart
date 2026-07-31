@@ -298,7 +298,7 @@ Future<void> _uploadProfilePicture() async {
                 leading: Icon(Icons.photo_library),
                 title: Text(
                   'Choose from Gallery',
-                  style: TextStyle(fontFamily: 'Lexend'),
+                  style: TextStyle(),
                 ),
                 onTap: () {
                   Navigator.of(context).pop();
@@ -307,7 +307,7 @@ Future<void> _uploadProfilePicture() async {
               ),
               ListTile(
                 leading: Icon(Icons.cancel),
-                title: Text('Cancel', style: TextStyle(fontFamily: 'Lexend')),
+                title: Text('Cancel', style: TextStyle()),
                 onTap: () {
                   Navigator.of(context).pop();
                 },
@@ -452,7 +452,7 @@ Future<void> _uploadProfilePicture() async {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(message, style: TextStyle(fontFamily: 'Lexend')),
+          content: Text(message, style: TextStyle()),
           backgroundColor: context.successGreen,
           duration: Duration(seconds: 2),
         ),
@@ -464,7 +464,7 @@ Future<void> _uploadProfilePicture() async {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(message, style: TextStyle(fontFamily: 'Lexend')),
+          content: Text(message, style: TextStyle()),
           backgroundColor: Colors.red,
           duration: Duration(seconds: 3),
         ),
@@ -507,7 +507,6 @@ Future<void> _uploadProfilePicture() async {
             color: context.signUpTextHeader,
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            fontFamily: 'Lexend',
           ),
         ),
         leading: IconButton(
@@ -581,7 +580,6 @@ Future<void> _uploadProfilePicture() async {
                     style: TextStyle(
                       color: context.signUpTextHeader.withOpacity(0.6),
                       fontSize: 14,
-                      fontFamily: 'Lexend',
                     ),
                   ),
                   // Show uploading indicator
@@ -605,7 +603,6 @@ Future<void> _uploadProfilePicture() async {
                             style: TextStyle(
                               color: context.registerAndGoogleButtonColor,
                               fontSize: 14,
-                              fontFamily: 'Lexend',
                             ),
                           ),
                         ],
@@ -633,7 +630,6 @@ Future<void> _uploadProfilePicture() async {
                         color: context.signUpTextHeader,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'Lexend',
                       ),
                     ),
                     SizedBox(height: 24),
@@ -717,7 +713,6 @@ Future<void> _uploadProfilePicture() async {
                                   color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  fontFamily: 'Lexend',
                                 ),
                               ),
                       ),
@@ -802,7 +797,6 @@ Future<void> _uploadProfilePicture() async {
             color: Colors.white,
             fontSize: 48,
             fontWeight: FontWeight.bold,
-            fontFamily: 'Lexend',
           ),
         ),
       ),
@@ -831,7 +825,6 @@ Future<void> _uploadProfilePicture() async {
                 color: context.signUpTextHeader.withOpacity(0.7),
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                fontFamily: 'Lexend',
               ),
             ),
           ],
@@ -860,14 +853,12 @@ Future<void> _uploadProfilePicture() async {
       onChanged: onChanged,
       style: TextStyle(
         color: textColor,
-        fontFamily: 'Lexend',
         fontSize: 15,
       ),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: TextStyle(
           color: textColor.withAlpha(100),
-          fontFamily: 'Lexend',
           fontSize: 15,
         ),
         filled: true,
@@ -936,7 +927,6 @@ Future<void> _uploadProfilePicture() async {
       value: value,
       style: TextStyle(
         color: textColor,
-        fontFamily: 'Lexend',
         fontSize: 15,
       ),
       hint: hintText != null
@@ -944,7 +934,6 @@ Future<void> _uploadProfilePicture() async {
               hintText,
               style: TextStyle(
                 color: textColor.withAlpha(100),
-                fontFamily: 'Lexend',
                 fontSize: 15,
               ),
             )

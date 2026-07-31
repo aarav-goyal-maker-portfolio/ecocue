@@ -129,7 +129,6 @@ class TripsSection extends StatelessWidget {
                     child: Text(
                       'Add my usual commute (${commuteTemplate!['label']})',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: accent,
@@ -172,7 +171,6 @@ class TripsSection extends StatelessWidget {
               Text(
                 'Trip ${index + 1}',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: context.communityPostContent,
@@ -228,7 +226,6 @@ class TripsSection extends StatelessWidget {
                       Text(
                         mode['label'] as String,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 13,
                           color: isSelected
                               ? accent
@@ -253,7 +250,7 @@ class TripsSection extends StatelessWidget {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   style: TextStyle(
-                      fontFamily: 'Lexend', color: context.communityPostContent),
+                       color: context.communityPostContent),
                   decoration: dailyLogFieldDecoration(context,
                       label: 'Distance (km)', isDark: isDark),
                   onChanged: (value) {
@@ -271,7 +268,6 @@ class TripsSection extends StatelessWidget {
                     initialValue: occupancy > 1 ? '$occupancy' : '',
                     keyboardType: TextInputType.number,
                     style: TextStyle(
-                        fontFamily: 'Lexend',
                         color: context.communityPostContent),
                     decoration: dailyLogFieldDecoration(context,
                         label: 'People in vehicle', isDark: isDark),
@@ -355,7 +351,6 @@ class ElectricitySection extends StatelessWidget {
                 Text(
                   'Add details (AC, appliances)',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.communityPostContent.withOpacity(0.7),
                   ),
@@ -392,7 +387,6 @@ class ElectricitySection extends StatelessWidget {
                     child: Text(
                       'Scan a bill to update your monthly usage',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: context.eco.glow,
@@ -429,7 +423,6 @@ class ElectricitySection extends StatelessWidget {
             children: [
               Text('AC Usage',
                   style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: context.communityPostContent)),
@@ -494,7 +487,6 @@ class ElectricitySection extends StatelessWidget {
             children: [
               Text('Appliance Cycles',
                   style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: context.communityPostContent)),
@@ -606,7 +598,6 @@ class _ResetChip extends StatelessWidget {
             Text(
               'Reset',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: Colors.red.shade400,
@@ -679,7 +670,6 @@ class HomeFuelsSection extends StatelessWidget {
                 child: Text(
                   _formatFuelName(key),
                   style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 14,
                       color: context.communityPostContent),
                 ),
@@ -693,7 +683,6 @@ class HomeFuelsSection extends StatelessWidget {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 14,
                       color: context.communityPostContent),
                   decoration: dailyLogFieldDecoration(context,
@@ -784,7 +773,6 @@ class MealsSection extends StatelessWidget {
               Text(
                 'Diet different from usual today?',
                 style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.communityPostContent),
               ),
@@ -840,7 +828,6 @@ class MealsSection extends StatelessWidget {
                           child: AnimatedDefaultTextStyle(
                             duration: const Duration(milliseconds: 200),
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 13,
                               color: isSelected
                                   ? accent
@@ -928,7 +915,6 @@ class FlightsSection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text('Flight ${index + 1}',
                       style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: context.communityPostContent)),
@@ -994,7 +980,6 @@ class FlightsSection extends StatelessWidget {
       children: [
         Text(label,
             style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 11,
                 color: context.communityPostContent.withOpacity(0.5))),
         const SizedBox(height: 4),
@@ -1005,7 +990,6 @@ class FlightsSection extends StatelessWidget {
                     value: t['value'] as String,
                     child: Text(t['label'] as String,
                         style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 13,
                             color: context.communityPostContent)),
                   ))
@@ -1105,7 +1089,6 @@ class HotelsSection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text('Hotel Stay',
                       style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: context.communityPostContent)),
@@ -1134,7 +1117,6 @@ class HotelsSection extends StatelessWidget {
                   children: [
                     Text('Country',
                         style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 12,
                             color:
                                 context.communityPostContent.withOpacity(0.6))),
@@ -1147,7 +1129,6 @@ class HotelsSection extends StatelessWidget {
                                 value: c,
                                 child: Text(c,
                                     style: TextStyle(
-                                        fontFamily: 'Lexend',
                                         fontSize: 14,
                                         color: context.communityPostContent)),
                               ))

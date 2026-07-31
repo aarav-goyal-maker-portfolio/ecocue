@@ -261,7 +261,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
           SnackBar(
             content: Text(
               'Monthly usage updated to ${kwhMonth.round()} kWh. Baseline recalculated.',
-              style: const TextStyle(fontFamily: 'Lexend'),
+              style: const TextStyle(),
             ),
             backgroundColor: context.eco.success,
           ),
@@ -273,7 +273,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
           const SnackBar(
             content: Text(
               "Couldn't update your usage. Please try again.",
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.red,
           ),
@@ -300,13 +300,11 @@ class _DailyLogPageState extends State<DailyLogPage> {
                 ? 'Incomplete trip'
                 : '${incomplete.length} incomplete trips',
             style: TextStyle(
-                fontFamily: 'Lexend',
                 color: dialogContext.communityPostContent),
           ),
           content: Text(
             'A trip is missing its mode or distance and won\'t be counted. Submit without it?',
             style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color:
                     dialogContext.communityPostContent.withOpacity(0.8)),
@@ -315,12 +313,12 @@ class _DailyLogPageState extends State<DailyLogPage> {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text('Keep editing',
-                  style: TextStyle(fontFamily: 'Lexend')),
+                  style: TextStyle()),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Submit without it',
-                  style: TextStyle(fontFamily: 'Lexend')),
+                  style: TextStyle()),
             ),
           ],
         ),
@@ -394,7 +392,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                 wasEdit
                     ? "Today's log updated."
                     : "Yesterday's log saved!",
-                style: const TextStyle(fontFamily: 'Lexend'),
+                style: const TextStyle(),
               ),
               backgroundColor: context.eco.success,
             ),
@@ -420,7 +418,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content:
-                  Text(message, style: const TextStyle(fontFamily: 'Lexend')),
+                  Text(message, style: const TextStyle()),
               backgroundColor: context.eco.success,
             ),
           );
@@ -441,7 +439,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
           const SnackBar(
             content: Text(
               "Couldn't submit your log. Please check your connection and try again.",
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
             backgroundColor: Colors.red,
           ),
@@ -502,7 +500,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
           title: Text(
             'Daily Log - ${_formatDateForTitle(titleDate)}',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 20,
               fontWeight: FontWeight.w600,
               color: context.communityPostContent,
@@ -555,7 +552,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                 Text(
                   "Today's log submitted!",
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: context.communityPostContent,
@@ -566,7 +562,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   'You can edit it any time before midnight',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.communityPostContent.withOpacity(0.7),
                   ),
@@ -584,7 +579,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                       label: const Text(
                         "Edit today's log",
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -610,7 +604,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                       label: const Text(
                         'Backfill yesterday',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -638,7 +631,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                     label: const Text(
                       'View Previous Logs',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
@@ -697,7 +689,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                 child: Text(
                   "Today's Footprint",
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: context.communityPostContent,
@@ -710,7 +701,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   Text(
                     total.toStringAsFixed(1),
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: context.communityPostContent,
@@ -721,7 +711,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                     child: Text(
                       ' kg',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: accent,
@@ -802,7 +791,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   Text(
                     label,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: context.communityPostContent.withOpacity(0.85),
@@ -812,7 +800,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   Text(
                     '${value.toStringAsFixed(1)} kg · $percentage%',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: color,
@@ -987,7 +974,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                 child: Text(
                   'Cancel',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.communityPostContent.withOpacity(0.6),
                   ),
@@ -1052,7 +1038,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
             child: Text(
               text,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 color: context.communityPostContent.withOpacity(0.85),
               ),
@@ -1082,7 +1067,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
               child: Text(
                 'Same as yesterday',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: accent,
@@ -1133,7 +1117,6 @@ class _DailyLogPageState extends State<DailyLogPage> {
                             ? "Submit Yesterday's Log"
                             : 'Submit Daily Log',
                     style: const TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 16,
                         fontWeight: FontWeight.w600),
                   ),

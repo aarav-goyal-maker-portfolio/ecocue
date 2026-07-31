@@ -197,7 +197,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           title: Text(
             'Share Post?',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontWeight: FontWeight.w600,
               color: context.signUpTextHeader,
             ),
@@ -211,7 +210,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ? 'Your post will be shared in ${widget.communityName}.'
                     : 'Your post will be visible to everyone in the Global Feed.',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   color: context.dashboardEcoTipText,
                 ),
               ),
@@ -226,7 +224,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 child: Text(
                   content,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.signUpTextHeader,
                   ),
@@ -242,7 +239,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               child: Text(
                 'Cancel',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   color: context.dashboardEcoTipText,
                 ),
               ),
@@ -258,7 +254,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               child: const Text(
                 'Share',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
                 ),
@@ -273,7 +268,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: const TextStyle(fontFamily: 'Lexend')),
+        content: Text(message, style: const TextStyle()),
         backgroundColor: isError ? Colors.red : Colors.green,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -355,7 +350,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             color: Colors.white,
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            fontFamily: 'Lexend',
           ),
         ),
       ),
@@ -423,7 +417,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                   : Text(
                                       displayName,
                                       style: TextStyle(
-                                        fontFamily: 'Lexend',
                                         fontSize: 16,
                                         fontWeight: FontWeight.w600,
                                         color: context.signUpTextHeader,
@@ -435,7 +428,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     ? 'Posting to ${widget.communityName}'
                                     : 'Sharing with Global Feed',
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 13,
                                   color: context.dashboardEcoTipText,
                                 ),
@@ -483,7 +475,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                   return null;
                                 },
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 16,
                                   color: isDark ? Colors.white : Colors.black87,
                                   height: 1.5,
@@ -491,7 +482,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 decoration: InputDecoration(
                                   hintText: "What's your eco story today?",
                                   hintStyle: TextStyle(
-                                    fontFamily: 'Lexend',
                                     color: isDark
                                         ? Colors.white.withAlpha(128)
                                         : Colors.grey[500],
@@ -512,7 +502,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 child: Text(
                                   '$_charCount / $_maxChars',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 12,
                                     color: _charCount > _maxChars
                                         ? AppColors.postLikedColor
@@ -552,7 +541,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               child: Text(
                                 _moderationError!,
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 13,
                                   color: AppColors.postLikedColor,
                                 ),
@@ -577,7 +565,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         Text(
                           'Ideas to inspire you',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             color: context.dashboardEcoTipText.withValues(alpha: 0.8),
@@ -604,7 +591,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             child: Text(
                               prompt,
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 13,
                                 color: context.dashboardEcoTipText.withValues(alpha: 0.75),
                                 height: 1.4,
@@ -630,7 +616,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         Text(
                           'Keep it positive and eco-friendly',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 11,
                             color: context.dashboardEcoTipText.withValues(alpha: 0.6),
                           ),
@@ -677,7 +662,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           Text(
                             _isCheckingModeration ? 'Checking...' : 'Posting...',
                             style: const TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -689,7 +673,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ? 'Write at least $_minChars characters'
                             : 'Share Post',
                         style: const TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),

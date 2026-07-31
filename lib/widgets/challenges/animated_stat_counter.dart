@@ -129,7 +129,6 @@ class _AnimatedStatCounterState extends State<AnimatedStatCounter>
                 Text(
                   '$displayValue',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: sizing.valueFontSize,
                     fontWeight: FontWeight.bold,
                     color: context.signUpTextHeader,
@@ -141,7 +140,6 @@ class _AnimatedStatCounterState extends State<AnimatedStatCounter>
                     child: Text(
                       widget.suffix!,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: sizing.suffixFontSize,
                         fontWeight: FontWeight.w500,
                         color: context.dashboardEcoTipText,
@@ -156,7 +154,6 @@ class _AnimatedStatCounterState extends State<AnimatedStatCounter>
             Text(
               widget.label,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: sizing.labelFontSize,
                 color: context.dashboardEcoTipText,
               ),

@@ -199,7 +199,6 @@ class _AnimatedLikeButtonState extends State<AnimatedLikeButton>
                     child: Text(
                       widget.likeCount.toString(),
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         color: AppColors.postButtonsColors,
                         fontSize: 14,
                         fontWeight: widget.isLiked ? FontWeight.w600 : FontWeight.normal,
@@ -359,7 +358,6 @@ class _AnimatedCommentButtonState extends State<AnimatedCommentButton>
             Text(
               widget.commentCount.toString(),
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: AppColors.postButtonsColors,
                 fontSize: 14,
               ),
@@ -473,7 +471,6 @@ class _AnimatedShareButtonState extends State<AnimatedShareButton>
             Text(
               widget.shareCount.toString(),
               style: TextStyle(
-                fontFamily: 'Lexend',
                 color: AppColors.postButtonsColors,
                 fontSize: 14,
               ),

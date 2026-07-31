@@ -171,7 +171,6 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                         child: Text(
                           'Skip',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: textColor.withAlpha(150),
@@ -259,7 +258,6 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                                         child: Text(
                                           'Stay on Track',
                                           style: TextStyle(
-                                            fontFamily: 'Lexend',
                                             fontSize: 32,
                                             fontWeight: FontWeight.w700,
                                             color: textColor,
@@ -279,7 +277,6 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                                         child: Text(
                                           'Enable notifications to get the most out of EcoCue',
                                           style: TextStyle(
-                                            fontFamily: 'Lexend',
                                             fontSize: 15,
                                             fontWeight: FontWeight.w400,
                                             color: textColor.withAlpha(150),
@@ -384,7 +381,6 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
                                   const Text(
                                     'Enable Notifications',
                                     style: TextStyle(
-                                      fontFamily: 'Lexend',
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -478,7 +474,6 @@ class _NotificationFeatureCard extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: textColor,
@@ -488,7 +483,6 @@ class _NotificationFeatureCard extends StatelessWidget {
                     Text(
                       description,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
                         color: textColor.withAlpha(120),

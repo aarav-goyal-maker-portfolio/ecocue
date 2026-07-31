@@ -106,7 +106,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
         title: Text(
           'Log History',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 20,
             fontWeight: FontWeight.w600,
             color: context.communityPostContent,
@@ -141,7 +140,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
             Text(
               'Something went wrong',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: context.communityPostContent,
@@ -152,7 +150,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               _errorMessage!,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.communityPostContent.withAlpha(150),
               ),
@@ -169,7 +166,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               child: const Text(
                 'Try Again',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   color: Colors.white,
                 ),
               ),
@@ -204,7 +200,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
             Text(
               'No logs yet',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
                 color: context.communityPostContent,
@@ -215,7 +210,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               'Start logging your daily activities to see your history here',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.communityPostContent.withAlpha(150),
               ),
@@ -230,7 +224,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               label: const Text(
                 'Create Your First Log',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   color: Colors.white,
                   fontWeight: FontWeight.w500,
                 ),
@@ -277,7 +270,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                 child: Text(
                   monthYear,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: context.communityPostContent.withAlpha(180),
@@ -389,7 +381,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                         Text(
                           log.calculatedDailyCarbonFootprint.toStringAsFixed(1),
                           style: const TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -398,7 +389,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                         const Text(
                           'kg',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 9,
                             fontWeight: FontWeight.w500,
                             color: Colors.white70,
@@ -419,7 +409,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                       Text(
                         _formatDate(log.date),
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: context.communityPostContent,
@@ -429,7 +418,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                       Text(
                         'CO₂ emissions for this day',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 12,
                           color: context.communityPostContent.withAlpha(140),
                         ),
@@ -484,7 +472,6 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
           Text(
             item.value.toStringAsFixed(1),
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: item.color,

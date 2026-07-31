@@ -95,7 +95,6 @@ class _LiveCountdownBadgeState extends State<LiveCountdownBadge> {
             Text(
               'Ended',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -120,7 +119,6 @@ class _LiveCountdownBadgeState extends State<LiveCountdownBadge> {
           Text(
             _formatDuration(_remaining),
             style: const TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: Colors.white,
@@ -219,7 +217,6 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
             Text(
               'Challenge Completed!',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: context.startButtonChallengesPage,
@@ -251,7 +248,6 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
           Text(
             'Time Remaining',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               fontWeight: FontWeight.w500,
               color: context.dashboardEcoTipText,
@@ -296,7 +292,6 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
           child: Text(
             value.toString().padLeft(2, '0'),
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: context.signUpTextHeader,
@@ -307,7 +302,6 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 10,
             fontWeight: FontWeight.w500,
             color: context.dashboardEcoTipText,
@@ -323,7 +317,6 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
       child: Text(
         ':',
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 24,
           fontWeight: FontWeight.bold,
           color: context.signUpTextHeader.withOpacity(0.5),

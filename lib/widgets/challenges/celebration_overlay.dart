@@ -248,7 +248,6 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
           Text(
             config.title,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: config.color,
@@ -261,7 +260,6 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
           Text(
             config.subtitle,
             style: const TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 16,
               color: Colors.black54,
             ),
@@ -289,7 +287,6 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                   Text(
                     '+${widget.pointsEarned} pts',
                     style: const TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFFB8860B),
@@ -306,7 +303,6 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
           Text(
             'Tap anywhere to continue',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: Colors.black.withOpacity(0.4),
             ),

@@ -197,7 +197,6 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
           Text(
             'Tap to add photo proof',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: context.signUpTextHeader,
@@ -209,7 +208,6 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
             child: Text(
               _getHintForType(),
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 color: context.dashboardEcoTipText,
               ),
@@ -305,7 +303,6 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
                   Text(
                     'Photo ready',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: Colors.white.withOpacity(0.9),
@@ -326,14 +323,12 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
       maxLines: 2,
       maxLength: 200,
       style: TextStyle(
-        fontFamily: 'Lexend',
         fontSize: 14,
         color: context.signUpTextHeader,
       ),
       decoration: InputDecoration(
         hintText: 'Add a note (optional)...',
         hintStyle: TextStyle(
-          fontFamily: 'Lexend',
           color: context.dashboardEcoTipText,
         ),
         filled: true,
@@ -346,7 +341,6 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
         ),
         contentPadding: const EdgeInsets.all(16),
         counterStyle: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 11,
           color: context.dashboardEcoTipText,
         ),
@@ -387,7 +381,6 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
                   const Text(
                     'Submit for Verification',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -473,7 +466,6 @@ class _SourcePickerSheet extends StatelessWidget {
             Text(
               'Add Photo Proof',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -483,7 +475,6 @@ class _SourcePickerSheet extends StatelessWidget {
             Text(
               'Choose how you want to add your photo',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.dashboardEcoTipText,
               ),
@@ -563,7 +554,6 @@ class _SourceOption extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: context.signUpTextHeader,
@@ -612,7 +602,6 @@ class VerificationStatusBadge extends StatelessWidget {
           Text(
             config.label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: config.color,
@@ -623,7 +612,6 @@ class VerificationStatusBadge extends StatelessWidget {
             Text(
               '(${(confidence! * 100).toInt()}%)',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 11,
                 color: config.color.withOpacity(0.8),
               ),

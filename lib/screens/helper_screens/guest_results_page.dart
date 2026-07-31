@@ -159,7 +159,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                 "We couldn't calculate your footprint",
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: textColor,
@@ -170,7 +169,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                 'Your answers are saved — create an account and we\'ll recalculate your baseline.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   color: textColor.withOpacity(0.6),
                 ),
@@ -193,7 +191,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                   child: const Text(
                     'Create Account',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -288,14 +285,12 @@ class _GuestResultsPageState extends State<GuestResultsPage>
         title: const Text(
           'Continue without saving?',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.w600,
           ),
         ),
         content: const Text(
           'Your carbon footprint data will not be saved. You can calculate again anytime, but you\'ll need to retake the survey.',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 14,
             height: 1.5,
           ),
@@ -305,7 +300,7 @@ class _GuestResultsPageState extends State<GuestResultsPage>
             onPressed: () => Navigator.pop(context),
             child: const Text(
               'Go Back',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
           ),
           FilledButton(
@@ -318,7 +313,7 @@ class _GuestResultsPageState extends State<GuestResultsPage>
             },
             child: const Text(
               'Continue',
-              style: TextStyle(fontFamily: 'Lexend'),
+              style: TextStyle(),
             ),
           ),
         ],
@@ -418,7 +413,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                             Text(
                               'SURVEY COMPLETE',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.5,
@@ -429,7 +423,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                             Text(
                               'Your Carbon Footprint',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                                 color: textColor,
@@ -536,7 +529,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                                 Text(
                                   'Create Account to Save',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -565,7 +557,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                             label: const Text(
                               'Preview the app',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -597,7 +588,6 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                           child: Text(
                             'Continue without saving',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                               color: textColor.withAlpha(120),
@@ -734,7 +724,6 @@ class _BreakdownSection extends StatelessWidget {
               child: Text(
                 'Category breakdown isn\'t available for this result.',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 13,
                   color: textColor.withOpacity(0.6),
                 ),
@@ -819,7 +808,6 @@ class _BreakdownSection extends StatelessWidget {
               Text(
                 'What Makes Up Your Footprint',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: textColor,
@@ -936,7 +924,6 @@ class _BreakdownItem extends StatelessWidget {
                   Text(
                     label,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: textColor.withOpacity(0.85),
@@ -945,7 +932,6 @@ class _BreakdownItem extends StatelessWidget {
                   Text(
                     '${kg.toStringAsFixed(1)} kg · $percentage%',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: color,
@@ -1032,7 +1018,6 @@ class _CreateAccountCard extends StatelessWidget {
                 Text(
                   'Save your results',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: textColor,
@@ -1042,7 +1027,6 @@ class _CreateAccountCard extends StatelessWidget {
                 Text(
                   'Create an account to track progress, get AI tips, and join challenges.',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     color: textColor.withOpacity(0.65),

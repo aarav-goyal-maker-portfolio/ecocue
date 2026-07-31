@@ -189,7 +189,6 @@ class _UpdateRequiredPageState extends State<UpdateRequiredPage>
                                 child: Text(
                                   'Update Available',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 32,
                                     fontWeight: FontWeight.w700,
                                     color: textColor,
@@ -209,7 +208,6 @@ class _UpdateRequiredPageState extends State<UpdateRequiredPage>
                                 child: Text(
                                   'A new version of EcoCue is available. Please update to continue using the app.',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 15,
                                     fontWeight: FontWeight.w400,
                                     color: textColor.withAlpha(150),
@@ -311,7 +309,6 @@ class _UpdateRequiredPageState extends State<UpdateRequiredPage>
                                       ? 'Update on App Store'
                                       : 'Update on Play Store',
                                   style: const TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -404,7 +401,6 @@ class _UpdateFeatureCard extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: textColor,
@@ -414,7 +410,6 @@ class _UpdateFeatureCard extends StatelessWidget {
                     Text(
                       description,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
                         color: textColor.withAlpha(120),

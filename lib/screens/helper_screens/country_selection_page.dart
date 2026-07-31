@@ -163,7 +163,6 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                       Text(
                                         'BEFORE THE SURVEY',
                                         style: TextStyle(
-                                          fontFamily: 'Lexend',
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                           color: accentGreen,
@@ -177,7 +176,6 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                 Text(
                                   'Where are you located?',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 28,
                                     fontWeight: FontWeight.w700,
                                     color: textColor,
@@ -187,7 +185,6 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                 Text(
                                   'We need your country to use accurate emission factors for calculating your carbon footprint.',
                                   style: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w400,
                                     color: textColor.withAlpha(150),
@@ -222,14 +219,12 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                 onChanged: (v) =>
                                     setState(() => _searchQuery = v),
                                 style: TextStyle(
-                                  fontFamily: 'Lexend',
                                   fontSize: 15,
                                   color: textColor,
                                 ),
                                 decoration: InputDecoration(
                                   hintText: 'Search countries...',
                                   hintStyle: TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 15,
                                     color: textColor.withAlpha(100),
                                   ),
@@ -348,7 +343,6 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                                 Text(
                                                   country,
                                                   style: TextStyle(
-                                                    fontFamily: 'Lexend',
                                                     fontSize: 15,
                                                     fontWeight: FontWeight.w600,
                                                     color: isSelected
@@ -360,7 +354,6 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                                 Text(
                                                   'Avg: ${average.toStringAsFixed(1)} kg CO\u2082e/day',
                                                   style: TextStyle(
-                                                    fontFamily: 'Lexend',
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w400,
                                                     color: textColor
@@ -432,7 +425,6 @@ class _CountrySelectionPageState extends State<CountrySelectionPage>
                                       ? 'Start Survey'
                                       : 'Select a country',
                                   style: const TextStyle(
-                                    fontFamily: 'Lexend',
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),

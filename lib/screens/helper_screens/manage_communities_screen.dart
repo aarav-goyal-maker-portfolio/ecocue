@@ -43,7 +43,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
           SnackBar(
             content: Text(
               'Left ${community.name}',
-              style: const TextStyle(fontFamily: 'Lexend'),
+              style: const TextStyle(),
             ),
             backgroundColor: context.successGreen,
             behavior: SnackBarBehavior.floating,
@@ -56,7 +56,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
           SnackBar(
             content: Text(
               result.error ?? 'Failed to leave community',
-              style: const TextStyle(fontFamily: 'Lexend'),
+              style: const TextStyle(),
             ),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
@@ -108,7 +108,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                   'Leave ${community.name}?',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.white : Colors.black,
@@ -119,7 +118,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                   'You can rejoin anytime, but you\'ll miss community updates while away.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 14,
                     color: context.profileSubtitleText,
                     height: 1.4,
@@ -143,7 +141,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                             child: Text(
                               'Cancel',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: context.profileSubtitleText,
@@ -167,7 +164,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                             child: Text(
                               'Leave',
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
@@ -204,7 +200,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
         title: Text(
           'My Communities',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.w600,
             color: primaryTextColor,
           ),
@@ -319,7 +314,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                 Text(
                   '$count of ${CommunityProvider.hardLimit} communities',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: isDark ? Colors.white : Colors.black,
@@ -329,7 +323,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                 Text(
                   statusText,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 13,
                     color: statusColor,
                   ),
@@ -365,7 +358,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
             Text(
               'No communities yet',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
                 color: primaryTextColor,
@@ -375,7 +367,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
             Text(
               'Join communities to connect with others who share your eco-friendly interests!',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.profileSubtitleText,
               ),
@@ -388,7 +379,6 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
               label: const Text(
                 'Discover Communities',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
@@ -447,7 +437,6 @@ class _CommunityListItem extends StatelessWidget {
             Text(
               'Leave',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
@@ -489,7 +478,6 @@ class _CommunityListItem extends StatelessWidget {
                       Text(
                         community.name,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: primaryTextColor,
@@ -509,7 +497,6 @@ class _CommunityListItem extends StatelessWidget {
                           Text(
                             '${community.memberCount} members',
                             style: TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 12,
                               color: context.profileSubtitleText,
                             ),
@@ -527,7 +514,6 @@ class _CommunityListItem extends StatelessWidget {
                             child: Text(
                               community.type.displayName,
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                                 color: community.type.color,

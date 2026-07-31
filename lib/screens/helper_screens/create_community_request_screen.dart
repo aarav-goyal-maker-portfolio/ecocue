@@ -73,7 +73,7 @@ class _CreateCommunityRequestScreenState
         SnackBar(
           content: Text(
             result.error ?? 'Failed to submit request',
-            style: const TextStyle(fontFamily: 'Lexend'),
+            style: const TextStyle(),
           ),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
@@ -111,7 +111,6 @@ class _CreateCommunityRequestScreenState
             Text(
               'Request Submitted!',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: isDark ? Colors.white : Colors.black,
@@ -122,7 +121,6 @@ class _CreateCommunityRequestScreenState
               'Your community request has been submitted for admin review. You\'ll be notified once it\'s approved.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 14,
                 color: context.profileSubtitleText,
                 height: 1.5,
@@ -146,7 +144,6 @@ class _CreateCommunityRequestScreenState
                 child: const Text(
                   'Done',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
@@ -176,7 +173,6 @@ class _CreateCommunityRequestScreenState
         title: Text(
           'Request Community',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontWeight: FontWeight.w600,
             color: primaryTextColor,
           ),
@@ -211,7 +207,6 @@ class _CreateCommunityRequestScreenState
                       child: Text(
                         'Community requests are reviewed by admins before approval.',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 13,
                           color: isDark ? Colors.white : context.startButtonChallengesPage,
                         ),
@@ -226,7 +221,6 @@ class _CreateCommunityRequestScreenState
               Text(
                 'Community Type',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: primaryTextColor,
@@ -284,7 +278,6 @@ class _CreateCommunityRequestScreenState
                             Text(
                               type.displayName,
                               style: TextStyle(
-                                fontFamily: 'Lexend',
                                 fontSize: 14,
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                                 color: isSelected
@@ -406,7 +399,6 @@ class _CreateCommunityRequestScreenState
                       : const Text(
                           'Submit Request',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
@@ -439,7 +431,6 @@ class _CreateCommunityRequestScreenState
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: primaryTextColor,
@@ -450,18 +441,15 @@ class _CreateCommunityRequestScreenState
           controller: controller,
           maxLines: maxLines,
           style: TextStyle(
-            fontFamily: 'Lexend',
             color: primaryTextColor,
           ),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(
-              fontFamily: 'Lexend',
               color: context.profileSubtitleText.withValues(alpha: 0.6),
             ),
             helperText: helperText,
             helperStyle: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 12,
               color: context.profileSubtitleText,
             ),

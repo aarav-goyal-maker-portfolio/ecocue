@@ -66,7 +66,6 @@ class ClimateNewsCard extends StatelessWidget {
                           child: Text(
                             article.source,
                             style: const TextStyle(
-                              fontFamily: 'Lexend',
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
                               color: Color(0xFF4CAF50),
@@ -79,7 +78,6 @@ class ClimateNewsCard extends StatelessWidget {
                         Text(
                           article.timeAgo,
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 11,
                             color: context.dashboardEcoTipText,
                           ),
@@ -92,7 +90,6 @@ class ClimateNewsCard extends StatelessWidget {
                     Text(
                       article.title,
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: context.signUpTextHeader,
@@ -108,7 +105,6 @@ class ClimateNewsCard extends StatelessWidget {
                       Text(
                         article.description,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 12,
                           color: context.dashboardEcoTipText,
                           height: 1.4,
@@ -232,7 +228,6 @@ class CompactClimateNewsItem extends StatelessWidget {
                   Text(
                     article.title,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: context.signUpTextHeader,
@@ -247,7 +242,6 @@ class CompactClimateNewsItem extends StatelessWidget {
                         child: Text(
                           article.source,
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 11,
                             color: context.dashboardEcoTipText,
                           ),
@@ -263,7 +257,6 @@ class CompactClimateNewsItem extends StatelessWidget {
                       Text(
                         article.timeAgo,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 11,
                           color: context.dashboardEcoTipText,
                         ),

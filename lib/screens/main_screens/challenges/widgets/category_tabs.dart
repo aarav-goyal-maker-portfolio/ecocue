@@ -141,7 +141,6 @@ class _CategoryTab extends StatelessWidget {
             Text(
               name,
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected
@@ -163,7 +162,6 @@ class _CategoryTab extends StatelessWidget {
                 child: Text(
                   '$count',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isSelected

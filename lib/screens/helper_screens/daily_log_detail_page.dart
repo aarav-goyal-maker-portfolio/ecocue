@@ -105,7 +105,6 @@ class DailyLogDetailPage extends StatelessWidget {
         title: Text(
           'Log Details',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 20,
             fontWeight: FontWeight.w600,
             color: context.communityPostContent,
@@ -124,7 +123,6 @@ class DailyLogDetailPage extends StatelessWidget {
                   child: Text(
                     _formatDate(log.date),
                     style: TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 16,
                       color: context.communityPostContent.withAlpha(150),
                     ),
@@ -140,7 +138,6 @@ class DailyLogDetailPage extends StatelessWidget {
                     child: Text(
                       'Enhanced Log',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: _accentColor(context),
@@ -327,7 +324,6 @@ class DailyLogDetailPage extends StatelessWidget {
         Text(
           'Trip $index',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: _accentColor(context),
@@ -349,7 +345,6 @@ class DailyLogDetailPage extends StatelessWidget {
         Text(
           'Flight $index',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: _accentColor(context),
@@ -371,7 +366,6 @@ class DailyLogDetailPage extends StatelessWidget {
         Text(
           'Stay $index',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: _accentColor(context),
@@ -460,7 +454,6 @@ class DailyLogDetailPage extends StatelessWidget {
       child: Text(
         title,
         style: TextStyle(
-          fontFamily: 'Lexend',
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: context.communityPostContent.withAlpha(180),
@@ -537,7 +530,6 @@ class DailyLogDetailPage extends StatelessWidget {
           const Text(
             'Carbon Footprint',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: Colors.white70,
             ),
@@ -550,7 +542,6 @@ class DailyLogDetailPage extends StatelessWidget {
               Text(
                 log.calculatedDailyCarbonFootprint.toStringAsFixed(1),
                 style: const TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 52,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -561,7 +552,6 @@ class DailyLogDetailPage extends StatelessWidget {
                 child: Text(
                   ' kg CO₂',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 18,
                     color: Colors.white70,
                   ),
@@ -605,7 +595,6 @@ class DailyLogDetailPage extends StatelessWidget {
               Text(
                 item.value.toStringAsFixed(1),
                 style: const TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -614,7 +603,6 @@ class DailyLogDetailPage extends StatelessWidget {
               Text(
                 item.label,
                 style: const TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 10,
                   color: Colors.white70,
                 ),
@@ -646,7 +634,6 @@ class DailyLogDetailPage extends StatelessWidget {
         Text(
           title,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: context.communityPostContent,
@@ -681,7 +668,6 @@ class DailyLogDetailPage extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.communityPostContent.withAlpha(150),
             ),
@@ -689,7 +675,6 @@ class DailyLogDetailPage extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: context.communityPostContent,

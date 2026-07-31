@@ -111,7 +111,6 @@ class ParticipantAvatars extends StatelessWidget {
                 child: Text(
                   '+$remainingCount',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: context.signUpTextHeader,
@@ -126,7 +125,6 @@ class ParticipantAvatars extends StatelessWidget {
               Text(
                 totalCount == 1 ? 'participant' : 'participants',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 12,
                   color: context.dashboardEcoTipText,
                 ),
@@ -236,7 +234,6 @@ class _ParticipantAvatar extends StatelessWidget {
         child: Text(
           initial,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: size * 0.4,
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -300,7 +297,6 @@ class ParticipantListTile extends StatelessWidget {
               child: Text(
                 '#$rank',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: rank! <= 3
@@ -328,7 +324,6 @@ class ParticipantListTile extends StatelessWidget {
                       child: Text(
                         participant.displayName,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: context.signUpTextHeader,
@@ -350,7 +345,6 @@ class ParticipantListTile extends StatelessWidget {
                         child: const Text(
                           'You',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -385,7 +379,6 @@ class ParticipantListTile extends StatelessWidget {
                     Text(
                       '${participant.progressPercentage}%',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: context.dashboardEcoTipText,
@@ -418,7 +411,6 @@ class ParticipantListTile extends StatelessWidget {
                   Text(
                     '${participant.streak}',
                     style: const TextStyle(
-                      fontFamily: 'Lexend',
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFFFF5722),

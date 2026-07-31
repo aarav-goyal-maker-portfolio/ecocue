@@ -40,7 +40,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         title: Text(
           'EcoCue',
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: context.signUpTextHeader,
@@ -56,7 +55,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             Text(
               'Reset Your Password',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
                 color: context.signUpTextHeader,
@@ -66,7 +64,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             Text(
               'Enter your new password below.',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 16,
                 color: context.signUpTextHeader,
               ),
@@ -105,7 +102,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 child: const Text(
                   'Reset Password',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
@@ -165,7 +161,6 @@ class _PasswordFieldState extends State<PasswordField> {
       style:
           widget.textStyle ??
           TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 16,
             color: Colors.black,
           ),
@@ -174,7 +169,6 @@ class _PasswordFieldState extends State<PasswordField> {
         hintStyle:
             widget.hintStyle ??
             TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 16,
               color: AppColors.hintTextFieldsColor,
             ),

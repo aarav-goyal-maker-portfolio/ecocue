@@ -28,7 +28,6 @@ class ActivityTimeline extends StatelessWidget {
           child: Text(
             'No activity yet',
             style: TextStyle(
-              fontFamily: 'Lexend',
               fontSize: 14,
               color: context.dashboardEcoTipText,
             ),
@@ -104,7 +103,6 @@ class _DayNode extends StatelessWidget {
             Text(
               'Day ${entry.dayNumber}',
               style: TextStyle(
-                fontFamily: 'Lexend',
                 fontSize: 11,
                 fontWeight: entry.isToday ? FontWeight.bold : FontWeight.normal,
                 color: entry.isToday
@@ -124,7 +122,6 @@ class _DayNode extends StatelessWidget {
                 child: const Text(
                   'Today',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
@@ -258,7 +255,6 @@ class ActivitySummary extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: statColor,
@@ -268,7 +264,6 @@ class ActivitySummary extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Lexend',
             fontSize: 12,
             color: context.dashboardEcoTipText,
           ),
