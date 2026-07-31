@@ -20,21 +20,29 @@ import {
   socialLoginSchema,
   passwordResetSchema,
 } from "../middlewares/validation.middleware.js";
-import { passwordResetLimiter } from "../middlewares/rateLimiter.middleware.js";
+import {
+  authLimiter,
+  passwordResetLimiter,
+} from "../middlewares/rateLimiter.middleware.js";
 
 // Routes with validation and rate limiting
-router.post("/signup", validateRequest(signupSchema), signup);
-router.post("/login", validateRequest(loginSchema), login);
-router.post("/social-login", validateRequest(socialLoginSchema), socialLogin);
+router.post("/signup", authLimiter, validateRequest(signupSchema), signup);
+router.post("/login", authLimiter, validateRequest(loginSchema), login);
+router.post(
+  "/social-login",
+  authLimiter,
+  validateRequest(socialLoginSchema),
+  socialLogin
+);
 router.post(
   "/reset-password",
   passwordResetLimiter,
   validateRequest(passwordResetSchema),
   sendPasswordResetEmail
 );
-router.post("/refresh-token", refreshToken);
+router.post("/refresh-token", authLimiter, refreshToken);
 router.post("/logout", logout);
-router.post("/resend-verification-email", resendVerificationEmail);
+router.post("/resend-verification-email", authLimiter, resendVerificationEmail);
 router.post("/verify-email-complete", verifyToken, verifyEmailComplete);
 router.delete("/delete-account", verifyToken, deleteAccount);
 
