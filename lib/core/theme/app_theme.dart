@@ -1,4 +1,5 @@
 import 'package:ecohealth/constants/AppColors.dart';
+import 'package:ecohealth/constants/semantic_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +8,7 @@ class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       brightness: Brightness.light,
+      extensions: const [EcoColors.light],
       primarySwatch: Colors.green,
       primaryColor: AppColors.lightSignUpWithEmailButtonColor,
       scaffoldBackgroundColor: AppColors.lightDashboardBackground,
@@ -131,6 +133,7 @@ class AppTheme {
   static ThemeData get darkTheme {
     return ThemeData(
       brightness: Brightness.dark,
+      extensions: const [EcoColors.dark],
       primarySwatch: Colors.green,
       primaryColor: AppColors.darkSignUpWithEmailButtonColor,
       scaffoldBackgroundColor: AppColors.darkDashboardBackground,

@@ -5,7 +5,7 @@ import 'package:ecohealth/screens/create_post.dart';
 import 'package:ecohealth/screens/edit_profile_page.dart';
 import 'package:ecohealth/screens/helper_screens/challenge_detail_screen.dart';
 import 'package:ecohealth/screens/helper_screens/comments_page.dart';
-import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
+import 'package:ecohealth/screens/helper_screens/daily_log/daily_log_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_history_page.dart';
 import 'package:ecohealth/screens/helper_screens/daily_log_detail_page.dart';
 import 'package:ecohealth/screens/helper_screens/leaderboard_page.dart';

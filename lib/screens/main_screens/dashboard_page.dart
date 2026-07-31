@@ -8,6 +8,7 @@ import 'package:ecohealth/services/climate_news_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/constants/semantic_colors.dart';
 import 'package:ecohealth/widgets/climate_news_card.dart';
 import 'package:ecohealth/widgets/custom_fab.dart';
 import 'package:ecohealth/models/ai_tip_models.dart';
@@ -55,7 +56,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // Baseline footprint from survey
   double? _baselineFootprint;
-  bool _isLoadingBaseline = false;
 
   @override
   void initState() {
@@ -112,11 +112,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     }
   }
-
-  Future<void> _refreshChartData() async {
-    await _loadWeeklySummary();
-  }
-
 
   Future<void> _loadTips() async {
     try {
@@ -224,35 +219,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (BaselineFootprintCache.isCacheFresh) {
       final cached = BaselineFootprintCache.cachedFootprint;
       if (cached != null && mounted) {
-        setState(() {
-          _baselineFootprint = cached;
-          _isLoadingBaseline = false;
-        });
+        setState(() => _baselineFootprint = cached);
         return;
       }
     }
-
-    setState(() {
-      _isLoadingBaseline = true;
-    });
 
     try {
       // Fetch and cache (will return cached if still fresh)
       final footprint = await BaselineFootprintCache.fetchAndCache();
 
       if (mounted) {
-        setState(() {
-          _baselineFootprint = footprint;
-          _isLoadingBaseline = false;
-        });
+        setState(() => _baselineFootprint = footprint);
       }
     } catch (e) {
       debugPrint('Error loading baseline footprint: $e');
-      if (mounted) {
-        setState(() {
-          _isLoadingBaseline = false;
-        });
-      }
     }
   }
 
@@ -279,13 +259,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  /// Pull-to-refresh: force-refresh everything the dashboard shows.
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      WeeklySummaryService.getWeeklySummary(forceRefresh: true)
+          .then((summary) {
+        if (mounted) setState(() => _weeklySummary = summary);
+      }),
+      BaselineFootprintCache.fetchAndCache(forceRefresh: true)
+          .then((footprint) {
+        if (mounted) setState(() => _baselineFootprint = footprint);
+      }),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: InfoFAB(),
       backgroundColor: context.dashboardBackground,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: RefreshIndicator(
+          onRefresh: _refreshAll,
+          color: context.eco.glow,
+          child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,6 +291,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // 0. Welcome Header with Profile
               _buildWelcomeHeader(context),
               const SizedBox(height: 24),
+
+              // Quick-log card: the daily loop's front door
+              _buildQuickLogCard(context),
+              const SizedBox(height: 16),
 
               // 1. EcoPoints Banner Section (tappable to open leaderboard)
               GestureDetector(
@@ -341,6 +343,95 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(height: 30),
             ],
           ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // =====================================================
+  // Quick-log card — log today / edit today / backfill
+  // =====================================================
+  Widget _buildQuickLogCard(BuildContext context) {
+    final eco = context.eco;
+    final now = DateTime.now();
+    final today =
+        "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+    final yesterdayDate = now.subtract(const Duration(days: 1));
+    final yesterday =
+        "${yesterdayDate.year}-${yesterdayDate.month.toString().padLeft(2, '0')}-${yesterdayDate.day.toString().padLeft(2, '0')}";
+
+    final todayLog = _weeklySummary?.getDailyLogByDate(today);
+    final yesterdayMissing =
+        _weeklySummary != null && _weeklySummary!.getDailyLogByDate(yesterday) == null;
+    final logged = todayLog != null;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        context.push('/daily-log');
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: logged ? context.trackCardBackground : eco.glow.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: logged ? context.trackCardBorder : eco.glow.withValues(alpha: 0.45),
+            width: logged ? 1 : 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: eco.glow.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                logged ? Icons.check_circle_rounded : Icons.edit_calendar_rounded,
+                color: eco.glow,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    logged
+                        ? 'Logged today · ${todayLog.calculatedDailyCarbonFootprint.toStringAsFixed(1)} kg'
+                        : 'Log your day',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: context.signUpTextHeader,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    logged
+                        ? (yesterdayMissing
+                            ? 'Tap to edit — or backfill yesterday'
+                            : 'Tap to view or edit before midnight')
+                        : (yesterdayMissing
+                            ? 'Under a minute — yesterday can be backfilled too'
+                            : 'Takes under a minute'),
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 13,
+                      color: context.dashboardEcoTipText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: context.dashboardEcoTipText),
+          ],
         ),
       ),
     );
@@ -658,7 +749,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return DateTime.now().subtract(Duration(days: _selectedTimeRange - 1 - index));
     });
 
-    // Calculate chart data
+    // Honest chart data: days without a log become GAPS in the line
+    // (FlSpot.nullSpot), never fake zeros. The headline average is computed
+    // from exactly the days the chart draws.
     double totalFootprint = 0.0;
     int daysWithData = 0;
     List<FlSpot> spots = [];
@@ -668,37 +761,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final dateString =
           "${currentDate.year}-${currentDate.month.toString().padLeft(2, '0')}-${currentDate.day.toString().padLeft(2, '0')}";
 
-      double carbonFootprint = 0.0;
-
-      if (_weeklySummary != null) {
-        try {
-          final matchingLog = _weeklySummary!.dailyLogsSorted
-              .firstWhere((log) => log.date == dateString);
-          carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
-          daysWithData++;
-        } catch (e) {
-          // No matching log found
-        }
+      final matchingLog = _weeklySummary?.getDailyLogByDate(dateString);
+      if (matchingLog != null) {
+        final carbonFootprint = matchingLog.calculatedDailyCarbonFootprint;
+        spots.add(FlSpot(i.toDouble(), carbonFootprint));
+        totalFootprint += carbonFootprint;
+        daysWithData++;
+      } else {
+        spots.add(FlSpot.nullSpot);
       }
-
-      spots.add(FlSpot(i.toDouble(), carbonFootprint));
-      totalFootprint += carbonFootprint;
     }
 
     // Calculate average daily footprint from logged days
     final averageDailyFootprint = daysWithData > 0 ? totalFootprint / daysWithData : 0.0;
 
-    // Calculate percentage change from baseline (only if we have data and baseline)
-    final hasValidData = daysWithData > 0 && _baselineFootprint != null && _baselineFootprint! > 0;
+    // Compare against the baseline's comparableDaily when the server
+    // provides it (methodology v2): daily logs measure the same categories,
+    // so like is compared with like. Falls back to the legacy total.
+    final comparableBaseline =
+        ((BaselineFootprintCache.cachedFullData?['comparableDaily']
+                    as Map?)?['total'] as num?)
+            ?.toDouble();
+    final baselineForComparison = comparableBaseline ?? _baselineFootprint;
+    final hasValidData = daysWithData > 0 &&
+        baselineForComparison != null &&
+        baselineForComparison > 0;
     final percentageChange = hasValidData
-        ? ((averageDailyFootprint - _baselineFootprint!) / _baselineFootprint! * 100)
+        ? ((averageDailyFootprint - baselineForComparison) /
+            baselineForComparison *
+            100)
         : 0.0;
 
-    // Calculate max Y value
-    double maxY = spots.isNotEmpty
-        ? spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 10
-        : 50;
-    maxY = maxY.clamp(30.0, double.infinity);
+    // Y-axis scales to the data (no artificial 30 kg floor).
+    final dataYs = spots.where((s) => !s.isNull()).map((s) => s.y).toList();
+    double maxY = dataYs.isNotEmpty
+        ? dataYs.reduce((a, b) => a > b ? a : b) * 1.25
+        : 10.0;
+    if (maxY < 5) maxY = 5;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -747,7 +846,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Baseline: ${_baselineFootprint!.toStringAsFixed(1)} kg',
+                      comparableBaseline != null
+                          ? 'Typical day: ${comparableBaseline.toStringAsFixed(1)} kg'
+                          : 'Baseline: ${_baselineFootprint!.toStringAsFixed(1)} kg',
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontSize: 13,
@@ -852,9 +953,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 24),
 
-        // Line Chart
+        // Line Chart (or an honest empty/error state — never fake zeros)
         Expanded(
-          child: LineChart(
+          child: daysWithData == 0
+              ? _buildChartEmptyState(context)
+              : LineChart(
             LineChartData(
               gridData: FlGridData(
                 show: true,
@@ -891,8 +994,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     },
                   ),
                 ),
-                leftTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 34,
+                    interval: maxY / 4,
+                    getTitlesWidget: (value, meta) => Text(
+                      value >= 10
+                          ? value.toStringAsFixed(0)
+                          : value.toStringAsFixed(1),
+                      style: TextStyle(
+                        fontFamily: 'Lexend',
+                        fontSize: 10,
+                        color: context.dashboardEcoTipText,
+                      ),
+                    ),
+                  ),
                 ),
                 topTitles: const AxisTitles(
                   sideTitles: SideTitles(showTitles: false),
@@ -1009,6 +1126,61 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildChartEmptyState(BuildContext context) {
+    final failedToLoad = _weeklySummary == null;
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            failedToLoad ? Icons.cloud_off_rounded : Icons.show_chart_rounded,
+            size: 36,
+            color: context.dashboardEcoTipText.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            failedToLoad
+                ? "Couldn't load your trend"
+                : 'No logs in this period yet',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: context.signUpTextHeader,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            failedToLoad
+                ? 'Pull down to try again'
+                : 'Log your day to start your trend',
+            style: TextStyle(
+              fontFamily: 'Lexend',
+              fontSize: 12,
+              color: context.dashboardEcoTipText,
+            ),
+          ),
+          if (!failedToLoad) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () => context.push('/daily-log'),
+              icon: Icon(Icons.add_rounded, size: 18, color: context.eco.glow),
+              label: Text(
+                'Log today',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: context.eco.glow,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

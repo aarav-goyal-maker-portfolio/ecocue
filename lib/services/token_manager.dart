@@ -5,7 +5,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:ecohealth/constants/global_secrets.dart';
-import 'package:ecohealth/screens/helper_screens/daily_log_page.dart';
+import 'package:ecohealth/screens/helper_screens/daily_log/daily_log_page.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:ecohealth/services/notification_service.dart';
