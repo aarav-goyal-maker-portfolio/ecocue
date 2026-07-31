@@ -9,18 +9,18 @@ class PrivacyPolicyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
+          icon: Icon(Icons.arrow_back, color: context.eco.textPrimary),
           onPressed: () => context.pop(),
         ),
         title: Text(
           'Privacy Policy',
           style: TextStyle(
-            color: context.signUpTextHeader,
+            color: context.eco.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
@@ -169,7 +169,7 @@ class PrivacyPolicyPage extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w600,
             ),
@@ -178,7 +178,7 @@ class PrivacyPolicyPage extends StatelessWidget {
           Text(
             content,
             style: TextStyle(
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
               fontSize: 16,
               height: 1.5,
               letterSpacing: 0.2,

@@ -91,12 +91,12 @@ class DailyLogDetailPage extends StatelessWidget {
     final isV2 = log.isV2Format;
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.communityPostContent),
+          icon: Icon(Icons.arrow_back, color: context.eco.textBody),
           onPressed: () {
             HapticFeedback.lightImpact();
             context.pop();
@@ -107,7 +107,7 @@ class DailyLogDetailPage extends StatelessWidget {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: context.communityPostContent,
+            color: context.eco.textBody,
           ),
         ),
       ),
@@ -124,7 +124,7 @@ class DailyLogDetailPage extends StatelessWidget {
                     _formatDate(log.date),
                     style: TextStyle(
                       fontSize: 16,
-                      color: context.communityPostContent.withAlpha(150),
+                      color: context.eco.textBody.withAlpha(150),
                     ),
                   ),
                 ),
@@ -213,7 +213,7 @@ class DailyLogDetailPage extends StatelessWidget {
         const SizedBox(height: 12),
         _buildInfoCard(context, [
           for (int i = 0; i < v2Data.trips.length; i++) ...[
-            if (i > 0) Divider(color: context.trackCardBorder, height: 24),
+            if (i > 0) Divider(color: context.eco.outline, height: 24),
             _buildTripRow(context, v2Data.trips[i], i + 1),
           ],
         ]),
@@ -228,14 +228,14 @@ class DailyLogDetailPage extends StatelessWidget {
       _buildInfoCard(context, [
         _buildInfoRow(context, 'Usage Level', _formatLevel(v2Data.electricity.overallLevel)),
         if (v2Data.electricity.ac != null) ...[
-          Divider(color: context.trackCardBorder, height: 24),
+          Divider(color: context.eco.outline, height: 24),
           _buildSubHeader(context, 'AC Usage'),
           _buildInfoRow(context, 'Hours', '${v2Data.electricity.ac!.hours} hrs'),
           _buildInfoRow(context, 'Size', '${v2Data.electricity.ac!.sizeTon} ton'),
           _buildInfoRow(context, 'SEER Rating', '${v2Data.electricity.ac!.seer}'),
         ],
         if (v2Data.electricity.appliances != null) ...[
-          Divider(color: context.trackCardBorder, height: 24),
+          Divider(color: context.eco.outline, height: 24),
           _buildSubHeader(context, 'Appliance Cycles'),
           if (v2Data.electricity.appliances!.washCycles > 0)
             _buildInfoRow(context, 'Washing Machine', '${v2Data.electricity.appliances!.washCycles} cycles'),
@@ -282,7 +282,7 @@ class DailyLogDetailPage extends StatelessWidget {
         const SizedBox(height: 12),
         _buildInfoCard(context, [
           for (int i = 0; i < v2Data.flights.length; i++) ...[
-            if (i > 0) Divider(color: context.trackCardBorder, height: 24),
+            if (i > 0) Divider(color: context.eco.outline, height: 24),
             _buildFlightRow(context, v2Data.flights[i], i + 1),
           ],
         ]),
@@ -297,7 +297,7 @@ class DailyLogDetailPage extends StatelessWidget {
         const SizedBox(height: 12),
         _buildInfoCard(context, [
           for (int i = 0; i < v2Data.hotels.length; i++) ...[
-            if (i > 0) Divider(color: context.trackCardBorder, height: 24),
+            if (i > 0) Divider(color: context.eco.outline, height: 24),
             _buildHotelRow(context, v2Data.hotels[i], i + 1),
           ],
         ]),
@@ -456,7 +456,7 @@ class DailyLogDetailPage extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: context.communityPostContent.withAlpha(180),
+          color: context.eco.textBody.withAlpha(180),
         ),
       ),
     );
@@ -636,7 +636,7 @@ class DailyLogDetailPage extends StatelessWidget {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
-            color: context.communityPostContent,
+            color: context.eco.textBody,
           ),
         ),
       ],
@@ -648,9 +648,9 @@ class DailyLogDetailPage extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.trackCardBackground,
+        color: context.eco.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.trackCardBorder),
+        border: Border.all(color: context.eco.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,7 +669,7 @@ class DailyLogDetailPage extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 14,
-              color: context.communityPostContent.withAlpha(150),
+              color: context.eco.textBody.withAlpha(150),
             ),
           ),
           Text(
@@ -677,7 +677,7 @@ class DailyLogDetailPage extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: context.communityPostContent,
+              color: context.eco.textBody,
             ),
           ),
         ],

@@ -294,20 +294,20 @@ class _DailyLogPageState extends State<DailyLogPage> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: dialogContext.dashboardBackground,
+          backgroundColor: dialogContext.eco.background,
           title: Text(
             incomplete.length == 1
                 ? 'Incomplete trip'
                 : '${incomplete.length} incomplete trips',
             style: TextStyle(
-                color: dialogContext.communityPostContent),
+                color: dialogContext.eco.textBody),
           ),
           content: Text(
             'A trip is missing its mode or distance and won\'t be counted. Submit without it?',
             style: TextStyle(
                 fontSize: 14,
                 color:
-                    dialogContext.communityPostContent.withOpacity(0.8)),
+                    dialogContext.eco.textBody.withOpacity(0.8)),
           ),
           actions: [
             TextButton(
@@ -489,9 +489,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         appBar: AppBar(
-          backgroundColor: context.dashboardBackground,
+          backgroundColor: context.eco.background,
           elevation: 0,
           scrolledUnderElevation: 0,
           surfaceTintColor: Colors.transparent,
@@ -502,7 +502,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: context.communityPostContent,
+              color: context.eco.textBody,
             ),
           ),
         ),
@@ -554,7 +554,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: context.communityPostContent,
+                    color: context.eco.textBody,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -563,7 +563,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.communityPostContent.withOpacity(0.7),
+                    color: context.eco.textBody.withOpacity(0.7),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -610,10 +610,10 @@ class _DailyLogPageState extends State<DailyLogPage> {
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor:
-                            context.communityPostContent.withOpacity(0.8),
+                            context.eco.textBody.withOpacity(0.8),
                         side: BorderSide(
                             color:
-                                context.communityPostContent.withOpacity(0.25)),
+                                context.eco.textBody.withOpacity(0.25)),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -636,8 +636,8 @@ class _DailyLogPageState extends State<DailyLogPage> {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: context.communityPostContent,
-                      foregroundColor: context.dashboardBackground,
+                      backgroundColor: context.eco.textBody,
+                      foregroundColor: context.eco.background,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -691,7 +691,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: context.communityPostContent,
+                    color: context.eco.textBody,
                   ),
                 ),
               ),
@@ -703,7 +703,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
-                      color: context.communityPostContent,
+                      color: context.eco.textBody,
                     ),
                   ),
                   Padding(
@@ -793,7 +793,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: context.communityPostContent.withOpacity(0.85),
+                      color: context.eco.textBody.withOpacity(0.85),
                     ),
                   ),
                   // kg first, percent alongside — not %-only
@@ -975,7 +975,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   'Cancel',
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.communityPostContent.withOpacity(0.6),
+                    color: context.eco.textBody.withOpacity(0.6),
                   ),
                 ),
               ),
@@ -1039,7 +1039,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
               text,
               style: TextStyle(
                 fontSize: 13,
-                color: context.communityPostContent.withOpacity(0.85),
+                color: context.eco.textBody.withOpacity(0.85),
               ),
             ),
           ),

@@ -151,10 +151,10 @@ class _CheckInButtonState extends State<CheckInButton>
         style: ElevatedButton.styleFrom(
           backgroundColor: _isSuccess
               ? const Color(0xFF4CAF50)
-              : context.startButtonChallengesPage,
+              : context.eco.accent,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: context.dashboardEcoTipText.withOpacity(0.2),
-          disabledForegroundColor: context.dashboardEcoTipText,
+          disabledBackgroundColor: context.eco.textSecondary.withOpacity(0.2),
+          disabledForegroundColor: context.eco.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -252,7 +252,7 @@ class _InlineCheckInButtonState extends State<InlineCheckInButton> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: context.startButtonChallengesPage,
+          color: context.eco.accent,
           borderRadius: BorderRadius.circular(20),
         ),
         child: _isLoading
@@ -633,10 +633,10 @@ class _VerificationCheckInButtonState extends State<VerificationCheckInButton>
         style: ElevatedButton.styleFrom(
           backgroundColor: _isSuccess
               ? const Color(0xFF4CAF50)
-              : context.startButtonChallengesPage,
+              : context.eco.accent,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: context.dashboardEcoTipText.withOpacity(0.2),
-          disabledForegroundColor: context.dashboardEcoTipText,
+          disabledBackgroundColor: context.eco.textSecondary.withOpacity(0.2),
+          disabledForegroundColor: context.eco.textSecondary,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -744,7 +744,7 @@ class _StreakBonusIndicator extends StatelessWidget {
           Icon(
             Icons.local_fire_department_rounded,
             size: 20,
-            color: hasBonus ? const Color(0xFFFF5722) : context.dashboardEcoTipText,
+            color: hasBonus ? const Color(0xFFFF5722) : context.eco.textSecondary,
           ),
           const SizedBox(width: 8),
           Text(
@@ -752,7 +752,7 @@ class _StreakBonusIndicator extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: hasBonus ? const Color(0xFFFF5722) : context.signUpTextHeader,
+              color: hasBonus ? const Color(0xFFFF5722) : context.eco.textPrimary,
             ),
           ),
           if (hasBonus) ...[
@@ -807,13 +807,13 @@ class _SelfAttestationDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: context.startButtonChallengesPage.withOpacity(0.1),
+                color: context.eco.accent.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.verified_user_rounded,
                 size: 40,
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
               ),
             ),
             const SizedBox(height: 20),
@@ -822,7 +822,7 @@ class _SelfAttestationDialog extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -830,7 +830,7 @@ class _SelfAttestationDialog extends StatelessWidget {
               'Did you complete today\'s challenge activity?',
               style: TextStyle(
                 fontSize: 14,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -882,7 +882,7 @@ class _SelfAttestationDialog extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ),
@@ -892,7 +892,7 @@ class _SelfAttestationDialog extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: onConfirm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: context.startButtonChallengesPage,
+                      backgroundColor: context.eco.accent,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
@@ -970,7 +970,7 @@ class _PhotoProofSheetState extends State<_PhotoProofSheet> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -978,7 +978,7 @@ class _PhotoProofSheetState extends State<_PhotoProofSheet> {
               'Upload a photo as proof of completion',
               style: TextStyle(
                 fontSize: 14,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -1062,7 +1062,7 @@ class _PhotoApprovalDialog extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -1070,7 +1070,7 @@ class _PhotoApprovalDialog extends StatelessWidget {
               'Your check-in has been recorded',
               style: TextStyle(
                 fontSize: 14,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
             const SizedBox(height: 20),
@@ -1092,7 +1092,7 @@ class _PhotoApprovalDialog extends StatelessWidget {
                         'AI Confidence',
                         style: TextStyle(
                           fontSize: 13,
-                          color: context.dashboardEcoTipText,
+                          color: context.eco.textSecondary,
                         ),
                       ),
                       Container(
@@ -1136,7 +1136,7 @@ class _PhotoApprovalDialog extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                   ),
                 ],
@@ -1212,7 +1212,7 @@ class _PhotoRejectionDialog extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -1228,7 +1228,7 @@ class _PhotoRejectionDialog extends StatelessWidget {
                 errorMessage,
                 style: TextStyle(
                   fontSize: 14,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                   height: 1.4,
                 ),
                 textAlign: TextAlign.center,
@@ -1251,7 +1251,7 @@ class _PhotoRejectionDialog extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ),
@@ -1263,7 +1263,7 @@ class _PhotoRejectionDialog extends StatelessWidget {
                     icon: const Icon(Icons.camera_alt_rounded, size: 18),
                     label: const Text('Try Again'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: context.startButtonChallengesPage,
+                      backgroundColor: context.eco.accent,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
@@ -1322,7 +1322,7 @@ class _DailyLogCheckDialog extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -1330,7 +1330,7 @@ class _DailyLogCheckDialog extends StatelessWidget {
               'This challenge requires you to log your daily electricity usage. Have you completed today\'s log?',
               style: TextStyle(
                 fontSize: 14,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),

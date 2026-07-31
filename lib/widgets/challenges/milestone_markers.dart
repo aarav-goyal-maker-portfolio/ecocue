@@ -42,7 +42,7 @@ class MilestoneMarkers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final active = activeColor ?? context.startButtonChallengesPage;
+    final active = activeColor ?? context.eco.accent;
     final inactive = inactiveColor ??
         (isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.1));
 
@@ -155,8 +155,8 @@ class MilestoneMarkers extends StatelessWidget {
                           fontWeight:
                               isCompleted ? FontWeight.w600 : FontWeight.w400,
                           color: isCompleted
-                              ? context.signUpTextHeader
-                              : context.dashboardEcoTipText,
+                              ? context.eco.textPrimary
+                              : context.eco.textSecondary,
                         ),
                       ),
                     ),
@@ -316,7 +316,7 @@ class SimpleMilestoneIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final active = activeColor ?? context.startButtonChallengesPage;
+    final active = activeColor ?? context.eco.accent;
     final inactive = inactiveColor ??
         (isDark ? Colors.white.withOpacity(0.2) : Colors.black.withOpacity(0.1));
 

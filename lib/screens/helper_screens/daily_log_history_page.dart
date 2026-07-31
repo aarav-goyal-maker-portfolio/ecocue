@@ -88,12 +88,12 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.communityPostContent),
+          icon: Icon(Icons.arrow_back, color: context.eco.textBody),
           onPressed: () {
             HapticFeedback.lightImpact();
             if (context.canPop()) {
@@ -108,7 +108,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: context.communityPostContent,
+            color: context.eco.textBody,
           ),
         ),
         scrolledUnderElevation: 0,
@@ -134,7 +134,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
             Icon(
               Icons.error_outline_rounded,
               size: 64,
-              color: context.communityPostContent.withAlpha(100),
+              color: context.eco.textBody.withAlpha(100),
             ),
             const SizedBox(height: 16),
             Text(
@@ -142,7 +142,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: context.communityPostContent,
+                color: context.eco.textBody,
               ),
             ),
             const SizedBox(height: 8),
@@ -151,7 +151,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: context.communityPostContent.withAlpha(150),
+                color: context.eco.textBody.withAlpha(150),
               ),
             ),
             const SizedBox(height: 24),
@@ -202,7 +202,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: context.communityPostContent,
+                color: context.eco.textBody,
               ),
             ),
             const SizedBox(height: 8),
@@ -211,7 +211,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: context.communityPostContent.withAlpha(150),
+                color: context.eco.textBody.withAlpha(150),
               ),
             ),
             const SizedBox(height: 24),
@@ -272,7 +272,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: context.communityPostContent.withAlpha(180),
+                    color: context.eco.textBody.withAlpha(180),
                   ),
                 ),
               ),
@@ -346,9 +346,9 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: context.trackCardBackground,
+          color: context.eco.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.trackCardBorder),
+          border: Border.all(color: context.eco.outline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,7 +411,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: context.communityPostContent,
+                          color: context.eco.textBody,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -419,7 +419,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                         'CO₂ emissions for this day',
                         style: TextStyle(
                           fontSize: 12,
-                          color: context.communityPostContent.withAlpha(140),
+                          color: context.eco.textBody.withAlpha(140),
                         ),
                       ),
                     ],
@@ -429,7 +429,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
                 // Arrow icon
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: context.communityPostContent.withAlpha(100),
+                  color: context.eco.textBody.withAlpha(100),
                   size: 24,
                 ),
               ],
@@ -438,7 +438,7 @@ class _DailyLogHistoryPageState extends State<DailyLogHistoryPage> {
             // Breakdown preview
             if (breakdownItems.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Divider(color: context.trackCardBorder, height: 1),
+              Divider(color: context.eco.outline, height: 1),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,

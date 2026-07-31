@@ -95,7 +95,7 @@ class _AnimatedStatCounterState extends State<AnimatedStatCounter>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.color ?? context.startButtonChallengesPage;
+    final color = widget.color ?? context.eco.accent;
     final sizing = _getSizing();
 
     return AnimatedBuilder(
@@ -131,7 +131,7 @@ class _AnimatedStatCounterState extends State<AnimatedStatCounter>
                   style: TextStyle(
                     fontSize: sizing.valueFontSize,
                     fontWeight: FontWeight.bold,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
                 if (widget.suffix != null)
@@ -142,7 +142,7 @@ class _AnimatedStatCounterState extends State<AnimatedStatCounter>
                       style: TextStyle(
                         fontSize: sizing.suffixFontSize,
                         fontWeight: FontWeight.w500,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ),
@@ -155,7 +155,7 @@ class _AnimatedStatCounterState extends State<AnimatedStatCounter>
               widget.label,
               style: TextStyle(
                 fontSize: sizing.labelFontSize,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
           ],

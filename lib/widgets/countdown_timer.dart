@@ -199,10 +199,10 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         decoration: BoxDecoration(
-          color: context.startButtonChallengesPage.withOpacity(0.1),
+          color: context.eco.accent.withOpacity(0.1),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: context.startButtonChallengesPage.withOpacity(0.3),
+            color: context.eco.accent.withOpacity(0.3),
           ),
         ),
         child: Row(
@@ -210,7 +210,7 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
           children: [
             Icon(
               Icons.check_circle_outline,
-              color: context.startButtonChallengesPage,
+              color: context.eco.accent,
               size: 24,
             ),
             const SizedBox(width: 12),
@@ -219,7 +219,7 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
               ),
             ),
           ],
@@ -232,15 +232,15 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            context.startButtonChallengesPage.withOpacity(0.1),
-            context.startButtonChallengesPage.withOpacity(0.05),
+            context.eco.accent.withOpacity(0.1),
+            context.eco.accent.withOpacity(0.05),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: context.startButtonChallengesPage.withOpacity(0.2),
+          color: context.eco.accent.withOpacity(0.2),
         ),
       ),
       child: Column(
@@ -250,7 +250,7 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -279,11 +279,11 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: context.challengeCardBackground,
+            color: context.eco.surface,
             borderRadius: BorderRadius.circular(8),
             boxShadow: [
               BoxShadow(
-                color: context.startButtonChallengesPage.withOpacity(0.1),
+                color: context.eco.accent.withOpacity(0.1),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
@@ -294,7 +294,7 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
         ),
@@ -304,7 +304,7 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w500,
-            color: context.dashboardEcoTipText,
+            color: context.eco.textSecondary,
           ),
         ),
       ],
@@ -319,7 +319,7 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
         style: TextStyle(
           fontSize: 24,
           fontWeight: FontWeight.bold,
-          color: context.signUpTextHeader.withOpacity(0.5),
+          color: context.eco.textPrimary.withOpacity(0.5),
         ),
       ),
     );

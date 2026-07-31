@@ -105,7 +105,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               'Left challenge',
               style: TextStyle(),
             ),
-            backgroundColor: context.dashboardEcoTipText,
+            backgroundColor: context.eco.textSecondary,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             margin: const EdgeInsets.all(16),
@@ -197,21 +197,21 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
 
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         body: Center(
-          child: CircularProgressIndicator(color: context.signUpTextHeader),
+          child: CircularProgressIndicator(color: context.eco.textPrimary),
         ),
       );
     }
 
     if (_error != null || _challenge == null) {
       return Scaffold(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
+            icon: Icon(Icons.arrow_back, color: context.eco.textPrimary),
             onPressed: () => context.pop(),
           ),
         ),
@@ -222,13 +222,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               Icon(
                 Icons.error_outline,
                 size: 48,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
               const SizedBox(height: 16),
               Text(
                 _error ?? 'Error loading challenge',
                 style: TextStyle(
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
             ],
@@ -242,7 +242,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     final progressPercent = challenge.progress / 100;
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
@@ -320,7 +320,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           colors: [
             challenge.type.gradientStart.withValues(alpha: isDark ? 0.25 : 0.15),
             challenge.type.gradientEnd.withValues(alpha: isDark ? 0.15 : 0.08),
-            context.dashboardBackground,
+            context.eco.background,
           ],
           stops: const [0.0, 0.5, 1.0],
         ),
@@ -350,7 +350,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                       ),
                       child: Icon(
                         Icons.arrow_back,
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                         size: 20,
                       ),
                     ),
@@ -434,7 +434,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                     height: 1.2,
                   ),
                 ),
@@ -457,7 +457,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                     _buildPill(
                       context,
                       '${challenge.duration} days',
-                      context.dashboardEcoTipText,
+                      context.eco.textSecondary,
                       isDark,
                       icon: Icons.calendar_today_rounded,
                     ),
@@ -585,14 +585,14 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
           Text(
             label,
             style: TextStyle(
               fontSize: 10,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
         ],
@@ -633,7 +633,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
               ),
               Container(
@@ -743,7 +743,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                               style: TextStyle(
                                 fontSize: 8,
                                 fontWeight: FontWeight.w600,
-                                color: context.dashboardEcoTipText,
+                                color: context.eco.textSecondary,
                               ),
                             ),
                     ),
@@ -756,7 +756,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                       fontWeight: reached ? FontWeight.w600 : FontWeight.normal,
                       color: reached
                           ? (isDark ? Colors.white : challenge.type.gradientStart)
-                          : context.dashboardEcoTipText.withValues(alpha: 0.5),
+                          : context.eco.textSecondary.withValues(alpha: 0.5),
                     ),
                   ),
                 ],
@@ -817,7 +817,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -825,7 +825,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   'You earned ${challenge.pointsAwarded} points',
                   style: TextStyle(
                     fontSize: 13,
-                    color: context.dashboardEcoTipText,
+                    color: context.eco.textSecondary,
                   ),
                 ),
               ],
@@ -853,13 +853,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: context.startButtonChallengesPage.withValues(alpha: 0.15),
+                    color: context.eco.accent.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     Icons.calendar_month_rounded,
                     size: 18,
-                    color: context.startButtonChallengesPage,
+                    color: context.eco.accent,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -868,7 +868,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
               ],
@@ -886,7 +886,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
             ),
@@ -901,9 +901,9 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             const SizedBox(width: 16),
             _buildLegendItem(context, 'Missed', const Color(0xFFF44336), isDark),
             const SizedBox(width: 16),
-            _buildLegendItem(context, 'Today', context.startButtonChallengesPage, isDark),
+            _buildLegendItem(context, 'Today', context.eco.accent, isDark),
             const SizedBox(width: 16),
-            _buildLegendItem(context, 'Upcoming', context.dashboardEcoTipText.withValues(alpha: 0.3), isDark),
+            _buildLegendItem(context, 'Upcoming', context.eco.textSecondary.withValues(alpha: 0.3), isDark),
           ],
         ),
         const SizedBox(height: 16),
@@ -984,7 +984,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           label,
           style: TextStyle(
             fontSize: 10,
-            color: context.dashboardEcoTipText,
+            color: context.eco.textSecondary,
           ),
         ),
       ],
@@ -1015,14 +1015,14 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             : (isMissed
                 ? const Color(0xFFF44336).withValues(alpha: 0.15)
                 : (isToday
-                    ? context.startButtonChallengesPage.withValues(alpha: 0.15)
+                    ? context.eco.accent.withValues(alpha: 0.15)
                     : (isDark
                         ? Colors.white.withValues(alpha: isFuture ? 0.03 : 0.08)
                         : Colors.black.withValues(alpha: isFuture ? 0.02 : 0.04)))),
         borderRadius: BorderRadius.circular(12),
         border: isToday
             ? Border.all(
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
                 width: 2.5,
               )
             : null,
@@ -1047,10 +1047,10 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                       fontSize: 16,
                       fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
                       color: isToday
-                          ? context.startButtonChallengesPage
+                          ? context.eco.accent
                           : (isFuture
-                              ? context.dashboardEcoTipText.withValues(alpha: 0.4)
-                              : context.signUpTextHeader),
+                              ? context.eco.textSecondary.withValues(alpha: 0.4)
+                              : context.eco.textPrimary),
                     ),
                   )),
       ),
@@ -1092,13 +1092,13 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: context.dashboardEcoTipText.withValues(alpha: 0.1),
+                  color: context.eco.textSecondary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.article_rounded,
                   size: 18,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1107,7 +1107,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
               ),
             ],
@@ -1117,7 +1117,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
             challenge.description,
             style: TextStyle(
               fontSize: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
               height: 1.6,
             ),
           ),
@@ -1140,7 +1140,7 @@ class _LeaveConfirmationSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: context.dashboardBackground,
+        color: context.eco.background,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -1152,7 +1152,7 @@ class _LeaveConfirmationSheet extends StatelessWidget {
             height: 4,
             margin: const EdgeInsets.only(bottom: 24),
             decoration: BoxDecoration(
-              color: context.dashboardEcoTipText.withValues(alpha: 0.3),
+              color: context.eco.textSecondary.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -1178,7 +1178,7 @@ class _LeaveConfirmationSheet extends StatelessWidget {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -1189,7 +1189,7 @@ class _LeaveConfirmationSheet extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
               height: 1.4,
             ),
           ),
@@ -1215,7 +1215,7 @@ class _LeaveConfirmationSheet extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: context.dashboardEcoTipText,
+                          color: context.eco.textSecondary,
                         ),
                       ),
                     ),

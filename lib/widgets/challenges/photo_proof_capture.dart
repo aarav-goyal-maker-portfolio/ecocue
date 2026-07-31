@@ -148,7 +148,7 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: _selectedImage != null
-                  ? context.startButtonChallengesPage.withOpacity(0.5)
+                  ? context.eco.accent.withOpacity(0.5)
                   : (isDark ? Colors.white24 : Colors.black12),
               width: 2,
               strokeAlign: BorderSide.strokeAlignInside,
@@ -184,13 +184,13 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: context.startButtonChallengesPage.withOpacity(0.1),
+              color: context.eco.accent.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.camera_alt_rounded,
               size: 40,
-              color: context.startButtonChallengesPage,
+              color: context.eco.accent,
             ),
           ),
           const SizedBox(height: 16),
@@ -199,7 +199,7 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -209,7 +209,7 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
               _getHintForType(),
               style: TextStyle(
                 fontSize: 13,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -324,12 +324,12 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
       maxLength: 200,
       style: TextStyle(
         fontSize: 14,
-        color: context.signUpTextHeader,
+        color: context.eco.textPrimary,
       ),
       decoration: InputDecoration(
         hintText: 'Add a note (optional)...',
         hintStyle: TextStyle(
-          color: context.dashboardEcoTipText,
+          color: context.eco.textSecondary,
         ),
         filled: true,
         fillColor: isDark
@@ -342,7 +342,7 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
         contentPadding: const EdgeInsets.all(16),
         counterStyle: TextStyle(
           fontSize: 11,
-          color: context.dashboardEcoTipText,
+          color: context.eco.textSecondary,
         ),
       ),
     );
@@ -355,10 +355,10 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
       child: ElevatedButton(
         onPressed: widget.isSubmitting ? null : _submit,
         style: ElevatedButton.styleFrom(
-          backgroundColor: context.startButtonChallengesPage,
+          backgroundColor: context.eco.accent,
           foregroundColor: Colors.white,
           disabledBackgroundColor:
-              context.startButtonChallengesPage.withOpacity(0.5),
+              context.eco.accent.withOpacity(0.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -468,7 +468,7 @@ class _SourcePickerSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -476,7 +476,7 @@ class _SourcePickerSheet extends StatelessWidget {
               'Choose how you want to add your photo',
               style: TextStyle(
                 fontSize: 14,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -541,13 +541,13 @@ class _SourceOption extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: context.startButtonChallengesPage.withOpacity(0.1),
+                color: context.eco.accent.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 size: 32,
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
               ),
             ),
             const SizedBox(height: 12),
@@ -556,7 +556,7 @@ class _SourceOption extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
           ],

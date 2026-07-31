@@ -242,7 +242,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Notifications enabled',
                 style: TextStyle(),
               ),
-              backgroundColor: context.switchActiveColor,
+              backgroundColor: context.eco.accent,
               duration: Duration(seconds: 2),
             ),
           );
@@ -468,7 +468,7 @@ class _SettingsPageState extends State<SettingsPage> {
               'Successfully logged out',
               style: TextStyle(),
             ),
-            backgroundColor: context.switchActiveColor,
+            backgroundColor: context.eco.accent,
             duration: Duration(seconds: 2),
           ),
         );
@@ -927,7 +927,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   'Progress reset successfully!',
                   style: TextStyle(),
                 ),
-                backgroundColor: context.switchActiveColor,
+                backgroundColor: context.eco.accent,
                 duration: Duration(seconds: 3),
               ),
             );
@@ -979,12 +979,12 @@ class _SettingsPageState extends State<SettingsPage> {
     final isLoading = profileProvider.isLoading;
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.communityPostContent),
+          icon: Icon(Icons.arrow_back, color: context.eco.textBody),
           onPressed: () => context.go('/dashboard'),
         ),
       ),
@@ -1024,8 +1024,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       width: 50,
                       height: 30,
                       toggleSize: 26,
-                      activeColor: context.switchActiveColor,
-                      inactiveColor: context.switchInactiveColor,
+                      activeColor: context.eco.accent,
+                      inactiveColor: context.eco.outline,
                       activeToggleColor: Colors.white,
                       inactiveToggleColor: Colors.white,
                       borderRadius: 15,
@@ -1063,7 +1063,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
-                                color: context.communityPostContent.withOpacity(0.7),
+                                color: context.eco.textBody.withOpacity(0.7),
                               ),
                             ),
                             SizedBox(height: 16),
@@ -1159,7 +1159,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 style: TextStyle(
                   fontWeight: FontWeight.w500,
                   fontSize: 15,
-                  color: context.communityPostContent,
+                  color: context.eco.textBody,
                 ),
               ),
               SizedBox(height: 2),
@@ -1167,7 +1167,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 subtitle,
                 style: TextStyle(
                   fontSize: 12,
-                  color: context.communityPostContent.withAlpha(153),
+                  color: context.eco.textBody.withAlpha(153),
                 ),
               ),
             ],
@@ -1179,8 +1179,8 @@ class _SettingsPageState extends State<SettingsPage> {
           width: 44,
           height: 26,
           toggleSize: 22,
-          activeColor: context.switchActiveColor,
-          inactiveColor: context.switchInactiveColor,
+          activeColor: context.eco.accent,
+          inactiveColor: context.eco.outline,
           activeToggleColor: Colors.white,
           inactiveToggleColor: Colors.white,
           borderRadius: 13,
@@ -1202,12 +1202,12 @@ class _SettingsPageState extends State<SettingsPage> {
             Text(
               title,
               style: TextStyle(
-                color: context.communityPostContent,
+                color: context.eco.textBody,
                 fontSize: 18,
                 fontWeight: FontWeight.w500,
               ),
             ),
-            Icon(Icons.chevron_right, color: context.communityPostContent),
+            Icon(Icons.chevron_right, color: context.eco.textBody),
           ],
         ),
       ),
@@ -1272,7 +1272,7 @@ class CustomSettingsPageSubtitleHeader extends StatelessWidget {
     return Text(
       text,
       style: TextStyle(
-        color: context.communityPostContent,
+        color: context.eco.textBody,
         fontSize: 28,
         fontWeight: FontWeight.bold,
       ),

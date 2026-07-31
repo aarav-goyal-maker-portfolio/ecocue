@@ -90,7 +90,7 @@ class _CreateCommunityRequestScreenState
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -98,12 +98,12 @@ class _CreateCommunityRequestScreenState
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: context.successGreen.withValues(alpha: 0.15),
+                color: context.eco.success.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.check_circle_rounded,
-                color: context.successGreen,
+                color: context.eco.success,
                 size: 48,
               ),
             ),
@@ -122,7 +122,7 @@ class _CreateCommunityRequestScreenState
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: context.profileSubtitleText,
+                color: context.eco.textSecondary,
                 height: 1.5,
               ),
             ),
@@ -135,7 +135,7 @@ class _CreateCommunityRequestScreenState
                   context.pop();
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: context.startButtonChallengesPage,
+                  backgroundColor: context.eco.accent,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -162,9 +162,9 @@ class _CreateCommunityRequestScreenState
     final primaryTextColor = isDark ? Colors.white : Colors.black;
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.close, color: primaryTextColor),
@@ -189,17 +189,17 @@ class _CreateCommunityRequestScreenState
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: context.startButtonChallengesPage.withValues(alpha: 0.1),
+                  color: context.eco.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: context.startButtonChallengesPage.withValues(alpha: 0.2),
+                    color: context.eco.accent.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.info_outline,
-                      color: context.startButtonChallengesPage,
+                      color: context.eco.accent,
                       size: 24,
                     ),
                     const SizedBox(width: 12),
@@ -208,7 +208,7 @@ class _CreateCommunityRequestScreenState
                         'Community requests are reviewed by admins before approval.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: isDark ? Colors.white : context.startButtonChallengesPage,
+                          color: isDark ? Colors.white : context.eco.accent,
                         ),
                       ),
                     ),
@@ -271,7 +271,7 @@ class _CreateCommunityRequestScreenState
                           children: [
                             Icon(
                               type.icon,
-                              color: isSelected ? type.color : context.profileSubtitleText,
+                              color: isSelected ? type.color : context.eco.textSecondary,
                               size: 28,
                             ),
                             const SizedBox(height: 8),
@@ -282,7 +282,7 @@ class _CreateCommunityRequestScreenState
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                                 color: isSelected
                                     ? (isDark ? Colors.white : type.color)
-                                    : context.profileSubtitleText,
+                                    : context.eco.textSecondary,
                               ),
                             ),
                           ],
@@ -378,9 +378,9 @@ class _CreateCommunityRequestScreenState
                 child: ElevatedButton(
                   onPressed: _isSubmitting ? null : _submitRequest,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: context.startButtonChallengesPage,
+                    backgroundColor: context.eco.accent,
                     disabledBackgroundColor:
-                        context.startButtonChallengesPage.withValues(alpha: 0.5),
+                        context.eco.accent.withValues(alpha: 0.5),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -446,15 +446,15 @@ class _CreateCommunityRequestScreenState
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(
-              color: context.profileSubtitleText.withValues(alpha: 0.6),
+              color: context.eco.textSecondary.withValues(alpha: 0.6),
             ),
             helperText: helperText,
             helperStyle: TextStyle(
               fontSize: 12,
-              color: context.profileSubtitleText,
+              color: context.eco.textSecondary,
             ),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, color: context.profileSubtitleText, size: 20)
+                ? Icon(prefixIcon, color: context.eco.textSecondary, size: 20)
                 : null,
             filled: true,
             fillColor: isDark
@@ -479,7 +479,7 @@ class _CreateCommunityRequestScreenState
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
                 width: 2,
               ),
             ),

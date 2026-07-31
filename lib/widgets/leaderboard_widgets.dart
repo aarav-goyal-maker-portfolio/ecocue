@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/models/leaderboard_models.dart';
 import 'package:ecohealth/widgets/user_info_widget.dart';
@@ -106,7 +107,7 @@ class PodiumWidget extends StatelessWidget {
             style: TextStyle(
               fontSize: isFirst ? 14 : 12,
               fontWeight: FontWeight.w600,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
             textAlign: TextAlign.center,
             maxLines: 1,
@@ -122,7 +123,7 @@ class PodiumWidget extends StatelessWidget {
             Icon(
               Icons.eco,
               size: 14,
-              color: context.ecoPointsGlow,
+              color: context.eco.glow,
             ),
             const SizedBox(width: 4),
             Text(
@@ -130,7 +131,7 @@ class PodiumWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
           ],
@@ -238,13 +239,13 @@ class LeaderboardEntryTile extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: isCurrentUser
-              ? context.ecoPointsGradientStart.withOpacity(0.4)
-              : context.trackCardBackground,
+              ? context.eco.surfaceAlt.withOpacity(0.4)
+              : context.eco.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isCurrentUser
-                ? context.ecoPointsGlow.withOpacity(0.6)
-                : context.trackCardBorder,
+                ? context.eco.glow.withOpacity(0.6)
+                : context.eco.outline,
             width: isCurrentUser ? 2 : 1,
           ),
         ),
@@ -270,7 +271,7 @@ class LeaderboardEntryTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -282,14 +283,14 @@ class LeaderboardEntryTile extends StatelessWidget {
                         Icon(
                           Icons.local_fire_department,
                           size: 14,
-                          color: context.postLikedColor,
+                          color: AppColors.postLikedColor,
                         ),
                         const SizedBox(width: 3),
                         Text(
                           '${entry.dailyLogStreak} day streak',
                           style: TextStyle(
                             fontSize: 11,
-                            color: context.dashboardEcoTipText,
+                            color: context.eco.textSecondary,
                           ),
                         ),
                       ],
@@ -308,7 +309,7 @@ class LeaderboardEntryTile extends StatelessWidget {
                     Icon(
                       Icons.eco,
                       size: 16,
-                      color: context.ecoPointsGlow,
+                      color: context.eco.glow,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -316,7 +317,7 @@ class LeaderboardEntryTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                       ),
                     ),
                   ],
@@ -325,7 +326,7 @@ class LeaderboardEntryTile extends StatelessWidget {
                   'pts',
                   style: TextStyle(
                     fontSize: 11,
-                    color: context.dashboardEcoTipText,
+                    color: context.eco.textSecondary,
                   ),
                 ),
               ],
@@ -371,7 +372,7 @@ class LeaderboardEntryTile extends StatelessWidget {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: context.dashboardEcoTipText,
+          color: context.eco.textSecondary,
         ),
         textAlign: TextAlign.center,
       ),
@@ -409,18 +410,18 @@ class CurrentUserBanner extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              context.ecoPointsGradientStart,
-              context.ecoPointsGradientEnd,
+              context.eco.surfaceAlt,
+              context.eco.surface,
             ],
           ),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: context.ecoPointsGlow.withOpacity(0.5),
+            color: context.eco.glow.withOpacity(0.5),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: context.ecoPointsGlow.withOpacity(0.2),
+              color: context.eco.glow.withOpacity(0.2),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -432,7 +433,7 @@ class CurrentUserBanner extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: context.ecoPointsGlow.withOpacity(0.15),
+                color: context.eco.glow.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -440,7 +441,7 @@ class CurrentUserBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  color: context.ecoPointsGlow,
+                  color: context.eco.glow,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -452,7 +453,7 @@ class CurrentUserBanner extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const Spacer(),
@@ -470,7 +471,7 @@ class CurrentUserBanner extends StatelessWidget {
                 Icon(
                   Icons.eco,
                   size: 18,
-                  color: context.ecoPointsGlow,
+                  color: context.eco.glow,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -478,7 +479,7 @@ class CurrentUserBanner extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
               ],
@@ -510,14 +511,14 @@ class LeaderboardEmptyState extends StatelessWidget {
             Icon(
               Icons.leaderboard_outlined,
               size: 64,
-              color: context.dashboardEcoTipText.withOpacity(0.5),
+              color: context.eco.textSecondary.withOpacity(0.5),
             ),
             const SizedBox(height: 16),
             Text(
               message,
               style: TextStyle(
                 fontSize: 16,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -526,7 +527,7 @@ class LeaderboardEmptyState extends StatelessWidget {
               'Start logging your daily activities to earn EcoPoints!',
               style: TextStyle(
                 fontSize: 13,
-                color: context.dashboardEcoTipText.withOpacity(0.7),
+                color: context.eco.textSecondary.withOpacity(0.7),
               ),
               textAlign: TextAlign.center,
             ),

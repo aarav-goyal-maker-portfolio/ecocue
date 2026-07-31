@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ecohealth/constants/AppColors.dart';
 import 'package:flutter/services.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/models/leaderboard_models.dart';
@@ -140,7 +141,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: _buildAppBar(),
       body: Column(
         children: [
@@ -153,12 +154,12 @@ class _LeaderboardPageState extends State<LeaderboardPage>
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       elevation: 0,
       leading: IconButton(
         icon: Icon(
           Icons.arrow_back_ios_rounded,
-          color: context.signUpTextHeader,
+          color: context.eco.textPrimary,
         ),
         onPressed: () => Navigator.of(context).pop(),
       ),
@@ -167,7 +168,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
         children: [
           Icon(
             Icons.leaderboard_rounded,
-            color: context.ecoPointsGold,
+            color: AppColors.ecoPointsGold,
             size: 24,
           ),
           const SizedBox(width: 8),
@@ -176,7 +177,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
         ],
@@ -189,20 +190,20 @@ class _LeaderboardPageState extends State<LeaderboardPage>
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: context.trackCardBackground,
+        color: context.eco.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.trackCardBorder),
+        border: Border.all(color: context.eco.outline),
       ),
       child: TabBar(
         controller: _tabController,
         indicator: BoxDecoration(
-          color: context.ecoPointsGlow,
+          color: context.eco.glow,
           borderRadius: BorderRadius.circular(10),
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         indicatorPadding: const EdgeInsets.all(4),
         labelColor: Colors.white,
-        unselectedLabelColor: context.dashboardEcoTipText,
+        unselectedLabelColor: context.eco.textSecondary,
         labelStyle: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -236,7 +237,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
 
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      color: context.ecoPointsGlow,
+      color: context.eco.glow,
       child: CustomScrollView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -265,14 +266,14 @@ class _LeaderboardPageState extends State<LeaderboardPage>
                   Icon(
                     Icons.people_outline,
                     size: 16,
-                    color: context.dashboardEcoTipText,
+                    color: context.eco.textSecondary,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '${_data!.totalParticipants} participants',
                     style: TextStyle(
                       fontSize: 13,
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                     ),
                   ),
                 ],
@@ -313,7 +314,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
                     height: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: context.ecoPointsGlow,
+                      color: context.eco.glow,
                     ),
                   ),
                 ),
@@ -347,7 +348,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
             height: 40,
             child: CircularProgressIndicator(
               strokeWidth: 3,
-              color: context.ecoPointsGlow,
+              color: context.eco.glow,
             ),
           ),
           const SizedBox(height: 16),
@@ -355,7 +356,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
             'Loading rankings...',
             style: TextStyle(
               fontSize: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
         ],
@@ -373,14 +374,14 @@ class _LeaderboardPageState extends State<LeaderboardPage>
             Icon(
               Icons.error_outline_rounded,
               size: 48,
-              color: context.dashboardEcoTipText.withOpacity(0.5),
+              color: context.eco.textSecondary.withOpacity(0.5),
             ),
             const SizedBox(height: 16),
             Text(
               _errorMessage ?? 'Something went wrong',
               style: TextStyle(
                 fontSize: 16,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -388,7 +389,7 @@ class _LeaderboardPageState extends State<LeaderboardPage>
             ElevatedButton(
               onPressed: () => _loadLeaderboard(forceRefresh: true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: context.ecoPointsGlow,
+                backgroundColor: context.eco.glow,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

@@ -170,7 +170,7 @@ class _AnimatedLikeButtonState extends State<AnimatedLikeButton>
                           widget.isLiked ? Icons.favorite : Icons.favorite_border,
                           color: widget.isLiked
                               ? AppColors.postLikedColor
-                              : AppColors.postButtonsColors,
+                              : context.eco.textSecondary,
                           size: 22,
                         ),
                       );
@@ -199,7 +199,7 @@ class _AnimatedLikeButtonState extends State<AnimatedLikeButton>
                     child: Text(
                       widget.likeCount.toString(),
                       style: TextStyle(
-                        color: AppColors.postButtonsColors,
+                        color: context.eco.textSecondary,
                         fontSize: 14,
                         fontWeight: widget.isLiked ? FontWeight.w600 : FontWeight.normal,
                       ),
@@ -347,7 +347,7 @@ class _AnimatedCommentButtonState extends State<AnimatedCommentButton>
                     angle: _rotateAnimation.value,
                     child: FaIcon(
                       FontAwesomeIcons.comment,
-                      color: AppColors.postButtonsColors,
+                      color: context.eco.textSecondary,
                       size: 19,
                     ),
                   ),
@@ -358,7 +358,7 @@ class _AnimatedCommentButtonState extends State<AnimatedCommentButton>
             Text(
               widget.commentCount.toString(),
               style: TextStyle(
-                color: AppColors.postButtonsColors,
+                color: context.eco.textSecondary,
                 fontSize: 14,
               ),
             ),
@@ -460,7 +460,7 @@ class _AnimatedShareButtonState extends State<AnimatedShareButton>
                     scale: _scaleAnimation.value,
                     child: FaIcon(
                       FontAwesomeIcons.paperPlane,
-                      color: AppColors.postButtonsColors,
+                      color: context.eco.textSecondary,
                       size: 19,
                     ),
                   ),
@@ -471,7 +471,7 @@ class _AnimatedShareButtonState extends State<AnimatedShareButton>
             Text(
               widget.shareCount.toString(),
               style: TextStyle(
-                color: AppColors.postButtonsColors,
+                color: context.eco.textSecondary,
                 fontSize: 14,
               ),
             ),

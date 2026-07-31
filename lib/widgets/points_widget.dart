@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/models/eco_points_models.dart';
@@ -85,16 +86,16 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
   }
 
   void _setupColorAnimations(BuildContext context, bool isPositive) {
-    final flashColor = isPositive ? context.ecoPointsPositive : context.ecoPointsNegative;
-    final defaultBorder = context.communityPostContent;
+    final flashColor = isPositive ? context.eco.success : context.eco.error;
+    final defaultBorder = context.eco.textBody;
 
     _borderColorAnimation = TweenSequence<Color?>([
       TweenSequenceItem(
-        tween: ColorTween(begin: defaultBorder, end: context.ecoPointsGold),
+        tween: ColorTween(begin: defaultBorder, end: AppColors.ecoPointsGold),
         weight: 30,
       ),
       TweenSequenceItem(
-        tween: ColorTween(begin: context.ecoPointsGold, end: flashColor),
+        tween: ColorTween(begin: AppColors.ecoPointsGold, end: flashColor),
         weight: 30,
       ),
       TweenSequenceItem(
@@ -165,8 +166,8 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          context.ecoPointsGradientStart,
-                          context.ecoPointsGradientEnd,
+                          context.eco.surfaceAlt,
+                          context.eco.surface,
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -174,13 +175,13 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: _colorController.isAnimating
-                            ? (_borderColorAnimation.value ?? context.communityPostContent)
-                            : context.communityPostContent,
+                            ? (_borderColorAnimation.value ?? context.eco.textBody)
+                            : context.eco.textBody,
                         width: 1.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: context.ecoPointsGlow.withValues(
+                          color: context.eco.glow.withValues(
                             alpha: _colorController.isAnimating ? 0.4 : 0.15,
                           ),
                           blurRadius: _colorController.isAnimating ? 12 : 6,
@@ -195,8 +196,8 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                         ShaderMask(
                           shaderCallback: (bounds) => LinearGradient(
                             colors: [
-                              context.ecoPointsGold,
-                              context.ecoPointsGlow,
+                              AppColors.ecoPointsGold,
+                              context.eco.glow,
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -215,7 +216,7 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                                 height: 16,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: context.communityPostContent,
+                                  color: context.eco.textBody,
                                 ),
                               )
                             : Text(
@@ -223,7 +224,7 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                                 style: TextStyle(
                                   fontSize: widget.fontSize,
                                   fontWeight: FontWeight.w700,
-                                  color: context.communityPostContent,
+                                  color: context.eco.textBody,
                                 ),
                               ),
                       ],
@@ -249,8 +250,8 @@ class _AnimatedEcoPointsWidgetState extends State<AnimatedEcoPointsWidget>
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: (_lastEvent!.isPositive
-                                    ? context.ecoPointsPositive
-                                    : context.ecoPointsNegative)
+                                    ? context.eco.success
+                                    : context.eco.error)
                                 .withValues(alpha: 0.9),
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -300,7 +301,7 @@ class PointsWidget extends StatelessWidget {
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: context.signUpTextHeader,
+            color: context.eco.textPrimary,
           ),
         ),
         const AnimatedEcoPointsWidget(showFloatingPoints: false),

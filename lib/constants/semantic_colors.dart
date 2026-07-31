@@ -71,18 +71,22 @@ class EcoColors extends ThemeExtension<EcoColors> {
     required this.field,
   });
 
+  // Light values retuned in Phase 6 (D3/D4): textSecondary was 0xFF154008 —
+  // darker than textPrimary, inverting the hierarchy; success was 0xFF4CAF50
+  // and warning 0xFFFF9800 — both under 3:1 as text on white. All text roles
+  // now clear WCAG AA (4.5:1) on background and surface; see REVIVAL_PLAN.md.
   static const light = EcoColors(
     textPrimary: Color(0xFF2B4724),
     textBody: Color(0xFF1A1A1A),
-    textSecondary: Color(0xFF154008),
+    textSecondary: Color(0xFF5A6B57),
     background: Color(0xFFF5F5F5),
     surface: Color(0xFFFFFFFF),
     surfaceAlt: Color(0xFFE8F5E8),
     outline: Color(0xFFE0E0E0),
     accent: Color(0xFF2E7D32),
     onAccent: Color(0xFFFFFFFF),
-    success: Color(0xFF4CAF50),
-    warning: Color(0xFFFF9800),
+    success: Color(0xFF2E7D32),
+    warning: Color(0xFFB45309),
     error: Color(0xFFD32F2F),
     glow: Color(0xFF4CAF50),
     field: Color(0xFFEAF1E7),

@@ -27,8 +27,8 @@ class ClimateNewsCard extends StatelessWidget {
         margin: const EdgeInsets.only(right: 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: context.trackCardBackground,
-          border: Border.all(color: context.trackCardBorder),
+          color: context.eco.surface,
+          border: Border.all(color: context.eco.outline),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.1),
@@ -79,7 +79,7 @@ class ClimateNewsCard extends StatelessWidget {
                           article.timeAgo,
                           style: TextStyle(
                             fontSize: 11,
-                            color: context.dashboardEcoTipText,
+                            color: context.eco.textSecondary,
                           ),
                         ),
                       ],
@@ -92,7 +92,7 @@ class ClimateNewsCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                         height: 1.3,
                       ),
                       maxLines: 2,
@@ -106,7 +106,7 @@ class ClimateNewsCard extends StatelessWidget {
                         article.description,
                         style: TextStyle(
                           fontSize: 12,
-                          color: context.dashboardEcoTipText,
+                          color: context.eco.textSecondary,
                           height: 1.4,
                         ),
                         maxLines: 2,
@@ -133,7 +133,7 @@ class ClimateNewsCard extends StatelessWidget {
           loadingBuilder: (context, child, loadingProgress) {
             if (loadingProgress == null) return child;
             return Container(
-              color: context.imageFallbackGradientColor3,
+              color: context.eco.accent.withValues(alpha: 0.85),
               child: const Center(
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
@@ -160,9 +160,9 @@ class ClimateNewsCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            context.imageFallbackGradientColor1,
-            context.imageFallbackGradientColor2,
-            context.imageFallbackGradientColor3,
+            context.eco.surfaceAlt,
+            context.eco.glow.withValues(alpha: 0.30),
+            context.eco.accent.withValues(alpha: 0.85),
           ],
         ),
       ),
@@ -203,9 +203,9 @@ class CompactClimateNewsItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: context.trackCardBackground,
+          color: context.eco.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: context.trackCardBorder),
+          border: Border.all(color: context.eco.outline),
         ),
         child: Row(
           children: [
@@ -230,7 +230,7 @@ class CompactClimateNewsItem extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -243,7 +243,7 @@ class CompactClimateNewsItem extends StatelessWidget {
                           article.source,
                           style: TextStyle(
                             fontSize: 11,
-                            color: context.dashboardEcoTipText,
+                            color: context.eco.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -251,14 +251,14 @@ class CompactClimateNewsItem extends StatelessWidget {
                       Text(
                         ' • ',
                         style: TextStyle(
-                          color: context.dashboardEcoTipText,
+                          color: context.eco.textSecondary,
                         ),
                       ),
                       Text(
                         article.timeAgo,
                         style: TextStyle(
                           fontSize: 11,
-                          color: context.dashboardEcoTipText,
+                          color: context.eco.textSecondary,
                         ),
                       ),
                     ],
@@ -271,7 +271,7 @@ class CompactClimateNewsItem extends StatelessWidget {
             Icon(
               Icons.arrow_forward_ios,
               size: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ],
         ),
@@ -297,8 +297,8 @@ class CompactClimateNewsItem extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            context.imageFallbackGradientColor1,
-            context.imageFallbackGradientColor3,
+            context.eco.surfaceAlt,
+            context.eco.accent.withValues(alpha: 0.85),
           ],
         ),
       ),

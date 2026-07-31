@@ -15,7 +15,7 @@ class Header extends StatelessWidget {
           // Close button
           GestureDetector(
             onTap: () => context.pop(),
-            child: Icon(Icons.close, size: 24, color: context.signUpTextHeader),
+            child: Icon(Icons.close, size: 24, color: context.eco.textPrimary),
           ),
           const Spacer(),
           Text(
@@ -23,7 +23,7 @@ class Header extends StatelessWidget {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
           const SizedBox(width: 24), // Balance the close button on the left
@@ -47,14 +47,14 @@ class AddEmojiButton extends StatelessWidget {
           FaIcon(
             FontAwesomeIcons.faceSmile,
             size: 28,
-            color: context.signUpTextHeader,
+            color: context.eco.textPrimary,
           ),
           const SizedBox(height: 8),
           Text(
             'Add Emoji',
             style: TextStyle(
               fontSize: 12,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
         ],
@@ -88,14 +88,14 @@ class UserInfo extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
               ),
               Text(
                 'Full Name',
                 style: TextStyle(
                   fontSize: 14,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
               ),
             ],
@@ -126,16 +126,16 @@ class TextPostContentBox extends StatelessWidget {
         textAlignVertical: TextAlignVertical.top,
         style: TextStyle(
           fontSize: 16,
-          color: context.signUpTextHeader,
+          color: context.eco.textPrimary,
         ),
         decoration: InputDecoration(
           hintText: "What's on your mind?",
           hintStyle: TextStyle(
             fontSize: 16,
-            color: context.dashboardEcoTipText.withAlpha(150),
+            color: context.eco.textSecondary.withAlpha(150),
           ),
           filled: true,
-          fillColor: context.fieldFillColor,
+          fillColor: context.eco.field,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
@@ -164,14 +164,14 @@ class AddImageButton extends StatelessWidget {
         FaIcon(
           FontAwesomeIcons.image,
           size: 26,
-          color: _isPosting ? Colors.grey : context.signUpTextHeader,
+          color: _isPosting ? Colors.grey : context.eco.textPrimary,
         ),
         const SizedBox(height: 8),
         Text(
           'Add Image',
           style: TextStyle(
             fontSize: 12,
-            color: _isPosting ? Colors.grey : context.signUpTextHeader,
+            color: _isPosting ? Colors.grey : context.eco.textPrimary,
           ),
         ),
       ],

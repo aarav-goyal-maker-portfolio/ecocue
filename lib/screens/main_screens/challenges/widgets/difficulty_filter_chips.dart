@@ -120,7 +120,7 @@ class _DifficultyChip extends StatelessWidget {
               size: 14,
               color: isSelected
                   ? color
-                  : context.dashboardEcoTipText.withOpacity(0.7),
+                  : context.eco.textSecondary.withOpacity(0.7),
             ),
             const SizedBox(width: 6),
             // Difficulty name
@@ -129,7 +129,7 @@ class _DifficultyChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? color : context.dashboardEcoTipText,
+                color: isSelected ? color : context.eco.textSecondary,
               ),
             ),
             // Count badge
@@ -150,7 +150,7 @@ class _DifficultyChip extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: isSelected
                         ? color
-                        : context.dashboardEcoTipText.withOpacity(0.7),
+                        : context.eco.textSecondary.withOpacity(0.7),
                   ),
                 ),
               ),

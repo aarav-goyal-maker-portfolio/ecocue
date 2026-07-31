@@ -45,7 +45,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
               'Left ${community.name}',
               style: const TextStyle(),
             ),
-            backgroundColor: context.successGreen,
+            backgroundColor: context.eco.success,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             margin: const EdgeInsets.all(16),
@@ -76,7 +76,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
           builder: (context) => Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: context.dashboardBackground,
+              color: context.eco.background,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: Column(
@@ -87,7 +87,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 24),
                   decoration: BoxDecoration(
-                    color: context.profileSubtitleText.withValues(alpha: 0.3),
+                    color: context.eco.textSecondary.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -119,7 +119,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.profileSubtitleText,
+                    color: context.eco.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -143,7 +143,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
-                                color: context.profileSubtitleText,
+                                color: context.eco.textSecondary,
                               ),
                             ),
                           ),
@@ -189,9 +189,9 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
     final primaryTextColor = isDark ? Colors.white : Colors.black;
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: primaryTextColor),
@@ -206,7 +206,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.add, color: context.startButtonChallengesPage),
+            icon: Icon(Icons.add, color: context.eco.accent),
             onPressed: () => context.push('/community-discovery'),
             tooltip: 'Discover Communities',
           ),
@@ -227,7 +227,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                     ? _buildEmptyState(context, primaryTextColor)
                     : RefreshIndicator(
                         onRefresh: _refresh,
-                        color: context.startButtonChallengesPage,
+                        color: context.eco.accent,
                         child: ListView.builder(
                           padding: const EdgeInsets.all(16),
                           itemCount: communities.length,
@@ -271,7 +271,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
       statusColor = Colors.orange;
       statusText = 'Recommended limit reached';
     } else {
-      statusColor = context.startButtonChallengesPage;
+      statusColor = context.eco.accent;
       statusText = '${5 - count} more recommended';
     }
 
@@ -345,13 +345,13 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: context.startButtonChallengesPage.withValues(alpha: 0.1),
+                color: context.eco.accent.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.group_add_rounded,
                 size: 48,
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
               ),
             ),
             const SizedBox(height: 24),
@@ -368,7 +368,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
               'Join communities to connect with others who share your eco-friendly interests!',
               style: TextStyle(
                 fontSize: 14,
-                color: context.profileSubtitleText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -384,7 +384,7 @@ class _ManageCommunitiesScreenState extends State<ManageCommunitiesScreen> {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: context.startButtonChallengesPage,
+                backgroundColor: context.eco.accent,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -446,7 +446,7 @@ class _CommunityListItem extends StatelessWidget {
       ),
       child: Card(
         margin: const EdgeInsets.only(bottom: 12),
-        color: context.trackCardBackground,
+        color: context.eco.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: InkWell(
           onTap: onTap,
@@ -491,14 +491,14 @@ class _CommunityListItem extends StatelessWidget {
                           Icon(
                             Icons.people_outline,
                             size: 14,
-                            color: context.profileSubtitleText,
+                            color: context.eco.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             '${community.memberCount} members',
                             style: TextStyle(
                               fontSize: 12,
-                              color: context.profileSubtitleText,
+                              color: context.eco.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 10),

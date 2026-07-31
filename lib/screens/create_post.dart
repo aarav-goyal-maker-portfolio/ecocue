@@ -192,13 +192,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          backgroundColor: context.dashboardBackground,
+          backgroundColor: context.eco.background,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
             'Share Post?',
             style: TextStyle(
               fontWeight: FontWeight.w600,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
           content: Column(
@@ -210,22 +210,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ? 'Your post will be shared in ${widget.communityName}.'
                     : 'Your post will be visible to everyone in the Global Feed.',
                 style: TextStyle(
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: context.challengeCardBackground,
+                  color: context.eco.surface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: context.trackCardBorder),
+                  border: Border.all(color: context.eco.outline),
                 ),
                 child: Text(
                   content,
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                   maxLines: 5,
                   overflow: TextOverflow.ellipsis,
@@ -239,14 +239,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               child: Text(
                 'Cancel',
                 style: TextStyle(
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: context.signUpWithEmailButtonColor,
+                backgroundColor: context.eco.accent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -291,7 +291,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         height: 48,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: context.trackCardBorder,
+          color: context.eco.outline,
         ),
         child: const Center(
           child: SizedBox(
@@ -308,7 +308,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       height: 48,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: context.signUpTextHeader, width: 1),
+        border: Border.all(color: context.eco.textPrimary, width: 1),
       ),
       child: profilePictureUrl != null && profilePictureUrl.isNotEmpty
           ? ClipOval(
@@ -382,7 +382,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final bool canPost = _charCount >= _minChars && _charCount <= _maxChars && !_isPosting;
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -410,7 +410,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       width: 100,
                                       height: 16,
                                       decoration: BoxDecoration(
-                                        color: context.trackCardBorder,
+                                        color: context.eco.outline,
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                     )
@@ -419,7 +419,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w600,
-                                        color: context.signUpTextHeader,
+                                        color: context.eco.textPrimary,
                                       ),
                                     ),
                               const SizedBox(height: 2),
@@ -429,7 +429,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     : 'Sharing with Global Feed',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: context.dashboardEcoTipText,
+                                  color: context.eco.textSecondary,
                                 ),
                               ),
                             ],
@@ -506,7 +506,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     color: _charCount > _maxChars
                                         ? AppColors.postLikedColor
                                         : _charCount >= _minChars
-                                            ? context.signUpWithEmailButtonColor
+                                            ? context.eco.accent
                                             : isDark ? Colors.white.withAlpha(128) : Colors.grey[500],
                                   ),
                                 ),
@@ -559,7 +559,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         Icon(
                           Icons.lightbulb_outline,
                           size: 16,
-                          color: context.dashboardEcoTipText.withValues(alpha: 0.7),
+                          color: context.eco.textSecondary.withValues(alpha: 0.7),
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -567,7 +567,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: context.dashboardEcoTipText.withValues(alpha: 0.8),
+                            color: context.eco.textSecondary.withValues(alpha: 0.8),
                           ),
                         ),
                       ],
@@ -577,10 +577,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: context.dashboardEcoTipText.withValues(alpha: 0.05),
+                        color: context.eco.textSecondary.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: context.dashboardEcoTipText.withValues(alpha: 0.1),
+                          color: context.eco.textSecondary.withValues(alpha: 0.1),
                         ),
                       ),
                       child: Column(
@@ -592,7 +592,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               prompt,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: context.dashboardEcoTipText.withValues(alpha: 0.75),
+                                color: context.eco.textSecondary.withValues(alpha: 0.75),
                                 height: 1.4,
                               ),
                             ),
@@ -609,7 +609,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       children: [
                         Icon(
                           Icons.eco,
-                          color: context.signUpWithEmailButtonColor.withValues(alpha: 0.6),
+                          color: context.eco.accent.withValues(alpha: 0.6),
                           size: 14,
                         ),
                         const SizedBox(width: 6),
@@ -617,7 +617,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           'Keep it positive and eco-friendly',
                           style: TextStyle(
                             fontSize: 11,
-                            color: context.dashboardEcoTipText.withValues(alpha: 0.6),
+                            color: context.eco.textSecondary.withValues(alpha: 0.6),
                           ),
                         ),
                       ],
@@ -631,15 +631,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              color: context.dashboardBackground,
+              color: context.eco.background,
               child: ElevatedButton(
                 onPressed: canPost ? _createPost : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: canPost
-                      ? context.signUpWithEmailButtonColor
-                      : context.trackCardBorder,
+                      ? context.eco.accent
+                      : context.eco.outline,
                   foregroundColor: Colors.white,
-                  disabledForegroundColor: context.dashboardEcoTipText,
+                  disabledForegroundColor: context.eco.textSecondary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(25),

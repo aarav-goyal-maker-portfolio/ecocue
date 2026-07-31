@@ -1,4 +1,3 @@
-import 'package:ecohealth/constants/AppColors.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme/theme_provider.dart';
@@ -28,12 +27,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.close, color: context.signUpTextHeader),
+          icon: Icon(Icons.close, color: context.eco.textPrimary),
           onPressed: () => context.pop(),
         ),
         centerTitle: true,
@@ -42,7 +41,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
-            color: context.signUpTextHeader,
+            color: context.eco.textPrimary,
           ),
         ),
       ),
@@ -57,7 +56,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -65,7 +64,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               'Enter your new password below.',
               style: TextStyle(
                 fontSize: 16,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 40),
@@ -93,7 +92,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   // Handle reset password logic here
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.signUpWithEmailButtonColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(32),
                   ),
@@ -162,7 +160,7 @@ class _PasswordFieldState extends State<PasswordField> {
           widget.textStyle ??
           TextStyle(
             fontSize: 16,
-            color: Colors.black,
+            color: context.eco.textBody,
           ),
       decoration: InputDecoration(
         hintText: widget.hintText,
@@ -170,10 +168,10 @@ class _PasswordFieldState extends State<PasswordField> {
             widget.hintStyle ??
             TextStyle(
               fontSize: 16,
-              color: AppColors.hintTextFieldsColor,
+              color: context.eco.textSecondary,
             ),
         filled: true,
-        fillColor: widget.fillColor ?? context.fieldFillColor,
+        fillColor: widget.fillColor ?? context.eco.field,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(widget.borderRadius),
           borderSide: BorderSide.none,
@@ -184,7 +182,7 @@ class _PasswordFieldState extends State<PasswordField> {
         suffixIcon: IconButton(
           icon: Icon(
             _obscureText ? Icons.visibility_off : Icons.visibility,
-            color: widget.iconColor ?? AppColors.hintTextFieldsColor,
+            color: widget.iconColor ?? context.eco.textSecondary,
           ),
           onPressed: () {
             setState(() {

@@ -21,7 +21,7 @@ class ActivityTimeline extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: context.challengeCardBackground,
+          color: context.eco.surface,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Center(
@@ -29,7 +29,7 @@ class ActivityTimeline extends StatelessWidget {
             'No activity yet',
             style: TextStyle(
               fontSize: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
         ),
@@ -43,7 +43,7 @@ class ActivityTimeline extends StatelessWidget {
     return Container(
       height: 110,
       decoration: BoxDecoration(
-        color: context.challengeCardBackground,
+        color: context.eco.surface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListView.builder(
@@ -106,8 +106,8 @@ class _DayNode extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: entry.isToday ? FontWeight.bold : FontWeight.normal,
                 color: entry.isToday
-                    ? context.signUpTextHeader
-                    : context.dashboardEcoTipText,
+                    ? context.eco.textPrimary
+                    : context.eco.textSecondary,
               ),
             ),
             // Today indicator
@@ -116,7 +116,7 @@ class _DayNode extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: context.startButtonChallengesPage,
+                  color: context.eco.accent,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: const Text(
@@ -176,7 +176,7 @@ class _DayNode extends StatelessWidget {
       decoration: BoxDecoration(
         color: isCompleted
             ? const Color(0xFF4CAF50).withOpacity(0.5)
-            : context.dashboardEcoTipText.withOpacity(0.2),
+            : context.eco.textSecondary.withOpacity(0.2),
         borderRadius: BorderRadius.circular(2),
       ),
     );
@@ -186,8 +186,8 @@ class _DayNode extends StatelessWidget {
     return switch (entry.status) {
       CheckInStatus.completed => const Color(0xFF4CAF50),
       CheckInStatus.missed => const Color(0xFFF44336),
-      CheckInStatus.pending => context.startButtonChallengesPage,
-      CheckInStatus.future => context.dashboardEcoTipText.withOpacity(0.4),
+      CheckInStatus.pending => context.eco.accent,
+      CheckInStatus.future => context.eco.textSecondary.withOpacity(0.4),
     };
   }
 
@@ -246,7 +246,7 @@ class ActivitySummary extends StatelessWidget {
     String label, {
     Color? color,
   }) {
-    final statColor = color ?? context.startButtonChallengesPage;
+    final statColor = color ?? context.eco.accent;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -265,7 +265,7 @@ class ActivitySummary extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12,
-            color: context.dashboardEcoTipText,
+            color: context.eco.textSecondary,
           ),
         ),
       ],

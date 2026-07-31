@@ -113,7 +113,7 @@ class ParticipantAvatars extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
               ),
@@ -126,7 +126,7 @@ class ParticipantAvatars extends StatelessWidget {
                 totalCount == 1 ? 'participant' : 'participants',
                 style: TextStyle(
                   fontSize: 12,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
             ],
@@ -277,14 +277,14 @@ class ParticipantListTile extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isCurrentUser
-            ? context.startButtonChallengesPage.withOpacity(0.1)
+            ? context.eco.accent.withOpacity(0.1)
             : (isDark
                 ? Colors.white.withOpacity(0.05)
                 : Colors.black.withOpacity(0.03)),
         borderRadius: BorderRadius.circular(12),
         border: isCurrentUser
             ? Border.all(
-                color: context.startButtonChallengesPage.withOpacity(0.3),
+                color: context.eco.accent.withOpacity(0.3),
               )
             : null,
       ),
@@ -301,7 +301,7 @@ class ParticipantListTile extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: rank! <= 3
                       ? _getRankColor(rank!)
-                      : context.dashboardEcoTipText,
+                      : context.eco.textSecondary,
                 ),
               ),
             ),
@@ -326,7 +326,7 @@ class ParticipantListTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -339,7 +339,7 @@ class ParticipantListTile extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: context.startButtonChallengesPage,
+                          color: context.eco.accent,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
@@ -369,7 +369,7 @@ class ParticipantListTile extends StatelessWidget {
                           valueColor: AlwaysStoppedAnimation(
                             participant.isCompleted
                                 ? const Color(0xFF4CAF50)
-                                : context.startButtonChallengesPage,
+                                : context.eco.accent,
                           ),
                           minHeight: 6,
                         ),
@@ -381,7 +381,7 @@ class ParticipantListTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ],

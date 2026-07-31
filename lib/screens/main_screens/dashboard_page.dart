@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ecohealth/constants/AppColors.dart';
 import 'dart:convert';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
@@ -317,7 +318,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: InfoFAB(),
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _refreshAll,
@@ -354,13 +355,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: context.ecoPointsGlow.withOpacity(0.15),
+                          color: context.eco.glow.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
                           Icons.leaderboard_rounded,
                           size: 18,
-                          color: context.ecoPointsGlow,
+                          color: context.eco.glow,
                         ),
                       ),
                     ),
@@ -461,9 +462,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: context.trackCardBackground,
+          color: context.eco.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.trackCardBorder),
+          border: Border.all(color: context.eco.outline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,14 +481,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       fontFamily: 'Lexend',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                   ),
                 ),
                 GestureDetector(
                   onTap: _dismissDigest,
                   child: Icon(Icons.close_rounded,
-                      size: 18, color: context.dashboardEcoTipText),
+                      size: 18, color: context.eco.textSecondary),
                 ),
               ],
             ),
@@ -502,7 +503,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     height: 1,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
                 Padding(
@@ -512,7 +513,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: TextStyle(
                       fontFamily: 'Lexend',
                       fontSize: 12,
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                     ),
                   ),
                 ),
@@ -546,7 +547,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 12,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
             ],
@@ -589,9 +590,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: context.trackCardBackground,
+          color: context.eco.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: context.trackCardBorder),
+          border: Border.all(color: context.eco.outline),
         ),
         child: Row(
           children: [
@@ -609,7 +610,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 13,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
             ),
@@ -646,10 +647,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: logged ? context.trackCardBackground : eco.glow.withValues(alpha: 0.12),
+          color: logged ? context.eco.surface : eco.glow.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: logged ? context.trackCardBorder : eco.glow.withValues(alpha: 0.45),
+            color: logged ? context.eco.outline : eco.glow.withValues(alpha: 0.45),
             width: logged ? 1 : 1.5,
           ),
         ),
@@ -680,7 +681,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -695,13 +696,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: TextStyle(
                       fontFamily: 'Lexend',
                       fontSize: 13,
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: context.dashboardEcoTipText),
+            Icon(Icons.chevron_right_rounded, color: context.eco.textSecondary),
           ],
         ),
       ),
@@ -725,7 +726,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: context.ecoPointsGlow.withValues(alpha: 0.2),
+                color: context.eco.glow.withValues(alpha: 0.2),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -736,7 +737,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             size: 52,
             fallbackInitial: firstName,
             showBorder: true,
-            borderColor: context.ecoPointsGlow.withValues(alpha: 0.5),
+            borderColor: context.eco.glow.withValues(alpha: 0.5),
             borderWidth: 2,
           ),
         ),
@@ -752,7 +753,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 14,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
               Text(
@@ -761,7 +762,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   fontFamily: 'Lexend',
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
               ),
             ],
@@ -783,20 +784,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                context.ecoPointsGradientStart,
-                context.ecoPointsGradientEnd,
+                context.eco.surfaceAlt,
+                context.eco.surface,
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: context.ecoPointsGlow.withOpacity(0.3),
+              color: context.eco.glow.withOpacity(0.3),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: context.ecoPointsGlow.withOpacity(0.15),
+                color: context.eco.glow.withOpacity(0.15),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -811,8 +812,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ShaderMask(
                     shaderCallback: (bounds) => LinearGradient(
                       colors: [
-                        context.ecoPointsGold,
-                        context.ecoPointsGlow,
+                        AppColors.ecoPointsGold,
+                        context.eco.glow,
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -830,7 +831,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           height: 24,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: context.signUpTextHeader,
+                            color: context.eco.textPrimary,
                           ),
                         )
                       : Text(
@@ -839,7 +840,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             fontFamily: 'Lexend',
                             fontSize: 42,
                             fontWeight: FontWeight.bold,
-                            color: context.signUpTextHeader,
+                            color: context.eco.textPrimary,
                           ),
                         ),
                   const SizedBox(width: 8),
@@ -849,7 +850,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       fontFamily: 'Lexend',
                       fontSize: 18,
                       fontWeight: FontWeight.w500,
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                     ),
                   ),
                 ],
@@ -866,19 +867,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     icon: Icons.calendar_today_rounded,
                     label: 'Daily Log',
                     value: provider.dailyLogStreak,
-                    color: context.postLikedColor,
+                    color: AppColors.postLikedColor,
                   ),
                   Container(
                     width: 1,
                     height: 40,
-                    color: context.dashboardEcoTipText.withOpacity(0.2),
+                    color: context.eco.textSecondary.withOpacity(0.2),
                   ),
                   _buildStreakBadge(
                     context: context,
                     icon: Icons.forum_rounded,
                     label: 'Posts',
                     value: provider.communityPostStreak,
-                    color: context.startButtonChallengesPage,
+                    color: context.eco.accent,
                   ),
                 ],
               ),
@@ -896,7 +897,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         fontFamily: 'Lexend',
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ],
@@ -922,21 +923,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: context.trackCardBackground,
+          color: context.eco.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.trackCardBorder),
+          border: Border.all(color: context.eco.outline),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: context.ecoPointsGlow.withOpacity(0.15),
+                color: context.eco.glow.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 Icons.emoji_events_rounded,
-                color: context.ecoPointsGlow,
+                color: context.eco.glow,
                 size: 24,
               ),
             ),
@@ -951,7 +952,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       fontFamily: 'Lexend',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -960,7 +961,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: TextStyle(
                       fontFamily: 'Lexend',
                       fontSize: 13,
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                     ),
                   ),
                 ],
@@ -968,7 +969,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ],
         ),
@@ -996,7 +997,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 fontFamily: 'Lexend',
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
           ],
@@ -1008,7 +1009,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             fontFamily: 'Lexend',
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: context.dashboardEcoTipText,
+            color: context.eco.textSecondary,
           ),
         ),
       ],
@@ -1024,9 +1025,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       height: MediaQuery.of(context).size.height * 0.42,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
       decoration: BoxDecoration(
-        color: context.trackCardBackground,
+        color: context.eco.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.trackCardBorder, width: 1),
+        border: Border.all(color: context.eco.outline, width: 1),
       ),
       child: _isLoadingWeeklySummary
           ? const Center(child: CircularProgressIndicator())
@@ -1103,7 +1104,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 fontFamily: 'Lexend',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             _buildTimeRangeSelector(context),
@@ -1120,10 +1121,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: context.ecoPointsGlow.withOpacity(context.isDarkMode ? 0.15 : 0.10),
+                  color: context.eco.glow.withOpacity(context.isDarkMode ? 0.15 : 0.10),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: context.ecoPointsGlow.withOpacity(0.30),
+                    color: context.eco.glow.withOpacity(0.30),
                     width: 1.5,
                   ),
                 ),
@@ -1133,7 +1134,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Icon(
                       Icons.eco_rounded,
                       size: 16,
-                      color: context.ecoPointsGlow,
+                      color: context.eco.glow,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -1144,14 +1145,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         fontFamily: 'Lexend',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: context.ecoPointsGlow,
+                        color: context.eco.glow,
                       ),
                     ),
                     const SizedBox(width: 4),
                     Icon(
                       Icons.chevron_right_rounded,
                       size: 16,
-                      color: context.ecoPointsGlow.withOpacity(0.7),
+                      color: context.eco.glow.withOpacity(0.7),
                     ),
                   ],
                 ),
@@ -1169,7 +1170,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 fontFamily: 'Lexend',
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(width: 4),
@@ -1180,7 +1181,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 14,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
             ),
@@ -1202,7 +1203,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     indicatorIcon = Icons.arrow_upward;
                   } else if (percentageChange < 0) {
                     // Footprint decreased - good (green)
-                    indicatorColor = context.ecoPointsGlow;
+                    indicatorColor = context.eco.glow;
                     indicatorIcon = Icons.arrow_downward;
                   } else {
                     // No change - neutral (grey)
@@ -1255,7 +1256,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 drawVerticalLine: false,
                 horizontalInterval: maxY / 4,
                 getDrawingHorizontalLine: (value) => FlLine(
-                  color: context.trackCardBorder.withOpacity(0.5),
+                  color: context.eco.outline.withOpacity(0.5),
                   strokeWidth: 1,
                   dashArray: [5, 5],
                 ),
@@ -1276,7 +1277,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             style: TextStyle(
                               fontFamily: 'Lexend',
                               fontSize: 10,
-                              color: context.dashboardEcoTipText,
+                              color: context.eco.textSecondary,
                             ),
                           ),
                         );
@@ -1297,7 +1298,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       style: TextStyle(
                         fontFamily: 'Lexend',
                         fontSize: 10,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ),
@@ -1319,7 +1320,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   spots: spots,
                   isCurved: true,
                   curveSmoothness: 0.3,
-                  color: context.trackPageGraphColor,
+                  color: context.eco.accent,
                   barWidth: 3,
                   isStrokeCapRound: true,
                   dotData: FlDotData(
@@ -1327,9 +1328,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     getDotPainter: (spot, percent, barData, index) {
                       return FlDotCirclePainter(
                         radius: 4,
-                        color: context.trackPageGraphColor,
+                        color: context.eco.accent,
                         strokeWidth: 2,
-                        strokeColor: context.trackCardBackground,
+                        strokeColor: context.eco.surface,
                       );
                     },
                   ),
@@ -1339,8 +1340,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        context.trackPageGraphColor.withOpacity(0.3),
-                        context.trackPageGraphColor.withOpacity(0.0),
+                        context.eco.accent.withOpacity(0.3),
+                        context.eco.accent.withOpacity(0.0),
                       ],
                     ),
                   ),
@@ -1349,8 +1350,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               lineTouchData: LineTouchData(
                 enabled: true,
                 touchTooltipData: LineTouchTooltipData(
-                  getTooltipColor: (spot) => context.trackCardBackground,
-                  tooltipBorder: BorderSide(color: context.trackCardBorder),
+                  getTooltipColor: (spot) => context.eco.surface,
+                  tooltipBorder: BorderSide(color: context.eco.outline),
                   getTooltipItems: (touchedSpots) {
                     return touchedSpots.map((spot) {
                       final index = spot.x.toInt();
@@ -1359,7 +1360,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         '${_getFullDateLabel(date)}\n${spot.y.toStringAsFixed(1)} kg',
                         TextStyle(
                           fontFamily: 'Lexend',
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -1382,7 +1383,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: context.dashboardProgressBarBg,
+        color: context.eco.surfaceAlt,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -1399,7 +1400,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? context.startButtonChallengesPage
+                    ? context.eco.accent
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1411,7 +1412,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   fontWeight: FontWeight.w600,
                   color: isSelected
                       ? Colors.white
-                      : context.dashboardEcoTipText,
+                      : context.eco.textSecondary,
                 ),
               ),
             ),
@@ -1430,7 +1431,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Icon(
             failedToLoad ? Icons.cloud_off_rounded : Icons.show_chart_rounded,
             size: 36,
-            color: context.dashboardEcoTipText.withValues(alpha: 0.5),
+            color: context.eco.textSecondary.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 10),
           Text(
@@ -1441,7 +1442,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               fontFamily: 'Lexend',
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -1452,7 +1453,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             style: TextStyle(
               fontFamily: 'Lexend',
               fontSize: 12,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
           if (!failedToLoad) ...[
@@ -1521,7 +1522,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Eco Tips of the Day',
               style: TextStyle(
                 fontFamily: 'Lexend',
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
               ),
@@ -1538,7 +1539,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       shape: BoxShape.circle,
                       color: _currentTipIndex == index
                           ? _getCategoryColors(tips[index].key)['primary']
-                          : context.dashboardEcoTipText.withOpacity(0.3),
+                          : context.eco.textSecondary.withOpacity(0.3),
                     ),
                   ),
                 ),
@@ -1826,7 +1827,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Climate News',
               style: TextStyle(
                 fontFamily: 'Lexend',
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
               ),
@@ -1867,9 +1868,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: context.trackCardBackground,
+        color: context.eco.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.trackCardBorder),
+        border: Border.all(color: context.eco.outline),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1877,7 +1878,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Icon(
             Icons.newspaper_rounded,
             size: 48,
-            color: context.dashboardEcoTipText.withOpacity(0.5),
+            color: context.eco.textSecondary.withOpacity(0.5),
           ),
           const SizedBox(height: 12),
           Text(
@@ -1885,7 +1886,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             style: TextStyle(
               fontFamily: 'Lexend',
               fontSize: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
           const SizedBox(height: 4),
@@ -1894,7 +1895,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             style: TextStyle(
               fontFamily: 'Lexend',
               fontSize: 12,
-              color: context.dashboardEcoTipText.withOpacity(0.7),
+              color: context.eco.textSecondary.withOpacity(0.7),
             ),
             textAlign: TextAlign.center,
           ),

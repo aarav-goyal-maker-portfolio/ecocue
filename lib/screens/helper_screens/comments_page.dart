@@ -338,7 +338,7 @@ class _CommentsPageState extends State<CommentsPage> {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: context.dashboardBackground,
+        color: context.eco.background,
         border: Border(
           bottom: BorderSide(
             color: Colors.grey.withAlpha(51),
@@ -362,14 +362,14 @@ class _CommentsPageState extends State<CommentsPage> {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
-                        color: context.communityPostContent,
+                        color: context.eco.textBody,
                       ),
                     ),
                     Text(
                       _getTimeAgo(widget.createdAt),
                       style: TextStyle(
                         fontSize: 12,
-                        color: context.communityPostContent.withAlpha(153),
+                        color: context.eco.textBody.withAlpha(153),
                       ),
                     ),
                   ],
@@ -382,7 +382,7 @@ class _CommentsPageState extends State<CommentsPage> {
             widget.postContent,
             style: TextStyle(
               fontSize: 14,
-              color: context.communityPostContent,
+              color: context.eco.textBody,
               height: 1.4,
             ),
           ),
@@ -434,7 +434,7 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
-                        color: context.communityPostContent,
+                        color: context.eco.textBody,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -442,7 +442,7 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                       _getTimeAgo(comment.createdAt),
                       style: TextStyle(
                         fontSize: 11,
-                        color: context.communityPostContent.withAlpha(153),
+                        color: context.eco.textBody.withAlpha(153),
                       ),
                     ),
                     const Spacer(),
@@ -452,7 +452,7 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                         onTap: () => _showCommentOptions(context, comment),
                         child: Icon(
                           Icons.more_horiz,
-                          color: context.communityPostContent.withAlpha(153),
+                          color: context.eco.textBody.withAlpha(153),
                           size: 16,
                         ),
                       ),
@@ -463,7 +463,7 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                   comment.textContent,
                   style: TextStyle(
                     fontSize: 13,
-                    color: context.communityPostContent,
+                    color: context.eco.textBody,
                     height: 1.3,
                   ),
                 ),
@@ -490,7 +490,7 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                   comment.textContent,
                   style: TextStyle(
                     fontSize: 13,
-                    color: context.communityPostContent,
+                    color: context.eco.textBody,
                     height: 1.3,
                   ),
                 ),
@@ -500,7 +500,7 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                 _getTimeAgo(comment.createdAt),
                 style: TextStyle(
                   fontSize: 11,
-                  color: context.communityPostContent.withAlpha(153),
+                  color: context.eco.textBody.withAlpha(153),
                 ),
               ),
               // Only show 3 dots if it's the user's own comment
@@ -510,7 +510,7 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                   onTap: () => _showCommentOptions(context, comment),
                   child: Icon(
                     Icons.more_horiz,
-                    color: context.communityPostContent.withAlpha(153),
+                    color: context.eco.textBody.withAlpha(153),
                     size: 16,
                   ),
                 ),
@@ -680,9 +680,9 @@ Future<void> _deleteComment(CommentDetail comment) async {
 }  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: AppBarIconButton(),
         title: AppBarHeader(),
@@ -710,7 +710,7 @@ Future<void> _deleteComment(CommentDetail comment) async {
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 16,
-                            color: context.communityPostContent,
+                            color: context.eco.textBody,
                           ),
                         ),
                       ),
@@ -729,7 +729,7 @@ Future<void> _deleteComment(CommentDetail comment) async {
                         'No comments yet.\nBe the first to comment!',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: context.communityPostContent.withAlpha(153),
+                          color: context.eco.textBody.withAlpha(153),
                           fontSize: 14,
                         ),
                       ),
@@ -771,7 +771,7 @@ Future<void> _deleteComment(CommentDetail comment) async {
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: context.dashboardBackground,
+        color: context.eco.background,
         border: Border(
           top: BorderSide(
             color: Colors.grey.withAlpha(51),
@@ -831,17 +831,17 @@ Future<void> _deleteComment(CommentDetail comment) async {
                         enabled: !isSubmittingComment && !isCheckingModeration,
                         style: TextStyle(
                           fontSize: 14,
-                          color: isDark ? Colors.white : context.signUpTextHeader,
+                          color: isDark ? Colors.white : context.eco.textPrimary,
                         ),
                         decoration: InputDecoration(
                           hintText: 'Write a comment...',
                           hintStyle: TextStyle(
                             color: isDark
                                 ? Colors.white.withAlpha(128)
-                                : context.communityPostContent.withAlpha(102),
+                                : context.eco.textBody.withAlpha(102),
                           ),
                           filled: true,
-                          fillColor: isDark ? const Color(0xFF1E3322) : context.profileTextFieldBackground,
+                          fillColor: isDark ? const Color(0xFF1E3322) : context.eco.field,
                           counterText: '',
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -924,7 +924,7 @@ class AppBarHeader extends StatelessWidget {
     return Text(
       'Comments',
       style: TextStyle(
-        color: context.communityPostContent,
+        color: context.eco.textBody,
         fontSize: 18,
         fontWeight: FontWeight.w600,
       ),
@@ -942,7 +942,7 @@ class AppBarIconButton extends StatelessWidget {
     return IconButton(
       icon: Icon(
         Icons.arrow_back,
-        color: context.communityPostContent,
+        color: context.eco.textBody,
       ),
       onPressed: () => context.pop(),
     );

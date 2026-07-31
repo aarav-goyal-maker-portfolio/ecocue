@@ -453,7 +453,7 @@ Future<void> _uploadProfilePicture() async {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message, style: TextStyle()),
-          backgroundColor: context.successGreen,
+          backgroundColor: context.eco.success,
           duration: Duration(seconds: 2),
         ),
       );
@@ -478,39 +478,39 @@ Future<void> _uploadProfilePicture() async {
 
     if (isLoading) {
       return Scaffold(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         appBar: AppBar(
-          backgroundColor: context.dashboardBackground,
+          backgroundColor: context.eco.background,
           elevation: 0,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
+            icon: Icon(Icons.arrow_back, color: context.eco.textPrimary),
             onPressed: () => context.pop(),
           ),
         ),
         body: Center(
           child: CircularProgressIndicator(
-            color: context.registerAndGoogleButtonColor,
+            color: context.eco.accent,
           ),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         centerTitle: true,
         title: Text(
           'Edit Profile',
           style: TextStyle(
-            color: context.signUpTextHeader,
+            color: context.eco.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.signUpTextHeader),
+          icon: Icon(Icons.arrow_back, color: context.eco.textPrimary),
           onPressed: () => context.pop(),
         ),
       ),
@@ -534,12 +534,12 @@ Future<void> _uploadProfilePicture() async {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: context.registerAndGoogleButtonColor,
+                              color: context.eco.accent,
                               width: 3,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: context.registerAndGoogleButtonColor.withOpacity(0.3),
+                                color: context.eco.accent.withOpacity(0.3),
                                 blurRadius: 20,
                                 spreadRadius: 2,
                               ),
@@ -557,9 +557,9 @@ Future<void> _uploadProfilePicture() async {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: context.registerAndGoogleButtonColor,
+                              color: context.eco.accent,
                               shape: BoxShape.circle,
-                              border: Border.all(color: context.dashboardBackground, width: 3),
+                              border: Border.all(color: context.eco.background, width: 3),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withOpacity(0.2),
@@ -578,7 +578,7 @@ Future<void> _uploadProfilePicture() async {
                   Text(
                     'Tap to change photo',
                     style: TextStyle(
-                      color: context.signUpTextHeader.withOpacity(0.6),
+                      color: context.eco.textPrimary.withOpacity(0.6),
                       fontSize: 14,
                     ),
                   ),
@@ -594,14 +594,14 @@ Future<void> _uploadProfilePicture() async {
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: context.registerAndGoogleButtonColor,
+                              color: context.eco.accent,
                             ),
                           ),
                           SizedBox(width: 8),
                           Text(
                             'Uploading...',
                             style: TextStyle(
-                              color: context.registerAndGoogleButtonColor,
+                              color: context.eco.accent,
                               fontSize: 14,
                             ),
                           ),
@@ -627,7 +627,7 @@ Future<void> _uploadProfilePicture() async {
                     Text(
                       'Personal Information',
                       style: TextStyle(
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -690,10 +690,10 @@ Future<void> _uploadProfilePicture() async {
                       child: ElevatedButton(
                         onPressed: isSaving ? null : _updateProfile,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: context.registerAndGoogleButtonColor,
-                          disabledBackgroundColor: context.registerAndGoogleButtonColor.withOpacity(0.6),
+                          backgroundColor: context.eco.accent,
+                          disabledBackgroundColor: context.eco.accent.withOpacity(0.6),
                           elevation: 4,
-                          shadowColor: context.registerAndGoogleButtonColor.withOpacity(0.4),
+                          shadowColor: context.eco.accent.withOpacity(0.4),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(28),
                           ),
@@ -752,14 +752,14 @@ Future<void> _uploadProfilePicture() async {
           return Container(
             width: 120,
             height: 120,
-            color: context.fieldFillColor,
+            color: context.eco.field,
             child: Center(
               child: CircularProgressIndicator(
                 value: loadingProgress.expectedTotalBytes != null
                     ? loadingProgress.cumulativeBytesLoaded /
                         loadingProgress.expectedTotalBytes!
                     : null,
-                color: context.registerAndGoogleButtonColor,
+                color: context.eco.accent,
                 strokeWidth: 2,
               ),
             ),
@@ -784,8 +784,8 @@ Future<void> _uploadProfilePicture() async {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            context.registerAndGoogleButtonColor.withOpacity(0.7),
-            context.registerAndGoogleButtonColor,
+            context.eco.accent.withOpacity(0.7),
+            context.eco.accent,
           ],
         ),
       ),
@@ -816,13 +816,13 @@ Future<void> _uploadProfilePicture() async {
             Icon(
               icon,
               size: 18,
-              color: context.signUpTextHeader.withOpacity(0.7),
+              color: context.eco.textPrimary.withOpacity(0.7),
             ),
             SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
-                color: context.signUpTextHeader.withOpacity(0.7),
+                color: context.eco.textPrimary.withOpacity(0.7),
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -844,7 +844,7 @@ Future<void> _uploadProfilePicture() async {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final accentGreen = context.registerAndGoogleButtonColor;
+    final accentGreen = context.eco.accent;
 
     return TextFormField(
       controller: controller,
@@ -921,7 +921,7 @@ Future<void> _uploadProfilePicture() async {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final accentGreen = context.registerAndGoogleButtonColor;
+    final accentGreen = context.eco.accent;
 
     return DropdownButtonFormField<String>(
       value: value,

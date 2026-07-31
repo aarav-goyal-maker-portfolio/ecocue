@@ -116,7 +116,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
               'Joined ${community.name}',
               style: const TextStyle(),
             ),
-            backgroundColor: context.successGreen,
+            backgroundColor: context.eco.success,
             behavior: SnackBarBehavior.floating,
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -147,7 +147,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: context.dashboardBackground,
+            backgroundColor: context.eco.background,
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Text(
@@ -160,7 +160,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             content: Text(
               'You\'ve joined ${provider.joinedCount} communities. We recommend staying focused with 5 or fewer for the best experience.\n\nJoin anyway?',
               style: TextStyle(
-                color: context.profileSubtitleText,
+                color: context.eco.textSecondary,
               ),
             ),
             actions: [
@@ -169,7 +169,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
                 child: Text(
                   'Cancel',
                   style: TextStyle(
-                    color: context.profileSubtitleText,
+                    color: context.eco.textSecondary,
                   ),
                 ),
               ),
@@ -178,7 +178,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
                 child: Text(
                   'Join Anyway',
                   style: TextStyle(
-                    color: context.startButtonChallengesPage,
+                    color: context.eco.accent,
                   ),
                 ),
               ),
@@ -193,7 +193,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Maximum Communities Reached',
@@ -205,7 +205,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
         content: Text(
           'You\'ve reached the maximum of 10 communities. Please leave a community before joining a new one.',
           style: TextStyle(
-            color: context.profileSubtitleText,
+            color: context.eco.textSecondary,
           ),
         ),
         actions: [
@@ -214,7 +214,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             child: Text(
               'OK',
               style: TextStyle(
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
               ),
             ),
           ),
@@ -229,9 +229,9 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
     final primaryTextColor = isDark ? Colors.white : Colors.black;
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       appBar: AppBar(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: primaryTextColor),
@@ -330,9 +330,9 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
         bottom: TabBar(
           controller: _tabController,
           onTap: _onTabTapped,
-          labelColor: context.startButtonChallengesPage,
-          unselectedLabelColor: context.profileSubtitleText,
-          indicatorColor: context.startButtonChallengesPage,
+          labelColor: context.eco.accent,
+          unselectedLabelColor: context.eco.textSecondary,
+          indicatorColor: context.eco.accent,
           labelStyle: const TextStyle(
             fontWeight: FontWeight.w600,
           ),
@@ -348,7 +348,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
           if (provider.isLoading && provider.allCommunities.isEmpty) {
             return Center(
               child: CircularProgressIndicator(
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
               ),
             );
           }
@@ -361,7 +361,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
 
           return RefreshIndicator(
             onRefresh: _loadCommunities,
-            color: context.startButtonChallengesPage,
+            color: context.eco.accent,
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: communities.length,
@@ -384,7 +384,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/create-community-request'),
-        backgroundColor: context.startButtonChallengesPage,
+        backgroundColor: context.eco.accent,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text(
           'Request New',
@@ -410,7 +410,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
             Icon(
               Icons.people_outline,
               size: 64,
-              color: context.profileSubtitleText.withOpacity(0.5),
+              color: context.eco.textSecondary.withOpacity(0.5),
             ),
             const SizedBox(height: 16),
             Text(
@@ -427,7 +427,7 @@ class _CommunityDiscoveryScreenState extends State<CommunityDiscoveryScreen>
                   ? 'Try a different search term'
                   : 'Be the first to request a community!',
               style: TextStyle(
-                color: context.profileSubtitleText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -456,7 +456,7 @@ class _CommunityCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: context.trackCardBackground,
+      color: context.eco.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: onTap,
@@ -500,7 +500,7 @@ class _CommunityCard extends StatelessWidget {
                       community.description,
                       style: TextStyle(
                         fontSize: 13,
-                        color: context.profileSubtitleText,
+                        color: context.eco.textSecondary,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -511,14 +511,14 @@ class _CommunityCard extends StatelessWidget {
                         Icon(
                           Icons.people_outline,
                           size: 14,
-                          color: context.profileSubtitleText,
+                          color: context.eco.textSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${community.memberCount} members',
                           style: TextStyle(
                             fontSize: 12,
-                            color: context.profileSubtitleText,
+                            color: context.eco.textSecondary,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -552,7 +552,7 @@ class _CommunityCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: context.startButtonChallengesPage.withOpacity(0.2),
+                    color: context.eco.accent.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -560,7 +560,7 @@ class _CommunityCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: context.startButtonChallengesPage,
+                      color: context.eco.accent,
                     ),
                   ),
                 )
@@ -568,7 +568,7 @@ class _CommunityCard extends StatelessWidget {
                 ElevatedButton(
                   onPressed: onJoin,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: context.startButtonChallengesPage,
+                    backgroundColor: context.eco.accent,
                     foregroundColor: Colors.white,
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

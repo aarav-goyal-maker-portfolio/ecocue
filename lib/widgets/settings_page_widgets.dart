@@ -122,7 +122,7 @@ class UserInfoStuff extends StatelessWidget {
               Text(
                 name,
                 style: TextStyle(
-                  color: context.communityPostContent,
+                  color: context.eco.textBody,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
@@ -132,7 +132,7 @@ class UserInfoStuff extends StatelessWidget {
               Text(
                 gender,
                 style: TextStyle(
-                  color: context.communityPostContent,
+                  color: context.eco.textBody,
                   fontSize: 16,
                 ),
               ),
@@ -156,7 +156,7 @@ class NotificationsPanel extends StatelessWidget {
           Text(
             'Notifications',
             style: TextStyle(
-              color: context.communityPostContent,
+              color: context.eco.textBody,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -187,7 +187,7 @@ class ThemePanel extends StatelessWidget {
           Text(
             'Theme',
             style: TextStyle(
-              color: context.communityPostContent,
+              color: context.eco.textBody,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),

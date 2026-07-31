@@ -101,7 +101,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -120,7 +120,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                       },
                       icon: Icon(
                         Icons.arrow_back,
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                         size: 28,
                       ),
                     ),
@@ -133,7 +133,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w600,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -141,7 +141,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                   'Enter your email to get started. We\'ll send you a verification link.',
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.signUpTextHeader.withOpacity(0.7),
+                    color: context.eco.textPrimary.withOpacity(0.7),
                   ),
                 ),
                 SizedBox(height: MediaQuery.of(context).size.height * 0.06),
@@ -151,15 +151,15 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   style: TextStyle(
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                   decoration: InputDecoration(
                     labelText: 'Email',
                     labelStyle: TextStyle(
-                      color: context.signUpTextHeader.withOpacity(0.6),
+                      color: context.eco.textPrimary.withOpacity(0.6),
                     ),
                     filled: true,
-                    fillColor: context.signUpTextHeader.withOpacity(0.05),
+                    fillColor: context.eco.textPrimary.withOpacity(0.05),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -171,7 +171,7 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
-                        color: context.signUpWithEmailButtonColor,
+                        color: context.eco.accent,
                         width: 2,
                       ),
                     ),
@@ -193,15 +193,15 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   style: TextStyle(
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                   decoration: InputDecoration(
                     labelText: 'Password',
                     labelStyle: TextStyle(
-                      color: context.signUpTextHeader.withOpacity(0.6),
+                      color: context.eco.textPrimary.withOpacity(0.6),
                     ),
                     filled: true,
-                    fillColor: context.signUpTextHeader.withOpacity(0.05),
+                    fillColor: context.eco.textPrimary.withOpacity(0.05),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -213,14 +213,14 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
-                        color: context.signUpWithEmailButtonColor,
+                        color: context.eco.accent,
                         width: 2,
                       ),
                     ),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                        color: context.signUpTextHeader.withOpacity(0.6),
+                        color: context.eco.textPrimary.withOpacity(0.6),
                       ),
                       onPressed: () {
                         setState(() {
@@ -245,14 +245,14 @@ class _EmailSignupPageState extends State<EmailSignupPage> {
                 ElevatedButton(
                   onPressed: _isLoading ? null : _sendVerificationEmail,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: context.signUpWithEmailButtonColor,
+                    backgroundColor: context.eco.accent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
                     elevation: 0,
-                    disabledBackgroundColor: context.signUpWithEmailButtonColor.withOpacity(0.5),
+                    disabledBackgroundColor: context.eco.accent.withOpacity(0.5),
                   ),
                   child: _isLoading
                       ? const SizedBox(

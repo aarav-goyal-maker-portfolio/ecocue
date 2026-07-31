@@ -428,7 +428,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: context.trackCardBorder,
+                  color: context.eco.outline,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -442,7 +442,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       width: 120,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: context.trackCardBorder,
+                        color: context.eco.outline,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -452,7 +452,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       width: 40,
                       height: 12,
                       decoration: BoxDecoration(
-                        color: context.trackCardBorder,
+                        color: context.eco.outline,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -472,7 +472,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: double.infinity,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: context.trackCardBorder,
+                  color: context.eco.outline,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -481,7 +481,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: MediaQuery.of(context).size.width * 0.7,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: context.trackCardBorder,
+                  color: context.eco.outline,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -490,7 +490,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: MediaQuery.of(context).size.width * 0.5,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: context.trackCardBorder,
+                  color: context.eco.outline,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -508,7 +508,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: 60,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: context.trackCardBorder,
+                  color: context.eco.outline,
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
@@ -516,7 +516,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: 60,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: context.trackCardBorder,
+                  color: context.eco.outline,
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
@@ -524,7 +524,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: 60,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: context.trackCardBorder,
+                  color: context.eco.outline,
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
@@ -773,7 +773,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -868,7 +868,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             }
           }
         },
-        backgroundColor: context.startButtonChallengesPage,
+        backgroundColor: context.eco.accent,
         foregroundColor: Colors.white,
         elevation: 4,
         highlightElevation: 8,
@@ -898,7 +898,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             name: 'Global Feed',
             subtitle: 'Posts from everyone',
             icon: Icons.public,
-            color: context.startButtonChallengesPage,
+            color: context.eco.accent,
           );
         } else {
           final community = provider.myCommunities.firstWhere(
@@ -919,7 +919,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         return Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           decoration: BoxDecoration(
-            color: context.dashboardBackground,
+            color: context.eco.background,
             border: Border(
               bottom: BorderSide(
                 color: isDark
@@ -973,7 +973,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                               style: TextStyle(
                                                 fontSize: 17,
                                                 fontWeight: FontWeight.w600,
-                                                color: context.communityPostContent,
+                                                color: context.eco.textBody,
                                               ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -983,7 +983,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                           Icon(
                                             Icons.keyboard_arrow_down,
                                             size: 20,
-                                            color: context.profileSubtitleText,
+                                            color: context.eco.textSecondary,
                                           ),
                                         ],
                                       ),
@@ -993,14 +993,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                           Icon(
                                             _sortOrder.icon,
                                             size: 12,
-                                            color: context.profileSubtitleText,
+                                            color: context.eco.textSecondary,
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
                                             _sortOrder.displayName,
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: context.profileSubtitleText,
+                                              color: context.eco.textSecondary,
                                             ),
                                           ),
                                         ],
@@ -1019,7 +1019,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       onPressed: _toggleSearch,
                       icon: Icon(
                         Icons.search,
-                        color: context.profileSubtitleText,
+                        color: context.eco.textSecondary,
                       ),
                       padding: const EdgeInsets.all(8),
                       constraints: const BoxConstraints(
@@ -1118,7 +1118,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           onPressed: _toggleSearch,
           icon: Icon(
             Icons.close,
-            color: context.profileSubtitleText,
+            color: context.eco.textSecondary,
           ),
           padding: const EdgeInsets.all(8),
           constraints: const BoxConstraints(
@@ -1140,7 +1140,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         name: 'Global Feed',
         subtitle: 'Posts from everyone',
         icon: Icons.public,
-        color: context.startButtonChallengesPage,
+        color: context.eco.accent,
       ),
       ...provider.myCommunities.map((c) => _FeedOption(
             id: c.id,
@@ -1161,7 +1161,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             maxHeight: MediaQuery.of(context).size.height * 0.75,
           ),
           decoration: BoxDecoration(
-            color: context.dashboardBackground,
+            color: context.eco.background,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -1173,7 +1173,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(top: 12, bottom: 8),
                 decoration: BoxDecoration(
-                  color: context.profileSubtitleText.withValues(alpha: 0.3),
+                  color: context.eco.textSecondary.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1185,7 +1185,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: context.communityPostContent,
+                    color: context.eco.textBody,
                   ),
                 ),
               ),
@@ -1200,7 +1200,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: context.profileSubtitleText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1222,7 +1222,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? context.startButtonChallengesPage
+                                    ? context.eco.accent
                                         .withValues(alpha: 0.15)
                                     : isDark
                                         ? Colors.white.withValues(alpha: 0.05)
@@ -1230,7 +1230,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
                                   color: isSelected
-                                      ? context.startButtonChallengesPage
+                                      ? context.eco.accent
                                           .withValues(alpha: 0.5)
                                       : isDark
                                           ? Colors.white.withValues(alpha: 0.1)
@@ -1244,8 +1244,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                     sortOption.icon,
                                     size: 14,
                                     color: isSelected
-                                        ? context.startButtonChallengesPage
-                                        : context.profileSubtitleText,
+                                        ? context.eco.accent
+                                        : context.eco.textSecondary,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -1256,8 +1256,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                           ? FontWeight.w600
                                           : FontWeight.w500,
                                       color: isSelected
-                                          ? context.startButtonChallengesPage
-                                          : context.profileSubtitleText,
+                                          ? context.eco.accent
+                                          : context.eco.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -1272,7 +1272,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ),
               Divider(
                 height: 1,
-                color: context.profileSubtitleText.withValues(alpha: 0.15),
+                color: context.eco.textSecondary.withValues(alpha: 0.15),
               ),
               // Community list
               Flexible(
@@ -1329,7 +1329,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                         fontWeight: isSelected
                                             ? FontWeight.w600
                                             : FontWeight.w500,
-                                        color: context.communityPostContent,
+                                        color: context.eco.textBody,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -1337,7 +1337,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                       option.subtitle,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: context.profileSubtitleText,
+                                        color: context.eco.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -1361,7 +1361,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               // Discover communities button
               Divider(
                 height: 1,
-                color: context.profileSubtitleText.withValues(alpha: 0.15),
+                color: context.eco.textSecondary.withValues(alpha: 0.15),
               ),
               Material(
                 color: Colors.transparent,
@@ -1381,12 +1381,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: context.startButtonChallengesPage.withValues(alpha: 0.15),
+                            color: context.eco.accent.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             Icons.explore,
-                            color: context.startButtonChallengesPage,
+                            color: context.eco.accent,
                             size: 22,
                           ),
                         ),
@@ -1400,7 +1400,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
-                                  color: context.startButtonChallengesPage,
+                                  color: context.eco.accent,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1408,7 +1408,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                 'Find and join new communities',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: context.profileSubtitleText,
+                                  color: context.eco.textSecondary,
                                 ),
                               ),
                             ],
@@ -1417,7 +1417,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         Icon(
                           Icons.chevron_right,
                           size: 20,
-                          color: context.startButtonChallengesPage,
+                          color: context.eco.accent,
                         ),
                       ],
                     ),
@@ -1427,7 +1427,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               // Request new community section
               Divider(
                 height: 1,
-                color: context.profileSubtitleText.withValues(alpha: 0.15),
+                color: context.eco.textSecondary.withValues(alpha: 0.15),
               ),
               Material(
                 color: Colors.transparent,
@@ -1454,7 +1454,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           ),
                           child: Icon(
                             Icons.add_rounded,
-                            color: context.profileSubtitleText,
+                            color: context.eco.textSecondary,
                             size: 24,
                           ),
                         ),
@@ -1468,7 +1468,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,
-                                  color: context.communityPostContent,
+                                  color: context.eco.textBody,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1476,7 +1476,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                 'Suggest a new topic',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: context.profileSubtitleText,
+                                  color: context.eco.textSecondary,
                                 ),
                               ),
                             ],
@@ -1485,7 +1485,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         Icon(
                           Icons.chevron_right,
                           size: 20,
-                          color: context.profileSubtitleText,
+                          color: context.eco.textSecondary,
                         ),
                       ],
                     ),
@@ -1511,7 +1511,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: AppColors.postButtonsColors,
+                backgroundColor: context.eco.accent,
                 backgroundImage:
                     post.profilePictureUrl != null &&
                             post.profilePictureUrl!.isNotEmpty
@@ -1536,7 +1536,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     Text(
                       post.userName,
                       style: TextStyle(
-                        color: context.communityPostContent,
+                        color: context.eco.textBody,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1544,7 +1544,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     Text(
                       _getTimeAgo(post.createdAt),
                       style: TextStyle(
-                        color: AppColors.postButtonsColors,
+                        color: context.eco.textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -1556,7 +1556,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 onTap: () => _showPostOptions(context, post),
                 child: Icon(
                   Icons.more_horiz,
-                  color: context.communityPostContent,
+                  color: context.eco.textBody,
                 ),
               ),
             ],
@@ -1569,7 +1569,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           child: Text(
             post.textContent,
             style: TextStyle(
-              color: context.communityPostContent,
+              color: context.eco.textBody,
               fontSize: 14,
               height: 1.4,
             ),
@@ -1600,8 +1600,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  AppColors.imageFallbackGradientColor2,
-                                  AppColors.imageFallbackGradientColor1,
+                                  context.eco.glow,
+                                  context.eco.accent,
                                 ],
                               ),
                             ),
@@ -1675,7 +1675,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1690,7 +1690,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: context.postButtonsColors,
+                  color: context.eco.outline,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1706,14 +1706,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   title: Text(
                     'Report Post',
                     style: TextStyle(
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                       fontSize: 16,
                     ),
                   ),
                   subtitle: Text(
                     'Report inappropriate content',
                     style: TextStyle(
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -1748,7 +1748,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   subtitle: Text(
                     'Permanently remove this post',
                     style: TextStyle(
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                       fontSize: 12,
                     ),
                   ),

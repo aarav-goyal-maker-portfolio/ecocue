@@ -19,9 +19,9 @@ InputDecoration dailyLogFieldDecoration(
     hintText: hint,
     labelStyle: TextStyle(
       fontSize: 14,
-      color: context.communityPostContent.withOpacity(0.6),
+      color: context.eco.textBody.withOpacity(0.6),
     ),
-    hintStyle: TextStyle(color: context.communityPostContent.withOpacity(0.4)),
+    hintStyle: TextStyle(color: context.eco.textBody.withOpacity(0.4)),
     filled: true,
     fillColor:
         isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
@@ -89,7 +89,7 @@ class DailyLogSectionHeader extends StatelessWidget {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: context.communityPostContent,
+              color: context.eco.textBody,
             ),
           ),
         ),
@@ -97,14 +97,14 @@ class DailyLogSectionHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: context.communityPostContent.withOpacity(0.1),
+              color: context.eco.textBody.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               'Optional',
               style: TextStyle(
                 fontSize: 11,
-                color: context.communityPostContent.withOpacity(0.6),
+                color: context.eco.textBody.withOpacity(0.6),
               ),
             ),
           ).animate().fadeIn(delay: (100 * index).ms),
@@ -146,7 +146,7 @@ class LevelSelector extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 14,
-            color: context.communityPostContent.withOpacity(0.7),
+            color: context.eco.textBody.withOpacity(0.7),
           ),
         ),
         const SizedBox(height: 10),
@@ -200,7 +200,7 @@ class LevelSelector extends StatelessWidget {
                           size: 16,
                           color: isSelected
                               ? accent
-                              : context.communityPostContent.withOpacity(0.4),
+                              : context.eco.textBody.withOpacity(0.4),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -210,7 +210,7 @@ class LevelSelector extends StatelessWidget {
                           fontSize: 14,
                           color: isSelected
                               ? accent
-                              : context.communityPostContent.withOpacity(0.8),
+                              : context.eco.textBody.withOpacity(0.8),
                           fontWeight:
                               isSelected ? FontWeight.w600 : FontWeight.normal,
                         ),
@@ -269,7 +269,7 @@ class EcoStepper extends StatelessWidget {
             enabled: value > min,
             compact: compact,
             accentColor: accent,
-            disabledColor: context.communityPostContent.withOpacity(0.3),
+            disabledColor: context.eco.textBody.withOpacity(0.3),
             onTap: () {
               HapticFeedback.selectionClick();
               onChanged(value - 1);
@@ -287,7 +287,7 @@ class EcoStepper extends StatelessWidget {
                 style: TextStyle(
                   fontSize: compact ? 14 : 16,
                   fontWeight: FontWeight.w600,
-                  color: context.communityPostContent,
+                  color: context.eco.textBody,
                 ),
               ),
             ),
@@ -297,7 +297,7 @@ class EcoStepper extends StatelessWidget {
             enabled: value < max,
             compact: compact,
             accentColor: accent,
-            disabledColor: context.communityPostContent.withOpacity(0.3),
+            disabledColor: context.eco.textBody.withOpacity(0.3),
             onTap: () {
               HapticFeedback.selectionClick();
               onChanged(value + 1);
@@ -317,7 +317,7 @@ class EcoStepper extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              color: context.communityPostContent.withOpacity(0.6),
+              color: context.eco.textBody.withOpacity(0.6),
             ),
           ),
           const SizedBox(height: 6),

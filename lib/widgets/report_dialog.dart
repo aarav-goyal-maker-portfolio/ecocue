@@ -126,7 +126,7 @@ class _ReportDialogState extends State<ReportDialog> {
     return Container(
       margin: EdgeInsets.only(bottom: bottomPadding),
       decoration: BoxDecoration(
-        color: context.dashboardBackground,
+        color: context.eco.background,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: SingleChildScrollView(
@@ -142,7 +142,7 @@ class _ReportDialogState extends State<ReportDialog> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: context.postButtonsColors,
+                    color: context.eco.outline,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -163,7 +163,7 @@ class _ReportDialogState extends State<ReportDialog> {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                   ),
                 ],
@@ -173,7 +173,7 @@ class _ReportDialogState extends State<ReportDialog> {
                 'Help us understand what\'s wrong with this content.',
                 style: TextStyle(
                   fontSize: 14,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
               const SizedBox(height: 24),
@@ -184,7 +184,7 @@ class _ReportDialogState extends State<ReportDialog> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -206,12 +206,12 @@ class _ReportDialogState extends State<ReportDialog> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.postLikedColor.withValues(alpha: 0.15)
-                            : context.challengeCardBackground,
+                            : context.eco.surface,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.postLikedColor
-                              : context.trackCardBorder,
+                              : context.eco.outline,
                           width: isSelected ? 2 : 1,
                         ),
                       ),
@@ -222,7 +222,7 @@ class _ReportDialogState extends State<ReportDialog> {
                           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                           color: isSelected
                               ? AppColors.postLikedColor
-                              : context.signUpTextHeader,
+                              : context.eco.textPrimary,
                         ),
                       ),
                     ),
@@ -236,7 +236,7 @@ class _ReportDialogState extends State<ReportDialog> {
                 'Additional details (optional)',
                 style: TextStyle(
                   fontSize: 14,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -246,32 +246,32 @@ class _ReportDialogState extends State<ReportDialog> {
                 maxLength: 500,
                 style: TextStyle(
                   fontSize: 14,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
                 decoration: InputDecoration(
                   hintText: 'Tell us more about why you\'re reporting this...',
                   hintStyle: TextStyle(
-                    color: context.dashboardEcoTipText.withValues(alpha: 0.6),
+                    color: context.eco.textSecondary.withValues(alpha: 0.6),
                   ),
                   filled: true,
-                  fillColor: context.challengeCardBackground,
+                  fillColor: context.eco.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: context.trackCardBorder),
+                    borderSide: BorderSide(color: context.eco.outline),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: context.trackCardBorder),
+                    borderSide: BorderSide(color: context.eco.outline),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: context.signUpWithEmailButtonColor,
+                      color: context.eco.accent,
                       width: 2,
                     ),
                   ),
                   counterStyle: TextStyle(
-                    color: context.dashboardEcoTipText,
+                    color: context.eco.textSecondary,
                   ),
                 ),
               ),
@@ -354,7 +354,7 @@ class _ReportDialogState extends State<ReportDialog> {
                     'Cancel',
                     style: TextStyle(
                       fontSize: 16,
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                     ),
                   ),
                 ),

@@ -173,7 +173,7 @@ class TripsSection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: context.communityPostContent,
+                  color: context.eco.textBody,
                 ),
               ),
               IconButton(
@@ -208,7 +208,7 @@ class TripsSection extends StatelessWidget {
                     border: Border.all(
                       color: isSelected
                           ? accent
-                          : context.communityPostContent.withOpacity(0.2),
+                          : context.eco.textBody.withOpacity(0.2),
                       width: isSelected ? 2 : 1,
                     ),
                   ),
@@ -220,7 +220,7 @@ class TripsSection extends StatelessWidget {
                         size: 16,
                         color: isSelected
                             ? accent
-                            : context.communityPostContent.withOpacity(0.7),
+                            : context.eco.textBody.withOpacity(0.7),
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -229,7 +229,7 @@ class TripsSection extends StatelessWidget {
                           fontSize: 13,
                           color: isSelected
                               ? accent
-                              : context.communityPostContent.withOpacity(0.8),
+                              : context.eco.textBody.withOpacity(0.8),
                           fontWeight:
                               isSelected ? FontWeight.w600 : FontWeight.normal,
                         ),
@@ -250,7 +250,7 @@ class TripsSection extends StatelessWidget {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   style: TextStyle(
-                       color: context.communityPostContent),
+                       color: context.eco.textBody),
                   decoration: dailyLogFieldDecoration(context,
                       label: 'Distance (km)', isDark: isDark),
                   onChanged: (value) {
@@ -268,7 +268,7 @@ class TripsSection extends StatelessWidget {
                     initialValue: occupancy > 1 ? '$occupancy' : '',
                     keyboardType: TextInputType.number,
                     style: TextStyle(
-                        color: context.communityPostContent),
+                        color: context.eco.textBody),
                     decoration: dailyLogFieldDecoration(context,
                         label: 'People in vehicle', isDark: isDark),
                     onChanged: (value) {
@@ -352,12 +352,12 @@ class ElectricitySection extends StatelessWidget {
                   'Add details (AC, appliances)',
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.communityPostContent.withOpacity(0.7),
+                    color: context.eco.textBody.withOpacity(0.7),
                   ),
                 ),
                 Icon(
                   showDetails ? Icons.expand_less : Icons.expand_more,
-                  color: context.communityPostContent.withOpacity(0.5),
+                  color: context.eco.textBody.withOpacity(0.5),
                 ),
               ],
             ),
@@ -425,7 +425,7 @@ class ElectricitySection extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: context.communityPostContent)),
+                      color: context.eco.textBody)),
               if (state.acHours > 0 || state.acSizeTon != 2 || state.acSeer != 16)
                 _ResetChip(onTap: () {
                   state.acHours = 0;
@@ -489,7 +489,7 @@ class ElectricitySection extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: context.communityPostContent)),
+                      color: context.eco.textBody)),
               if (state.washCycles > 0 ||
                   state.dishwasherCycles > 0 ||
                   state.dryerHeatPumpCycles > 0 ||
@@ -671,7 +671,7 @@ class HomeFuelsSection extends StatelessWidget {
                   _formatFuelName(key),
                   style: TextStyle(
                       fontSize: 14,
-                      color: context.communityPostContent),
+                      color: context.eco.textBody),
                 ),
               ),
               SizedBox(
@@ -684,7 +684,7 @@ class HomeFuelsSection extends StatelessWidget {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: TextStyle(
                       fontSize: 14,
-                      color: context.communityPostContent),
+                      color: context.eco.textBody),
                   decoration: dailyLogFieldDecoration(context,
                       hint: 'Amount', isDark: isDark),
                   onChanged: (value) {
@@ -749,7 +749,7 @@ class MealsSection extends StatelessWidget {
                   border: Border.all(
                     color: state.dietDifferentToday
                         ? accent
-                        : context.communityPostContent.withOpacity(0.3),
+                        : context.eco.textBody.withOpacity(0.3),
                     width: state.dietDifferentToday ? 2 : 1,
                   ),
                   boxShadow: state.dietDifferentToday
@@ -774,7 +774,7 @@ class MealsSection extends StatelessWidget {
                 'Diet different from usual today?',
                 style: TextStyle(
                     fontSize: 14,
-                    color: context.communityPostContent),
+                    color: context.eco.textBody),
               ),
             ],
           ),
@@ -811,7 +811,7 @@ class MealsSection extends StatelessWidget {
                             border: Border.all(
                               color: isSelected
                                   ? accent
-                                  : context.communityPostContent
+                                  : context.eco.textBody
                                       .withOpacity(0.2),
                               width: isSelected ? 2 : 1,
                             ),
@@ -831,7 +831,7 @@ class MealsSection extends StatelessWidget {
                               fontSize: 13,
                               color: isSelected
                                   ? accent
-                                  : context.communityPostContent
+                                  : context.eco.textBody
                                       .withOpacity(0.8),
                               fontWeight: isSelected
                                   ? FontWeight.w600
@@ -917,7 +917,7 @@ class FlightsSection extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: context.communityPostContent)),
+                          color: context.eco.textBody)),
                 ],
               ),
               IconButton(
@@ -981,7 +981,7 @@ class FlightsSection extends StatelessWidget {
         Text(label,
             style: TextStyle(
                 fontSize: 11,
-                color: context.communityPostContent.withOpacity(0.5))),
+                color: context.eco.textBody.withOpacity(0.5))),
         const SizedBox(height: 4),
         DropdownButtonFormField<String>(
           value: value,
@@ -991,7 +991,7 @@ class FlightsSection extends StatelessWidget {
                     child: Text(t['label'] as String,
                         style: TextStyle(
                             fontSize: 13,
-                            color: context.communityPostContent)),
+                            color: context.eco.textBody)),
                   ))
               .toList(),
           onChanged: onChanged,
@@ -1006,7 +1006,7 @@ class FlightsSection extends StatelessWidget {
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           ),
-          dropdownColor: context.dashboardBackground,
+          dropdownColor: context.eco.background,
         ),
       ],
     );
@@ -1091,7 +1091,7 @@ class HotelsSection extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: context.communityPostContent)),
+                          color: context.eco.textBody)),
                 ],
               ),
               IconButton(
@@ -1119,7 +1119,7 @@ class HotelsSection extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 12,
                             color:
-                                context.communityPostContent.withOpacity(0.6))),
+                                context.eco.textBody.withOpacity(0.6))),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       value: validCountry,
@@ -1130,7 +1130,7 @@ class HotelsSection extends StatelessWidget {
                                 child: Text(c,
                                     style: TextStyle(
                                         fontSize: 14,
-                                        color: context.communityPostContent)),
+                                        color: context.eco.textBody)),
                               ))
                           .toList(),
                       onChanged: (v) {
@@ -1149,7 +1149,7 @@ class HotelsSection extends StatelessWidget {
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 10),
                       ),
-                      dropdownColor: context.dashboardBackground,
+                      dropdownColor: context.eco.background,
                     ),
                   ],
                 ),

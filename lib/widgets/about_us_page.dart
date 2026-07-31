@@ -13,14 +13,14 @@ class AboutUsPage extends StatelessWidget {
     final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: CustomScrollView(
         slivers: [
           // Custom App Bar with gradient
           SliverAppBar(
             expandedHeight: 200,
             pinned: true,
-            backgroundColor: context.dashboardBackground,
+            backgroundColor: context.eco.background,
             leading: IconButton(
               icon: Container(
                 padding: const EdgeInsets.all(8),
@@ -30,7 +30,7 @@ class AboutUsPage extends StatelessWidget {
                 ),
                 child: Icon(
                   Icons.arrow_back_rounded,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                   size: 20,
                 ),
               ),
@@ -44,7 +44,7 @@ class AboutUsPage extends StatelessWidget {
                     end: Alignment.bottomRight,
                     colors: [
                       accentGreen.withAlpha(isDark ? 60 : 40),
-                      context.dashboardBackground,
+                      context.eco.background,
                     ],
                   ),
                 ),
@@ -110,7 +110,7 @@ class AboutUsPage extends StatelessWidget {
                                   Text(
                                     'EcoCue',
                                     style: TextStyle(
-                                      color: context.signUpTextHeader,
+                                      color: context.eco.textPrimary,
                                       fontSize: 28,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -231,7 +231,7 @@ class AboutUsPage extends StatelessWidget {
                     Text(
                       'Aarav Goyal',
                       style: TextStyle(
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                       ),
@@ -261,7 +261,7 @@ class AboutUsPage extends StatelessWidget {
           Text(
             'Hi! I\'m a high-school student who cares a lot about the planet.',
             style: TextStyle(
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w600,
               height: 1.5,
@@ -271,7 +271,7 @@ class AboutUsPage extends StatelessWidget {
           Text(
             'I built this app because I wanted a simple way to see my own carbon footprint and, more importantly, figure out how to reduce it. I\'m learning as I go, and I\'m turning that learning into a tool you can use every day.',
             style: TextStyle(
-              color: context.signUpTextHeader.withAlpha(180),
+              color: context.eco.textPrimary.withAlpha(180),
               fontSize: 15,
               height: 1.6,
             ),
@@ -388,7 +388,7 @@ class AboutUsPage extends StatelessWidget {
               Text(
                 'Why I Started This',
                 style: TextStyle(
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -449,7 +449,7 @@ class AboutUsPage extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -458,7 +458,7 @@ class AboutUsPage extends StatelessWidget {
               Text(
                 description,
                 style: TextStyle(
-                  color: context.signUpTextHeader.withAlpha(160),
+                  color: context.eco.textPrimary.withAlpha(160),
                   fontSize: 14,
                   height: 1.5,
                 ),
@@ -518,7 +518,7 @@ class AboutUsPage extends StatelessWidget {
               Text(
                 'Get In Touch',
                 style: TextStyle(
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -529,7 +529,7 @@ class AboutUsPage extends StatelessWidget {
           Text(
             'Try integrating the app in your lifestyle for a while. Tell me what worked. Suggest a feature. If you find an error or have an idea, I want to hear it.',
             style: TextStyle(
-              color: context.signUpTextHeader.withAlpha(180),
+              color: context.eco.textPrimary.withAlpha(180),
               fontSize: 15,
               height: 1.6,
             ),
@@ -570,7 +570,7 @@ class AboutUsPage extends StatelessWidget {
                         Text(
                           'Email',
                           style: TextStyle(
-                            color: context.signUpTextHeader.withAlpha(140),
+                            color: context.eco.textPrimary.withAlpha(140),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
@@ -579,7 +579,7 @@ class AboutUsPage extends StatelessWidget {
                         Text(
                           'EcoCue.app@gmail.com',
                           style: TextStyle(
-                            color: context.signUpTextHeader,
+                            color: context.eco.textPrimary,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),

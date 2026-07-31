@@ -33,7 +33,7 @@ class CachedProfileImage extends StatelessWidget {
           shape: BoxShape.circle,
           border: showBorder
               ? Border.all(
-                  color: borderColor ?? context.ecoPointsGlow.withValues(alpha: 0.5),
+                  color: borderColor ?? context.eco.glow.withValues(alpha: 0.5),
                   width: borderWidth,
                 )
               : null,
@@ -75,8 +75,8 @@ class CachedProfileImage extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            context.registerAndGoogleButtonColor.withValues(alpha: 0.7),
-            context.registerAndGoogleButtonColor,
+            context.eco.accent.withValues(alpha: 0.7),
+            context.eco.accent,
           ],
         ),
       ),

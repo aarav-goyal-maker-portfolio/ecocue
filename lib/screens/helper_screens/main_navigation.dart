@@ -115,7 +115,7 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: SafeArea(
         child: widget.child,
       ),
@@ -127,7 +127,7 @@ class _MainNavigationState extends State<MainNavigation> {
     final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
     return Container(
       decoration: BoxDecoration(
-        color: context.dashboardBackground,
+        color: context.eco.background,
         border: Border(
           top: BorderSide(color: Colors.grey, width: 0.15),
         ),
@@ -166,7 +166,7 @@ Widget _buildNavItem(IconData icon, String label, int index) {
           children: [
             Icon(
               icon,
-              color: isActive ? context.activeNavIconColor : Color(0xFF9EC794),
+              color: isActive ? context.eco.accent : Color(0xFF9EC794),
               size: 24,
             ),
             const SizedBox(height: 4),
@@ -174,7 +174,7 @@ Widget _buildNavItem(IconData icon, String label, int index) {
               label,
               style: TextStyle(
                 fontSize: 12,
-                color: isActive ? context.activeNavIconColor : Color(0xFF9EC794),
+                color: isActive ? context.eco.accent : Color(0xFF9EC794),
               ),
             ),
           ],

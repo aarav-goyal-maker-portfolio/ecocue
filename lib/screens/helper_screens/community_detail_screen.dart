@@ -149,7 +149,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
           message,
           style: const TextStyle(),
         ),
-        backgroundColor: isSuccess ? context.successGreen : Colors.red,
+        backgroundColor: isSuccess ? context.eco.success : Colors.red,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         margin: const EdgeInsets.all(16),
@@ -165,7 +165,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
           builder: (context) => Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: context.dashboardBackground,
+              color: context.eco.background,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: Column(
@@ -176,7 +176,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 24),
                   decoration: BoxDecoration(
-                    color: context.profileSubtitleText.withValues(alpha: 0.3),
+                    color: context.eco.textSecondary.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -207,7 +207,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.profileSubtitleText,
+                    color: context.eco.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -231,7 +231,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
-                                color: context.profileSubtitleText,
+                                color: context.eco.textSecondary,
                               ),
                             ),
                           ),
@@ -277,7 +277,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: context.dashboardBackground,
+            backgroundColor: context.eco.background,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Text(
               'Community Limit',
@@ -289,7 +289,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             content: Text(
               'You\'ve joined ${provider.joinedCount} communities. We recommend staying focused with 5 or fewer for the best experience.\n\nJoin anyway?',
               style: TextStyle(
-                color: context.profileSubtitleText,
+                color: context.eco.textSecondary,
               ),
             ),
             actions: [
@@ -298,7 +298,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 child: Text(
                   'Cancel',
                   style: TextStyle(
-                    color: context.profileSubtitleText,
+                    color: context.eco.textSecondary,
                   ),
                 ),
               ),
@@ -307,7 +307,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 child: Text(
                   'Join Anyway',
                   style: TextStyle(
-                    color: context.startButtonChallengesPage,
+                    color: context.eco.accent,
                   ),
                 ),
               ),
@@ -322,7 +322,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Maximum Communities Reached',
@@ -334,7 +334,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         content: Text(
           'You\'ve reached the maximum of 10 communities. Please leave a community before joining a new one.',
           style: TextStyle(
-            color: context.profileSubtitleText,
+            color: context.eco.textSecondary,
           ),
         ),
         actions: [
@@ -343,7 +343,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             child: Text(
               'OK',
               style: TextStyle(
-                color: context.startButtonChallengesPage,
+                color: context.eco.accent,
               ),
             ),
           ),
@@ -359,10 +359,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
 
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         body: Center(
           child: CircularProgressIndicator(
-            color: context.startButtonChallengesPage,
+            color: context.eco.accent,
           ),
         ),
       );
@@ -370,7 +370,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
 
     if (_error != null || _community == null) {
       return Scaffold(
-        backgroundColor: context.dashboardBackground,
+        backgroundColor: context.eco.background,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -386,20 +386,20 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               Icon(
                 Icons.error_outline,
                 size: 48,
-                color: context.profileSubtitleText,
+                color: context.eco.textSecondary,
               ),
               const SizedBox(height: 16),
               Text(
                 _error ?? 'Error loading community',
                 style: TextStyle(
-                  color: context.profileSubtitleText,
+                  color: context.eco.textSecondary,
                 ),
               ),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _loadCommunity,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: context.startButtonChallengesPage,
+                  backgroundColor: context.eco.accent,
                 ),
                 child: const Text(
                   'Retry',
@@ -417,7 +417,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     final isJoined = provider.isCommunityJoined(community.id);
 
     return Scaffold(
-      backgroundColor: context.dashboardBackground,
+      backgroundColor: context.eco.background,
       body: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
@@ -482,7 +482,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
           colors: [
             community.type.color.withValues(alpha: isDark ? 0.25 : 0.15),
             community.type.color.withValues(alpha: isDark ? 0.15 : 0.08),
-            context.dashboardBackground,
+            context.eco.background,
           ],
           stops: const [0.0, 0.5, 1.0],
         ),
@@ -610,14 +610,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                       Icon(
                         Icons.location_on,
                         size: 16,
-                        color: context.profileSubtitleText,
+                        color: context.eco.textSecondary,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         community.location!,
                         style: TextStyle(
                           fontSize: 14,
-                          color: context.profileSubtitleText,
+                          color: context.eco.textSecondary,
                         ),
                       ),
                     ],
@@ -651,7 +651,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             _formatDate(community.createdAt),
             'Created',
             Icons.calendar_today_rounded,
-            context.profileSubtitleText,
+            context.eco.textSecondary,
             isDark,
           ),
         ),
@@ -708,7 +708,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             label,
             style: TextStyle(
               fontSize: 12,
-              color: context.profileSubtitleText,
+              color: context.eco.textSecondary,
             ),
           ),
         ],
@@ -726,10 +726,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: context.startButtonChallengesPage.withValues(alpha: 0.12),
+                color: context.eco.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: context.startButtonChallengesPage.withValues(alpha: 0.3),
+                  color: context.eco.accent.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
@@ -737,7 +737,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                 children: [
                   Icon(
                     Icons.check_circle,
-                    color: context.startButtonChallengesPage,
+                    color: context.eco.accent,
                     size: 22,
                   ),
                   const SizedBox(width: 8),
@@ -746,7 +746,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: context.startButtonChallengesPage,
+                      color: context.eco.accent,
                     ),
                   ),
                 ],
@@ -811,14 +811,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              context.startButtonChallengesPage,
-              context.startButtonChallengesPage.withValues(alpha: 0.8),
+              context.eco.accent,
+              context.eco.accent.withValues(alpha: 0.8),
             ],
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: context.startButtonChallengesPage.withValues(alpha: 0.3),
+              color: context.eco.accent.withValues(alpha: 0.3),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -892,13 +892,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: context.profileSubtitleText.withValues(alpha: 0.1),
+                  color: context.eco.textSecondary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.info_outline_rounded,
                   size: 18,
-                  color: context.profileSubtitleText,
+                  color: context.eco.textSecondary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -917,7 +917,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             community.description,
             style: TextStyle(
               fontSize: 14,
-              color: context.profileSubtitleText,
+              color: context.eco.textSecondary,
               height: 1.6,
             ),
           ),
@@ -935,13 +935,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: context.profileSubtitleText.withValues(alpha: 0.1),
+                color: context.eco.textSecondary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.local_offer_rounded,
                 size: 18,
-                color: context.profileSubtitleText,
+                color: context.eco.textSecondary,
               ),
             ),
             const SizedBox(width: 12),

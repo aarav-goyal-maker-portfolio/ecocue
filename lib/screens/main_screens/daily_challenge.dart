@@ -61,7 +61,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
             'Challenge joined!',
             style: TextStyle(),
           ),
-          backgroundColor: context.startButtonChallengesPage,
+          backgroundColor: context.eco.accent,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           margin: const EdgeInsets.all(16),
@@ -98,7 +98,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
       builder: (context, provider, child) {
         if (provider.isLoading && provider.availableChallenges.isEmpty) {
           return Center(
-            child: CircularProgressIndicator(color: context.signUpTextHeader),
+            child: CircularProgressIndicator(color: context.eco.textPrimary),
           );
         }
 
@@ -110,7 +110,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
 
         return RefreshIndicator(
           onRefresh: () => provider.refresh(forceRefresh: true),
-          color: context.startButtonChallengesPage,
+          color: context.eco.accent,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -125,7 +125,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                         ),
                       ),
                       const Spacer(),
@@ -145,13 +145,13 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: context.startButtonChallengesPage.withValues(alpha: 0.15),
+                            color: context.eco.accent.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
                             Icons.access_time_rounded,
                             size: 18,
-                            color: context.startButtonChallengesPage,
+                            color: context.eco.accent,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -161,7 +161,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
-                            color: context.startButtonChallengesPage,
+                            color: context.eco.accent,
                           ),
                         ),
                       ],
@@ -216,7 +216,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                             child: Icon(
                               Icons.explore_outlined,
                               size: 18,
-                              color: context.dashboardEcoTipText,
+                              color: context.eco.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -225,7 +225,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
-                              color: context.signUpTextHeader,
+                              color: context.eco.textPrimary,
                             ),
                           ),
                           const Spacer(),
@@ -234,7 +234,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                             '${filteredChallenges.length} available',
                             style: TextStyle(
                               fontSize: 13,
-                              color: context.dashboardEcoTipText,
+                              color: context.eco.textSecondary,
                             ),
                           ),
                         ],
@@ -308,7 +308,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
             label: 'All',
             emoji: null,
             isSelected: selectedCategory == null,
-            color: context.startButtonChallengesPage,
+            color: context.eco.accent,
             onTap: () {
               HapticFeedback.selectionClick();
               provider.setCategory(null);
@@ -410,7 +410,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -419,7 +419,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -431,7 +431,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: context.startButtonChallengesPage,
+                  color: context.eco.accent,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(
@@ -461,13 +461,13 @@ class _ChallengesScreenState extends State<ChallengesScreen>
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: context.startButtonChallengesPage.withValues(alpha: 0.1),
+              color: context.eco.accent.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
               hasFilters ? Icons.search_off : Icons.flag_outlined,
               size: 48,
-              color: context.startButtonChallengesPage,
+              color: context.eco.accent,
             ),
           ),
           const SizedBox(height: 20),
@@ -476,7 +476,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: context.signUpTextHeader,
+              color: context.eco.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -487,7 +487,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
           if (hasFilters) ...[
@@ -504,7 +504,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                 ),
                 decoration: BoxDecoration(
                   border: Border.all(
-                    color: context.startButtonChallengesPage.withValues(alpha: 0.3),
+                    color: context.eco.accent.withValues(alpha: 0.3),
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -512,7 +512,7 @@ class _ChallengesScreenState extends State<ChallengesScreen>
                   'Clear filters',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: context.startButtonChallengesPage,
+                    color: context.eco.accent,
                   ),
                 ),
               ),

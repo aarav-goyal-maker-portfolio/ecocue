@@ -97,7 +97,7 @@ class ModernChallengeCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                color: context.signUpTextHeader,
+                                color: context.eco.textPrimary,
                               ),
                             ),
                           ],
@@ -109,7 +109,7 @@ class ModernChallengeCard extends StatelessWidget {
                         '${challenge.duration} days',
                         style: TextStyle(
                           fontSize: 12,
-                          color: context.dashboardEcoTipText,
+                          color: context.eco.textSecondary,
                         ),
                       ),
                     ],
@@ -128,7 +128,7 @@ class ModernChallengeCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 52,
                           fontWeight: FontWeight.w800,
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                           height: 1,
                         ),
                       ),
@@ -140,7 +140,7 @@ class ModernChallengeCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w500,
-                              color: context.dashboardEcoTipText,
+                              color: context.eco.textSecondary,
                             ),
                           ),
                         ),
@@ -153,7 +153,7 @@ class ModernChallengeCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
-                            color: context.dashboardEcoTipText,
+                            color: context.eco.textSecondary,
                           ),
                         ),
                       ),
@@ -168,7 +168,7 @@ class ModernChallengeCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                       height: 1.3,
                     ),
                     maxLines: 2,
@@ -204,11 +204,11 @@ class ModernChallengeCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: isJoined
                               ? Colors.transparent
-                              : context.startButtonChallengesPage,
+                              : context.eco.accent,
                           borderRadius: BorderRadius.circular(12),
                           border: isJoined
                               ? Border.all(
-                                  color: context.startButtonChallengesPage,
+                                  color: context.eco.accent,
                                 )
                               : null,
                         ),
@@ -244,7 +244,7 @@ class ModernChallengeCard extends StatelessWidget {
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
                                         color: isJoined
-                                            ? context.startButtonChallengesPage
+                                            ? context.eco.accent
                                             : Colors.white,
                                       ),
                                     ),
@@ -297,7 +297,7 @@ class ModernChallengeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: context.startButtonChallengesPage.withValues(alpha: 0.15),
+        color: context.eco.accent.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -311,9 +311,9 @@ class ModernChallengeCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: challenge.progress / 100,
                 backgroundColor:
-                    context.startButtonChallengesPage.withValues(alpha: 0.3),
+                    context.eco.accent.withValues(alpha: 0.3),
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  context.startButtonChallengesPage,
+                  context.eco.accent,
                 ),
               ),
             ),
@@ -324,7 +324,7 @@ class ModernChallengeCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: context.startButtonChallengesPage,
+              color: context.eco.accent,
             ),
           ),
         ],
@@ -488,7 +488,7 @@ class GridChallengeCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 36,
                               fontWeight: FontWeight.w800,
-                              color: context.signUpTextHeader,
+                              color: context.eco.textPrimary,
                               height: 1,
                             ),
                           ),
@@ -500,7 +500,7 @@ class GridChallengeCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
-                                  color: context.dashboardEcoTipText,
+                                  color: context.eco.textSecondary,
                                 ),
                               ),
                             ),
@@ -511,7 +511,7 @@ class GridChallengeCard extends StatelessWidget {
                               'pts',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: context.dashboardEcoTipText,
+                                color: context.eco.textSecondary,
                               ),
                             ),
                           ),
@@ -526,7 +526,7 @@ class GridChallengeCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                           height: 1.2,
                         ),
                         maxLines: 2,
@@ -555,7 +555,7 @@ class GridChallengeCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                color: context.dashboardEcoTipText,
+                                color: context.eco.textSecondary,
                               ),
                             ),
                           const Spacer(),
@@ -609,7 +609,7 @@ class GridChallengeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: context.startButtonChallengesPage.withValues(alpha: 0.15),
+        color: context.eco.accent.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -617,7 +617,7 @@ class GridChallengeCard extends StatelessWidget {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
-          color: context.startButtonChallengesPage,
+          color: context.eco.accent,
         ),
       ),
     );
@@ -629,13 +629,13 @@ class GridChallengeCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isStartButton
-            ? context.startButtonChallengesPage
+            ? context.eco.accent
             : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         border: isStartButton
             ? null
             : Border.all(
-                color: context.startButtonChallengesPage.withValues(alpha: 0.5),
+                color: context.eco.accent.withValues(alpha: 0.5),
               ),
       ),
       child: Material(
@@ -654,7 +654,7 @@ class GridChallengeCard extends StatelessWidget {
                       valueColor: AlwaysStoppedAnimation<Color>(
                         isStartButton
                             ? Colors.white
-                            : context.startButtonChallengesPage,
+                            : context.eco.accent,
                       ),
                     ),
                   )
@@ -669,7 +669,7 @@ class GridChallengeCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: isStartButton
                           ? Colors.white
-                          : context.startButtonChallengesPage,
+                          : context.eco.accent,
                     ),
                   ),
           ),
@@ -744,7 +744,7 @@ class CompactChallengeItem extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -798,14 +798,14 @@ class CompactChallengeItem extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                       ),
                     ),
                     Text(
                       '/ ${challenge.pointsAwarded} pts',
                       style: TextStyle(
                         fontSize: 11,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ],
@@ -816,7 +816,7 @@ class CompactChallengeItem extends StatelessWidget {
                 // Arrow
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ],
             ),
@@ -831,11 +831,11 @@ class CompactChallengeItem extends StatelessWidget {
                       value: challenge.progress / 100,
                       minHeight: 6,
                       backgroundColor:
-                          context.startButtonChallengesPage.withValues(alpha: 0.15),
+                          context.eco.accent.withValues(alpha: 0.15),
                       valueColor: AlwaysStoppedAnimation<Color>(
                         challenge.isCompleted
                             ? const Color(0xFF4CAF50)
-                            : context.startButtonChallengesPage,
+                            : context.eco.accent,
                       ),
                     ),
                   ),
@@ -846,7 +846,7 @@ class CompactChallengeItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: context.dashboardEcoTipText,
+                    color: context.eco.textSecondary,
                   ),
                 ),
               ],
@@ -920,7 +920,7 @@ class ActiveChallengeCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -930,7 +930,7 @@ class ActiveChallengeCard extends StatelessWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
               ],
             ),
@@ -951,14 +951,14 @@ class ActiveChallengeCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w700,
-                              color: context.signUpTextHeader,
+                              color: context.eco.textPrimary,
                             ),
                           ),
                           Text(
                             ' / ${challenge.duration} days',
                             style: TextStyle(
                               fontSize: 13,
-                              color: context.dashboardEcoTipText,
+                              color: context.eco.textSecondary,
                             ),
                           ),
                         ],
@@ -1225,7 +1225,7 @@ class CleanChallengeCard extends StatelessWidget {
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    context.startButtonChallengesPage,
+                    context.eco.accent,
                   ),
                 ),
               )
@@ -1234,7 +1234,7 @@ class CleanChallengeCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: context.startButtonChallengesPage,
+                  color: context.eco.accent,
                   letterSpacing: 0.5,
                 ),
               ),

@@ -268,7 +268,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: context.signUpTextHeader,
+                  color: context.eco.textPrimary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -277,7 +277,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                 'We\'ll extract the usage from your bill',
                 style: TextStyle(
                   fontSize: 14,
-                  color: context.dashboardEcoTipText,
+                  color: context.eco.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -338,7 +338,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -377,7 +377,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: context.signUpTextHeader,
+            color: context.eco.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -385,7 +385,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
           'This may take a few seconds',
           style: TextStyle(
             fontSize: 14,
-            color: context.dashboardEcoTipText,
+            color: context.eco.textSecondary,
           ),
         ),
       ],
@@ -432,7 +432,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                         ),
                       ),
                       if (_parseResult!.billingPeriod != null)
@@ -440,7 +440,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                           'Period: ${_parseResult!.billingPeriod}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: context.dashboardEcoTipText,
+                            color: context.eco.textSecondary,
                           ),
                         ),
                     ],
@@ -457,7 +457,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
             'Extracted value (you can edit if needed):',
             style: TextStyle(
               fontSize: 14,
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -473,7 +473,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                   decoration: InputDecoration(
                     filled: true,
@@ -530,7 +530,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
               style: TextStyle(
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
           ],
@@ -572,7 +572,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
             child: Text(
               'Upload different bill',
               style: TextStyle(
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
           ),
@@ -618,7 +618,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                   _errorMessage!,
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                 ),
               ),
@@ -660,7 +660,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
           child: Text(
             'Enter values manually instead',
             style: TextStyle(
-              color: context.dashboardEcoTipText,
+              color: context.eco.textSecondary,
             ),
           ),
         ),
@@ -705,7 +705,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
                       'PDF Document',
                       style: TextStyle(
                         fontSize: 14,
-                        color: context.signUpTextHeader,
+                        color: context.eco.textPrimary,
                       ),
                     ),
                   ],
@@ -836,7 +836,7 @@ class _SourcePickerSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -844,7 +844,7 @@ class _SourcePickerSheet extends StatelessWidget {
               'Choose how you want to upload your ${billType == BillType.electricity ? "electricity" : "water"} bill',
               style: TextStyle(
                 fontSize: 14,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -901,7 +901,7 @@ class _SourceOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = iconColor ?? context.startButtonChallengesPage;
+    final color = iconColor ?? context.eco.accent;
 
     return InkWell(
       onTap: onTap,
@@ -937,7 +937,7 @@ class _SourceOption extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: context.signUpTextHeader,
+                color: context.eco.textPrimary,
               ),
             ),
           ],

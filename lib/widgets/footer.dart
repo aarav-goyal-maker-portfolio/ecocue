@@ -23,7 +23,7 @@ class FooterCustom extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Lexend',
               fontSize: 12,
-              color: context.footerColours,
+              color: context.eco.textSecondary,
             ),
           ),
           WidgetSpan(
@@ -34,7 +34,7 @@ class FooterCustom extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 12,
-                  color: context.footerColours,
+                  color: context.eco.textSecondary,
                   decoration: TextDecoration.underline,
                 ),
               ),
@@ -45,7 +45,7 @@ class FooterCustom extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Lexend',
               fontSize: 12,
-              color: context.footerColours,
+              color: context.eco.textSecondary,
             ),
           ),
           WidgetSpan(
@@ -56,7 +56,7 @@ class FooterCustom extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Lexend',
                   fontSize: 12,
-                  color: context.footerColours,
+                  color: context.eco.textSecondary,
                   decoration: TextDecoration.underline,
                 ),
               ),
@@ -67,7 +67,7 @@ class FooterCustom extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Lexend',
               fontSize: 12,
-              color: context.footerColours,
+              color: context.eco.textSecondary,
             ),
           ),
         ],

@@ -82,8 +82,8 @@ class _CategoryTab extends StatelessWidget {
     // Get category-specific styling
     final emoji = category?.emoji ?? '';
     final name = category?.displayName ?? 'All';
-    final gradientStart = category?.gradientStart ?? context.startButtonChallengesPage;
-    final gradientEnd = category?.gradientEnd ?? context.startButtonChallengesPage;
+    final gradientStart = category?.gradientStart ?? context.eco.accent;
+    final gradientEnd = category?.gradientEnd ?? context.eco.accent;
 
     return GestureDetector(
       onTap: onTap,
@@ -145,7 +145,7 @@ class _CategoryTab extends StatelessWidget {
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected
                     ? (isDark ? Colors.white : gradientStart)
-                    : context.dashboardEcoTipText,
+                    : context.eco.textSecondary,
               ),
             ),
             // Count badge
@@ -166,7 +166,7 @@ class _CategoryTab extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: isSelected
                         ? (isDark ? Colors.white : gradientStart)
-                        : context.dashboardEcoTipText.withOpacity(0.7),
+                        : context.eco.textSecondary.withOpacity(0.7),
                   ),
                 ),
               ),

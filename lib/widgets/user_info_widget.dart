@@ -89,7 +89,7 @@ class _UserDisplayWidgetState extends State<UserDisplayWidget> {
                   style: TextStyle(
                     fontSize: widget.nameSize,
                     fontWeight: FontWeight.w600,
-                    color: context.signUpTextHeader,
+                    color: context.eco.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -99,7 +99,7 @@ class _UserDisplayWidgetState extends State<UserDisplayWidget> {
                     widget.subtitle ?? email ?? '',
                     style: TextStyle(
                       fontSize: (widget.nameSize! * 0.8),
-                      color: context.signUpTextHeader.withOpacity(0.6),
+                      color: context.eco.textPrimary.withOpacity(0.6),
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -191,7 +191,7 @@ class UserAvatar extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: context.signUpTextHeader.withOpacity(0.2),
+            color: context.eco.textPrimary.withOpacity(0.2),
             width: 1,
           ),
         ),

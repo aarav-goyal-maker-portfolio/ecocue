@@ -73,14 +73,14 @@ class MiniLeaderboard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: context.signUpTextHeader,
+                          color: context.eco.textPrimary,
                         ),
                       ),
                       Text(
                         '$totalParticipants participants',
                         style: TextStyle(
                           fontSize: 12,
-                          color: context.dashboardEcoTipText,
+                          color: context.eco.textSecondary,
                         ),
                       ),
                     ],
@@ -94,7 +94,7 @@ class MiniLeaderboard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: context.startButtonChallengesPage,
+                        color: context.eco.accent,
                       ),
                     ),
                   ),
@@ -120,14 +120,14 @@ class MiniLeaderboard extends StatelessWidget {
                     Icon(
                       Icons.people_outline_rounded,
                       size: 40,
-                      color: context.dashboardEcoTipText,
+                      color: context.eco.textSecondary,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'No participants yet',
                       style: TextStyle(
                         fontSize: 14,
-                        color: context.dashboardEcoTipText,
+                        color: context.eco.textSecondary,
                       ),
                     ),
                   ],
@@ -330,7 +330,7 @@ class _PodiumPosition extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: context.signUpTextHeader,
+            color: context.eco.textPrimary,
           ),
           overflow: TextOverflow.ellipsis,
           maxLines: 1,
@@ -341,7 +341,7 @@ class _PodiumPosition extends StatelessWidget {
           '${participant.progressPercentage}%',
           style: TextStyle(
             fontSize: 11,
-            color: context.dashboardEcoTipText,
+            color: context.eco.textSecondary,
           ),
         ),
         const SizedBox(height: 8),
@@ -432,12 +432,12 @@ class _LeaderboardEntry extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isCurrentUser
-            ? context.startButtonChallengesPage.withOpacity(0.1)
+            ? context.eco.accent.withOpacity(0.1)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         border: isCurrentUser
             ? Border.all(
-                color: context.startButtonChallengesPage.withOpacity(0.3),
+                color: context.eco.accent.withOpacity(0.3),
               )
             : null,
       ),
@@ -451,7 +451,7 @@ class _LeaderboardEntry extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: context.dashboardEcoTipText,
+                color: context.eco.textSecondary,
               ),
             ),
           ),
@@ -488,7 +488,7 @@ class _LeaderboardEntry extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: isCurrentUser ? FontWeight.w600 : FontWeight.w500,
-                      color: context.signUpTextHeader,
+                      color: context.eco.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -498,7 +498,7 @@ class _LeaderboardEntry extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: context.startButtonChallengesPage,
+                      color: context.eco.accent,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text(
@@ -533,7 +533,7 @@ class _LeaderboardEntry extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: participant.isCompleted
                     ? const Color(0xFF4CAF50)
-                    : context.signUpTextHeader,
+                    : context.eco.textPrimary,
               ),
             ),
           ),
