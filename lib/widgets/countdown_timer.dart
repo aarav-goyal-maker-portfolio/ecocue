@@ -302,7 +302,7 @@ class _FullCountdownTimerState extends State<FullCountdownTimer> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w500,
             color: context.eco.textSecondary,
           ),

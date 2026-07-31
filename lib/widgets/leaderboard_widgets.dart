@@ -439,7 +439,7 @@ class CurrentUserBanner extends StatelessWidget {
               child: Text(
                 'YOUR RANK',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: context.eco.glow,
                   letterSpacing: 0.5,

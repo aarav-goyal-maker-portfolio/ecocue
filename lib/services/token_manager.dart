@@ -2,6 +2,7 @@
 
 // ignore_for_file: avoid_print
 
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:ecohealth/constants/global_secrets.dart';
@@ -15,6 +16,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:ecohealth/services/api_service.dart';
+
+/// Debug-only logger: these traces used to be raw print() calls that
+/// shipped OAuth/FCM tokens and full response bodies into release logs.
+void _log(Object? message) {
+  if (kDebugMode) {
+    debugPrint('$message');
+  }
+}
 
 class TokenManager {
   static const String _accessTokenKey = 'access_token';
@@ -64,12 +73,12 @@ class TokenManager {
     int? expiresAt,
     String? loginMethod,
   }) async {
-    print('💾 Saving tokens to SharedPreferences...');
-    print('💾 Access token length: ${accessToken.length}');
-    print('💾 Refresh token length: ${refreshToken.length}');
-    print('💾 ExpiresAt: $expiresAt');
-    print('💾 Login method: $loginMethod');
-    print('💾 User data: $userData');
+    _log('💾 Saving tokens to SharedPreferences...');
+    _log('💾 Access token length: ${accessToken.length}');
+    _log('💾 Refresh token length: ${refreshToken.length}');
+    _log('💾 ExpiresAt: $expiresAt');
+    _log('💾 Login method: $loginMethod');
+    _log('💾 User data: $userData');
     
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_accessTokenKey, accessToken);
@@ -87,7 +96,7 @@ class TokenManager {
       await prefs.setString(_loginMethodKey, loginMethod);
     }
     
-    print('✅ Tokens saved successfully');
+    _log('✅ Tokens saved successfully');
   }
 
   static Future<String?> getAccessToken() async {
@@ -136,46 +145,46 @@ class TokenManager {
 
 static Future<Map<String, dynamic>?> signInWithGoogle() async {
   try {
-    print('Starting Google Sign-In...');
+    _log('Starting Google Sign-In...');
 
     // Aggressively clear any cached credentials
     try {
-      print('Disconnecting any existing Google account...');
+      _log('Disconnecting any existing Google account...');
       await GoogleSignIn.instance.disconnect();
     } catch (e) {
-      print('Disconnect not needed or failed: $e');
+      _log('Disconnect not needed or failed: $e');
     }
     
     try {
-      print('Signing out from Google...');
+      _log('Signing out from Google...');
       await GoogleSignIn.instance.signOut();
     } catch (e) {
-      print('Sign out failed: $e');
+      _log('Sign out failed: $e');
     }
 
     // Initialize GoogleSignIn instance with server client ID
-    print('Initializing Google Sign-In...');
+    _log('Initializing Google Sign-In...');
     await GoogleSignIn.instance.initialize(
       serverClientId: googleServerClientId,
     );
 
     // Authenticate the user
-    print('Requesting Google authentication...');
+    _log('Requesting Google authentication...');
     final GoogleSignInAccount? googleUser =
         await GoogleSignIn.instance.authenticate();
     
     if (googleUser == null) {
-      print('User cancelled Google Sign-In');
+      _log('User cancelled Google Sign-In');
       return {'success': false, 'error': 'Sign-in cancelled by user'};
     }
 
-    print('Google user authenticated: ${googleUser.email}');
+    _log('Google user authenticated: ${googleUser.email}');
 
     // Get the ID token for Firebase
     final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
 
     if (googleAuth.idToken == null) {
-      print('Failed to get Google ID token');
+      _log('Failed to get Google ID token');
       return {'success': false, 'error': 'Failed to get Google ID token'};
     }
 
@@ -185,21 +194,21 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         .authorizationForScopes(['email', 'profile']);
 
     if (clientAuth?.accessToken == null) {
-      print('Failed to get Google access token');
+      _log('Failed to get Google access token');
       return {'success': false, 'error': 'Failed to get Google access token'};
     }
 
-    print('Got Google tokens, preparing for backend authentication...');
+    _log('Got Google tokens, preparing for backend authentication...');
 
     final String googleIdToken = googleAuth.idToken!;
-    print('Google ID token: $googleIdToken');
+    _log('Google ID token: $googleIdToken');
 
     // Get Google user profile info
     final String? photoUrl = googleUser.photoUrl;
     final String? displayName = googleUser.displayName;
     final String email = googleUser.email;
 
-    print('Google user info - Email: $email, Name: $displayName, Photo: $photoUrl');
+    _log('Google user info - Email: $email, Name: $displayName, Photo: $photoUrl');
 
     // Call your backend API with the Google ID token and profile info
     final backendResult = await _callBackendSocialLogin(
@@ -216,7 +225,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       final expiresInValue = backendData['expiresIn'];
       final expiresIn = expiresInValue is int ? expiresInValue : int.parse(expiresInValue.toString());
       final expiresAt = currentTimestamp + expiresIn;
-      print('Saving backend tokens and user data...');
+      _log('Saving backend tokens and user data...');
 
       // Save backend tokens and user data (backend tokens take priority)
       await saveTokens(
@@ -227,7 +236,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         loginMethod: 'google',
       );
 
-      print('Google Sign-In with backend integration completed successfully');
+      _log('Google Sign-In with backend integration completed successfully');
 
       return {
         'success': true,
@@ -235,7 +244,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         'isProfileComplete': isProfileComplete
       };
     } else {
-      print('Backend authentication failed');
+      _log('Backend authentication failed');
       
       // Clean up on backend failure
       await GoogleSignIn.instance.signOut();
@@ -247,14 +256,14 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       };
     }
   } catch (e) {
-    print('Google Sign-In error: $e');
+    _log('Google Sign-In error: $e');
 
     // Sign out from Google and Firebase on error
     try {
       await GoogleSignIn.instance.signOut();
       await FirebaseAuth.instance.signOut();
     } catch (signOutError) {
-      print('Error during cleanup: $signOutError');
+      _log('Error during cleanup: $signOutError');
     }
 
     return {'success': false, 'error': e.toString()};
@@ -264,12 +273,12 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
   // Sign in with Apple
   static Future<Map<String, dynamic>?> signInWithApple() async {
     try {
-      print('Starting Apple Sign-In...');
+      _log('Starting Apple Sign-In...');
 
       // Check if Apple Sign In is available
       final isAvailable = await SignInWithApple.isAvailable();
       if (!isAvailable) {
-        print('Apple Sign-In is not available on this device');
+        _log('Apple Sign-In is not available on this device');
         return {'success': false, 'error': 'Apple Sign-In is not available'};
       }
 
@@ -288,16 +297,16 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
             : null,
       );
 
-      print('Apple credential received');
-      print('User identifier: ${appleCredential.userIdentifier}');
-      print('Email: ${appleCredential.email}');
-      print('Given name: ${appleCredential.givenName}');
-      print('Family name: ${appleCredential.familyName}');
+      _log('Apple credential received');
+      _log('User identifier: ${appleCredential.userIdentifier}');
+      _log('Email: ${appleCredential.email}');
+      _log('Given name: ${appleCredential.givenName}');
+      _log('Family name: ${appleCredential.familyName}');
 
       // Get the identity token
       final String? identityToken = appleCredential.identityToken;
       if (identityToken == null) {
-        print('Failed to get Apple identity token');
+        _log('Failed to get Apple identity token');
         return {'success': false, 'error': 'Failed to get Apple identity token'};
       }
 
@@ -314,7 +323,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       final firebaseIdToken = await userCredential.user?.getIdToken();
 
       if (firebaseIdToken == null) {
-        print('Failed to get Firebase ID token');
+        _log('Failed to get Firebase ID token');
         return {'success': false, 'error': 'Failed to get Firebase ID token'};
       }
 
@@ -330,7 +339,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       // Use Firebase display name as fallback
       displayName ??= userCredential.user?.displayName;
 
-      print('Got Firebase ID token, calling backend...');
+      _log('Got Firebase ID token, calling backend...');
 
       // Call backend with the Firebase ID token
       final backendResult = await _callBackendAppleLogin(
@@ -348,7 +357,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         final expiresIn = expiresInValue is int ? expiresInValue : int.parse(expiresInValue.toString());
         final expiresAt = currentTimestamp + expiresIn;
 
-        print('Saving backend tokens and user data...');
+        _log('Saving backend tokens and user data...');
 
         await saveTokens(
           accessToken: backendData['accessToken'],
@@ -358,7 +367,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           loginMethod: 'apple',
         );
 
-        print('Apple Sign-In with backend integration completed successfully');
+        _log('Apple Sign-In with backend integration completed successfully');
 
         return {
           'success': true,
@@ -366,7 +375,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           'isProfileComplete': isProfileComplete
         };
       } else {
-        print('Backend authentication failed');
+        _log('Backend authentication failed');
 
         await FirebaseAuth.instance.signOut();
 
@@ -376,7 +385,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         };
       }
     } on SignInWithAppleAuthorizationException catch (e) {
-      print('Apple Sign-In authorization error: ${e.code} - ${e.message}');
+      _log('Apple Sign-In authorization error: ${e.code} - ${e.message}');
 
       if (e.code == AuthorizationErrorCode.canceled) {
         return {'success': false, 'error': 'Sign-in cancelled by user'};
@@ -384,12 +393,12 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
       return {'success': false, 'error': 'Apple Sign-In failed: ${e.message}'};
     } catch (e) {
-      print('Apple Sign-In error: $e');
+      _log('Apple Sign-In error: $e');
 
       try {
         await FirebaseAuth.instance.signOut();
       } catch (signOutError) {
-        print('Error during cleanup: $signOutError');
+        _log('Error during cleanup: $signOutError');
       }
 
       return {'success': false, 'error': e.toString()};
@@ -403,10 +412,10 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
     String? email,
   }) async {
     try {
-      print('🍎 Calling backend social login for Apple...');
-      print('🍎 URL: $backendUrl');
-      print('🍎 Display Name: $displayName');
-      print('🍎 Email: $email');
+      _log('🍎 Calling backend social login for Apple...');
+      _log('🍎 URL: $backendUrl');
+      _log('🍎 Display Name: $displayName');
+      _log('🍎 Email: $email');
 
       final fcmToken = await _getFcmTokenBestEffort();
 
@@ -422,31 +431,31 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         }),
       ).timeout(const Duration(seconds: 30));
 
-      print('🟢 Backend response status: ${response.statusCode}');
-      print('🟢 Backend response body: ${response.body}');
+      _log('🟢 Backend response status: ${response.statusCode}');
+      _log('🟢 Backend response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
 
         if (responseData['success'] == true) {
-          print('✅ Backend Apple authentication successful!');
+          _log('✅ Backend Apple authentication successful!');
           return {'success': true, 'data': responseData};
         } else {
-          print('❌ Backend returned success=false: ${responseData['message']}');
+          _log('❌ Backend returned success=false: ${responseData['message']}');
           return {
             'success': false,
             'message': responseData['message'] ?? 'Backend authentication failed',
           };
         }
       } else {
-        print('❌ Backend error status ${response.statusCode}: ${response.body}');
+        _log('❌ Backend error status ${response.statusCode}: ${response.body}');
         return {
           'success': false,
           'message': 'Server error: ${response.statusCode}',
         };
       }
     } catch (e) {
-      print('❌ Network error calling backend: $e');
+      _log('❌ Network error calling backend: $e');
       return {'success': false, 'message': 'Network error. Please check your connection and try again.'};
     }
   }
@@ -458,11 +467,11 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
     String? displayName,
   }) async {
     try {
-      print('🔵 Calling backend social login...');
-      print('🔵 URL: $backendUrl');
-      print('🔵 ID Token (first 50 chars): ${idToken.substring(0, 50)}...');
-      print('🔵 Photo URL: $photoUrl');
-      print('🔵 Display Name: $displayName');
+      _log('🔵 Calling backend social login...');
+      _log('🔵 URL: $backendUrl');
+      _log('🔵 ID Token (first 50 chars): ${idToken.substring(0, 50)}...');
+      _log('🔵 Photo URL: $photoUrl');
+      _log('🔵 Display Name: $displayName');
 
       final fcmToken = await _getFcmTokenBestEffort();
 
@@ -479,37 +488,37 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         }),
       ).timeout(const Duration(seconds: 30));
 
-      print('🟢 Backend response status: ${response.statusCode}');
-      print('🟢 Backend response body: ${response.body}');
+      _log('🟢 Backend response status: ${response.statusCode}');
+      _log('🟢 Backend response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
-        print('🟢 Parsed response data: $responseData');
-        print('🟢 Response data type: ${responseData.runtimeType}');
-        print('🟢 Response success field: ${responseData['success']}');
-        print('🟢 Response data keys: ${responseData.keys}');
+        _log('🟢 Parsed response data: $responseData');
+        _log('🟢 Response data type: ${responseData.runtimeType}');
+        _log('🟢 Response success field: ${responseData['success']}');
+        _log('🟢 Response data keys: ${responseData.keys}');
         
         if (responseData['success'] == true) {
-          print('✅ Backend authentication successful!');
-          print('✅ User data: ${responseData['user']}');
-          print('✅ Access token present: ${responseData['accessToken'] != null}');
-          print('✅ Refresh token present: ${responseData['refreshToken'] != null}');
-          print('✅ ExpiresIn: ${responseData['expiresIn']}');
+          _log('✅ Backend authentication successful!');
+          _log('✅ User data: ${responseData['user']}');
+          _log('✅ Access token present: ${responseData['accessToken'] != null}');
+          _log('✅ Refresh token present: ${responseData['refreshToken'] != null}');
+          _log('✅ ExpiresIn: ${responseData['expiresIn']}');
           return {'success': true, 'data': responseData};
         } else {
-          print('❌ Backend returned success=false: ${responseData['message']}');
+          _log('❌ Backend returned success=false: ${responseData['message']}');
           return {
             'success': false,
             'message': responseData['message'] ?? 'Backend authentication failed',
           };
         }
       } else {
-        print('❌ Backend error status ${response.statusCode}: ${response.body}');
+        _log('❌ Backend error status ${response.statusCode}: ${response.body}');
         try {
           final errorData = jsonDecode(response.body);
-          print('❌ Parsed error data: $errorData');
+          _log('❌ Parsed error data: $errorData');
         } catch (e) {
-          print('❌ Could not parse error response as JSON');
+          _log('❌ Could not parse error response as JSON');
         }
         return {
           'success': false,
@@ -517,7 +526,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         };
       }
     } catch (e) {
-      print('❌ Network error calling backend: $e');
+      _log('❌ Network error calling backend: $e');
       return {'success': false, 'message': 'Network error. Please check your connection and try again.'};
     }
   }
@@ -533,16 +542,16 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       // If user signed in with Google, also sign out from Google
       if (loginMethod == 'google') {
         await GoogleSignIn.instance.signOut();
-        print('Signed out from Google');
+        _log('Signed out from Google');
       }
 
       // Clear local tokens
       await clearTokens();
       WeeklySummaryService.onUserSignOut();
 
-      print('Sign out completed');
+      _log('Sign out completed');
     } catch (e) {
-      print('Error during sign out: $e');
+      _log('Error during sign out: $e');
       // Still clear tokens even if sign out fails
       await clearTokens();
     }
@@ -557,11 +566,11 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       final loginMethod = await getLoginMethod();
 
       if (refreshToken == null) {
-        print('No refresh token found');
+        _log('No refresh token found');
         return false; // Auth failure - no token to refresh
       }
 
-      print('🔄 Refreshing access token using backend...');
+      _log('🔄 Refreshing access token using backend...');
 
       // Call backend token refresh endpoint with timeout
       final url = '${ApiService.baseUrl}/api/auth/refresh-token';
@@ -571,20 +580,20 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         body: jsonEncode({'refreshToken': refreshToken}),
       ).timeout(const Duration(seconds: 15));
 
-      print('🟢 Token refresh response status: ${response.statusCode}');
-      print('🟢 Token refresh response body: ${response.body}');
+      _log('🟢 Token refresh response status: ${response.statusCode}');
+      _log('🟢 Token refresh response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final decoded = json.decode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          print('❌ Refresh response not a JSON object');
+          _log('❌ Refresh response not a JSON object');
           return null; // Unexpected server response; treat as temporary error
         }
 
         if (decoded['success'] == true) {
           final tokenDataRaw = decoded['data'] ?? decoded;
           if (tokenDataRaw is! Map<String, dynamic>) {
-            print('❌ Refresh response missing token data');
+            _log('❌ Refresh response missing token data');
             return null;
           }
 
@@ -596,7 +605,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
           final existingUserData = await getUserData();
 
           if (newAccessToken == null || newRefreshToken == null) {
-            print('❌ Refresh response missing access/refresh token');
+            _log('❌ Refresh response missing access/refresh token');
             return null;
           }
 
@@ -608,31 +617,31 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
             loginMethod: loginMethod,
           );
 
-          print('✅ Token refreshed successfully via backend');
+          _log('✅ Token refreshed successfully via backend');
           return true;
         } else {
-          print("❌ Backend refresh failed: ${decoded['message']}");
+          _log("❌ Backend refresh failed: ${decoded['message']}");
           return false; // Auth failure - backend rejected the token
         }
       } else if (response.statusCode == 401 || response.statusCode == 403) {
-        print("❌ Refresh token invalid (${response.statusCode})");
+        _log("❌ Refresh token invalid (${response.statusCode})");
         return false; // Auth failure - token is invalid
       } else {
-        print("❌ Refresh failed with status ${response.statusCode}: ${response.body}");
+        _log("❌ Refresh failed with status ${response.statusCode}: ${response.body}");
         return null; // Server error - might be temporary, should retry
       }
     } on SocketException catch (e) {
-      print('Network error refreshing token: $e');
+      _log('Network error refreshing token: $e');
       return null; // Network error - should retry
     } on http.ClientException catch (e) {
-      print('Client error refreshing token: $e');
+      _log('Client error refreshing token: $e');
       return null; // Network error - should retry
     } catch (e) {
       if (e.toString().contains('TimeoutException')) {
-        print('Timeout refreshing token: $e');
+        _log('Timeout refreshing token: $e');
         return null; // Timeout - should retry
       }
-      print('Error refreshing token: $e');
+      _log('Error refreshing token: $e');
       return null; // Unknown error - treat as network issue, should retry
     }
   }
@@ -646,7 +655,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       if (attempt > 0) {
         // Exponential backoff: 1s, 2s, 4s
         final delay = baseDelay * (1 << (attempt - 1));
-        print('🔄 Retry attempt $attempt after ${delay.inSeconds}s delay...');
+        _log('🔄 Retry attempt $attempt after ${delay.inSeconds}s delay...');
         await Future.delayed(delay);
       }
 
@@ -658,10 +667,10 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
         return false; // Definite auth failure, don't retry
       }
       // result == null means network/temporary error, continue retrying
-      print('⚠️ Token refresh attempt ${attempt + 1}/$maxRetries failed (network error), will retry...');
+      _log('⚠️ Token refresh attempt ${attempt + 1}/$maxRetries failed (network error), will retry...');
     }
 
-    print('❌ All token refresh attempts failed due to network issues');
+    _log('❌ All token refresh attempts failed due to network issues');
     return null;
   }
 
@@ -716,14 +725,14 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
     // Definite auth failure (invalid/expired refresh token) -> clear session.
     if (refreshed == false) {
-      print('❌ Refresh token rejected; signing out');
+      _log('❌ Refresh token rejected; signing out');
       await signOut();
       return null;
     }
 
     // Temporary/network failure -> keep existing token (some requests may still succeed).
     if (accessToken != null) {
-      print('⚠️ Refresh failed due to network/temporary error; using existing token');
+      _log('⚠️ Refresh failed due to network/temporary error; using existing token');
       return accessToken;
     }
 

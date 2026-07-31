@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
@@ -159,22 +160,7 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                hasGuestData
-                    ? 'Account created! Your data has been saved.'
-                    : 'Successfully signed in with Google!',
-                style: const TextStyle(),
-              ),
-              backgroundColor: widget.accentGreen,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              duration: const Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.success(context, hasGuestData ? 'Account created! Your data has been saved.' : 'Successfully signed in with Google!');
 
           // Always check if profile is complete, even after guest data migration
           if (isProfileComplete) {
@@ -194,38 +180,14 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
         print('Google Sign-In failed: $errorMessage');
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text(
-                'Sign-in failed. Please try again.',
-                style: TextStyle(),
-              ),
-              backgroundColor: Colors.red.shade600,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          );
+          AppSnackBar.error(context, 'Sign-in failed. Please try again.');
         }
       }
     } catch (error) {
       print('Unexpected error during Google Sign-In: $error');
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'An unexpected error occurred',
-              style: TextStyle(),
-            ),
-            backgroundColor: Colors.red.shade600,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        );
+        AppSnackBar.error(context, 'An unexpected error occurred');
       }
     } finally {
       if (mounted) {
@@ -371,22 +333,7 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                hasGuestData
-                    ? 'Account created! Your data has been saved.'
-                    : 'Successfully signed in with Apple!',
-                style: const TextStyle(),
-              ),
-              backgroundColor: widget.accentGreen,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              duration: const Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.success(context, hasGuestData ? 'Account created! Your data has been saved.' : 'Successfully signed in with Apple!');
 
           // Always check if profile is complete, even after guest data migration
           if (isProfileComplete) {
@@ -406,40 +353,14 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
         print('Apple Sign-In failed: $errorMessage');
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                errorMessage.contains('cancelled')
-                    ? 'Sign-in cancelled'
-                    : 'Sign-in failed. Please try again.',
-                style: const TextStyle(),
-              ),
-              backgroundColor: Colors.red.shade600,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          );
+          AppSnackBar.error(context, errorMessage.contains('cancelled') ? 'Sign-in cancelled' : 'Sign-in failed. Please try again.');
         }
       }
     } catch (error) {
       print('Unexpected error during Apple Sign-In: $error');
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'An unexpected error occurred',
-              style: TextStyle(),
-            ),
-            backgroundColor: Colors.red.shade600,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        );
+        AppSnackBar.error(context, 'An unexpected error occurred');
       }
     } finally {
       if (mounted) {
@@ -573,20 +494,7 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                hasGuestData
-                    ? 'Account created! Your data has been saved.'
-                    : 'Successfully signed in with Google!',
-                style: const TextStyle(),
-              ),
-              backgroundColor: widget.accentGreen,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              duration: const Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.success(context, hasGuestData ? 'Account created! Your data has been saved.' : 'Successfully signed in with Google!');
 
           if (isProfileComplete) {
             context.go('/dashboard');
@@ -602,26 +510,12 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Sign-in failed. Please try again.', style: TextStyle()),
-              backgroundColor: Colors.red.shade600,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          );
+          AppSnackBar.error(context, 'Sign-in failed. Please try again.');
         }
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('An unexpected error occurred', style: TextStyle()),
-            backgroundColor: Colors.red.shade600,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
+        AppSnackBar.error(context, 'An unexpected error occurred');
       }
     } finally {
       if (mounted) {
@@ -745,20 +639,7 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                hasGuestData
-                    ? 'Account created! Your data has been saved.'
-                    : 'Successfully signed in with Apple!',
-                style: const TextStyle(),
-              ),
-              backgroundColor: widget.accentGreen,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              duration: const Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.success(context, hasGuestData ? 'Account created! Your data has been saved.' : 'Successfully signed in with Apple!');
 
           if (isProfileComplete) {
             context.go('/dashboard');
@@ -775,29 +656,12 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
       } else {
         final errorMessage = result?['error'] ?? 'Apple Sign-in failed';
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                errorMessage.contains('cancelled') ? 'Sign-in cancelled' : 'Sign-in failed. Please try again.',
-                style: const TextStyle(),
-              ),
-              backgroundColor: Colors.red.shade600,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          );
+          AppSnackBar.error(context, errorMessage.contains('cancelled') ? 'Sign-in cancelled' : 'Sign-in failed. Please try again.');
         }
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('An unexpected error occurred', style: TextStyle()),
-            backgroundColor: Colors.red.shade600,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
+        AppSnackBar.error(context, 'An unexpected error occurred');
       }
     } finally {
       if (mounted) {

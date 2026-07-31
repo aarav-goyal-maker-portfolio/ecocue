@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -198,12 +199,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
 
   void _showError(String message) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Colors.red,
-        ),
-      );
+      AppSnackBar.error(context, message);
     }
   }
 
@@ -743,7 +739,7 @@ class _BillUploadWidgetState extends State<BillUploadWidget>
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
           color: color,
         ),

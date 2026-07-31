@@ -504,7 +504,7 @@ class _LeaderboardEntry extends StatelessWidget {
                     child: const Text(
                       'You',
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),

@@ -427,37 +427,52 @@ class _StepperButtonState extends State<StepperButton>
   Widget build(BuildContext context) {
     final size = widget.compact ? 24.0 : 32.0;
     final iconSize = widget.compact ? 16.0 : 18.0;
+    // Hit target stays ≥40pt even when the visual chip is smaller (D4).
+    final hitSize = widget.compact ? 40.0 : 44.0;
 
-    return GestureDetector(
-      onTapDown: (_) {
-        if (widget.enabled) _controller.forward();
-      },
-      onTapUp: (_) {
-        if (widget.enabled) {
-          _controller.reverse();
-          widget.onTap();
-        }
-      },
-      onTapCancel: () {
-        if (widget.enabled) _controller.reverse();
-      },
-      child: AnimatedBuilder(
-        animation: _scaleAnimation,
-        builder: (context, child) =>
-            Transform.scale(scale: _scaleAnimation.value, child: child),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: widget.enabled
-                ? widget.accentColor.withOpacity(0.15)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(
-            widget.icon,
-            size: iconSize,
-            color: widget.enabled ? widget.accentColor : widget.disabledColor,
+    return Semantics(
+      button: true,
+      enabled: widget.enabled,
+      label: widget.icon == Icons.remove ? 'Decrease' : 'Increase',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) {
+          if (widget.enabled) _controller.forward();
+        },
+        onTapUp: (_) {
+          if (widget.enabled) {
+            _controller.reverse();
+            widget.onTap();
+          }
+        },
+        onTapCancel: () {
+          if (widget.enabled) _controller.reverse();
+        },
+        child: SizedBox(
+          width: hitSize,
+          height: hitSize,
+          child: Center(
+            child: AnimatedBuilder(
+              animation: _scaleAnimation,
+              builder: (context, child) =>
+                  Transform.scale(scale: _scaleAnimation.value, child: child),
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: widget.enabled
+                      ? widget.accentColor.withOpacity(0.15)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  widget.icon,
+                  size: iconSize,
+                  color:
+                      widget.enabled ? widget.accentColor : widget.disabledColor,
+                ),
+              ),
+            ),
           ),
         ),
       ),

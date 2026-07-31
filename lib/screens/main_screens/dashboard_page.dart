@@ -317,7 +317,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: InfoFAB(),
+      floatingActionButton: LogTodayFab(),
       backgroundColor: context.eco.background,
       body: SafeArea(
         child: RefreshIndicator(
@@ -1276,7 +1276,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             _getDateLabel(days[index]),
                             style: TextStyle(
                               fontFamily: 'Lexend',
-                              fontSize: 10,
+                              fontSize: 11,
                               color: context.eco.textSecondary,
                             ),
                           ),
@@ -1297,7 +1297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           : value.toStringAsFixed(1),
                       style: TextStyle(
                         fontFamily: 'Lexend',
-                        fontSize: 10,
+                        fontSize: 11,
                         color: context.eco.textSecondary,
                       ),
                     ),

@@ -345,7 +345,7 @@ class ParticipantListTile extends StatelessWidget {
                         child: const Text(
                           'You',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),

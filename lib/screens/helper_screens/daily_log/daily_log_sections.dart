@@ -184,7 +184,8 @@ class TripsSection extends StatelessWidget {
                   onChanged();
                 },
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                tooltip: 'Remove',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               ),
             ],
           ),
@@ -929,7 +930,8 @@ class FlightsSection extends StatelessWidget {
                   onChanged();
                 },
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                tooltip: 'Remove',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               ),
             ],
           ),
@@ -1103,7 +1105,8 @@ class HotelsSection extends StatelessWidget {
                   onChanged();
                 },
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                tooltip: 'Remove',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               ),
             ],
           ),

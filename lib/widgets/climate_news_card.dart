@@ -66,7 +66,7 @@ class ClimateNewsCard extends StatelessWidget {
                           child: Text(
                             article.source,
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w500,
                               color: Color(0xFF4CAF50),
                             ),

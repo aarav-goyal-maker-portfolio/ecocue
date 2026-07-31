@@ -90,7 +90,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                                 child: Text(
                                   'PREVIEW',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.4,
                                     color: eco.glow,
@@ -134,7 +134,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                           Text(
                             'YOUR BASELINE',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.4,
                               color: eco.textSecondary,
@@ -177,7 +177,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                                 child: Text(
                                   verdict.shortLabel,
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.8,
                                     color: verdict.color,
@@ -320,7 +320,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                 child: Text(
                   'SAMPLE',
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
                     color: eco.warning,

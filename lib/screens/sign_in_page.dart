@@ -1,3 +1,4 @@
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'dart:convert';
 import 'dart:ui';
 
@@ -396,23 +397,11 @@ class _SignInPageState extends State<SignInPage>
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accentGreen = isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(fontFamily: 'Lexend'),
-        ),
-        backgroundColor: isError ? Colors.red.shade600 : accentGreen,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        duration: Duration(seconds: isError ? 3 : 2),
-      ),
-    );
+    if (isError) {
+      AppSnackBar.error(context, message);
+    } else {
+      AppSnackBar.success(context, message);
+    }
   }
 
   Future<void> _signIn() async {
@@ -505,7 +494,11 @@ class _SignInPageState extends State<SignInPage>
             isError: true,
           );
         } catch (_) {
-          _showSnackBar('Sign in failed. Status: ${response.statusCode}', isError: true);
+          _showSnackBar(
+              response.statusCode == 401 || response.statusCode == 400
+                  ? 'Invalid email or password'
+                  : 'Sign in failed. Please try again in a moment.',
+              isError: true);
         }
       }
     } catch (e) {

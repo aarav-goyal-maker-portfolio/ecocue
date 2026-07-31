@@ -603,7 +603,7 @@ class DailyLogDetailPage extends StatelessWidget {
               Text(
                 item.label,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   color: Colors.white70,
                 ),
               ),

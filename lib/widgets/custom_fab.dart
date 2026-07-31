@@ -1,20 +1,22 @@
-import 'package:ecohealth/constants/AppColors.dart';
-import 'package:ecohealth/constants/semantic_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 
-class InfoFAB extends StatelessWidget {
-  const InfoFAB({super.key});
+/// Dashboard FAB: the fastest path into today's log. (This used to open
+/// About Us — the main screen's primary action now matches the app's
+/// primary loop.)
+class LogTodayFab extends StatelessWidget {
+  const LogTodayFab({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return FloatingActionButton(
+    return FloatingActionButton.extended(
       onPressed: () {
-        context.push('/about-us');
+        context.push('/daily-log');
       },
+      tooltip: 'Log today\'s activities',
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-      child: Icon(FontAwesomeIcons.info),
+      icon: const Icon(Icons.edit_calendar_rounded),
+      label: const Text('Log today'),
     );
   }
 }

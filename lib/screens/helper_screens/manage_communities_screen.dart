@@ -514,7 +514,7 @@ class _CommunityListItem extends StatelessWidget {
                             child: Text(
                               community.type.displayName,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: community.type.color,
                               ),

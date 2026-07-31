@@ -595,7 +595,7 @@ class GridChallengeCard extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -615,7 +615,7 @@ class GridChallengeCard extends StatelessWidget {
       child: Text(
         '${challenge.progress.toInt()}%',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
           color: context.eco.accent,
         ),
@@ -773,7 +773,7 @@ class CompactChallengeItem extends StatelessWidget {
                               Text(
                                 'Completed',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFF4CAF50),
                                 ),

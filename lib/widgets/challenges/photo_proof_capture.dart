@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
@@ -78,12 +79,8 @@ class _PhotoProofCaptureState extends State<PhotoProofCapture>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to pick image: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackBar.error(
+            context, 'Couldn\'t open that photo. Please try another one.');
       }
     }
   }

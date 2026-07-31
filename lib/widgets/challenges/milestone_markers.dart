@@ -151,7 +151,7 @@ class MilestoneMarkers extends StatelessWidget {
                         label,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight:
                               isCompleted ? FontWeight.w600 : FontWeight.w400,
                           color: isCompleted
@@ -281,7 +281,7 @@ class _MilestoneDotState extends State<_MilestoneDot>
                   : Text(
                       percentLabel,
                       style: TextStyle(
-                        fontSize: 8,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: widget.inactiveColor,
                       ),

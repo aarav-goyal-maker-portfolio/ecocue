@@ -7,6 +7,14 @@ import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:flutter/foundation.dart';
 
+/// Debug-only logger: these traces used to be raw print() calls that
+/// shipped OAuth/FCM tokens and full response bodies into release logs.
+void _log(Object? message) {
+  if (kDebugMode) {
+    debugPrint('$message');
+  }
+}
+
 // Top-level function to handle background messages
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -179,7 +187,7 @@ class NotificationService {
     try {
       String? token = await getToken();
       if (token != null) {
-        print('FCM Registration Token: $token');
+        _log('FCM Registration Token: $token');
         // Token will be registered when user is authenticated
       }
     } catch (e) {
@@ -315,7 +323,7 @@ class NotificationService {
           .getToken()
           .timeout(const Duration(seconds: 10));
     } catch (e) {
-      print('Error getting token: $e');
+      _log('Error getting token: $e');
       return null;
     }
   }

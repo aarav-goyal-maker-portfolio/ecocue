@@ -154,7 +154,11 @@ Widget _buildNavItem(IconData icon, String label, int index) {
   bool isActive = _currentIndex == index;
 
   return Expanded(
-    child: InkWell(
+    child: Semantics(
+      button: true,
+      selected: isActive,
+      label: label,
+      child: InkWell(
       onTap: () => _onNavTap(index),
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
@@ -179,6 +183,7 @@ Widget _buildNavItem(IconData icon, String label, int index) {
             ),
           ],
         ),
+      ),
       ),
     ),
   );

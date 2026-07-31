@@ -1,4 +1,5 @@
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:ecohealth/services/guest_session_service.dart';
@@ -2925,15 +2926,17 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           // Authenticated mode: Mark completed and navigate to results
           await OnboardingService.markCompleted();
 
-          // Fetch user profile to get country
-          String userCountry = 'India'; // Default
+          // Country for the comparison: profile first, then the survey's own
+          // answer. No hardcoded fallback — a null country just hides the
+          // national comparison instead of benchmarking against the wrong one.
+          String? userCountry = submissionData['country'] as String?;
           try {
             final userProfile = await ApiService.getUserProfile();
             if (userProfile != null && userProfile['country'] != null) {
               userCountry = userProfile['country'];
             }
           } catch (e) {
-            // Use default country if fetch fails
+            // Keep the survey-answer fallback if the fetch fails.
           }
 
           if (mounted) {
@@ -2955,11 +2958,20 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           }
         }
       } else {
-        final errorData = json.decode(response.body);
-        _showError(errorData ?? 'Failed to submit survey');
+        String message = 'We couldn\'t submit your survey. Please try again.';
+        try {
+          final errorData = json.decode(response.body);
+          if (errorData is Map && errorData['message'] is String) {
+            message = errorData['message'] as String;
+          }
+        } catch (_) {}
+        _showError(message);
       }
     } catch (e) {
-      _showError(e.toString());
+      // Never surface a raw Dart error at the highest-investment moment of
+      // the funnel; the draft is saved, so retrying is safe.
+      _showError(
+          'Something went wrong while submitting. Your answers are saved — please try again.');
     } finally {
       setState(() {
         isSubmitting = false;
@@ -3046,13 +3058,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        duration: const Duration(seconds: 3),
-      ),
-    );
+    AppSnackBar.error(context, message);
   }
 
   /// Calculate visible question position and total for progress display

@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
@@ -462,13 +463,7 @@ Future<void> _uploadProfilePicture() async {
 
   void _showErrorSnackBar(String message) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message, style: TextStyle()),
-          backgroundColor: Colors.red,
-          duration: Duration(seconds: 3),
-        ),
-      );
+      AppSnackBar.error(context, message);
     }
   }
 

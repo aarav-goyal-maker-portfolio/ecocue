@@ -122,7 +122,7 @@ class _DayNode extends StatelessWidget {
                 child: const Text(
                   'Today',
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),

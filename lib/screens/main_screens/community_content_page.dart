@@ -1,3 +1,4 @@
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'dart:convert';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
@@ -252,7 +253,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         lastPostId = null; // Reset to allow retry from beginning
         hasMore = true; // Allow retry
       });
-      _showError('Failed to load posts: $e');
+      _showError('Couldn\'t load posts. Pull down to try again.');
     }
   }
 
@@ -282,7 +283,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         isLoading = false;
         // Don't reset lastPostId here - keep current position for retry
       });
-      _showError('Failed to load more posts: $e');
+      _showError('Couldn\'t load more posts. Please try again.');
     }
   }
 
@@ -397,9 +398,60 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppSnackBar.error(context, message);
+  }
+
+  /// Empty state for a feed with no posts — the blank ListView used to
+  /// dead-end new users and quiet communities.
+  Widget _buildEmptyFeed() {
+    final eco = context.eco;
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: SizedBox(
+          height: constraints.maxHeight,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: eco.surfaceAlt,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.eco_rounded,
+                        size: 36, color: eco.accent),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'No posts here yet',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: eco.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Be the first to share a win, a tip, or a question with the community.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: eco.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSkeletonLoading() {
@@ -789,6 +841,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 child:
                     posts.isEmpty && isLoading
                         ? _buildSkeletonLoading()
+                        : posts.isEmpty
+                        ? _buildEmptyFeed()
                         : ListView.builder(
                     controller: _scrollController,
                     itemCount: posts.length + (isLoading ? 1 : 0),
@@ -830,9 +884,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
           final ecoPointsProvider = context.read<EcoPointsProvider>();
           final communityProvider = context.read<CommunityProvider>();
 
-          // Get community name for the selected community
+          // Get community name for the selected community (guard the empty
+          // list — .first on no communities threw a StateError).
           String? communityName;
-          if (_selectedCommunityId != null) {
+          if (_selectedCommunityId != null &&
+              communityProvider.myCommunities.isNotEmpty) {
             final community = communityProvider.myCommunities.firstWhere(
               (c) => c.id == _selectedCommunityId,
               orElse: () => communityProvider.myCommunities.first,

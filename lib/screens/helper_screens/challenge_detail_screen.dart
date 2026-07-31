@@ -591,7 +591,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 11,
               color: context.eco.textSecondary,
             ),
           ),
@@ -741,7 +741,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                           : Text(
                               '$milestone',
                               style: TextStyle(
-                                fontSize: 8,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: context.eco.textSecondary,
                               ),
@@ -752,7 +752,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                   Text(
                     '$milestone%',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: reached ? FontWeight.w600 : FontWeight.normal,
                       color: reached
                           ? (isDark ? Colors.white : challenge.type.gradientStart)
@@ -983,7 +983,7 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 11,
             color: context.eco.textSecondary,
           ),
         ),
