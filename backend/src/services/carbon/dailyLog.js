@@ -29,6 +29,7 @@ import {
   LEVEL_MULTIPLIERS,
   WATER_MULTIPLIERS,
   APPLIANCE_DEFS,
+  TRANSPORT_DOC,
   TRANSPORT_FALLBACK_EF,
   FALLBACK_FLIGHT_EF,
   REFERENCE_MEALS_PER_DAY,
@@ -75,7 +76,7 @@ async function transportKg(trips, profile, getEf) {
     } else if (mode === "taxi" || mode === "ride_hailing") {
       const ef = await getEf(
         "transport_car_efs",
-        `${cid}_taxi`,
+        `${cid}_${TRANSPORT_DOC.taxi}`,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.taxi_passenger_km
       );
@@ -83,14 +84,18 @@ async function transportKg(trips, profile, getEf) {
     } else if (mode === "bus") {
       const ef = await getEf(
         "transport_bus_efs",
-        `${cid}_local_bus`,
+        `${cid}_${TRANSPORT_DOC.bus}`,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.bus_passenger_km
       );
       total += km * ef;
     } else if (["metro", "train", "rail", "tram"].includes(mode)) {
       const category =
-        mode === "tram" ? "tram" : mode === "train" ? "national_rail" : "metro";
+        mode === "tram"
+          ? TRANSPORT_DOC.tram
+          : mode === "metro"
+            ? TRANSPORT_DOC.metro
+            : TRANSPORT_DOC.train;
       const ef = await getEf(
         "transport_rail_efs",
         `${cid}_${category}`,
@@ -99,7 +104,13 @@ async function transportKg(trips, profile, getEf) {
       );
       total += km * ef;
     } else if (mode === "two_wheeler" || mode === "motorbike") {
-      total += km * TRANSPORT_FALLBACK_EF.two_wheeler_vehicle_km;
+      const ef = await getEf(
+        "transport_car_efs",
+        `${cid}_${TRANSPORT_DOC.motorbike}`,
+        "EF_kgCO2e_per_unit",
+        TRANSPORT_FALLBACK_EF.two_wheeler_vehicle_km
+      );
+      total += km * ef;
     } else if (["e_bike", "ebike", "e_scooter", "escooter"].includes(mode)) {
       const ef = await getEf(
         "micromobility_efs",

@@ -18,6 +18,8 @@ import {
   MIN_HOUSEHOLD_KWH_PER_DAY,
   FALLBACK_GRID_EF,
   DEFAULT_MILEAGE_BRACKET,
+  MILEAGE_BRACKET_DOC,
+  TRANSPORT_DOC,
   HYBRID_PETROL_MULTIPLIER,
   TRANSPORT_FALLBACK_EF,
   FALLBACK_FLIGHT_EF,
@@ -67,12 +69,13 @@ export async function waterEfPerM3(getEf) {
 /** WTW kg CO2e per vehicle-km for the user's car (EV / hybrid / ICE). */
 export async function carEfPerVehicleKm(transport, country, getEf) {
   const fuel = transport?.carFuelType;
-  const bracket = transport?.mileageBracket || DEFAULT_MILEAGE_BRACKET;
+  const bracket =
+    MILEAGE_BRACKET_DOC[transport?.mileageBracket] || DEFAULT_MILEAGE_BRACKET;
 
   if (fuel === "ev") {
     return getEf(
       "transport_car_efs",
-      `${countryDocId(country)}_car_battery_ev`,
+      `${countryDocId(country)}_${TRANSPORT_DOC.ev}`,
       "EF_kgCO2e_per_unit",
       TRANSPORT_FALLBACK_EF.ev_vehicle_km
     );
@@ -226,7 +229,7 @@ export async function computeBaseline(profile, getEf) {
     } else if (mode === "bus") {
       const ef = await getEf(
         "transport_bus_efs",
-        `${countryDocId(country)}_local_bus`,
+        `${countryDocId(country)}_${TRANSPORT_DOC.bus}`,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.bus_passenger_km
       );
@@ -234,13 +237,19 @@ export async function computeBaseline(profile, getEf) {
     } else if (mode === "metro_train") {
       const ef = await getEf(
         "transport_rail_efs",
-        `${countryDocId(country)}_national_rail`,
+        `${countryDocId(country)}_${TRANSPORT_DOC.train}`,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.rail_passenger_km
       );
       transportDaily = kmPerDay * ef;
     } else if (mode === "two_wheeler") {
-      transportDaily = kmPerDay * TRANSPORT_FALLBACK_EF.two_wheeler_vehicle_km;
+      const ef = await getEf(
+        "transport_car_efs",
+        `${countryDocId(country)}_${TRANSPORT_DOC.motorbike}`,
+        "EF_kgCO2e_per_unit",
+        TRANSPORT_FALLBACK_EF.two_wheeler_vehicle_km
+      );
+      transportDaily = kmPerDay * ef;
     }
     // bicycle / walking / work_from_home → 0
   }

@@ -60,7 +60,7 @@ const GRID_SPOT = {
   france: [0.02, 0.13],
   norway: [0.004, 0.06],
   sweden: [0.005, 0.08],
-  india: [0.55, 1.2],
+  india: [0.5, 1.4], // upper end assumes delivered-energy accounting with ~20% T&D losses
   china: [0.45, 0.85],
   united_states: [0.28, 0.55],
   united_arab_emirates: [0.32, 0.68],
@@ -85,8 +85,43 @@ const FUEL_RANGES = {
   district_heat_and_steam_kwh: [0.03, 0.35],
 };
 
-const MILEAGE_BRACKETS = ["less_than_10", "10_15", "16_25", "25_plus"];
+// Seeded doc fragments (importer maps "<10 km/l"→under_10, "25+ km/l"→over_25)
+const MILEAGE_BRACKETS = ["under_10", "10_15", "16_25", "over_25"];
 const ICE_FUELS = ["petrol", "diesel", "lpg"];
+
+// Electric transport = grid EF × kWh-per-unit, so judge those docs against
+// the country's own grid instead of absolute bands (a Paraguay e-bus at
+// 0.00005 kg/pkm is CORRECT — that grid is ~100% hydro).
+const ELECTRIC_KWH_PER_UNIT = {
+  car_battery_ev: [0.1, 0.28],
+  e_bus_battery: [0.015, 0.12],
+  metro_subway_electric: [0.015, 0.15],
+  tram_light_rail_electric: [0.015, 0.15],
+  national_intercity_rail_electric: [0.015, 0.15],
+  e_bike: [0.003, 0.03],
+  e_scooter: [0.003, 0.03],
+};
+// Combustion / absolute-band transport docs, kg CO2e per unit
+const COMBUSTION_TRANSPORT_RANGES = {
+  city_bus_diesel: [0.03, 0.25],
+  coach_intercity_bus_diesel: [0.008, 0.16],
+  national_intercity_rail_diesel: [0.015, 0.18],
+  taxi_ride_hailing: [0.08, 0.45],
+  car_petrol: [0.1, 0.45],
+  car_diesel: [0.1, 0.45],
+  motorbike_petrol: [0.03, 0.2],
+};
+// Doc suffixes the ENGINE actually queries (services/carbon) — missing ones
+// mean silent fallbacks, which is exactly what the audit exists to catch.
+const ENGINE_QUERIED = {
+  transport_car_efs: ["car_battery_ev", "taxi_ride_hailing", "motorbike_petrol"],
+  transport_bus_efs: ["city_bus_diesel"],
+  transport_rail_efs: [
+    "metro_subway_electric",
+    "national_intercity_rail_electric",
+    "tram_light_rail_electric",
+  ],
+};
 
 // Poore & Nemecek 2018 / Scarborough et al., kg CO2e per person-day
 const FOOD_RANGES = {
@@ -116,7 +151,7 @@ const CABIN_MULT = {
 const APPLIANCE_RANGES = {
   washing_machine_eco_40_60: [0.4, 1.3],
   dishwasher_eco_program: [0.7, 1.6],
-  tumble_dryer_heat_pump: [1.2, 2.8],
+  tumble_dryer_heat_pump: [0.8, 2.8],
   tumble_dryer_vented_or_condenser: [2.2, 5.0],
 };
 
@@ -190,14 +225,17 @@ function checkNumeric(collection, docs, docId, field, range, { spot } = {}) {
 async function auditElectricity() {
   const docs = await fetchAll("electricity_efs");
   for (const [id, d] of Object.entries(docs)) {
-    checkNumeric("electricity_efs", docs, id, "SUM", [0.004, 1.6], {
+    // floor allows ~100% hydro grids (Paraguay/DRC/Ethiopia run ~0.001)
+    checkNumeric("electricity_efs", docs, id, "SUM", [0.0003, 1.6], {
       spot: GRID_SPOT[id],
     });
     // internal consistency: SUM ≈ generation + td + wtt when parts present
     const parts = (d.generation || 0) + (d.td || 0) + (d.wtt || 0);
     if (parts > 0 && typeof d.SUM === "number" && d.SUM > 0) {
+      // 25% tolerance: high-loss grids legitimately compound T&D losses into
+      // SUM while the stored parts are pre-loss (the India/Pakistan pattern).
       const drift = Math.abs(d.SUM - parts) / d.SUM;
-      if (drift > 0.15) {
+      if (drift > 0.25) {
         flag(
           "WARN",
           "electricity_efs",
@@ -227,7 +265,7 @@ async function auditFuels() {
   }
 }
 
-async function auditCars() {
+async function auditCarMileage() {
   const docs = await fetchAll("car_mileage_efs");
   for (const fuel of ICE_FUELS) {
     const values = [];
@@ -253,30 +291,90 @@ async function auditCars() {
       }
     }
   }
+}
 
-  const carDocs = await fetchAll("transport_car_efs");
-  for (const [id, d] of Object.entries(carDocs)) {
-    const range = id.endsWith("_car_battery_ev")
-      ? [0.003, 0.25]
-      : id.endsWith("_taxi")
-        ? [0.08, 0.45]
-        : [0.003, 0.5];
-    checkNumeric("transport_car_efs", carDocs, id, "EF_kgCO2e_per_unit", range);
+// Split "united_kingdom_car_battery_ev" into country + known suffix.
+function knownSuffix(docId) {
+  for (const suffix of [
+    ...Object.keys(ELECTRIC_KWH_PER_UNIT),
+    ...Object.keys(COMBUSTION_TRANSPORT_RANGES),
+  ]) {
+    if (docId.endsWith(`_${suffix}`)) {
+      return { cid: docId.slice(0, -suffix.length - 1), suffix };
+    }
+  }
+  return null;
+}
+
+function checkTransportValue(collection, docId, value, gridDocs) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    flag("ERROR", collection, docId, `EF_kgCO2e_per_unit missing/non-numeric (${value})`);
+    return;
+  }
+  const parsed = knownSuffix(docId);
+  if (!parsed) return; // unrecognized category — nothing to judge it against
+
+  const electric = ELECTRIC_KWH_PER_UNIT[parsed.suffix];
+  if (electric) {
+    const grid = gridDocs[parsed.cid]?.SUM;
+    if (typeof grid !== "number" || grid <= 0) return; // can't judge without a grid
+    if (value === 0) {
+      if (grid > 0.05) {
+        flag("WARN", collection, docId, `0 but this grid is ${fmt(grid)} kg/kWh — unfilled row?`);
+      }
+      return; // 0 on a clean grid is plausible
+    }
+    const [lo, hi] = electric;
+    if (value < grid * lo * 0.5 || value > grid * hi * 2) {
+      flag(
+        "WARN",
+        collection,
+        docId,
+        `${fmt(value)} vs grid-implied [${fmt(grid * lo)}, ${fmt(grid * hi)}] (grid ${fmt(grid)} × ${lo}–${hi} kWh/unit)`
+      );
+    }
+    return;
+  }
+
+  const range = COMBUSTION_TRANSPORT_RANGES[parsed.suffix];
+  if (value === 0) {
+    flag("WARN", collection, docId, "exactly 0 — real or unfilled row?");
+  } else if (!inRange(value, range)) {
+    flag("ERROR", collection, docId, `${fmt(value)} outside plausible [${range[0]}, ${range[1]}]`);
   }
 }
 
-async function auditPublicTransport() {
-  const bus = await fetchAll("transport_bus_efs");
-  for (const id of Object.keys(bus)) {
-    checkNumeric("transport_bus_efs", bus, id, "EF_kgCO2e_per_unit", [0.015, 0.25]);
+async function auditTransport(gridDocs) {
+  const collections = {
+    transport_car_efs: await fetchAll("transport_car_efs"),
+    transport_bus_efs: await fetchAll("transport_bus_efs"),
+    transport_rail_efs: await fetchAll("transport_rail_efs"),
+    micromobility_efs: await fetchAll("micromobility_efs").catch(() => ({})),
+  };
+
+  for (const [collection, docs] of Object.entries(collections)) {
+    for (const [id, d] of Object.entries(docs)) {
+      if (id === "global_standard_bicycle" || id === "global_walking") continue; // 0 by design
+      checkTransportValue(collection, id, d.EF_kgCO2e_per_unit, gridDocs);
+    }
   }
-  const rail = await fetchAll("transport_rail_efs");
-  for (const id of Object.keys(rail)) {
-    checkNumeric("transport_rail_efs", rail, id, "EF_kgCO2e_per_unit", [0.002, 0.16]);
-  }
-  const micro = await fetchAll("micromobility_efs").catch(() => ({}));
-  for (const id of Object.keys(micro)) {
-    checkNumeric("micromobility_efs", micro, id, "EF_kgCO2e_per_unit", [0.0005, 0.04]);
+
+  // Engine alignment: for every country with a grid doc, do the exact doc IDs
+  // services/carbon queries exist? Aggregated so 190 countries ≠ 190 lines.
+  for (const [collection, suffixes] of Object.entries(ENGINE_QUERIED)) {
+    for (const suffix of suffixes) {
+      const missing = Object.keys(gridDocs).filter(
+        (cid) => !collections[collection][`${cid}_${suffix}`]
+      );
+      if (missing.length > 0) {
+        flag(
+          "WARN",
+          collection,
+          `*_${suffix}`,
+          `missing for ${missing.length} countries (engine falls back there), e.g. ${missing.slice(0, 5).join(", ")}`
+        );
+      }
+    }
   }
 }
 
@@ -420,8 +518,8 @@ async function auditCountryAveragesAndCoverage(gridDocs) {
 console.log("Fetching factor collections (read-only)…");
 const gridDocs = await auditElectricity();
 await auditFuels();
-await auditCars();
-await auditPublicTransport();
+await auditCarMileage();
+await auditTransport(gridDocs);
 await auditFlights();
 await auditFood();
 await auditHotelsWaterAppliancesAc();

@@ -30,9 +30,13 @@ const EF_DOCS = {
   "fuel_efs/natural_gas_kwh_net_cv": { WTW_kgCO2e: 0.183 },
   "fuel_efs/lpg_litres": { WTW_kgCO2e: 1.55 },
   "car_mileage_efs/petrol_10_15": { WTW_kgCO2e_per_vehicle_km: 0.192 },
+  "car_mileage_efs/petrol_over_25": { WTW_kgCO2e_per_vehicle_km: 0.11 },
   "transport_car_efs/united_kingdom_car_battery_ev": { EF_kgCO2e_per_unit: 0.048 },
-  "transport_bus_efs/united_kingdom_local_bus": { EF_kgCO2e_per_unit: 0.08 },
-  "transport_rail_efs/united_kingdom_national_rail": { EF_kgCO2e_per_unit: 0.035 },
+  "transport_car_efs/united_kingdom_taxi_ride_hailing": { EF_kgCO2e_per_unit: 0.15 },
+  "transport_car_efs/united_kingdom_motorbike_petrol": { EF_kgCO2e_per_unit: 0.1 },
+  "transport_bus_efs/united_kingdom_city_bus_diesel": { EF_kgCO2e_per_unit: 0.08 },
+  "transport_rail_efs/united_kingdom_metro_subway_electric": { EF_kgCO2e_per_unit: 0.028 },
+  "transport_rail_efs/united_kingdom_national_intercity_rail_electric": { EF_kgCO2e_per_unit: 0.035 },
   "flight_efs/short_haul_economy": { EF_kgCO2e_per_avg_flight: 246 },
   "flight_efs/long_haul_economy": { EF_kgCO2e_per_avg_flight: 1954 },
   "food_efs/high_meat": { EF_kgCO2e_per_day: 7.19 },
@@ -180,6 +184,41 @@ test("unknown country falls back and is recorded", async () => {
   );
   assert.ok(getEf.fallbacks.includes("electricity_efs/atlantis"));
   assert.equal(await buildCountryComparison("Atlantis", getEf), null);
+});
+
+test("transport lookups match the seeded doc-ID scheme (2026-07-31 audit)", async () => {
+  const getEf = makeGetEf();
+  // Survey bracket 25_plus must hit the seeded petrol_over_25, not fall back.
+  const b = await computeBaseline(
+    buildProfileFromSurvey({ ...UK_SURVEY, mileageBracket: "25_plus" }, "United Kingdom"),
+    getEf
+  );
+  near(b.comparableDaily.breakdown.transport, 2.53); // 23 × 0.11
+  assert.ok(!getEf.fallbacks.some((f) => f.startsWith("car_mileage_efs/")));
+
+  // Daily trips: bus / taxi / metro / two-wheeler must hit the seeded
+  // city_bus_diesel / taxi_ride_hailing / metro_subway_electric /
+  // motorbike_petrol docs (v1 queried names that matched nothing).
+  const d = await computeDailyLog(
+    {
+      trips: [
+        { mode: "bus", distance_km: 10 },
+        { mode: "taxi", distance_km: 10 },
+        { mode: "metro", distance_km: 10 },
+        { mode: "two_wheeler", distance_km: 10 },
+      ],
+      meals: { count: 0 },
+    },
+    ukProfile(),
+    getEf
+  );
+  near(d.breakdown.transport, 0.8 + 1.5 + 0.28 + 1.0); // 10 km each
+  for (const coll of ["transport_bus_efs", "transport_car_efs", "transport_rail_efs"]) {
+    assert.ok(
+      !getEf.fallbacks.some((f) => f.startsWith(`${coll}/`)),
+      `unexpected fallback: ${getEf.fallbacks.filter((f) => f.startsWith(coll))}`
+    );
+  }
 });
 
 test("EV owner uses country-specific EV factor", async () => {

@@ -73,6 +73,31 @@ export const FUEL_FALLBACK_EF = {
 export const DEFAULT_MILEAGE_BRACKET = "10_15"; // ONE default for ICE and hybrid (M10)
 export const HYBRID_PETROL_MULTIPLIER = 0.7; // hybrid ≈ 30% below petrol — ESTIMATE
 
+// Firestore doc-ID fragments the transport seeder actually creates
+// (`${countryDocId}_${sanitized TravelCategory}` from the master sheet).
+// The 2026-07-31 factor audit caught v1 querying local_bus / metro /
+// national_rail / tram / taxi — names that match NOTHING seeded, so every
+// bus, rail, and taxi trip had silently used the hardcoded fallback.
+export const TRANSPORT_DOC = {
+  ev: "car_battery_ev",
+  taxi: "taxi_ride_hailing",
+  bus: "city_bus_diesel",
+  metro: "metro_subway_electric",
+  train: "national_intercity_rail_electric",
+  tram: "tram_light_rail_electric",
+  motorbike: "motorbike_petrol",
+};
+
+// Survey bracket values → seeded car_mileage_efs doc fragments. The survey
+// says less_than_10/25_plus; the importer created under_10/over_25 — another
+// never-matching pair the audit surfaced.
+export const MILEAGE_BRACKET_DOC = {
+  less_than_10: "under_10",
+  "10_15": "10_15",
+  "16_25": "16_25",
+  "25_plus": "over_25",
+};
+
 export const TRANSPORT_FALLBACK_EF = {
   car_vehicle_km: 0.2, // average ICE car — ESTIMATE
   ev_vehicle_km: 0.05, // battery EV on an average grid — ESTIMATE
