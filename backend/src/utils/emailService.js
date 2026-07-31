@@ -1,7 +1,57 @@
 import nodemailer from "nodemailer";
 import dotenv from "dotenv";
+import net from "node:net";
 
 dotenv.config();
+
+const smtpIpFamily = Number(process.env.SMTP_IP_FAMILY);
+const forcedSmtpIpFamily = [4, 6].includes(smtpIpFamily)
+  ? smtpIpFamily
+  : undefined;
+
+// Nodemailer resolves IPv4 before IPv6 whenever the machine has any IPv4
+// interface. An IPv6-only VM still has a private IPv4 interface, so Nodemailer
+// can select Gmail's public IPv4 address even though the VM cannot route to it.
+// Setting SMTP_IP_FAMILY=6 makes the initial TCP connection use IPv6 while
+// leaving TLS and SMTP authentication under Nodemailer's control.
+const getSocketForConfiguredFamily = forcedSmtpIpFamily
+  ? (options, callback) => {
+      const socket = net.connect({
+        host: options.host,
+        port: Number(options.port),
+        family: forcedSmtpIpFamily,
+      });
+      let settled = false;
+
+      const finish = (error, socketOptions) => {
+        if (settled) return;
+        settled = true;
+        socket.removeListener("connect", onConnect);
+        socket.removeListener("error", onError);
+        socket.removeListener("timeout", onTimeout);
+        callback(error, socketOptions);
+      };
+
+      const onConnect = () => {
+        socket.setTimeout(0);
+        finish(null, { connection: socket });
+      };
+      const onError = (error) => finish(error);
+      const onTimeout = () => {
+        socket.destroy();
+        const error = new Error(
+          `SMTP IPv${forcedSmtpIpFamily} connection timed out`
+        );
+        error.code = "ETIMEDOUT";
+        finish(error);
+      };
+
+      socket.once("connect", onConnect);
+      socket.once("error", onError);
+      socket.once("timeout", onTimeout);
+      socket.setTimeout(options.connectionTimeout || 10_000);
+    }
+  : undefined;
 
 // Shared email transporter. Explicit host/port instead of service:"gmail" so
 // the connection parameters are visible, and short timeouts so a broken SMTP
@@ -12,6 +62,9 @@ export const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
   port: 465,
   secure: true,
+  ...(getSocketForConfiguredFamily && {
+    getSocket: getSocketForConfiguredFamily,
+  }),
   auth: {
     user: process.env.GMAIL_USER,
     pass: process.env.GMAIL_PASS, // Use App Password for Gmail
