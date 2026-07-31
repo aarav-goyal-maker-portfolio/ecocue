@@ -22,6 +22,7 @@ import admin from "firebase-admin";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { alternateDocId } from "../src/services/carbon/sanitize.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -512,7 +513,8 @@ async function auditCountryAveragesAndCoverage(gridDocs) {
         );
       }
     }
-    if (!gridDocs[id]) missingGrid++;
+    // engine retries missed lookups under the alternate cross-sheet spelling
+    if (!gridDocs[id] && !gridDocs[alternateDocId(id) ?? ""]) missingGrid++;
   }
   if (missingGrid > 0) {
     flag(
