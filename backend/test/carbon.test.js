@@ -14,6 +14,7 @@ import {
 import { computeDailyLog } from "../src/services/carbon/dailyLog.js";
 import {
   countryDocId,
+  alternateDocId,
   clampOccupancy,
   sanitizeDiet,
   normalizeFuelUse,
@@ -32,9 +33,10 @@ const EF_DOCS = {
   "car_mileage_efs/petrol_10_15": { WTW_kgCO2e_per_vehicle_km: 0.192 },
   "car_mileage_efs/petrol_over_25": { WTW_kgCO2e_per_vehicle_km: 0.11 },
   "transport_car_efs/united_kingdom_car_battery_ev": { EF_kgCO2e_per_unit: 0.048 },
-  "transport_car_efs/united_kingdom_taxi_ride_hailing": { EF_kgCO2e_per_unit: 0.15 },
-  "transport_car_efs/united_kingdom_motorbike_petrol": { EF_kgCO2e_per_unit: 0.1 },
-  "transport_bus_efs/united_kingdom_city_bus_diesel": { EF_kgCO2e_per_unit: 0.08 },
+  // combustion modes are seeded once, globally (master sheet Country="Global")
+  "transport_car_efs/global_taxi_ride_hailing": { EF_kgCO2e_per_unit: 0.169143 },
+  "transport_car_efs/global_motorbike_petrol": { EF_kgCO2e_per_unit: 0.1036 },
+  "transport_bus_efs/global_city_bus_diesel": { EF_kgCO2e_per_unit: 0.11 },
   "transport_rail_efs/united_kingdom_metro_subway_electric": { EF_kgCO2e_per_unit: 0.028 },
   "transport_rail_efs/united_kingdom_national_intercity_rail_electric": { EF_kgCO2e_per_unit: 0.035 },
   "flight_efs/short_haul_economy": { EF_kgCO2e_per_avg_flight: 246 },
@@ -158,6 +160,13 @@ test("Côte d'Ivoire: canonical doc ID hits seeded docs, no fallback (M8)", asyn
   assert.equal(countryDocId("Côte d'Ivoire"), "c_te_d_ivoire");
   assert.equal(countryDocId("UAE"), "united_arab_emirates");
   assert.equal(countryDocId("United Kingdom"), "united_kingdom");
+  assert.equal(countryDocId("DR Congo"), "congo_drc");
+
+  // cross-spreadsheet spellings resolve via the alternate-ID retry
+  assert.equal(alternateDocId("democratic_republic_of_congo"), "congo_drc");
+  assert.equal(alternateDocId("congo_drc"), "democratic_republic_of_congo");
+  assert.equal(alternateDocId("eswatini"), "swaziland");
+  assert.equal(alternateDocId("united_kingdom"), null);
 
   const getEf = makeGetEf();
   const profile = buildProfileFromSurvey(
@@ -196,9 +205,9 @@ test("transport lookups match the seeded doc-ID scheme (2026-07-31 audit)", asyn
   near(b.comparableDaily.breakdown.transport, 2.53); // 23 × 0.11
   assert.ok(!getEf.fallbacks.some((f) => f.startsWith("car_mileage_efs/")));
 
-  // Daily trips: bus / taxi / metro / two-wheeler must hit the seeded
-  // city_bus_diesel / taxi_ride_hailing / metro_subway_electric /
-  // motorbike_petrol docs (v1 queried names that matched nothing).
+  // Daily trips: bus / taxi / metro / two-wheeler must hit the seeded docs —
+  // per-country for electric rail, the Global row for combustion modes
+  // (v1 queried per-country names that matched nothing).
   const d = await computeDailyLog(
     {
       trips: [
@@ -212,7 +221,7 @@ test("transport lookups match the seeded doc-ID scheme (2026-07-31 audit)", asyn
     ukProfile(),
     getEf
   );
-  near(d.breakdown.transport, 0.8 + 1.5 + 0.28 + 1.0); // 10 km each
+  near(d.breakdown.transport, 1.1 + 1.691 + 0.28 + 1.036, 0.005); // 10 km each
   for (const coll of ["transport_bus_efs", "transport_car_efs", "transport_rail_efs"]) {
     assert.ok(
       !getEf.fallbacks.some((f) => f.startsWith(`${coll}/`)),

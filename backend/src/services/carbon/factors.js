@@ -79,13 +79,17 @@ export const HYBRID_PETROL_MULTIPLIER = 0.7; // hybrid ≈ 30% below petrol — 
 // national_rail / tram / taxi — names that match NOTHING seeded, so every
 // bus, rail, and taxi trip had silently used the hardcoded fallback.
 export const TRANSPORT_DOC = {
+  // Grid-dependent modes: one doc per country, `${countryDocId}_${fragment}`.
   ev: "car_battery_ev",
-  taxi: "taxi_ride_hailing",
-  bus: "city_bus_diesel",
   metro: "metro_subway_electric",
   train: "national_intercity_rail_electric",
   tram: "tram_light_rail_electric",
-  motorbike: "motorbike_petrol",
+  // Combustion modes burn the same fuel everywhere, so the master sheet
+  // ships ONE Global row each — seeded as these full doc IDs (no country
+  // prefix). Querying them per-country matches nothing.
+  taxiGlobal: "global_taxi_ride_hailing",
+  busGlobal: "global_city_bus_diesel",
+  motorbikeGlobal: "global_motorbike_petrol",
 };
 
 // Survey bracket values → seeded car_mileage_efs doc fragments. The survey

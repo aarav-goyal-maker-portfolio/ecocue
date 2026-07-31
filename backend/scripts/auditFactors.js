@@ -111,16 +111,21 @@ const COMBUSTION_TRANSPORT_RANGES = {
   car_diesel: [0.1, 0.45],
   motorbike_petrol: [0.03, 0.2],
 };
-// Doc suffixes the ENGINE actually queries (services/carbon) — missing ones
-// mean silent fallbacks, which is exactly what the audit exists to catch.
-const ENGINE_QUERIED = {
-  transport_car_efs: ["car_battery_ev", "taxi_ride_hailing", "motorbike_petrol"],
-  transport_bus_efs: ["city_bus_diesel"],
+// Docs the ENGINE actually queries (services/carbon) — missing ones mean
+// silent fallbacks, which is exactly what the audit exists to catch.
+// Grid-dependent modes are per-country; combustion modes are single Global
+// rows in the master sheet, seeded without a country prefix.
+const ENGINE_QUERIED_PER_COUNTRY = {
+  transport_car_efs: ["car_battery_ev"],
   transport_rail_efs: [
     "metro_subway_electric",
     "national_intercity_rail_electric",
     "tram_light_rail_electric",
   ],
+};
+const ENGINE_QUERIED_GLOBAL = {
+  transport_car_efs: ["global_taxi_ride_hailing", "global_motorbike_petrol"],
+  transport_bus_efs: ["global_city_bus_diesel"],
 };
 
 // Poore & Nemecek 2018 / Scarborough et al., kg CO2e per person-day
@@ -361,7 +366,7 @@ async function auditTransport(gridDocs) {
 
   // Engine alignment: for every country with a grid doc, do the exact doc IDs
   // services/carbon queries exist? Aggregated so 190 countries ≠ 190 lines.
-  for (const [collection, suffixes] of Object.entries(ENGINE_QUERIED)) {
+  for (const [collection, suffixes] of Object.entries(ENGINE_QUERIED_PER_COUNTRY)) {
     for (const suffix of suffixes) {
       const missing = Object.keys(gridDocs).filter(
         (cid) => !collections[collection][`${cid}_${suffix}`]
@@ -373,6 +378,13 @@ async function auditTransport(gridDocs) {
           `*_${suffix}`,
           `missing for ${missing.length} countries (engine falls back there), e.g. ${missing.slice(0, 5).join(", ")}`
         );
+      }
+    }
+  }
+  for (const [collection, docIds] of Object.entries(ENGINE_QUERIED_GLOBAL)) {
+    for (const docId of docIds) {
+      if (!collections[collection][docId]) {
+        flag("ERROR", collection, docId, "MISSING — every trip of this mode falls back");
       }
     }
   }

@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename);
 // Path to Excel file
 const EXCEL_PATH = path.resolve(
   __dirname,
-  "../../EcoCue_master_factors_and_mapping_v2.xlsx"
+  "../../EcoCue_master_factors_and_mapping_v4.xlsx"
 );
 
 const FieldValue = admin.firestore.FieldValue;

@@ -49,11 +49,37 @@ const COUNTRY_ALIASES = {
   ivory_coast: "c_te_d_ivoire",
   south_korea: "korea_south",
   north_korea: "korea_north",
+  dr_congo: "congo_drc",
+  congo_kinshasa: "congo_drc",
+  democratic_republic_of_the_congo: "congo_drc",
+  congo_brazzaville: "congo_republic",
 };
 
 export function countryDocId(country) {
   const id = sanitizeDocId(country);
   return COUNTRY_ALIASES[id] || id;
+}
+
+// The factor collections come from two spreadsheets that spell some
+// countries differently (master sheet "Congo [DRC]" → congo_drc; averages
+// sheet "Democratic Republic of Congo" → democratic_republic_of_congo), so
+// ONE country legitimately has different doc IDs in different collections.
+// efLookup retries a missed lookup under the alternate spelling.
+const ALTERNATE_DOC_IDS = {
+  congo_drc: "democratic_republic_of_congo",
+  democratic_republic_of_congo: "congo_drc",
+  swaziland: "eswatini",
+  eswatini: "swaziland",
+  micronesia: "micronesia_country",
+  micronesia_country: "micronesia",
+  timor_leste: "east_timor",
+  east_timor: "timor_leste",
+  macao_macau: "macao",
+  macao: "macao_macau",
+};
+
+export function alternateDocId(docId) {
+  return ALTERNATE_DOC_IDS[docId] || null;
 }
 
 // ---------------------------------------------------------------------------

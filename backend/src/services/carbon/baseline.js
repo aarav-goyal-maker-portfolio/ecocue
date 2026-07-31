@@ -229,7 +229,7 @@ export async function computeBaseline(profile, getEf) {
     } else if (mode === "bus") {
       const ef = await getEf(
         "transport_bus_efs",
-        `${countryDocId(country)}_${TRANSPORT_DOC.bus}`,
+        TRANSPORT_DOC.busGlobal,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.bus_passenger_km
       );
@@ -245,7 +245,7 @@ export async function computeBaseline(profile, getEf) {
     } else if (mode === "two_wheeler") {
       const ef = await getEf(
         "transport_car_efs",
-        `${countryDocId(country)}_${TRANSPORT_DOC.motorbike}`,
+        TRANSPORT_DOC.motorbikeGlobal,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.two_wheeler_vehicle_km
       );

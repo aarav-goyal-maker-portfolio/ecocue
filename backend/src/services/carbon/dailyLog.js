@@ -76,7 +76,7 @@ async function transportKg(trips, profile, getEf) {
     } else if (mode === "taxi" || mode === "ride_hailing") {
       const ef = await getEf(
         "transport_car_efs",
-        `${cid}_${TRANSPORT_DOC.taxi}`,
+        TRANSPORT_DOC.taxiGlobal,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.taxi_passenger_km
       );
@@ -84,7 +84,7 @@ async function transportKg(trips, profile, getEf) {
     } else if (mode === "bus") {
       const ef = await getEf(
         "transport_bus_efs",
-        `${cid}_${TRANSPORT_DOC.bus}`,
+        TRANSPORT_DOC.busGlobal,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.bus_passenger_km
       );
@@ -106,7 +106,7 @@ async function transportKg(trips, profile, getEf) {
     } else if (mode === "two_wheeler" || mode === "motorbike") {
       const ef = await getEf(
         "transport_car_efs",
-        `${cid}_${TRANSPORT_DOC.motorbike}`,
+        TRANSPORT_DOC.motorbikeGlobal,
         "EF_kgCO2e_per_unit",
         TRANSPORT_FALLBACK_EF.two_wheeler_vehicle_km
       );

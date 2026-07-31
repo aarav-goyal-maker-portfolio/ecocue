@@ -13,6 +13,7 @@
 
 import { db } from "../../config/firebase.js";
 import { admin } from "../../config/firebase.js";
+import { alternateDocId } from "./sanitize.js";
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h
 const cache = new Map(); // "collection/docId" -> { data: object|null, expires: number }
@@ -79,14 +80,25 @@ export async function getEf(collection, docId, field, fallback) {
     countFallback(collection, docId);
     return fallback;
   }
-  let data = null;
-  try {
-    data = await fetchDoc(collection, docId);
-  } catch (err) {
-    // Firestore hiccup: behave exactly like a missing doc, but don't cache.
-    console.error(`[efLookup] ${collection}/${docId}:`, err?.message || err);
+  const read = async (id) => {
+    try {
+      return await fetchDoc(collection, id);
+    } catch (err) {
+      // Firestore hiccup: behave exactly like a missing doc, but don't cache.
+      console.error(`[efLookup] ${collection}/${id}:`, err?.message || err);
+      return null;
+    }
+  };
+
+  let value = (await read(docId))?.[field];
+
+  // Second chance: some countries are spelled differently across the source
+  // spreadsheets, so their doc ID varies by collection (see sanitize.js).
+  if (!(typeof value === "number" && Number.isFinite(value))) {
+    const alternate = alternateDocId(docId);
+    if (alternate) value = (await read(alternate))?.[field];
   }
-  const value = data?.[field];
+
   if (typeof value === "number" && Number.isFinite(value)) return value;
   countFallback(collection, docId);
   return fallback;
