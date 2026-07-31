@@ -17,9 +17,21 @@ EcoCue launched Jan 2026 (v3.6.1) and has gone stagnant — few updates, falling
 
 ---
 
-## Status — updated 2026-07-31
+## Status — updated 2026-07-31 (evening)
 
-**Phases 0–5 are DONE (2026-07-31). Backend deployed to the VM and owner-tested; app changes ship together as one release (3.7.0). Only Phase 6 (design system + accessibility) remains.** Post-release actions still owed: store submission, minVersion raise after stability, then the legacy-path deletions (v1 daily-log format, legacy calc, unauth parse-bill).
+**ALL SEVEN PHASES ARE CODE-COMPLETE (2026-07-31). Phase 6 (design system + accessibility) landed as commits `fdffe46`…`54cdb8b`; the app now ships as one 3.8.0 release (`3.8.0+2026073103`).** Post-release actions still owed: device test light+dark on iOS/Android, store submission, minVersion raise after stability, then the legacy-path deletions (v1 daily-log format, legacy calc, unauth parse-bill).
+
+**Phase 6 deltas vs. plan text:**
+- **Tokens are now the only system.** The 45-getter `AppThemeExtension` layer and the ~180-line `AppColors` light/dark catalog are deleted; `AppColors` retains 2 theme-invariant decor consts (`ecoPointsGold`, `postLikedColor`). Both ThemeData are built by one `_buildTheme(EcoColors, Brightness)` (explicit ColorScheme + component themes for buttons/inputs/nav/dialogs/sheets/snackbars/switches/FAB), so light/dark parity is structural. `app_theme.dart` re-exports `semantic_colors.dart`.
+- **Deliberate unifications (contrast wins, small pixel changes):** light action green 4CAF50 → accent 2E7D32 (2.78:1 → 5.13:1 on white); dark elevated-button text white → onAccent black on 3BB814 (2.61 → 8.05); four divergent input fills → one `field` role (new 14th token: light EAF1E7 / dark 2B3630); light textSecondary 154008 → 5A6B57 (was darker than textPrimary — inverted hierarchy; now 5.2:1); light success → 2E7D32, light warning FF9800 → B45309 (both were sub-3:1 as text); inactive nav 9EC794 → textSecondary.
+- **Typography:** Lexend is ThemeData-level with a full role TextTheme; ~700 redundant inline `fontFamily` stripped (kept in the 9 RichText files + dashboard tooltip, which don't inherit); Manrope/Raleway assets and declarations deleted (~1.2 MB bundled, ~3.5 MB repo); Lexend OFL retained. textScaler clamped 0.85–1.4 in `MaterialApp.builder`. Sub-11px text retired (27 sites → 11 floor). Full "22 sizes → ramp" per-site collapse remains incremental — the themed ramp exists; migrate screens to `textTheme` roles opportunistically.
+- **Theme default:** fresh installs (and never-toggled users) follow the system; an explicit pre-3.8 choice is honored; settings has a System/Light/Dark segmented control behind one `ThemeProvider.setMode` API.
+- **Shared kit (D6):** `widgets/common/{app_snack_bar,primary_button,app_back_button}.dart`. AppSnackBar (typed, iconed, floating) rolled out to all off-theme/colored sites and main flows (~40 sites incl. all 15 in settings and 12 in the auth widgets); remaining plain snackbars inherit the new global SnackBarTheme. PrimaryButton/AppBackButton are for new code + opportunistic retrofit.
+- **Result twins merged (Phase-4 leftover):** `widgets/carbon_result/result_widgets.dart` holds background/painter/header/glass-buttons/breakdown/info-card/invalid-state/share-pipeline; both pages are now thin flow shells (~1100 → ~350/420 lines).
+- **Settings regrouped (U10):** Profile / Preferences / Community / Support & Legal / Account danger zone (warning/error rows for Reset/Delete); the 3 duplicated confirmation bottom-sheets → one `_confirmSheet`. Added a **Terms of Service** entry (route existed, was unreachable — App Store 1.2) and **referral share via system share sheet** (+ copy).
+- **A11y:** Semantics on custom nav items (button/selected), result glass buttons, daily-log steppers; stepper hit areas 24/32 → 40/44pt; remove-row buttons 44pt + tooltips. GestureDetector→button conversions done on shared components/nav/result; the rest (survey internals etc.) are incremental.
+- **Opportunistic fixes rolled in** (from the same-day product audit): survey submit raw-TypeError + hardcoded-'India' comparison fallback; sign-in 'Status: 401' copy; community feed empty state + raw-$e copy + create-post crash with zero communities; dashboard FAB now opens the daily log (was About Us); 98 `print()` calls in token_manager/notification_service (leaking OAuth/FCM tokens) now kDebugMode-guarded; Info.plist duplicate `UIBackgroundModes` collapsed + dead top-level `NSAllowsArbitraryLoads` removed; `MaterialApp.title` 'EcoHealth' → 'EcoCue'.
+- **Verification:** `flutter analyze` 0 errors/warnings (533 infos, down from 598 baseline); WCAG checks scripted for all text-role pairs (≥4.5:1); debug build compiles. Golden screenshots + VoiceOver/TalkBack smoke remain on the owner's device-test checklist.
 
 Environment change since the plan was written: the old ByteSphere host died. Backend now runs on a **GCP e2-micro VM** (us-central1, project `ecocue-eb2d3`) behind Caddy at **`ecocue-api.aaravgoyal.me`**, managed by pm2 (`ecocue-backend`). Deploy = push to GitHub, then on the VM: `git pull && pm2 restart ecocue-backend`. Runbook: `DEPLOY_BACKEND.md`.
 
@@ -151,7 +163,7 @@ Only high-leverage retention items:
 
 *Verify:* week-rollover cohort — digest numbers reproducible by hand from ledger+logs; missed day with a freeze keeps streak + shows event; guest funnel retains migrated data and never re-shows the survey.
 
-### Phase 6 — Design system + accessibility (weeks 8–10, rolling 3.8.x)
+### Phase 6 — Design system + accessibility (weeks 8–10, rolling 3.8.x) ✅ CODE-COMPLETE (see Status for deltas; ships as 3.8.0)
 1. Finish `EcoColors` migration screen-by-screen (community/challenges/survey last).
 2. Shared components: `PrimaryButton`, `AppBackButton`, `AppSnackBar` (D6: 6 back-buttons, 12+ CTAs, 35 styleFrom overrides, 197 snackbars); single category palette everywhere.
 3. Typography: `fontFamily:'Lexend'` + real TextTheme on ThemeData; drop Manrope/Raleway (~1.2 MB); collapse 22 font sizes to a role ramp (D5).
