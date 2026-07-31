@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:ecohealth/constants/country_co2e_averages.dart';
+import 'package:ecohealth/widgets/carbon_result/footprint_verdict.dart';
 import 'package:ecohealth/services/guest_session_service.dart';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
@@ -61,7 +62,7 @@ class _GuestResultsPageState extends State<GuestResultsPage>
       vsync: this,
     );
 
-    _countAnimation = Tween<double>(begin: 0.0, end: 30.0).animate(
+    _countAnimation = Tween<double>(begin: 0.0, end: 0.0).animate(
       CurvedAnimation(parent: _countController, curve: Curves.easeOutCubic),
     );
 
@@ -80,11 +81,13 @@ class _GuestResultsPageState extends State<GuestResultsPage>
       return;
     }
 
+    // No fabricated fallback: an invalid value renders an honest empty
+    // state in build() instead of a fake 30.0.
     final footprintValue =
-        (results['totalCarbonFootprint'] as num?)?.toDouble() ?? 30.0;
+        (results['totalCarbonFootprint'] as num?)?.toDouble() ?? 0.0;
     final safeFootprint =
-        footprintValue.isNaN || footprintValue <= 0 || footprintValue.isInfinite
-            ? 30.0
+        footprintValue.isNaN || footprintValue.isInfinite || footprintValue <= 0
+            ? 0.0
             : footprintValue;
 
     setState(() {
@@ -122,65 +125,89 @@ class _GuestResultsPageState extends State<GuestResultsPage>
     super.dispose();
   }
 
-  double get _footprintValue {
-    if (_carbonFootprint.isNaN || _carbonFootprint <= 0) return 30.0;
-    return _carbonFootprint;
-  }
+  bool get _hasValidFootprint => _carbonFootprint > 0;
 
-  double get _countryAverage {
-    return CountryCO2eAverages.getAverageForCountry(_country);
-  }
+  double get _footprintValue => _hasValidFootprint ? _carbonFootprint : 0.0;
 
-  bool get _hasCountryData {
-    return CountryCO2eAverages.hasCountry(_country);
-  }
+  /// Global-target verdict (server-provided, or identical client bands).
+  FootprintVerdict get _verdict =>
+      FootprintVerdict.resolve(_results?['verdict'], _footprintValue);
 
-  String _getFootprintLevel(double value) {
-    final average = _countryAverage;
-    if (value < average) {
-      return 'Below Average';
-    } else {
-      return 'Above Average';
-    }
-  }
+  /// National number as honest context — never the verdict.
+  CountryComparisonInfo? get _countryInfo =>
+      CountryComparisonInfo.resolve(_results?['countryComparison'], _country);
 
-  String _getFootprintSummary(double value) {
-    final countryAvg = _countryAverage;
-    const globalAvg = CountryCO2eAverages.globalAverage;
+  /// Gauge ceiling scales to the value (the old fixed /80 flattened normal
+  /// footprints and clipped high ones off-scale).
+  double get _gaugeMax => math.max(2 * _footprintValue, 40.0);
 
-    if (value < countryAvg && value < globalAvg) {
-      return 'Excellent! Below both country & global averages.';
-    }
-    if (value < countryAvg && value >= globalAvg) {
-      return 'Below country avg, but above global—room to improve!';
-    }
-    if (value >= countryAvg && value < globalAvg) {
-      return 'Above country avg, but below global—keep going!';
-    }
-    return 'Above both averages—small changes help!';
-  }
-
-  Color _getFootprintColor(double value) {
-    final average = _countryAverage;
-    if (value < average * 0.5) return const Color(0xFF00C853);
-    if (value < average * 0.8) return const Color(0xFF69F0AE);
-    if (value < average) return const Color(0xFF8BC34A);
-    if (value < average * 1.3) return const Color(0xFFFF9100);
-    return const Color(0xFFFF5252);
-  }
-
-  IconData _getFootprintIcon(double value) {
-    final average = _countryAverage;
-    if (value < average * 0.5) return Icons.eco_rounded;
-    if (value < average * 0.8) return Icons.park_rounded;
-    if (value < average) return Icons.wb_sunny_rounded;
-    if (value < average * 1.3) return Icons.cloud_rounded;
-    return Icons.warning_amber_rounded;
-  }
-
-  double _getComparisonPercentage(double value) {
-    final average = _countryAverage;
-    return ((average - value) / average * 100).clamp(-100, 100);
+  /// Honest state for an invalid/missing result — replaces the old
+  /// fabricated "30.0 kg". Signing up still works: the server recalculates
+  /// the baseline during guest migration.
+  Widget _buildInvalidState(BuildContext context, bool isDark,
+      Color accentGreen, Color textColor, Color bgColor) {
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Icon(Icons.calculate_outlined,
+                  size: 56, color: textColor.withOpacity(0.4)),
+              const SizedBox(height: 20),
+              Text(
+                "We couldn't calculate your footprint",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: textColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Your answers are saved — create an account and we\'ll recalculate your baseline.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 14,
+                  color: textColor.withOpacity(0.6),
+                ),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: () {
+                    HapticFeedback.mediumImpact();
+                    context.go('/signup?guest=true');
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accentGreen,
+                    foregroundColor: isDark ? Colors.black : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Create Account',
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _shareResultsCard() async {
@@ -217,8 +244,9 @@ class _GuestResultsPageState extends State<GuestResultsPage>
       );
 
       final value = _footprintValue;
-      final level = _getFootprintLevel(value);
-      final emoji = value < _countryAverage ? '🌱' : '🌫️';
+      final verdict = _verdict;
+      final level = verdict.label;
+      final emoji = verdict.emoji;
 
       if (!mounted) return;
 
@@ -321,11 +349,21 @@ class _GuestResultsPageState extends State<GuestResultsPage>
     }
 
     final value = _footprintValue;
-    final level = _getFootprintLevel(value);
-    final footprintColor = _getFootprintColor(value);
-    final summary = _getFootprintSummary(value);
-    final comparisonPercent = _getComparisonPercentage(value);
+    final verdict = _verdict;
+    final countryInfo = _countryInfo;
+    final level = verdict.label;
+    final footprintColor = verdict.color;
+    final summary = verdict.detail;
+    final comparisonPercent = countryInfo != null
+        ? ((countryInfo.avgKgPerDay - value) / countryInfo.avgKgPerDay * 100)
+            .clamp(-100.0, 100.0)
+            .toDouble()
+        : 0.0;
     final breakdown = _results?['breakdown'] as Map<String, dynamic>? ?? {};
+
+    if (!_hasValidFootprint) {
+      return _buildInvalidState(context, isDark, accentGreen, textColor, bgColor);
+    }
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -440,14 +478,15 @@ class _GuestResultsPageState extends State<GuestResultsPage>
                             textColor: textColor,
                             footprintColor: footprintColor,
                             level: level,
-                            icon: _getFootprintIcon(value),
+                            icon: verdict.icon,
                             summary: summary,
                             countAnimation: _countAnimation,
                             pulseAnimation: _pulseController,
                             comparisonPercent: comparisonPercent,
-                            countryAverage: _countryAverage,
-                            countryName: _country,
-                            hasCountryData: _hasCountryData,
+                            countryAverage: countryInfo?.avgKgPerDay ?? 0,
+                            countryName: countryInfo?.country ?? _country,
+                            hasCountryData: countryInfo != null,
+                            gaugeMax: _gaugeMax,
                           ),
                         )
                             .animate(controller: _entryController)
@@ -642,6 +681,8 @@ class _ShareableResultCard extends StatelessWidget {
   final String? countryName;
   final bool hasCountryData;
 
+  final double gaugeMax;
+
   const _ShareableResultCard({
     required this.isDark,
     required this.accentGreen,
@@ -656,6 +697,7 @@ class _ShareableResultCard extends StatelessWidget {
     required this.countryAverage,
     this.countryName,
     required this.hasCountryData,
+    required this.gaugeMax,
   });
 
   @override
@@ -906,7 +948,7 @@ class _ShareableResultCard extends StatelessWidget {
                               // Progress fill
                               FractionallySizedBox(
                                 widthFactor:
-                                    (countAnimation.value / 80.0).clamp(0.0, 1.0),
+                                    (countAnimation.value / gaugeMax).clamp(0.0, 1.0),
                                 child: Container(
                                   height: 12,
                                   decoration: BoxDecoration(
@@ -930,7 +972,7 @@ class _ShareableResultCard extends StatelessWidget {
                               // Country average marker (if available)
                               if (hasCountryData)
                                 Positioned(
-                                  left: (countryAverage / 80.0).clamp(0.0, 1.0) *
+                                  left: (countryAverage / gaugeMax).clamp(0.0, 1.0) *
                                       (MediaQuery.of(context).size.width - 96),
                                   top: -4,
                                   child: Container(
@@ -944,7 +986,7 @@ class _ShareableResultCard extends StatelessWidget {
                                 ),
                               // Global average marker
                               Positioned(
-                                left: (globalAverage / 80.0).clamp(0.0, 1.0) *
+                                left: (globalAverage / gaugeMax).clamp(0.0, 1.0) *
                                     (MediaQuery.of(context).size.width - 96),
                                 top: -4,
                                 child: Container(
@@ -971,7 +1013,7 @@ class _ShareableResultCard extends StatelessWidget {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    '$countryName average: ~${countryAverage.toStringAsFixed(1)} kg/day',
+                                    '$countryName ${CountryComparisonInfo.honestLabel}: ~${countryAverage.toStringAsFixed(1)} kg/day',
                                     style: TextStyle(
                                       fontFamily: 'Lexend',
                                       fontSize: 12,
@@ -994,7 +1036,7 @@ class _ShareableResultCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'Global average: ~${globalAverage.toStringAsFixed(0)} kg/day',
+                                'Global average (all sectors): ~${globalAverage.toStringAsFixed(0)} kg/day',
                                 style: TextStyle(
                                   fontFamily: 'Lexend',
                                   fontSize: 12,
@@ -1138,10 +1180,42 @@ class _BreakdownSection extends StatelessWidget {
     final total =
         electricity + homeFuels + transport + flights + food + lifestyle;
 
+    // No breakdown → say so honestly (the old code fabricated a
+    // 12/12/22/22/17/15 split and presented it as the user's data).
+    if (total <= 0) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: baseColor.withOpacity(isDark ? 0.04 : 0.03),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: baseColor.withOpacity(isDark ? 0.08 : 0.06),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.pie_chart_outline_rounded,
+                color: textColor.withOpacity(0.4), size: 22),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Category breakdown isn\'t available for this result.',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 13,
+                  color: textColor.withOpacity(0.6),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     int electricityPercent, homeFuelsPercent, transportPercent, flightsPercent,
         foodPercent, lifestylePercent;
 
-    if (total > 0) {
+    {
       electricityPercent = ((electricity / total) * 100).round();
       homeFuelsPercent = ((homeFuels / total) * 100).round();
       transportPercent = ((transport / total) * 100).round();
@@ -1180,13 +1254,6 @@ class _BreakdownSection extends StatelessWidget {
           lifestylePercent += diff;
         }
       }
-    } else {
-      electricityPercent = 12;
-      homeFuelsPercent = 12;
-      transportPercent = 22;
-      flightsPercent = 22;
-      foodPercent = 17;
-      lifestylePercent = 15;
     }
 
     return Container(
@@ -1231,6 +1298,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.bolt_rounded,
             label: 'Electricity',
+            kg: electricity,
             percentage: electricityPercent,
             color: const Color(0xFFFFB300),
             isDark: isDark,
@@ -1240,6 +1308,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.local_fire_department_rounded,
             label: 'Home Fuels',
+            kg: homeFuels,
             percentage: homeFuelsPercent,
             color: const Color(0xFFFF7043),
             isDark: isDark,
@@ -1249,6 +1318,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.directions_car_rounded,
             label: 'Transport',
+            kg: transport,
             percentage: transportPercent,
             color: const Color(0xFF2196F3),
             isDark: isDark,
@@ -1258,6 +1328,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.flight_rounded,
             label: 'Flights',
+            kg: flights,
             percentage: flightsPercent,
             color: const Color(0xFF9C27B0),
             isDark: isDark,
@@ -1267,6 +1338,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.restaurant_rounded,
             label: 'Food',
+            kg: food,
             percentage: foodPercent,
             color: const Color(0xFF4CAF50),
             isDark: isDark,
@@ -1276,6 +1348,7 @@ class _BreakdownSection extends StatelessWidget {
           _BreakdownItem(
             icon: Icons.devices_rounded,
             label: 'Lifestyle',
+            kg: lifestyle,
             percentage: lifestylePercent,
             color: const Color(0xFF00BCD4),
             isDark: isDark,
@@ -1290,6 +1363,7 @@ class _BreakdownSection extends StatelessWidget {
 class _BreakdownItem extends StatelessWidget {
   final IconData icon;
   final String label;
+  final double kg;
   final int percentage;
   final Color color;
   final bool isDark;
@@ -1298,6 +1372,7 @@ class _BreakdownItem extends StatelessWidget {
   const _BreakdownItem({
     required this.icon,
     required this.label,
+    required this.kg,
     required this.percentage,
     required this.color,
     required this.isDark,
@@ -1335,7 +1410,7 @@ class _BreakdownItem extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$percentage%',
+                    '${kg.toStringAsFixed(1)} kg · $percentage%',
                     style: TextStyle(
                       fontFamily: 'Lexend',
                       fontSize: 13,

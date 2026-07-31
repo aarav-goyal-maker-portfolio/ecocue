@@ -31,7 +31,6 @@ import 'package:ecohealth/screens/forgot_password_email.dart';
 import 'package:ecohealth/screens/sign_in_page.dart';
 import 'package:ecohealth/screens/main_screens/settings_page.dart';
 import 'package:ecohealth/screens/survey_page.dart';
-import 'package:ecohealth/screens/main_screens/track_page.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
 import 'package:ecohealth/widgets/about_us_page.dart';
 import 'package:ecohealth/widgets/privacy_policy.dart';
@@ -270,6 +269,9 @@ class AppRouter {
               lifestyleCarbon: extra?['lifestyle']?.toDouble(),
               country: extra?['country'] as String?,
               fromDashboard: extra?['fromDashboard'] ?? false,
+              carbonData: extra?['carbonData'] is Map
+                  ? Map<String, dynamic>.from(extra!['carbonData'] as Map)
+                  : null,
             );
           },
         ),

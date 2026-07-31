@@ -2872,13 +2872,15 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         final breakdown = carbonData['breakdown'] ?? carbonData;
 
         if (widget.isGuestMode) {
-          // Guest mode: Save data locally and navigate to guest results
+          // Guest mode: save the FULL carbonData (incl. methodology-v2
+          // verdict / countryComparison / annualEstimate — previously
+          // discarded here before the results page ever saw them).
           await GuestSessionService.saveSurveyData(submissionData);
           await GuestSessionService.saveResults({
+            if (carbonData is Map)
+              ...Map<String, dynamic>.from(carbonData),
             'totalCarbonFootprint': totalFootprint,
             'breakdown': breakdown,
-            'unit': carbonData['unit'],
-            'category': carbonData['category'],
             'calculatedAt': DateTime.now().toIso8601String(),
           });
 
@@ -2911,6 +2913,9 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                 'food': breakdown['food'],
                 'lifestyle': breakdown['lifestyle'],
                 'country': userCountry,
+                // Full server response: verdict, countryComparison,
+                // annualEstimate, comparableDaily (methodology v2)
+                'carbonData': carbonData,
               },
             );
           }

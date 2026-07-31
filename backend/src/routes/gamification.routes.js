@@ -4,6 +4,7 @@ import express from "express";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 import {
   getGamificationProfile,
+  getGamificationEvents,
   updateGamificationAPI,
   resetGamificationProfile,
   getLeaderboard,
@@ -48,6 +49,7 @@ const router = express.Router();
  */
 
 router.get("/profile", verifyToken, getGamificationProfile);
+router.get("/events", verifyToken, getGamificationEvents);
 
 /**
  * @swagger

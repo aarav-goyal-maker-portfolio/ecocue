@@ -21,6 +21,44 @@ export const POINTS_CONFIG = {
 };
 
 // Fetch user gamification profile
+/**
+ * Streak-transparency feed (U8): the events the backend writes when it
+ * touches a user's streak (streak_lost, and later streak_freeze_used), so
+ * the app can SHOW what happened instead of numbers changing silently.
+ */
+export const getGamificationEvents = async (req, res) => {
+  const { uid } = req.user;
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
+    const snapshot = await db
+      .collection("users")
+      .doc(uid)
+      .collection("events")
+      .orderBy("createdAt", "desc")
+      .limit(limit)
+      .get();
+
+    const events = snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        type: data.type || "unknown",
+        day: data.day || null,
+        previousStreak: data.previousStreak ?? null,
+        lastLogDay: data.lastLogDay || null,
+        pointsDeducted: data.pointsDeducted ?? 0,
+        seen: data.seen === true,
+        createdAt: data.createdAt?.toDate?.()?.toISOString?.() || null,
+      };
+    });
+
+    return res.status(200).json({ events });
+  } catch (error) {
+    console.error("getGamificationEvents error:", error);
+    return res.status(500).json({ message: "Failed to fetch events" });
+  }
+};
+
 export const getGamificationProfile = async (req, res) => {
   const { uid } = req.user;
   try {

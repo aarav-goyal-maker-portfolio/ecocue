@@ -57,9 +57,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Baseline footprint from survey
   double? _baselineFootprint;
 
+  // Streak-transparency events (U8): what the backend did to the streak
+  List<Map<String, dynamic>> _streakEvents = [];
+
   @override
   void initState() {
     super.initState();
+    _loadStreakEvents();
     // Mark that user has successfully reached the dashboard
     // This helps distinguish returning users from mid-onboarding users
     OnboardingService.markAppUsed();
@@ -255,12 +259,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'lifestyle': breakdown['lifestyle'],
         'country': userProfile?['country'],
         'fromDashboard': true,
+        // Full carbon-profile response (methodology-v2 fields included)
+        'carbonData': cachedData,
       },
     );
   }
 
+  Future<void> _loadStreakEvents() async {
+    try {
+      final token = await TokenManager.getValidAccessToken();
+      if (token == null) return;
+      final response = await http.get(
+        Uri.parse('${ApiService.baseUrl}/api/gamification/events?limit=5'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200 && mounted) {
+        final data = json.decode(response.body);
+        setState(() {
+          _streakEvents = ((data['events'] as List?) ?? [])
+              .whereType<Map>()
+              .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
+              .toList();
+        });
+      }
+    } catch (_) {
+      // The strip is purely informational — never block the dashboard.
+    }
+  }
+
   /// Pull-to-refresh: force-refresh everything the dashboard shows.
   Future<void> _refreshAll() async {
+    await _loadStreakEvents();
     await Future.wait([
       WeeklySummaryService.getWeeklySummary(forceRefresh: true)
           .then((summary) {
@@ -326,6 +358,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 30),
 
+              // Streak transparency: surface what the backend did (U8)
+              ..._buildStreakEventStrip(context),
+
               // 2. Line Chart with Time Range Selector (Carbon Footprint)
               _buildChartSection(context),
               const SizedBox(height: 16),
@@ -347,6 +382,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
     );
+  }
+
+  // =====================================================
+  // Streak-transparency strip (U8): show the most recent
+  // streak event from the last 7 days, kindly worded.
+  // =====================================================
+  List<Widget> _buildStreakEventStrip(BuildContext context) {
+    Map<String, dynamic>? recent;
+    for (final event in _streakEvents) {
+      if (event['type'] != 'streak_lost') continue;
+      final createdAt = DateTime.tryParse(event['createdAt'] as String? ?? '');
+      if (createdAt == null ||
+          DateTime.now().difference(createdAt).inDays > 7) {
+        continue;
+      }
+      recent = event;
+      break;
+    }
+    if (recent == null) return const [];
+
+    final previousStreak = (recent['previousStreak'] as num?)?.toInt() ?? 0;
+    if (previousStreak < 1) return const [];
+
+    return [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: context.trackCardBackground,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: context.trackCardBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.local_fire_department_outlined,
+                size: 20, color: context.eco.warning),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Your $previousStreak-day streak ended — no points were taken. Log today to start a new one!',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 13,
+                  color: context.dashboardEcoTipText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+    ];
   }
 
   // =====================================================
