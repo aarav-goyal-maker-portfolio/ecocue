@@ -63,12 +63,7 @@ class _AppWithRouter extends StatelessWidget {
           title: 'EcoCue',
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
-          themeMode:
-              themeProvider.useSystemTheme
-                  ? ThemeMode.system
-                  : (themeProvider.isDarkTheme
-                      ? ThemeMode.dark
-                      : ThemeMode.light),
+          themeMode: themeProvider.themeMode,
           // Respect the user's font-size setting, but keep extreme scales from
           // shattering layouts (D4): scale caps at 1.4x, floors at 0.85x.
           builder: (context, child) {

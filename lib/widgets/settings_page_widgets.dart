@@ -16,50 +16,31 @@ class ThemToggleSection extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          ThemePanel(), // Your existing ThemePanel widget
+          ThemePanel(),
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
-              final isDark = themeProvider.isDarkTheme;
-              return GestureDetector(
-                onTap: () => themeProvider.toggleTheme(),
-                child: AnimatedContainer(
-                  duration: Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withAlpha(15)
-                        : Colors.black.withAlpha(8),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withAlpha(20)
-                          : Colors.black.withAlpha(10),
-                      width: 1,
-                    ),
+              return SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: Icon(Icons.brightness_auto_rounded),
+                    tooltip: 'Match system theme',
                   ),
-                  child: Center(
-                    child: AnimatedSwitcher(
-                      duration: Duration(milliseconds: 300),
-                      transitionBuilder: (child, animation) {
-                        return ScaleTransition(
-                          scale: animation,
-                          child: FadeTransition(
-                            opacity: animation,
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: Icon(
-                        isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                        key: ValueKey(isDark),
-                        color: isDark ? Colors.white : Colors.black87,
-                        size: 26,
-                      ),
-                    ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    icon: Icon(Icons.light_mode_rounded),
+                    tooltip: 'Light theme',
                   ),
-                ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    icon: Icon(Icons.dark_mode_rounded),
+                    tooltip: 'Dark theme',
+                  ),
+                ],
+                selected: {themeProvider.themeMode},
+                onSelectionChanged: (selection) =>
+                    themeProvider.setMode(selection.first),
+                showSelectedIcon: false,
               );
             },
           ),
@@ -213,7 +194,7 @@ class ThemePanel extends StatelessWidget {
           ),
           SizedBox(height: 4),
           Text(
-            'Switch between dark and light themes',
+            'System, light, or dark',
             style: TextStyle(
               color: Color(0xFF9CBABA),
               fontSize: 14,

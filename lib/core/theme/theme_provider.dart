@@ -7,97 +7,86 @@ class ThemeProvider extends ChangeNotifier {
   static const String _useSystemThemeKey = 'useSystemTheme';
 
   bool _isDarkTheme = true;
-  bool _useSystemTheme = false; // Default to dark mode
+  bool _useSystemTheme = true;
   bool _initialized = false;
 
   bool get isDarkTheme => _isDarkTheme;
   bool get useSystemTheme => _useSystemTheme;
   bool get initialized => _initialized;
 
+  /// What MaterialApp should render. System mode delegates the light/dark
+  /// decision to the OS, so it stays correct when the device switches.
+  ThemeMode get themeMode => _useSystemTheme
+      ? ThemeMode.system
+      : (_isDarkTheme ? ThemeMode.dark : ThemeMode.light);
+
   ThemeProvider() {
     _loadTheme();
   }
 
-  // Get the current system brightness
   bool _getSystemIsDark() {
     final brightness =
         SchedulerBinding.instance.platformDispatcher.platformBrightness;
     return brightness == Brightness.dark;
   }
 
-  // Load theme preference from SharedPreferences
   Future<void> _loadTheme() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final storedUseSystem = prefs.getBool(_useSystemThemeKey);
+      final storedIsDark = prefs.getBool(_themeKey);
 
-      // Check if user has set a preference for following system theme
-      _useSystemTheme = prefs.getBool(_useSystemThemeKey) ?? false;
-
-      if (_useSystemTheme) {
-        // Follow system theme
-        _isDarkTheme = _getSystemIsDark();
+      if (storedUseSystem != null) {
+        _useSystemTheme = storedUseSystem;
+        _isDarkTheme =
+            _useSystemTheme ? _getSystemIsDark() : (storedIsDark ?? true);
+      } else if (storedIsDark != null) {
+        // Pre-3.8 user who explicitly picked light or dark: honor it.
+        _useSystemTheme = false;
+        _isDarkTheme = storedIsDark;
       } else {
-        // Use saved preference, default to dark mode if not set
-        _isDarkTheme = prefs.getBool(_themeKey) ?? true;
+        // Fresh install (or never touched the toggle): follow the system.
+        _useSystemTheme = true;
+        _isDarkTheme = _getSystemIsDark();
       }
 
       _initialized = true;
       notifyListeners();
     } catch (e) {
-      // Handle error, default to dark theme
-      _isDarkTheme = true;
+      _useSystemTheme = true;
+      _isDarkTheme = _getSystemIsDark();
       _initialized = true;
       notifyListeners();
     }
   }
 
-  // Toggle theme and save preference
-  Future<void> toggleTheme() async {
-    _isDarkTheme = !_isDarkTheme;
-    _useSystemTheme = false; // User manually toggled, stop following system
+  /// Single entry point for the settings control.
+  Future<void> setMode(ThemeMode mode) async {
+    _useSystemTheme = mode == ThemeMode.system;
+    _isDarkTheme =
+        _useSystemTheme ? _getSystemIsDark() : (mode == ThemeMode.dark);
     notifyListeners();
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_themeKey, _isDarkTheme);
-      await prefs.setBool(_useSystemThemeKey, false);
+      await prefs.setBool(_useSystemThemeKey, _useSystemTheme);
+      if (!_useSystemTheme) {
+        await prefs.setBool(_themeKey, _isDarkTheme);
+      }
     } catch (e) {
-      // Handle error silently
+      // Persisting is best-effort; the in-memory state already notified.
     }
   }
 
-  // Set theme directly (useful for initial setup or system theme detection)
-  Future<void> setTheme(bool isDark) async {
-    if (_isDarkTheme == isDark) return;
+  Future<void> toggleTheme() =>
+      setMode(_isDarkTheme ? ThemeMode.light : ThemeMode.dark);
 
-    _isDarkTheme = isDark;
-    _useSystemTheme = false; // User manually set, stop following system
-    notifyListeners();
+  Future<void> setTheme(bool isDark) =>
+      setMode(isDark ? ThemeMode.dark : ThemeMode.light);
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_themeKey, _isDarkTheme);
-      await prefs.setBool(_useSystemThemeKey, false);
-    } catch (e) {
-      // Handle error silently
-    }
-  }
+  Future<void> useSystemThemeMode() => setMode(ThemeMode.system);
 
-  // Enable following system theme
-  Future<void> useSystemThemeMode() async {
-    _useSystemTheme = true;
-    _isDarkTheme = _getSystemIsDark();
-    notifyListeners();
-
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_useSystemThemeKey, true);
-    } catch (e) {
-      // Handle error silently
-    }
-  }
-
-  // Called when system brightness changes
+  /// Called when system brightness changes (only relevant in system mode).
   void onSystemBrightnessChanged() {
     if (_useSystemTheme) {
       final systemIsDark = _getSystemIsDark();
