@@ -213,6 +213,22 @@ class ApiService {
     return responseData;
   }
 
+  /// Sync the device's real IANA timezone with the backend (fire-and-forget).
+  /// Keeps the 7 PM local reminder slot correct when the user travels or DST
+  /// shifts between logins.
+  static Future<void> syncTimezone() async {
+    try {
+      final tz = await TokenManager.getDeviceTimezone();
+      await makeAuthenticatedRequest(
+        endpoint: '/api/user/timezone',
+        method: 'PUT',
+        body: {'timezone': tz},
+      );
+    } catch (e) {
+      print('Timezone sync failed (non-fatal): $e');
+    }
+  }
+
   // ==================== Notification API Methods ====================
 
   /// Register FCM token with the backend

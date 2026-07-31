@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 /// Content moderation result
 class ModerationResult {
@@ -79,7 +80,7 @@ class ReportResult {
 }
 
 class ContentModerationService {
-  static const String _baseUrl = 'https://ecocue-api.aaravgoyal.me/api';
+  static const String _baseUrl = '${ApiService.baseUrl}/api';
 
   /// Profanity word list for local filtering
   /// This catches common profanity - server-side check catches more sophisticated attempts

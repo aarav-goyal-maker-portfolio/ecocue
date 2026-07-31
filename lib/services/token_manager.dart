@@ -13,6 +13,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class TokenManager {
   static const String _accessTokenKey = 'access_token';
@@ -22,31 +24,19 @@ class TokenManager {
   static const String _loginMethodKey = 'login_method';
 
   static const String firebaseApiKey = GlobalSecrets.firebaseApiKey;
-  static const String backendUrl = 'https://ecocue-api.aaravgoyal.me/api/auth/social-login';
+  static const String backendUrl = '${ApiService.baseUrl}/api/auth/social-login';
 
-  /// Get the device's IANA timezone identifier based on offset
-  static String _getDeviceTimezone() {
-    final offset = DateTime.now().timeZoneOffset;
-    final hours = offset.inHours;
-    final minutes = offset.inMinutes.abs() % 60;
-
-    // Common timezone mappings based on offset
-    const timezones = {
-      330: 'Asia/Kolkata',      // +5:30
-      240: 'Asia/Dubai',        // +4:00
-      -300: 'America/New_York', // -5:00
-      -480: 'America/Los_Angeles', // -8:00
-      0: 'Europe/London',       // +0:00
-      60: 'Europe/Paris',       // +1:00
-      480: 'Asia/Singapore',    // +8:00
-      540: 'Asia/Tokyo',        // +9:00
-      180: 'Asia/Riyadh',       // +3:00
-      -240: 'America/Toronto',  // -4:00
-      600: 'Australia/Sydney',  // +10:00
-    };
-
-    final offsetMinutes = hours * 60 + (hours >= 0 ? minutes : -minutes);
-    return timezones[offsetMinutes] ?? 'Asia/Kolkata';
+  /// The device's real IANA timezone identifier (e.g. "Europe/Berlin").
+  /// Replaces the old 11-entry offset table, which collapsed whole longitudes
+  /// onto one city and broke every reminder outside those 11 zones.
+  static Future<String> getDeviceTimezone() async {
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      final id = info.identifier;
+      return id.isNotEmpty ? id : 'UTC';
+    } catch (_) {
+      return 'UTC';
+    }
   }
   // Web client ID from google-services.json (client_type 3)
   static const String googleServerClientId =
@@ -55,7 +45,7 @@ class TokenManager {
   // Apple Sign-In configuration for Android/Web
   static const String appleServiceId = 'com.health.ecocue';
   static const String appleRedirectUri =
-      'https://ecocue-api.aaravgoyal.me/callbacks/sign_in_with_apple';
+      '${ApiService.baseUrl}/callbacks/sign_in_with_apple';
 
   static Future<String?> _getFcmTokenBestEffort() async {
     try {
@@ -421,7 +411,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       final fcmToken = await _getFcmTokenBestEffort();
 
       // Backend only accepts idToken - it extracts user info from Firebase token
-      final timezone = _getDeviceTimezone();
+      final timezone = await getDeviceTimezone();
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
@@ -476,7 +466,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
 
       final fcmToken = await _getFcmTokenBestEffort();
 
-      final timezone = _getDeviceTimezone();
+      final timezone = await getDeviceTimezone();
       final response = await http.post(
         Uri.parse(backendUrl),
         headers: {'Content-Type': 'application/json'},
@@ -574,7 +564,7 @@ static Future<Map<String, dynamic>?> signInWithGoogle() async {
       print('🔄 Refreshing access token using backend...');
 
       // Call backend token refresh endpoint with timeout
-      final url = 'https://ecocue-api.aaravgoyal.me/api/auth/refresh-token';
+      final url = '${ApiService.baseUrl}/api/auth/refresh-token';
       final response = await http.post(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},

@@ -3,9 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/climate_news_models.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class ClimateNewsService {
-  static const String _baseUrl = 'https://ecocue-api.aaravgoyal.me/api';
+  static const String _baseUrl = '${ApiService.baseUrl}/api';
 
   // In-memory cache
   static List<ClimateNewsArticle>? _cachedArticles;

@@ -6,9 +6,10 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' as http_parser;
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:path/path.dart' as path;
+import 'package:ecohealth/services/api_service.dart';
 
 class PostService {
-  static const String baseUrl = 'https://ecocue-api.aaravgoyal.me';
+  static const String baseUrl = ApiService.baseUrl;
   
   static Future<Map<String, dynamic>> createPost({
     required String textContent,

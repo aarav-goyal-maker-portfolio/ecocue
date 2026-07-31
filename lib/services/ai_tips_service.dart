@@ -6,9 +6,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/ai_tip_models.dart';
 import 'token_manager.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class AiTipsService {
-  static const String _baseUrl = 'https://ecocue-api.aaravgoyal.me';
+  static const String _baseUrl = ApiService.baseUrl;
   
   // Get today's tip from the new API endpoint
   static Future<AiTipResponse?> getTodaysTip() async {

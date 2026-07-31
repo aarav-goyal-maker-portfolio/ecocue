@@ -5,9 +5,10 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/challenge_models.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class ChallengeService {
-  static const String _baseUrl = 'https://ecocue-api.aaravgoyal.me/api';
+  static const String _baseUrl = '${ApiService.baseUrl}/api';
 
   // Cache storage
   static List<Challenge>? _cachedAvailableChallenges;

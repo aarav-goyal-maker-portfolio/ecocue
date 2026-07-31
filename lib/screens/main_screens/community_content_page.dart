@@ -366,7 +366,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
 
     String url =
-        'https://ecocue-api.aaravgoyal.me/api/feed/posts?limit=$limit';
+        '${ApiService.baseUrl}/api/feed/posts?limit=$limit';
     if (lastPostId != null) {
       url += '&lastPostId=$lastPostId';
     }
@@ -592,7 +592,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       }
 
       String url =
-          'https://ecocue-api.aaravgoyal.me/api/feed/${post.postId}/like';
+          '${ApiService.baseUrl}/api/feed/${post.postId}/like';
 
       final response = await http.post(
         Uri.parse(url),
@@ -648,7 +648,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       if (accessToken == null) return;
 
       final response = await http.post(
-        Uri.parse('https://ecocue-api.aaravgoyal.me/api/feed/${post.postId}/share'),
+        Uri.parse('${ApiService.baseUrl}/api/feed/${post.postId}/share'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -1842,7 +1842,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         throw Exception('No valid access token available');
       }
 
-      String url = 'https://ecocue-api.aaravgoyal.me/api/feed/${post.postId}';
+      String url = '${ApiService.baseUrl}/api/feed/${post.postId}';
 
       final response = await http.delete(
         Uri.parse(url),

@@ -2,6 +2,7 @@ import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -10,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class CarbonFootprintData {
   static const String _carbonFootprintKey = 'daily_carbon_footprint';
@@ -237,7 +239,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
       if (token == null) return;
 
       final response = await http.get(
-        Uri.parse('https://ecocue-api.aaravgoyal.me/api/onboarding/profile'),
+        Uri.parse('${ApiService.baseUrl}/api/onboarding/profile'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -1605,10 +1607,14 @@ class _DailyLogPageState extends State<DailyLogPage> {
     try {
       final now = DateTime.now();
       final dateString = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+      final tz = await TokenManager.getDeviceTimezone();
 
       // Build v2 request body
       final requestBody = {
         "date": dateString,
+        // Real IANA timezone: the backend validates the date against the
+        // user's local calendar and schedules reminders with it.
+        "tz": tz,
         "trips": trips.where((t) => (t['mode'] as String).isNotEmpty && (t['distance_km'] as num) > 0).toList(),
         "electricity": {
           "overallLevel": electricityLevel,
@@ -1643,7 +1649,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
       }
 
       final response = await http.post(
-        Uri.parse('https://ecocue-api.aaravgoyal.me/api/daily-logs/submit'),
+        Uri.parse('${ApiService.baseUrl}/api/daily-logs/submit'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -1673,19 +1679,48 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
         WeeklySummaryService.clearCache();
         await _checkTodaySubmission();
+
+        // Peak-motivation moment: right after the first successful log, ask
+        // for notification permission (once, ever) so reminders can work.
+        await _maybeAskNotificationPermission();
       } else {
         throw Exception('Failed to submit log: ${response.statusCode}');
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          const SnackBar(
+            content: Text(
+              "Couldn't submit your log. Please check your connection and try again.",
+              style: TextStyle(fontFamily: 'Lexend'),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
       if (mounted) {
         setState(() => isLoading = false);
       }
+    }
+  }
+
+  /// One-time contextual notification ask (Design E). Only fires if the OS
+  /// permission isn't granted and we've never shown the pitch before.
+  Future<void> _maybeAskNotificationPermission() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('notif_prompt_shown') ?? false) return;
+
+      final granted = await NotificationService.isPermissionGranted();
+      if (granted) return;
+
+      await prefs.setBool('notif_prompt_shown', true);
+      if (mounted) {
+        context.push('/notification-permission?from=daily-log');
+      }
+    } catch (_) {
+      // Never let the permission pitch break the submit flow.
     }
   }
 

@@ -6,7 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 class NotificationPermissionPage extends StatefulWidget {
-  const NotificationPermissionPage({super.key});
+  /// Where the page was pushed from (e.g. "daily-log", "settings").
+  /// Null means the original onboarding flow, which continues to /signup.
+  /// Non-null means the page was push()ed contextually and should pop back.
+  final String? from;
+
+  const NotificationPermissionPage({super.key, this.from});
 
   @override
   State<NotificationPermissionPage> createState() =>
@@ -55,7 +60,7 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.go('/signup');
+      _leave();
     });
   }
 
@@ -67,21 +72,46 @@ class _NotificationPermissionPageState extends State<NotificationPermissionPage>
     super.dispose();
   }
 
+  /// from=onboarding -> end of initial setup, continue to the dashboard.
+  /// Pushed contextually (e.g. from=daily-log) -> pop back to where the user
+  /// was. Otherwise this is the legacy pre-signup flow -> /signup.
+  void _leave() {
+    if (widget.from == 'onboarding') {
+      context.go('/dashboard');
+    } else if (widget.from != null && context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/signup');
+    }
+  }
+
   Future<void> _requestPermission() async {
     if (_isRequesting) return;
 
     setState(() => _isRequesting = true);
     HapticFeedback.mediumImpact();
 
-    await NotificationService.requestPermission();
+    final granted = await NotificationService.requestPermission();
+
+    // When arriving contextually the user is already authenticated, so the
+    // fresh FCM token can be registered with the backend right away — the
+    // whole point of asking at this moment. Bounded: a slow network or a
+    // missing APNS token must never trap the user on this screen — the token
+    // also self-registers via onTokenRefresh and on the next app start.
+    if (granted && widget.from != null) {
+      try {
+        await NotificationService.registerTokenWithBackend()
+            .timeout(const Duration(seconds: 15));
+      } catch (_) {}
+    }
 
     if (!mounted) return;
-    context.go('/signup');
+    _leave();
   }
 
   void _skip() {
     HapticFeedback.lightImpact();
-    context.go('/signup');
+    _leave();
   }
 
   @override

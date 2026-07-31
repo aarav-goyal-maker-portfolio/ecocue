@@ -146,9 +146,10 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
         // Save guest country BEFORE migration (migration clears guest data)
         final guestCountry = await GuestSessionService.getCountry();
 
+        bool migrated = false;
         if (hasGuestData) {
           print('Migrating guest survey data...');
-          final migrated = await OnboardingService.migrateGuestData();
+          migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
             print('Guest data migrated successfully');
             // Refresh providers again after migration to get updated ecopoints and profile
@@ -181,7 +182,13 @@ class _ModernGoogleButtonState extends State<ModernGoogleButton> {
           if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
+            context.go('/register-google', extra: {
+              'email': email,
+              'country': guestCountry,
+              // Survey answers already migrated to the account — the profile
+              // page must not send the user back through the survey (U5).
+              if (migrated) 'migrated': 'true',
+            });
           }
         }
       } else {
@@ -353,9 +360,10 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
         // Save guest country BEFORE migration (migration clears guest data)
         final guestCountry = await GuestSessionService.getCountry();
 
+        bool migrated = false;
         if (hasGuestData) {
           print('Migrating guest survey data...');
-          final migrated = await OnboardingService.migrateGuestData();
+          migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
             print('Guest data migrated successfully');
             // Refresh providers again after migration to get updated ecopoints and profile
@@ -388,7 +396,13 @@ class _ModernAppleButtonState extends State<ModernAppleButton> {
           if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
+            context.go('/register-google', extra: {
+              'email': email,
+              'country': guestCountry,
+              // Survey answers already migrated to the account — the profile
+              // page must not send the user back through the survey (U5).
+              if (migrated) 'migrated': 'true',
+            });
           }
         }
       } else {
@@ -551,8 +565,9 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
         // Save guest country BEFORE migration (migration clears guest data)
         final guestCountry = await GuestSessionService.getCountry();
 
+        bool migrated = false;
         if (hasGuestData) {
-          final migrated = await OnboardingService.migrateGuestData();
+          migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
             // Refresh providers again after migration to get updated ecopoints and profile
             await Future.wait([
@@ -581,7 +596,13 @@ class _CompactGoogleButtonState extends State<CompactGoogleButton> {
           if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
+            context.go('/register-google', extra: {
+              'email': email,
+              'country': guestCountry,
+              // Survey answers already migrated to the account — the profile
+              // page must not send the user back through the survey (U5).
+              if (migrated) 'migrated': 'true',
+            });
           }
         }
       } else {
@@ -717,8 +738,9 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
         // Save guest country BEFORE migration (migration clears guest data)
         final guestCountry = await GuestSessionService.getCountry();
 
+        bool migrated = false;
         if (hasGuestData) {
-          final migrated = await OnboardingService.migrateGuestData();
+          migrated = await OnboardingService.migrateGuestData();
           if (migrated) {
             // Refresh providers again after migration to get updated ecopoints and profile
             await Future.wait([
@@ -747,7 +769,13 @@ class _CompactAppleButtonState extends State<CompactAppleButton> {
           if (isProfileComplete) {
             context.go('/dashboard');
           } else {
-            context.go('/register-google', extra: {'email': email, 'country': guestCountry});
+            context.go('/register-google', extra: {
+              'email': email,
+              'country': guestCountry,
+              // Survey answers already migrated to the account — the profile
+              // page must not send the user back through the survey (U5).
+              if (migrated) 'migrated': 'true',
+            });
           }
         }
       } else {

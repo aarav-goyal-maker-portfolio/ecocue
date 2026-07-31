@@ -79,9 +79,18 @@ class NotificationService {
       // Handle notification opened app from background/terminated
       FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageOpenedApp);
 
-      // Handle notification opened app from terminated state
-      RemoteMessage? initialMessage =
-          await _firebaseMessaging.getInitialMessage();
+      // Handle notification opened app from terminated state.
+      // Bounded: this call had a race on scene-based iOS (fixed in
+      // firebase_messaging 16.4.0) — it must never hang callers, and right
+      // after a permission grant there is no initial message anyway.
+      RemoteMessage? initialMessage;
+      try {
+        initialMessage = await _firebaseMessaging
+            .getInitialMessage()
+            .timeout(const Duration(seconds: 5));
+      } on TimeoutException {
+        initialMessage = null;
+      }
       if (initialMessage != null) {
         log('App opened from terminated state via notification');
         _handleMessageOpenedApp(initialMessage);
@@ -115,6 +124,11 @@ class NotificationService {
   /// Returns true if permission was granted.
   static Future<bool> requestPermission() async {
     try {
+      // Backstop timeout: scene-era plugin bugs have dropped this method
+      // channel result, leaving the future hanging forever. Generous because
+      // the future legitimately stays open while the user reads the iOS
+      // prompt; on timeout, ask the OS for the outcome directly — the user
+      // may have answered even if the original result got lost.
       NotificationSettings settings = await _firebaseMessaging
           .requestPermission(
             alert: true,
@@ -124,6 +138,12 @@ class NotificationService {
             criticalAlert: false,
             provisional: false,
             sound: true,
+          )
+          .timeout(
+            const Duration(seconds: 60),
+            onTimeout: () => _firebaseMessaging
+                .getNotificationSettings()
+                .timeout(const Duration(seconds: 5)),
           );
 
       log('User granted permission: ${settings.authorizationStatus}');
@@ -277,8 +297,23 @@ class NotificationService {
       if (_isApplePlatform) {
         final settings = await _firebaseMessaging.getNotificationSettings();
         if (!_isAuthorized(settings)) return null;
+        // On iOS getToken() waits indefinitely for the APNS token, which can
+        // hang callers (and any spinner tied to them) forever. Wait for it
+        // ourselves, bounded; onTokenRefresh registers the token later if it
+        // shows up after we gave up.
+        String? apnsToken = await _firebaseMessaging.getAPNSToken();
+        for (var i = 0; apnsToken == null && i < 16; i++) {
+          await Future.delayed(const Duration(milliseconds: 500));
+          apnsToken = await _firebaseMessaging.getAPNSToken();
+        }
+        if (apnsToken == null) {
+          log('APNS token unavailable — skipping FCM token fetch');
+          return null;
+        }
       }
-      return await _firebaseMessaging.getToken();
+      return await _firebaseMessaging
+          .getToken()
+          .timeout(const Duration(seconds: 10));
     } catch (e) {
       print('Error getting token: $e');
       return null;

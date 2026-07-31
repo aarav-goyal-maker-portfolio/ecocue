@@ -16,6 +16,7 @@ import 'package:ecohealth/widgets/settings_page_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_switch/flutter_switch.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:ecohealth/constants/AppColors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -198,8 +199,41 @@ class _SettingsPageState extends State<SettingsPage> {
       await prefs.setBool('notifications_enabled', value);
 
       if (value) {
-        // Re-enable notifications: get token and subscribe to general topic
-        await NotificationService.getToken();
+        // The toggle used to only fetch a token — with the OS permission
+        // denied that silently did nothing (U1). Actually request permission,
+        // and when it's permanently denied hand the user to OS settings.
+        var granted = await NotificationService.requestPermission();
+        if (!granted) {
+          final status = await ph.Permission.notification.status;
+          if (status.isPermanentlyDenied) {
+            await ph.openAppSettings();
+            // Re-check after the user returns from settings.
+            granted = await NotificationService.isPermissionGranted();
+          }
+        }
+
+        if (!granted) {
+          setState(() {
+            notificationsEnabled = false;
+          });
+          await prefs.setBool('notifications_enabled', false);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Notifications are blocked in your device settings. Enable them there to get reminders.',
+                  style: TextStyle(fontFamily: 'Lexend'),
+                ),
+                backgroundColor: Colors.orange,
+                duration: Duration(seconds: 3),
+              ),
+            );
+          }
+          return;
+        }
+
+        // Permission granted: register the token and subscribe.
+        await NotificationService.registerTokenWithBackend();
         await NotificationService.subscribeToTopic('general');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -384,7 +418,7 @@ class _SettingsPageState extends State<SettingsPage> {
       try {
         final response = await http
             .post(
-              Uri.parse('https://ecocue-api.aaravgoyal.me/api/auth/logout'),
+              Uri.parse('${ApiService.baseUrl}/api/auth/logout'),
               headers: {
                 'Content-Type': 'application/json',
                 if (token != null) 'Authorization': 'Bearer $token',
@@ -642,7 +676,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       return;
                                     }
 
-                                    final uri = Uri.parse('https://ecocue-api.aaravgoyal.me/api/auth/delete-account');
+                                    final uri = Uri.parse('${ApiService.baseUrl}/api/auth/delete-account');
 
                                     final response = await http.delete(
                                       uri,
@@ -884,7 +918,7 @@ class _SettingsPageState extends State<SettingsPage> {
         // Make API call to reset progress
         final response = await http.post(
           Uri.parse(
-            'https://ecocue-api.aaravgoyal.me/api/user/reset-progress',
+            '${ApiService.baseUrl}/api/user/reset-progress',
           ),
           headers: {
             'Authorization': 'Bearer $accessToken',

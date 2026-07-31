@@ -1,21 +1,28 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class VersionService {
-  static const String _baseUrl = 'https://ecocue-api.aaravgoyal.me';
-
-  /// Current app version (should match pubspec.yaml version)
-  static const String currentVersion = '3.6.1';
+  /// Real installed version from the platform (single source of truth:
+  /// pubspec.yaml -> build metadata). The old hardcoded constant silently
+  /// went stale between releases, which is why minVersion could never be
+  /// raised safely.
+  static Future<String> getCurrentVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    return info.version;
+  }
 
   /// Checks if the app needs to be updated
   /// Returns true if an update is required, false otherwise
   static Future<bool> checkUpdateRequired() async {
     try {
+      final currentVersion = await getCurrentVersion();
       final platform = Platform.isIOS ? 'ios' : 'android';
       final response = await http
           .get(
-            Uri.parse('$_baseUrl/api/app-version?platform=$platform'),
+            Uri.parse('${ApiService.baseUrl}/api/app-version?platform=$platform'),
             headers: {'Content-Type': 'application/json'},
           )
           .timeout(const Duration(seconds: 10));

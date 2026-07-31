@@ -5,7 +5,7 @@ import FirebaseMessaging
 import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   @objc private func clearAppIconBadge() {
     UIApplication.shared.applicationIconBadgeNumber = 0
   }
@@ -17,7 +17,13 @@ import UserNotifications
     
     // Configure Firebase
     FirebaseApp.configure()
-    
+
+    // With FirebaseAppDelegateProxyEnabled=false nothing auto-registers with
+    // APNs, and FCM's getToken() waits forever for an APNS token that never
+    // arrives. Registering here is safe pre-permission (no user prompt) and
+    // makes the token available the moment permission is granted.
+    application.registerForRemoteNotifications()
+
     // Configure UNUserNotificationCenter delegate.
     // Notification permission is requested from Flutter (NotificationService.requestPermission)
     // so the iOS system prompt appears on the dedicated permission page.
@@ -41,8 +47,13 @@ import UserNotifications
       object: nil
     )
 
-    GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // UIScene creates Flutter's engine after application launch. Register plugins
+  // against that engine instead of the legacy UIApplicationDelegate registry.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
   
   // Handle notification when app is in foreground

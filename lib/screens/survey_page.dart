@@ -10,6 +10,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -2354,6 +2355,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   // Progress tracking
   Map<String, dynamic>? progressData;
   bool hasExistingProgress = false;
+  bool _surveyCompleted = false;
 
   // Intro screen state
   bool _showIntro = true;
@@ -2383,6 +2385,91 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   Future<void> _initializeSurvey() async {
     await _checkProgress();
     await _fetchQuestions();
+    await _restoreDraft();
+  }
+
+  // ---- Local draft persistence (U4) ----
+  // The backend has no mid-survey state (answers only leave the device on the
+  // final submit), so resume is client-side: answers + position are saved to
+  // SharedPreferences per user and restored on entry.
+
+  Future<String> _draftKey() async {
+    if (widget.isGuestMode) return 'survey_draft_guest';
+    try {
+      final token = await _getAccessToken();
+      if (token != null) {
+        final parts = token.split('.');
+        if (parts.length == 3) {
+          final payload = json.decode(
+            utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+          ) as Map<String, dynamic>;
+          final uid = payload['user_id'] ?? payload['sub'];
+          if (uid is String && uid.isNotEmpty) return 'survey_draft_$uid';
+        }
+      }
+    } catch (_) {
+      // Fall through to the shared key if the token can't be decoded.
+    }
+    return 'survey_draft_unknown';
+  }
+
+  Future<void> _saveDraft() async {
+    if (_surveyCompleted || questions.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        await _draftKey(),
+        json.encode({
+          'index': currentQuestionIndex,
+          'answers': selectedAnswers,
+          'savedAt': DateTime.now().toIso8601String(),
+        }),
+      );
+    } catch (_) {
+      // Draft saving must never interfere with taking the survey.
+    }
+  }
+
+  Future<void> _clearDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(await _draftKey());
+    } catch (_) {}
+  }
+
+  Future<void> _restoreDraft() async {
+    if (widget.forceReset) {
+      await _clearDraft();
+      return;
+    }
+    if (questions.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(await _draftKey());
+      if (raw == null) return;
+      final draft = json.decode(raw) as Map<String, dynamic>;
+      final answers = draft['answers'] as List<dynamic>?;
+      // A draft from a different survey shape can't be trusted — discard it.
+      if (answers == null || answers.length != questions.length) {
+        await _clearDraft();
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        selectedAnswers = List<dynamic>.from(answers);
+        currentQuestionIndex = ((draft['index'] as num?)?.toInt() ?? 0)
+            .clamp(0, questions.length - 1);
+        hasExistingProgress = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pageController.hasClients) {
+          _pageController.jumpToPage(currentQuestionIndex);
+        }
+      });
+    } catch (_) {
+      // A corrupt draft must never block the survey — start fresh.
+      await _clearDraft();
+    }
   }
 
   Future<void> _checkProgress() async {
@@ -2391,7 +2478,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       if (accessToken == null) return;
 
       final response = await http.get(
-        Uri.parse('https://ecocue-api.aaravgoyal.me/api/onboarding/progress'),
+        Uri.parse('${ApiService.baseUrl}/api/onboarding/progress'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $accessToken',
@@ -2411,11 +2498,15 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             return;
           }
 
-          // Temporarily disabled progress restoration - survey structure changed
-          // if (data['nextQuestion'] != null) {
-          //   currentQuestionIndex = (data['nextQuestion'] as int) - 1;
-          // }
-          currentQuestionIndex = 0;
+          // The server only knows completed-or-not (mid-survey answers never
+          // leave the device) — real resume happens in _restoreDraft() from
+          // the local draft. This block just applies the server's hint.
+          if (data['nextQuestion'] != null) {
+            currentQuestionIndex =
+                ((data['nextQuestion'] as num).toInt() - 1).clamp(0, 9999);
+          } else {
+            currentQuestionIndex = 0;
+          }
         });
       }
     } catch (e) {
@@ -2448,7 +2539,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       final response = await http.get(
         Uri.parse(
-          'https://ecocue-api.aaravgoyal.me/api/onboarding/questions',
+          '${ApiService.baseUrl}/api/onboarding/questions',
         ),
         headers: headers,
       );
@@ -2621,6 +2712,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             }
             return null;
           });
+          // Restored progress may point past the end if the survey shrank
+          // since the user's last visit — start over in that case.
+          if (currentQuestionIndex >= questions.length) {
+            currentQuestionIndex = 0;
+          }
           isLoading = false;
         });
 
@@ -2706,7 +2802,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           } else if (question['type'] == 'multi_select') {
             submissionData[field] = selectedAnswers[i];
           } else if (question['type'] == 'multi_input') {
-            final multiInputData = selectedAnswers[i] as Map<String, dynamic>?;
+            // Answer maps may be Map<dynamic, dynamic> (untyped literals or a
+            // restored draft) — convert instead of casting.
+            final rawMulti = selectedAnswers[i];
+            final multiInputData =
+                rawMulti is Map ? Map<String, dynamic>.from(rawMulti) : null;
             if (multiInputData != null) {
               // For flights, store as nested object instead of flattening
               if (field == 'flightsPerYear') {
@@ -2721,19 +2821,25 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
             }
           } else if (question['type'] == 'device_matrix') {
             // Device matrix: {smartphone: {count: 1, replaceYears: 3}, laptop: {...}, tv: {...}}
-            final deviceData = selectedAnswers[i] as Map<String, dynamic>?;
+            final rawDevice = selectedAnswers[i];
+            final deviceData =
+                rawDevice is Map ? Map<String, dynamic>.from(rawDevice) : null;
             if (deviceData != null) {
               submissionData[field] = deviceData;
             }
           } else if (question['type'] == 'number_input_with_unit') {
             // Number input with unit: {value: 10, unit: 'm3'}
-            final unitData = selectedAnswers[i] as Map<String, dynamic>?;
+            final rawUnit = selectedAnswers[i];
+            final unitData =
+                rawUnit is Map ? Map<String, dynamic>.from(rawUnit) : null;
             if (unitData != null) {
               submissionData[field] = unitData;
             }
           } else if (question['type'] == 'clothing_matrix') {
             // Clothing matrix: {tshirts: 2, jeans: 1, shoes: 0}
-            final clothingData = selectedAnswers[i] as Map<String, dynamic>?;
+            final rawClothing = selectedAnswers[i];
+            final clothingData =
+                rawClothing is Map ? Map<String, dynamic>.from(rawClothing) : null;
             if (clothingData != null) {
               submissionData[field] = clothingData;
             }
@@ -2743,8 +2849,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       // Different endpoints and headers for guest vs authenticated mode
       final String endpoint = widget.isGuestMode
-          ? 'https://ecocue-api.aaravgoyal.me/api/onboarding/calculate'
-          : 'https://ecocue-api.aaravgoyal.me/api/onboarding/submit';
+          ? '${ApiService.baseUrl}/api/onboarding/calculate'
+          : '${ApiService.baseUrl}/api/onboarding/submit';
 
       final Map<String, String> headers = {'Content-Type': 'application/json'};
       if (!widget.isGuestMode && accessToken != null) {
@@ -2758,6 +2864,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       );
 
       if (response.statusCode == 200) {
+        _surveyCompleted = true;
+        await _clearDraft();
         final responseData = json.decode(response.body);
         final carbonData = responseData['carbonData'];
         final totalFootprint = carbonData['totalCarbonFootprint'];
@@ -2834,6 +2942,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         }
       }
     });
+    _saveDraft();
   }
 
   void _selectMultiAnswer(String value) {
@@ -2850,6 +2959,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
       selectedAnswers[currentQuestionIndex] = currentSelection;
     });
+    _saveDraft();
   }
 
   void _nextQuestion() {
@@ -2869,6 +2979,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
+      _saveDraft();
     }
   }
 
@@ -2887,6 +2998,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
+      _saveDraft();
     }
   }
 
@@ -3573,7 +3685,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (selectedAnswers[questionIndex] == null) {
-      selectedAnswers[questionIndex] = {};
+      selectedAnswers[questionIndex] = <String, dynamic>{};
     }
     Map<String, dynamic> answerMap = Map<String, dynamic>.from(
       selectedAnswers[questionIndex] ?? {},
@@ -5083,6 +5195,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _saveDraft();
     _pageController.dispose();
     _animationController.dispose();
     super.dispose();

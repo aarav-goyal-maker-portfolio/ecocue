@@ -268,9 +268,9 @@ extension AppThemeExtension on BuildContext {
       ? AppColors.darkChallengeCardText 
       : AppColors.lightChallengeCardText;
   
-  Color get communityPostContent => isDarkMode 
-      ? AppColors.lightCommunityPostContent 
-      : AppColors.darkCommunityPostContent;
+  Color get communityPostContent => isDarkMode
+      ? AppColors.darkCommunityPostContent
+      : AppColors.lightCommunityPostContent;
   
   Color get continueWithSocialButtonColor => isDarkMode 
       ? AppColors.darkContinueWithSocialButtonColor 

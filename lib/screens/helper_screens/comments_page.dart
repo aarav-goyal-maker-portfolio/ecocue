@@ -163,7 +163,7 @@ class _CommentsPageState extends State<CommentsPage> {
       setState(() {
         isLoading = false;
       });
-      _showError('Failed to load comments: $e');
+      _showError("Couldn't load comments. Please check your connection and try again.");
     }
   }
 
@@ -186,7 +186,7 @@ class _CommentsPageState extends State<CommentsPage> {
       setState(() {
         isLoading = false;
       });
-      _showError('Failed to load more comments: $e');
+      _showError("Couldn't load more comments. Please try again.");
     }
   }
 
@@ -198,7 +198,7 @@ class _CommentsPageState extends State<CommentsPage> {
     }
 
     String url =
-        'https://ecocue-api.aaravgoyal.me/api/feed/${widget.postId}/comments?limit=$limit';
+        '${ApiService.baseUrl}/api/feed/${widget.postId}/comments?limit=$limit';
     if (lastCommentId != null) {
       url += '&lastCommentId=$lastCommentId';
     }
@@ -252,7 +252,7 @@ class _CommentsPageState extends State<CommentsPage> {
       }
 
       final response = await http.post(
-        Uri.parse('https://ecocue-api.aaravgoyal.me/api/feed/${widget.postId}/comment'),
+        Uri.parse('${ApiService.baseUrl}/api/feed/${widget.postId}/comment'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -285,7 +285,7 @@ class _CommentsPageState extends State<CommentsPage> {
         throw Exception('Failed to post comment: ${response.statusCode}');
       }
     } catch (e) {
-      _showError('Failed to post comment: $e');
+      _showError("Couldn't post your comment. Please try again.");
     } finally {
       setState(() {
         isSubmittingComment = false;
@@ -641,7 +641,7 @@ Future<void> _deleteComment(CommentDetail comment) async {
     }
 
     // You'll need to replace 'postId' with the actual post ID variable from your comments page
-    String url = 'https://ecocue-api.aaravgoyal.me/api/feed/${widget.postId}/comments/${comment.commentId}';
+    String url = '${ApiService.baseUrl}/api/feed/${widget.postId}/comments/${comment.commentId}';
 
     final response = await http.delete(
       Uri.parse(url),

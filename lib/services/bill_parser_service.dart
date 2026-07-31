@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' as http_parser;
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:path/path.dart' as path;
+import 'package:ecohealth/services/api_service.dart';
 
 /// Represents the result of parsing a utility bill
 class BillParseResult {
@@ -62,7 +63,7 @@ class BillParseResult {
 
 /// Service for parsing utility bills using AI
 class BillParserService {
-  static const String baseUrl = 'https://ecocue-api.aaravgoyal.me';
+  static const String baseUrl = ApiService.baseUrl;
 
   /// Parse a utility bill and extract consumption data
   ///

@@ -8,12 +8,23 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class RegisterPageGoogleLogin extends StatefulWidget {
   final String email;
   final String? guestCountry;
 
-  const RegisterPageGoogleLogin({super.key, required this.email, this.guestCountry});
+  /// True when guest survey data was already migrated to this account — the
+  /// user has a complete baseline and must not be sent through the survey
+  /// again after completing their profile (U5).
+  final bool guestMigrated;
+
+  const RegisterPageGoogleLogin({
+    super.key,
+    required this.email,
+    this.guestCountry,
+    this.guestMigrated = false,
+  });
 
   @override
   State<RegisterPageGoogleLogin> createState() =>
@@ -338,7 +349,7 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
       // POST uses .set() with merge which works for new users (social login)
       // PUT uses .update() which requires the doc to already exist
       final response = await http.post(
-        Uri.parse('https://ecocue-api.aaravgoyal.me/api/user/profile'),
+        Uri.parse('${ApiService.baseUrl}/api/user/profile'),
         headers: {
           'Authorization': 'Bearer $accessToken',
           'Content-Type': 'application/json',
@@ -365,7 +376,10 @@ class _RegisterPageGoogleLoginState extends State<RegisterPageGoogleLogin>
           }
           _showSnackBar(responseData['message'] ?? 'Profile completed!');
           if (mounted) {
-            context.go('/survey');
+            // Migrated guests already answered the survey as a guest — going
+            // to /survey here made them redo it (or abandon). Straight to the
+            // dashboard instead.
+            context.go(widget.guestMigrated ? '/dashboard' : '/survey');
           }
         } else {
           _showSnackBar(

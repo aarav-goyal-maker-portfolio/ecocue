@@ -42,7 +42,8 @@ class AppColors {
   static const Color lightSuccessGreen = Color(0xFF4CAF50);
   static const Color lightSignUpHeader = Color(0xFF2B4724);
   static const Color lightActiveNavIcon = Color(0xFF406633);
-  static const Color lightCommunityPostContent = Color(0xFFFFFFFF);
+  // Post text on light cards must be dark (was 0xFFFFFFFF — see dark variant).
+  static const Color lightCommunityPostContent = Color(0xFF1A1A1A);
   static const Color lightTrackPageGraphColor = Color(0xFF2B4724);
   static const Color lightOptionRingNotSelectedColor = Color(0xFF1FD48B);
   static const Color lightOptionRingSelectedColor = Color(0xFF3A886E);
@@ -104,15 +105,20 @@ class AppColors {
   static const Color darkTrackActionIconBg = Color(0xFF2B4724);
   static const Color darkProfileAvatarBackground = Color(0xFFD4A574);
   static const Color darkProfileSubtitleText = Color(0xFF9EBAAB);
-  static const Color darkProfileTextFieldBackground = Color(0xFFE8F2ED);
+  // Dark-theme text fields need a dark fill: this was a light mint (0xFFE8F2ED)
+  // under white text — invisible input in every themed TextField (D2).
+  static const Color darkProfileTextFieldBackground = Color(0xFF2B3630);
   static const Color darkSuccessGreen = Color(0xFF3BA130);
   static const Color darkSignUpHeader = Color(0xFFFFFFFF);
   static const Color darkActiveNavIcon = Color(0xFFFFFFFF);
-  static const Color darkCommunityPostContent = Color(0xFF000000);
+  // Post text on dark cards must be light. This was 0xFF000000 with an
+  // inverted theme getter compensating — both are now corrected.
+  static const Color darkCommunityPostContent = Color(0xFFFFFFFF);
   static const Color darkTrackPageGraphColor = Color(0xFF64AE50);
   static const Color darkOptionRingNotSelectedColor = Color(0xFFD6E3DE);
   static const Color darkOptionRingSelectedColor = Color(0xFFC4EBDE);
-  static const Color darkFieldFillColor = Color(0xFFFFFFFF);
+  // Was pure white under white text — invisible composer input in dark (D2).
+  static const Color darkFieldFillColor = Color(0xFF2B3630);
   static const Color darkDailyLogTextField = Color(0xFF2B3630);
   static const Color darkTextFieldRegisterPage = Color(0xFF0B1210);
   static const Color darkTextFieldRegisterPageBorder = Color(0xFF26302C);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/onboarding_service.dart';
+import 'package:ecohealth/services/api_service.dart';
 import '../../services/token_manager.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -64,6 +65,8 @@ class AuthProvider extends ChangeNotifier {
         }
         // Register FCM token if user is authenticated
         NotificationService.registerTokenWithBackend();
+        // Keep the backend's reminder timezone in sync with the device
+        unawaited(ApiService.syncTimezone());
       } else {
         // No token at all (shouldn't happen if hasStoredTokens was true)
         // This means tokens were cleared or corrupted
@@ -105,6 +108,7 @@ class AuthProvider extends ChangeNotifier {
     // Register FCM token with backend after successful sign-in
     // Do not block navigation on token registration.
     unawaited(NotificationService.registerTokenWithBackend());
+    unawaited(ApiService.syncTimezone());
   }
 
   // Call this when user logs out

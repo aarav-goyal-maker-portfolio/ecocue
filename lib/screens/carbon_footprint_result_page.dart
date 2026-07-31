@@ -8,7 +8,9 @@ import 'package:ecohealth/constants/country_co2e_averages.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:ecohealth/services/eco_points_service.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
+import 'package:ecohealth/services/notification_service.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 
@@ -112,6 +114,35 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
     _bgController.dispose();
     _entryController.dispose();
     super.dispose();
+  }
+
+  /// Leaves the onboarding result page. This is the end of initial setup —
+  /// the one moment we pitch notifications (U1): the user has just seen their
+  /// baseline, so "we'll remind you to log daily" lands with context. Shown
+  /// at most once ever (notif_prompt_shown), and only if the OS permission
+  /// isn't already granted.
+  Future<void> _continueToDashboard() async {
+    // Clear caches to ensure fresh data on dashboard after onboarding
+    WeeklySummaryService.clearCache();
+    EcoPointsService.clearCache();
+    Provider.of<EcoPointsProvider>(context, listen: false)
+        .refreshProfile(forceRefresh: true);
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final shown = prefs.getBool('notif_prompt_shown') ?? false;
+      final granted = await NotificationService.isPermissionGranted();
+      if (!shown && !granted) {
+        await prefs.setBool('notif_prompt_shown', true);
+        if (mounted) {
+          context.go('/notification-permission?from=onboarding');
+        }
+        return;
+      }
+    } catch (_) {
+      // The pitch must never block reaching the dashboard.
+    }
+    if (mounted) context.go('/dashboard');
   }
 
   double get _footprintValue {
@@ -332,11 +363,7 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                             // Just go back to dashboard without clearing caches
                             context.pop();
                           } else {
-                            // Clear caches to ensure fresh data on dashboard after onboarding
-                            WeeklySummaryService.clearCache();
-                            EcoPointsService.clearCache();
-                            Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
-                            context.go('/dashboard');
+                            _continueToDashboard();
                           }
                         },
                       ),
@@ -453,11 +480,7 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
                             child: FilledButton(
                               onPressed: () {
                                 HapticFeedback.mediumImpact();
-                                // Clear caches to ensure fresh data on dashboard after onboarding
-                                WeeklySummaryService.clearCache();
-                                EcoPointsService.clearCache();
-                                Provider.of<EcoPointsProvider>(context, listen: false).refreshProfile(forceRefresh: true);
-                                context.go('/dashboard');
+                                _continueToDashboard();
                               },
                               style: FilledButton.styleFrom(
                                 backgroundColor: accentGreen,

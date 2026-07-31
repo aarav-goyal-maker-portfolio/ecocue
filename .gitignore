@@ -54,6 +54,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.kotlin/
 
 # Signing keys (DO NOT COMMIT)
 android/key.properties

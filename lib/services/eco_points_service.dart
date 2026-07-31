@@ -2,9 +2,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/eco_points_models.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class EcoPointsService {
-  static const String _baseUrl = 'https://ecocue-api.aaravgoyal.me/api';
+  static const String _baseUrl = '${ApiService.baseUrl}/api';
 
   // Cache for the profile data
   static EcoPointsProfile? _cachedProfile;

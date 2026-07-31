@@ -15,6 +15,7 @@ import 'package:ecohealth/services/onboarding_service.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:ecohealth/services/api_service.dart';
 
 class EmailVerificationPage extends StatefulWidget {
   final String email;
@@ -249,7 +250,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage>
     try {
       final response = await http.post(
         Uri.parse(
-          'https://ecocue-api.aaravgoyal.me/api/auth/resend-verification-email',
+          '${ApiService.baseUrl}/api/auth/resend-verification-email',
         ),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'email': widget.email}),

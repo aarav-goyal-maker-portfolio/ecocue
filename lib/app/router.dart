@@ -205,7 +205,9 @@ class AppRouter {
         ),
         GoRoute(
           path: '/notification-permission',
-          builder: (context, state) => const NotificationPermissionPage(),
+          builder: (context, state) => NotificationPermissionPage(
+            from: state.uri.queryParameters['from'],
+          ),
         ),
         GoRoute(
           path: '/signup',
@@ -233,6 +235,7 @@ class AppRouter {
             return RegisterPageGoogleLogin(
               email: data['email'] ?? '',
               guestCountry: data['country'],
+              guestMigrated: data['migrated'] == 'true',
             );
           },
         ),
