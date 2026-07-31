@@ -7,7 +7,10 @@ class AITipsService {
       throw new Error("GEMINI_API_KEY is required");
     }
     this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY.trim());
-    this.model = this.genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    // Daily tips generation. Override via GEMINI_TIPS_MODEL.
+    this.model = this.genAI.getGenerativeModel({
+      model: process.env.GEMINI_TIPS_MODEL || "gemini-2.0-flash",
+    });
   }
 
   /**

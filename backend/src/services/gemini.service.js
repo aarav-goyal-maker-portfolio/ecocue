@@ -6,7 +6,11 @@ class GeminiService {
       throw new Error("GEMINI_API_KEY is required");
     }
     this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY.trim());
-    this.model = this.genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
+    // Challenge generation + photo verification. Override via GEMINI_MODEL
+    // to chase free-tier quota (e.g. a newer flash-lite with higher RPD).
+    this.model = this.genAI.getGenerativeModel({
+      model: process.env.GEMINI_MODEL || "gemini-2.5-flash-lite",
+    });
   }
 
   /**
