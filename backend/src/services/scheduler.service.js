@@ -1,7 +1,10 @@
 import cron from "node-cron";
+import { DateTime } from "luxon";
 import AITipsService from "./aiTips.service.js";
-import { checkBrokenStreaks } from "../controllers/gamification.controller.js";
+import { sweepBrokenStreaks } from "../controllers/gamification.controller.js";
 import { checkExpiredChallenges } from "../controllers/challenges.controller.js";
+import { rebuildLeaderboards } from "./leaderboard.service.js";
+import { countFailure } from "../utils/metrics.js";
 import NotificationService from "./notification.service.js";
 import { db } from "../config/firebase.js";
 
@@ -62,15 +65,42 @@ class SchedulerService {
       }
     );
 
-    // Streak penalty check job (runs daily at 12:05 AM)
-    const streakCheckJob = cron.schedule(
-      "5 0 * * *",
+    // Streak sweep (runs hourly at :10 UTC). Hourly because "a missed day"
+    // happens at each user's LOCAL midnight, which occurs around the clock in
+    // UTC. No penalties — resets + transparency events only.
+    const streakSweepJob = cron.schedule(
+      "10 * * * *",
       async () => {
-        await this.runStreakPenaltyCheck();
+        await this.runStreakSweep();
       },
       {
         scheduled: true,
-        timezone: "Asia/Kolkata",
+        timezone: "UTC",
+      }
+    );
+
+    // Nightly notificationTimeUTC recompute (03:00 UTC) — keeps the 7 PM
+    // local reminder slot DST-correct (C11) using luxon for the current date.
+    const notificationTimeJob = cron.schedule(
+      "0 3 * * *",
+      async () => {
+        await this.runNotificationTimeRecompute();
+      },
+      {
+        scheduled: true,
+        timezone: "UTC",
+      }
+    );
+
+    // Leaderboard snapshots (every 15 min, offset from the reminder job).
+    const leaderboardJob = cron.schedule(
+      "7,22,37,52 * * * *",
+      async () => {
+        await this.runLeaderboardRebuild();
+      },
+      {
+        scheduled: true,
+        timezone: "UTC",
       }
     );
 
@@ -122,9 +152,21 @@ class SchedulerService {
         isActive: true,
       },
       {
-        name: "Streak Penalty Check",
-        job: streakCheckJob,
-        schedule: "12:05 AM daily",
+        name: "Streak Sweep",
+        job: streakSweepJob,
+        schedule: "Hourly at :10 UTC (per-user local day)",
+        isActive: true,
+      },
+      {
+        name: "Notification Time Recompute",
+        job: notificationTimeJob,
+        schedule: "3:00 AM UTC daily (DST-correct)",
+        isActive: true,
+      },
+      {
+        name: "Leaderboard Snapshots",
+        job: leaderboardJob,
+        schedule: "Every 15 min",
         isActive: true,
       },
       {
@@ -203,27 +245,92 @@ class SchedulerService {
   }
 
   /**
-   * Streak penalty check job - applies penalties for broken daily log streaks
+   * Streak sweep job — resets streaks broken on the user's local calendar,
+   * writes transparency events, never deducts points.
    */
-  async runStreakPenaltyCheck() {
+  async runStreakSweep() {
     const startTime = new Date();
-    console.log(
-      `⚡ [${startTime.toISOString()}] Running streak penalty check...`
-    );
+    console.log(`⚡ [${startTime.toISOString()}] Running streak sweep...`);
 
     try {
-      const result = await checkBrokenStreaks();
+      const result = await sweepBrokenStreaks();
 
       if (result.success) {
-        console.log(`✅ Streak check completed: ${result.penalizedCount} users penalized`);
+        console.log(`✅ Streak sweep completed: ${result.resetCount} streaks reset`);
       } else {
-        console.error(`❌ Streak check failed`);
+        console.error(`❌ Streak sweep failed`);
       }
 
       const duration = Math.round((new Date() - startTime) / 1000);
-      console.log(`⏱️  Streak check completed in ${duration} seconds\n`);
+      console.log(`⏱️  Streak sweep completed in ${duration} seconds\n`);
     } catch (error) {
-      console.error("💥 Critical error in streak penalty check:", error);
+      countFailure("scheduler_streak_sweep", error);
+    }
+  }
+
+  /**
+   * Nightly recompute of every user's 7 PM local reminder slot (C11).
+   * Luxon evaluates the CURRENT date's UTC offset, so DST transitions are
+   * picked up within a day. Batched correctly per 500 writes (C10).
+   */
+  async runNotificationTimeRecompute() {
+    const startTime = new Date();
+    console.log(
+      `🕖 [${startTime.toISOString()}] Recomputing notification times...`
+    );
+
+    try {
+      const usersSnapshot = await db.collection("users").get();
+
+      let updated = 0;
+      let batch = db.batch();
+      let batchCount = 0;
+
+      for (const doc of usersSnapshot.docs) {
+        const userData = doc.data();
+        const timezone = userData.timezone || "Asia/Kolkata";
+        const notificationTimeUTC =
+          SchedulerService.calculateNotificationTimeUTC(timezone);
+
+        if (userData.notificationTimeUTC === notificationTimeUTC) continue;
+
+        batch.update(doc.ref, { notificationTimeUTC });
+        batchCount++;
+        updated++;
+
+        // Firestore WriteBatch limit is 500 — a committed batch cannot be
+        // reused, so start a fresh one.
+        if (batchCount >= 500) {
+          await batch.commit();
+          batch = db.batch();
+          batchCount = 0;
+        }
+      }
+
+      if (batchCount > 0) {
+        await batch.commit();
+      }
+
+      const duration = Math.round((new Date() - startTime) / 1000);
+      console.log(
+        `✅ Notification times recomputed: ${updated} updated in ${duration}s\n`
+      );
+    } catch (error) {
+      countFailure("scheduler_notification_time_recompute", error);
+    }
+  }
+
+  /**
+   * Leaderboard snapshot rebuild job.
+   */
+  async runLeaderboardRebuild() {
+    try {
+      const result = await rebuildLeaderboards();
+      console.log(
+        `🏆 Leaderboards rebuilt (all-time: ${result.participants.allTime}, weekly: ${result.participants.weekly}, monthly: ${result.participants.monthly})`
+      );
+    } catch (error) {
+      countFailure("scheduler_leaderboard_rebuild", error);
     }
   }
 
@@ -445,48 +552,25 @@ class SchedulerService {
    */
   static calculateNotificationTimeUTC(timezone) {
     try {
-      // Create a reference date (use a fixed date to avoid DST edge cases during calculation)
-      const referenceDate = new Date("2024-06-15T19:00:00");
+      // 7 PM local TODAY, converted to UTC with luxon. Evaluating on the
+      // current date (not a frozen June reference) makes DST transitions
+      // self-correct via the nightly recompute job.
+      const at7pm = DateTime.now()
+        .setZone(timezone)
+        .set({ hour: 19, minute: 0, second: 0, millisecond: 0 });
 
-      // Format the reference time in the target timezone to get the offset
-      const formatter = new Intl.DateTimeFormat("en-US", {
-        timeZone: timezone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      });
+      if (!at7pm.isValid) {
+        // Unknown timezone string — default to 13:30 UTC (7 PM Asia/Kolkata)
+        return "13:30";
+      }
 
-      // Get timezone offset by comparing local time interpretation
-      const parts = formatter.formatToParts(referenceDate);
-      const getPart = (type) => parts.find(p => p.type === type)?.value;
-
-      // Reconstruct the date as interpreted in the timezone
-      const localDateStr = `${getPart("year")}-${getPart("month")}-${getPart("day")}T${getPart("hour")}:${getPart("minute")}:${getPart("second")}`;
-
-      // Calculate offset in minutes
-      const localDate = new Date(localDateStr + "Z"); // Treat as UTC to get raw values
-      const offsetMs = localDate.getTime() - referenceDate.getTime();
-      const offsetMinutes = Math.round(offsetMs / (1000 * 60));
-
-      // 7 PM (19:00) in local time = 19:00 - offset in UTC
-      // If timezone is UTC+5:30, offset is +330 minutes, so 19:00 local = 13:30 UTC
-      let utcMinutes = 19 * 60 - offsetMinutes;
-
-      // Normalize to 0-1440 range (handle day wraparound)
-      while (utcMinutes < 0) utcMinutes += 24 * 60;
-      while (utcMinutes >= 24 * 60) utcMinutes -= 24 * 60;
-
-      const utcHour = Math.floor(utcMinutes / 60);
-      const utcMin = utcMinutes % 60;
-
-      return `${utcHour.toString().padStart(2, "0")}:${utcMin.toString().padStart(2, "0")}`;
+      const utc = at7pm.toUTC();
+      return `${String(utc.hour).padStart(2, "0")}:${String(utc.minute).padStart(2, "0")}`;
     } catch (e) {
-      console.error(`Error calculating notification time for timezone ${timezone}:`, e);
-      // Default to 13:30 UTC (7 PM in Asia/Kolkata)
+      console.error(
+        `Error calculating notification time for timezone ${timezone}:`,
+        e
+      );
       return "13:30";
     }
   }
@@ -504,62 +588,6 @@ class SchedulerService {
     const roundedMinutes = Math.floor(utcMinutes / 15) * 15;
 
     return `${utcHour.toString().padStart(2, "0")}:${roundedMinutes.toString().padStart(2, "0")}`;
-  }
-
-  /**
-   * Migrate existing users to add notificationTimeUTC field.
-   * This runs once on startup and only updates users who don't have the field.
-   */
-  async migrateUsersNotificationTime() {
-    console.log("🔄 Checking for users needing notificationTimeUTC migration...");
-
-    try {
-      // Query users who don't have notificationTimeUTC set
-      const usersSnapshot = await db.collection("users").get();
-
-      let migratedCount = 0;
-      const batch = db.batch();
-      let batchCount = 0;
-      const MAX_BATCH_SIZE = 500; // Firestore batch limit
-
-      for (const doc of usersSnapshot.docs) {
-        const userData = doc.data();
-
-        // Skip if already has notificationTimeUTC
-        if (userData.notificationTimeUTC) {
-          continue;
-        }
-
-        const timezone = userData.timezone || "Asia/Kolkata";
-        const notificationTimeUTC = SchedulerService.calculateNotificationTimeUTC(timezone);
-
-        batch.update(doc.ref, { notificationTimeUTC });
-        batchCount++;
-        migratedCount++;
-
-        // Commit batch if we hit the limit
-        if (batchCount >= MAX_BATCH_SIZE) {
-          await batch.commit();
-          batchCount = 0;
-        }
-      }
-
-      // Commit any remaining updates
-      if (batchCount > 0) {
-        await batch.commit();
-      }
-
-      if (migratedCount > 0) {
-        console.log(`✅ Migrated ${migratedCount} users with notificationTimeUTC`);
-      } else {
-        console.log("✅ All users already have notificationTimeUTC set");
-      }
-
-      return { success: true, migratedCount };
-    } catch (error) {
-      console.error("💥 Migration error:", error);
-      return { success: false, error: error.message };
-    }
   }
 
   /**
@@ -625,9 +653,6 @@ class SchedulerService {
    */
   async runInitialSetup() {
     console.log("🚀 Running initial setup...");
-
-    // Run migration for notificationTimeUTC field
-    await this.migrateUsersNotificationTime();
 
     try {
       // Check if we have tips for today

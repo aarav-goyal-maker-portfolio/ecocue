@@ -8,6 +8,7 @@ import {
   getReferralInfo,
   validateReferralCode,
   resetProgress,
+  updateTimezone,
 } from "../controllers/user.controller.js";
 import {
   uploadProfilePicture,
@@ -396,6 +397,9 @@ router.post(
   handleUploadErrors,
   uploadProfilePicture
 );
+
+// Timezone (real IANA name from the device — Design A/E)
+router.put("/timezone", generalLimiter, verifyToken, updateTimezone);
 
 // Referral routes
 router.get("/referral/info", generalLimiter, verifyToken, getReferralInfo);

@@ -1,11 +1,21 @@
 // src/controllers/dailyLogs.controller.js
 
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { calculateCarbonFootprintFromDailyLog } from "../utils/carbonLogic.js";
 import { calculateDailyLogCarbonFootprint } from "../utils/dailyLogCarbonCalculation.js";
-import { updateGamificationAfterDailyLog } from "./gamification.controller.js";
 import { updateChallengeProgressFixed } from "./challenges.controller.fixed.js";
 import NotificationService from "../services/notification.service.js";
+import {
+  isValidDay,
+  isValidTimezone,
+  todayInTz,
+  todayFor,
+  diffDays,
+} from "../utils/day.js";
+import { computeStreak } from "../utils/streak.js";
+import { awardPoints } from "../services/points.service.js";
+import { countFailure } from "../utils/metrics.js";
+import { SchedulerService } from "../services/scheduler.service.js";
 
 const db = getFirestore();
 
@@ -23,46 +33,50 @@ function isNewApiFormat(body) {
 }
 
 /**
- * Real YYYY-MM-DD calendar date (rejects e.g. 2026-02-31).
+ * Submit window (Design A). Clients that send their IANA timezone get the
+ * exact local window [today-1, today] (yesterday backfill allowed). Legacy
+ * 3.6.1 clients send no tz — allow [utcToday-2, utcToday+1], wide enough for
+ * any timezone but still blocking backfill/future-date abuse (the date is
+ * used verbatim as a Firestore doc ID).
  */
-function isValidDateFormat(date) {
-  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return false;
+function isWithinSubmitWindow(date, tz) {
+  if (isValidTimezone(tz)) {
+    const diff = diffDays(date, todayInTz(tz)); // 0 = today, 1 = yesterday
+    return diff >= 0 && diff <= 1;
   }
-  const parsed = new Date(date + "T00:00:00Z");
-  return (
-    !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === date
-  );
-}
-
-/**
- * Absolute submit window [utcToday - 2, utcToday + 1]: wide enough for any
- * client timezone, tight enough to block backfill/future-date abuse (the date
- * is used verbatim as a Firestore doc ID). Phase 1 replaces this with a
- * per-user timezone-aware window.
- */
-function isWithinSubmitWindow(date) {
-  const dayMs = 24 * 60 * 60 * 1000;
-  const todayMs = Date.parse(
-    new Date().toISOString().slice(0, 10) + "T00:00:00Z"
-  );
-  const diffDays = Math.round(
-    (Date.parse(date + "T00:00:00Z") - todayMs) / dayMs
-  );
-  return diffDays >= -2 && diffDays <= 1;
+  const diff = diffDays(todayInTz("UTC"), date);
+  return diff >= -2 && diff <= 1;
 }
 
 export const submitDailyLog = async (req, res) => {
   const { uid } = req.user;
   const body = req.body;
-  const { date, aiTipId } = body;
+  const { date, aiTipId, tz } = body;
 
-  if (!isValidDateFormat(date) || !isWithinSubmitWindow(date)) {
+  if (!isValidDay(date) || !isWithinSubmitWindow(date, tz)) {
     return res.status(400).json({ message: "Invalid or out-of-range date." });
   }
 
   try {
+    // User doc: timezone drives all day math; persist a newly-submitted tz
+    // (and its reminder slot) so the rest of the backend can use it.
+    let userData = {};
+    try {
+      const userSnap = await db.collection("users").doc(uid).get();
+      if (userSnap.exists) userData = userSnap.data();
+      if (isValidTimezone(tz) && userData.timezone !== tz) {
+        const notificationTimeUTC =
+          SchedulerService.calculateNotificationTimeUTC(tz);
+        await db
+          .collection("users")
+          .doc(uid)
+          .set({ timezone: tz, notificationTimeUTC }, { merge: true });
+        userData.timezone = tz;
+      }
+    } catch (userErr) {
+      countFailure("submit_user_fetch", userErr);
+    }
+
     // ✅ Fetch user profile for calculations and defaults
     let userProfile = null;
     try {
@@ -185,8 +199,41 @@ export const submitDailyLog = async (req, res) => {
         legacyDailyLogData.electricity.appliances = highPowerAppliances;
       }
 
-      // Calculate carbon footprint using legacy function
-      carbonFootprint = calculateCarbonFootprintFromDailyLog(legacyDailyLogData);
+      // C12/C13 patch: carbonLogic reads the RAW client field names
+      // (totalDistanceTraveled / acUsageHours / totalMealsToday …) and its own
+      // mode/AC keys — the remapped structure above never matched, so v1 logs
+      // computed ~0 kg in every category. Feed it what it actually expects,
+      // with an explicit baseline. This path serves only surviving 3.6.1
+      // traffic and dies at the 3.7.0 forced update.
+      const legacyModeMap = {
+        car: "car_petrol",
+        bike: "two_wheeler",
+        metro: "metro_train",
+        bus: "bus",
+        walking: "walking",
+        work_from_home: "work_from_home",
+      };
+      const legacyAcMap = {
+        0: "none",
+        less_than_2: "less_than_2",
+        "2_to_4": "2_to_4",
+        "4_plus": "4_to_6",
+      };
+      carbonFootprint = calculateCarbonFootprintFromDailyLog(
+        {
+          transport: {
+            totalDistanceTraveled,
+            primaryTransportMode:
+              legacyModeMap[primaryTransportMode] || primaryTransportMode,
+          },
+          diet: { totalMealsToday, mealsWithMeat, ateOutsideOrOrdered },
+          electricity: {
+            acUsageHours: legacyAcMap[acUsageHours] ?? acUsageHours,
+            highPowerAppliances: highPowerAppliances || [],
+          },
+        },
+        { foodPerMeal: 1.2 }
+      );
 
       // Build document data for legacy format
       documentData = {
@@ -218,24 +265,20 @@ export const submitDailyLog = async (req, res) => {
 
     await dailyLogRef.set(documentData, { merge: true });
 
-    // ✅ Update daily log streak and award points/badges
+    // ✅ Gamification: idempotent ledger award + streak from log-day IDs
     let streakResult = null;
     try {
-      streakResult = await updateDailyLogStreak(uid, date);
+      streakResult = await applyDailyLogGamification(uid, userData, date);
     } catch (streakError) {
-      console.error("Error updating daily log streak:", streakError);
-      // Don't fail the daily log submission if streak update fails
+      countFailure("daily_log_gamification", streakError);
+      // Don't fail the daily log submission if gamification fails
     }
 
-    // NOTE: updateGamificationAfterDailyLog is NOT called here because
-    // updateDailyLogStreak already handles all gamification updates
-    // Calling both would cause conflicts and override our streak data
-
-    // Challenge
+    // Challenge auto-progress (per-day idempotent, keyed on the log's day)
     try {
-      await updateChallengeProgressFixed(uid, documentData);
+      await updateChallengeProgressFixed(uid, documentData, { day: date });
     } catch (challengeError) {
-      console.error("Challenge update error:", challengeError);
+      countFailure("daily_log_challenge_progress", challengeError);
     }
 
     // Prepare response data
@@ -290,7 +333,7 @@ export const getDailyLog = async (req, res) => {
   const { uid } = req.user;
   const { date } = req.params;
 
-  if (!isValidDateFormat(date)) {
+  if (!isValidDay(date)) {
     return res.status(400).json({ message: "Invalid date format." });
   }
 
@@ -470,201 +513,138 @@ export const getAllDailyLogs = async (req, res) => {
   }
 };
 
-// ✅ Function to update daily log streak and award points/badges
-const updateDailyLogStreak = async (uid, currentDate) => {
-  try {
-    const gamificationRef = db
-      .collection("users")
-      .doc(uid)
-      .collection("gamification")
-      .doc("data");
+// ✅ Gamification after a daily-log submit: exactly-once points via the
+// ledger, streak recomputed from the set of logged days. Same-day resubmits
+// and edits award nothing and can't corrupt the streak.
+const applyDailyLogGamification = async (uid, userData, logDay) => {
+  const gamificationRef = db
+    .collection("users")
+    .doc(uid)
+    .collection("gamification")
+    .doc("data");
 
-    const gamificationDoc = await gamificationRef.get();
-    let gamificationData = gamificationDoc.exists ? gamificationDoc.data() : {};
+  const gamificationDoc = await gamificationRef.get();
+  const gamificationData = gamificationDoc.exists ? gamificationDoc.data() : {};
+  const previousLevel = gamificationData.level || 1;
+  const streakBadges = gamificationData.streakBadges || [];
 
-    // Initialize streak data if not exists
-    const currentStreak = gamificationData.dailyLogStreak || 0;
-    const lastLogDate = gamificationData.lastDailyLogDate || null;
-    const streakBadges = gamificationData.streakBadges || [];
-    const currentEcoPoints = gamificationData.ecoPoints || 0;
+  // Streak = pure function of logged-day doc IDs (Design A). listDocuments()
+  // returns refs without reading document contents.
+  const logDayRefs = await db
+    .collection("users")
+    .doc(uid)
+    .collection("dailyLogs")
+    .listDocuments();
+  const today = todayFor(userData);
+  const { streak, lastDay, startDay } = computeStreak(
+    logDayRefs.map((d) => d.id),
+    today
+  );
 
-    let newStreak = currentStreak;
-    let streakBroken = false;
+  // +1 point per logged day, exactly once.
+  const award = await awardPoints(uid, {
+    key: `daily_log_${logDay}`,
+    points: 1,
+    reason: "Daily log",
+    day: logDay,
+  });
 
-    // Check if this is continuation of streak or new/broken streak
-    if (!lastLogDate) {
-      // First daily log ever
-      newStreak = 1;
-    } else {
-      // Use string date comparison for accuracy
-      const todayString = currentDate; // Already in YYYY-MM-DD format
-      const lastDateString = lastLogDate; // Should be in YYYY-MM-DD format
+  // Streak milestone badges — once each, via their own ledger keys.
+  const milestones = {
+    7: ["7_day_streak", 30],
+    14: ["14_day_streak", 50],
+    30: ["30_day_streak", 100],
+  };
+  let badgeAwarded = null;
+  let bonusPoints = 0;
+  let totalPoints = award.totalPoints;
+  let level = award.level;
 
-      // Convert to Date objects for day difference calculation
-      const lastDate = new Date(lastDateString + "T00:00:00");
-      const todayDate = new Date(todayString + "T00:00:00");
-      const daysDifference = Math.floor(
-        (todayDate - lastDate) / (1000 * 60 * 60 * 24)
-      );
-
-      if (daysDifference === 0) {
-        // Same day - don't update streak, just award daily point
-        newStreak = currentStreak;
-      } else if (daysDifference === 1) {
-        // Consecutive day - increment streak
-        newStreak = currentStreak + 1;
-      } else {
-        // Gap in days - reset streak to 1 (starting fresh)
-        newStreak = 1;
-        streakBroken = true;
+  if (milestones[streak] && !streakBadges.includes(milestones[streak][0])) {
+    const [badge, bonus] = milestones[streak];
+    const badgeAward = await awardPoints(
+      uid,
+      {
+        key: `streak_badge_${badge}`,
+        points: bonus,
+        reason: `${badge} badge`,
+        day: logDay,
+      },
+      {
+        streakBadges: FieldValue.arrayUnion(badge),
+        badges: FieldValue.arrayUnion(badge),
       }
+    );
+    if (badgeAward.awarded) {
+      badgeAwarded = badge;
+      bonusPoints = bonus;
     }
-
-    // Award daily point for logging (always given)
-    const updatedEcoPoints = currentEcoPoints + 1;
-
-    // Check for streak milestone badges
-    let badgeAwarded = null;
-    let bonusPoints = 0;
-
-    if (newStreak === 7 && !streakBadges.includes("7_day_streak")) {
-      badgeAwarded = "7_day_streak";
-      bonusPoints = 30;
-      streakBadges.push("7_day_streak");
-    } else if (newStreak === 14 && !streakBadges.includes("14_day_streak")) {
-      badgeAwarded = "14_day_streak";
-      bonusPoints = 50;
-      streakBadges.push("14_day_streak");
-    } else if (newStreak === 30 && !streakBadges.includes("30_day_streak")) {
-      badgeAwarded = "30_day_streak";
-      bonusPoints = 100;
-      streakBadges.push("30_day_streak");
-    }
-
-    const finalEcoPoints = updatedEcoPoints + bonusPoints;
-
-    // Update gamification data
-    const updateData = {
-      ecoPoints: finalEcoPoints,
-      dailyLogStreak: newStreak,
-      lastDailyLogDate: currentDate,
-      streakBadges: streakBadges,
-      updatedAt: new Date(),
-    };
-
-    // Set streak start date logic
-    if (newStreak === 1 || streakBroken) {
-      // New streak starting or streak was broken - set start date to today
-      updateData.streakStartDate = currentDate;
-    } else if (!gamificationData.streakStartDate && newStreak > 1) {
-      // Existing streak but no start date recorded (for backward compatibility)
-      // Only calculate if we're confident the streak is continuous
-      const startDateObj = new Date(currentDate);
-      startDateObj.setDate(startDateObj.getDate() - newStreak + 1);
-      updateData.streakStartDate = startDateObj.toISOString().split("T")[0];
-    }
-
-    // Save previous best streak if current streak is broken and was longer
-    if (
-      streakBroken &&
-      currentStreak > (gamificationData.previousBestStreak || 0)
-    ) {
-      updateData.previousBestStreak = currentStreak;
-    }
-
-    // Update level based on new points
-    const previousLevel = gamificationData.level || 1;
-    updateData.level = Math.floor(finalEcoPoints / 100) + 1;
-    const leveledUp = updateData.level > previousLevel;
-
-    // Add new badge to general badges list if earned
-    if (badgeAwarded) {
-      const allBadges = gamificationData.badges || [];
-      if (!allBadges.includes(badgeAwarded)) {
-        allBadges.push(badgeAwarded);
-        updateData.badges = allBadges;
-      }
-    }
-
-    // Handle streak broken case
-    if (streakBroken) {
-      updateData.lastStreakBroken = new Date();
-      updateData.previousBestStreak = Math.max(
-        currentStreak,
-        gamificationData.previousBestStreak || 0
-      );
-    }
-
-    // Update or create gamification document
-    if (gamificationDoc.exists) {
-      await gamificationRef.update(updateData);
-    } else {
-      await gamificationRef.set({
-        ...updateData,
-        totalDailyLogsSubmitted: 1,
-        createdAt: new Date(),
-      });
-    }
-
-    // Reset reminder counters when user submits a daily log
-    try {
-      await db.collection("users").doc(uid).update({
-        remindersSentCount: 0,
-        lastReminderSent: null,
-      });
-    } catch (resetError) {
-      // Don't fail the submission if reset fails
-    }
-
-    // Send notifications for gamification milestones (async, don't block)
-    try {
-      // Check notification preferences
-      const userDoc = await db.collection("users").doc(uid).get();
-      const prefs = userDoc.exists
-        ? userDoc.data().notificationPreferences || {}
-        : {};
-
-      if (prefs.enabled !== false && prefs.gamificationMilestones !== false) {
-        // Level up notification
-        if (leveledUp) {
-          const content = NotificationService.getNotificationContent("level_up", {
-            level: updateData.level,
-          });
-          NotificationService.sendNotification(uid, {
-            title: content.title,
-            body: content.body,
-            deepLink: content.deepLink,
-            data: { type: "level_up", level: String(updateData.level) },
-          }).catch(() => {});
-        }
-
-        // Badge earned notification
-        if (badgeAwarded) {
-          const badgeName = NotificationService.formatBadgeName(badgeAwarded);
-          const content = NotificationService.getNotificationContent("badge_earned", {
-            badgeName,
-          });
-          NotificationService.sendNotification(uid, {
-            title: content.title,
-            body: content.body,
-            deepLink: content.deepLink,
-            data: { type: "badge_earned", badge: badgeAwarded },
-          }).catch(() => {});
-        }
-      }
-    } catch (notifError) {
-      // Don't fail the submission if notification fails
-    }
-
-    return {
-      success: true,
-      streak: newStreak,
-      pointsAwarded: 1 + bonusPoints,
-      badgeAwarded,
-      totalPoints: finalEcoPoints,
-    };
-  } catch (error) {
-    console.error("❌ Error updating daily log streak:", error);
-    throw error;
+    totalPoints = badgeAward.totalPoints;
+    level = badgeAward.level;
   }
+
+  // Streak bookkeeping on the profile (display fields; the ledger stays the
+  // source of truth for points).
+  const streakUpdate = {
+    dailyLogStreak: streak,
+    lastDailyLogDate: lastDay,
+    streakStartDate: startDay,
+    updatedAt: new Date(),
+  };
+  if (award.awarded) {
+    streakUpdate.totalDailyLogsSubmitted = FieldValue.increment(1);
+  }
+  await gamificationRef.set(streakUpdate, { merge: true });
+
+  // Reset reminder counters when user submits a daily log
+  try {
+    await db.collection("users").doc(uid).update({
+      remindersSentCount: 0,
+      lastReminderSent: null,
+    });
+  } catch (resetError) {
+    // Don't fail the submission if reset fails
+  }
+
+  // Send notifications for gamification milestones (async, don't block)
+  try {
+    const prefs = userData.notificationPreferences || {};
+    if (prefs.enabled !== false && prefs.gamificationMilestones !== false) {
+      if (level > previousLevel) {
+        const content = NotificationService.getNotificationContent("level_up", {
+          level,
+        });
+        NotificationService.sendNotification(uid, {
+          title: content.title,
+          body: content.body,
+          deepLink: content.deepLink,
+          data: { type: "level_up", level: String(level) },
+        }).catch(() => {});
+      }
+
+      if (badgeAwarded) {
+        const badgeName = NotificationService.formatBadgeName(badgeAwarded);
+        const content = NotificationService.getNotificationContent(
+          "badge_earned",
+          { badgeName }
+        );
+        NotificationService.sendNotification(uid, {
+          title: content.title,
+          body: content.body,
+          deepLink: content.deepLink,
+          data: { type: "badge_earned", badge: badgeAwarded },
+        }).catch(() => {});
+      }
+    }
+  } catch (notifError) {
+    // Don't fail the submission if notification fails
+  }
+
+  return {
+    success: true,
+    streak,
+    pointsAwarded: award.points + bonusPoints,
+    badgeAwarded,
+    totalPoints,
+  };
 };

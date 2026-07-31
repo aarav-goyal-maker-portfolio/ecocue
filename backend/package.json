@@ -19,7 +19,8 @@
     "tips:test-random": "node scripts/testTipRandomization.js",
     "tips:test-automation": "node scripts/testAutomation.js",
     "challenges:test-completion": "node scripts/testChallengeCompletion.js",
-    "test:unit": "node scripts/updateChallengesForProfiles.js"
+    "test:unit": "node scripts/updateChallengesForProfiles.js",
+    "test": "node --test"
   },
   "author": "ecohealth",
   "license": "ISC",
@@ -39,6 +40,7 @@
     "joi": "^17.13.3",
     "jsonwebtoken": "^9.0.2",
     "jwt-decode": "^4.0.0",
+    "luxon": "^3.7.2",
     "morgan": "^1.10.0",
     "multer": "^2.0.1",
     "node-cron": "^3.0.3",

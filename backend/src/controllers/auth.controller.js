@@ -1,6 +1,7 @@
 import axios from "axios";
 import admin from "firebase-admin";
 import jwt from "jsonwebtoken";
+import { awardPoints } from "../services/points.service.js";
 import {
   createUser,
   generateToken,
@@ -142,25 +143,14 @@ export const signup = async (req, res, next) => {
       fcmToken
     );
 
-    // If user was referred, update referrer's referral count and give bonus points to both users
+    // If user was referred, update referrer's referral count and give bonus
+    // points to both users — via the ledger, so a retried signup can never
+    // double-mint (keys are deterministic per referred user).
     if (referrerData && isNewReferral) {
       const referrerRef = admin
         .firestore()
         .collection("users")
         .doc(referrerData.uid);
-      const referrerGamificationRef = admin
-        .firestore()
-        .collection("users")
-        .doc(referrerData.uid)
-        .collection("gamification")
-        .doc("data");
-
-      const newUserGamificationRef = admin
-        .firestore()
-        .collection("users")
-        .doc(user.uid)
-        .collection("gamification")
-        .doc("data");
 
       // Update referrer's referral count
       await referrerRef.update({
@@ -168,25 +158,28 @@ export const signup = async (req, res, next) => {
         lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
-      // Give referrer bonus points (70 points for successful referral)
-      await referrerGamificationRef.set(
+      // Referrer bonus (70 points per successful referral)
+      await awardPoints(
+        referrerData.uid,
         {
-          ecoPoints: admin.firestore.FieldValue.increment(70),
-          referralBonus: admin.firestore.FieldValue.increment(70),
-          lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          key: `referral_${user.uid}`,
+          points: 70,
+          reason: "Referral bonus",
+          refId: user.uid,
         },
-        { merge: true }
+        { referralBonus: admin.firestore.FieldValue.increment(70) }
       );
 
-      // Give new user welcome bonus points (70 points for being referred)
-      await newUserGamificationRef.set(
+      // New user welcome bonus (70 points for being referred)
+      await awardPoints(
+        user.uid,
         {
-          ecoPoints: 70,
-          referralWelcomeBonus: 70,
-          lastUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          key: "referral_welcome",
+          points: 70,
+          reason: "Referral welcome bonus",
+          refId: referrerData.uid,
         },
-        { merge: true }
+        { referralWelcomeBonus: 70 }
       );
 
       console.log(

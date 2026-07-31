@@ -998,7 +998,6 @@ router.get("/carbon-data", verifyToken, allCarbonData);
 router.get("/carbon-profile", verifyToken, getCarbonProfile);
 router.post("/submit", verifyToken, submitOnboarding);
 router.get("/dashboard", verifyToken, getDashboardData);
-router.get("/dashboard", verifyToken, allCarbonData);
 
 /**
  * @swagger

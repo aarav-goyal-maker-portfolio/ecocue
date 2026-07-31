@@ -9,8 +9,6 @@ import {
 } from "../controllers/aiTips.controller.js";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 import { verifyAdmin } from "../middlewares/admin.middleware.js";
-import { validateRequest } from "../middlewares/validation.middleware.js";
-import { body, param, query } from "express-validator";
 
 const router = express.Router();
 
@@ -148,13 +146,11 @@ router.post("/generate-daily", verifyToken, verifyAdmin, generateDailyTips);
  *       500:
  *         description: Failed to mark tip as read
  */
-router.patch(
-  "/:tipId/read",
-  verifyToken,
-  [param("tipId").notEmpty().withMessage("Tip ID is required")],
-  validateRequest,
-  markTipAsRead
-);
+// NOTE: validateRequest is a Joi-schema factory — passing it bare (as it was
+// here) meant next() was never called and every request to this route hung
+// until timeout (C8). The :tipId param can't be empty (the route wouldn't
+// match), and the controller 404s unknown tips, so no extra validation needed.
+router.patch("/:tipId/read", verifyToken, markTipAsRead);
 
  /**
  * @swagger

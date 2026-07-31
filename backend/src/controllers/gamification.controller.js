@@ -1,15 +1,23 @@
 // src/controllers/gamification.controller.js
 
-import { db } from "../config/firebase.js";
+import { db, admin } from "../config/firebase.js";
+import { awardPoints } from "../services/points.service.js";
+import { todayFor, todayInTz, addDays, diffDays } from "../utils/day.js";
+import { countFailure } from "../utils/metrics.js";
+import {
+  getSnapshot,
+  rebuildLeaderboards,
+  currentBucketIds,
+} from "../services/leaderboard.service.js";
+import NotificationService from "../services/notification.service.js";
 
-// Points configuration
+// Points configuration. The missed-day penalties are gone (U8): streaks reset,
+// points never go down behind the user's back.
 export const POINTS_CONFIG = {
   DAILY_LOG: 5,
   DAILY_LOG_7_DAY_STREAK: 10,
   COMMUNITY_POST: 3,
   COMMUNITY_POST_7_DAY_STREAK: 5,
-  MISSED_DAILY_LOG_PENALTY: 5,
-  MISSED_DAILY_LOG_PENALTY_LONG_STREAK: 10, // Penalty if had 7+ day streak
 };
 
 // Fetch user gamification profile
@@ -50,107 +58,6 @@ export const getGamificationProfile = async (req, res) => {
   } catch (err) {
     console.error("getGamificationProfile error:", err);
     res.status(500).json({ message: "Internal server error" });
-  }
-};
-
-// Update ecoPoints, level, streaks, and badges after daily log (utility function)
-export const updateGamificationAfterDailyLog = async (uid, carbonFootprint) => {
-  try {
-    if (!uid) {
-      console.error("updateGamificationAfterDailyLog error: uid is required");
-      return;
-    }
-
-    const gamificationRef = db
-      .collection("users")
-      .doc(uid)
-      .collection("gamification")
-      .doc("data");
-    const snapshot = await gamificationRef.get();
-
-    let ecoPoints = 0;
-    let level = 1;
-    let dailyLogStreak = 0;
-    let lastDailyLogDate = null;
-    let streakStartDate = null;
-    let badges = [];
-
-    if (snapshot.exists) {
-      const data = snapshot.data();
-      ecoPoints = data.ecoPoints || 0;
-      level = data.level || 1;
-      dailyLogStreak = data.dailyLogStreak || 0;
-      lastDailyLogDate = data.lastDailyLogDate || null;
-      streakStartDate = data.streakStartDate || null;
-      badges = data.badges || [];
-    }
-
-    // Calculate points based on carbon footprint reduction (simplified logic)
-    const pointsEarned = Math.max(0, Math.round((5 - carbonFootprint) * 10));
-    ecoPoints += pointsEarned;
-
-    // Level up every 100 points (example logic)
-    level = Math.floor(ecoPoints / 100) + 1;
-
-    // Update streaks
-    const today = new Date().toISOString().split("T")[0];
-    if (lastDailyLogDate === today) {
-      // Already logged today, no change
-    } else if (
-      lastDailyLogDate ===
-      new Date(Date.now() - 86400000).toISOString().split("T")[0]
-    ) {
-      // Increment streak
-      dailyLogStreak += 1;
-      lastDailyLogDate = today;
-      // Set start date if it doesn't exist (for existing streaks that didn't have start date)
-      if (!streakStartDate) {
-        // Calculate start date based on current streak count
-        const startDateObj = new Date();
-        startDateObj.setDate(startDateObj.getDate() - dailyLogStreak + 1);
-        streakStartDate = startDateObj.toISOString().split("T")[0];
-      }
-    } else {
-      // Reset streak
-      dailyLogStreak = 1;
-      lastDailyLogDate = today;
-      streakStartDate = today;
-    }
-
-    // Update badges
-    if (ecoPoints >= 100 && !badges.includes("100_points")) {
-      badges.push("100_points");
-    }
-    if (dailyLogStreak >= 7 && !badges.includes("7_day_streak")) {
-      badges.push("7_day_streak");
-    }
-
-    await gamificationRef.set(
-      {
-        ecoPoints,
-        level,
-        dailyLogStreak,
-        lastDailyLogDate,
-        streakStartDate,
-        badges,
-      },
-      { merge: true }
-    );
-
-    return {
-      ecoPoints,
-      level,
-      pointsEarned,
-      streakInfo: {
-        count: dailyLogStreak,
-        lastDate: lastDailyLogDate,
-        startDate: streakStartDate,
-      },
-      badges,
-    };
-  } catch (err) {
-    console.error("updateGamificationAfterDailyLog error:", err);
-    throw err;
   }
 };
 
@@ -214,7 +121,9 @@ export const resetGamificationProfile = async (req, res) => {
   }
 };
 
-// Update gamification after creating a community post (utility function)
+// Update gamification after creating a community post (utility function).
+// Points go through the ledger with key post_{day}: the FIRST post of a
+// local calendar day mints points, further posts are structural no-ops.
 export const updateGamificationAfterPost = async (uid) => {
   try {
     if (!uid) {
@@ -222,82 +131,59 @@ export const updateGamificationAfterPost = async (uid) => {
       return null;
     }
 
-    const gamificationRef = db
-      .collection("users")
-      .doc(uid)
-      .collection("gamification")
-      .doc("data");
-    const snapshot = await gamificationRef.get();
+    const [userDoc, gamDoc] = await Promise.all([
+      db.collection("users").doc(uid).get(),
+      db
+        .collection("users")
+        .doc(uid)
+        .collection("gamification")
+        .doc("data")
+        .get(),
+    ]);
+    const userData = userDoc.exists ? userDoc.data() : {};
+    const gamData = gamDoc.exists ? gamDoc.data() : {};
 
-    let ecoPoints = 0;
-    let level = 1;
-    let communityPostStreak = 0;
-    let lastPostDate = null;
-    let badges = [];
+    const today = todayFor(userData);
+    const lastPostDate = gamData.lastPostDate || null;
+    const currentStreak = gamData.communityPostStreak || 0;
+    const badges = gamData.badges || [];
 
-    if (snapshot.exists) {
-      const data = snapshot.data();
-      ecoPoints = data.ecoPoints || 0;
-      level = data.level || 1;
-      communityPostStreak = data.communityPostStreak || 0;
-      lastPostDate = data.lastPostDate || null;
-      badges = data.badges || [];
-    }
-
-    const today = new Date().toISOString().split("T")[0];
-    let pointsDelta = POINTS_CONFIG.COMMUNITY_POST;
+    // Post streak over the user's local calendar days
     let newStreak = 1;
+    if (lastPostDate === today) {
+      newStreak = currentStreak || 1;
+    } else if (lastPostDate === addDays(today, -1)) {
+      newStreak = currentStreak + 1;
+    }
+
     let reason = "Community post!";
+    let points = POINTS_CONFIG.COMMUNITY_POST;
+    if (newStreak === 7 && lastPostDate !== today) {
+      points += POINTS_CONFIG.COMMUNITY_POST_7_DAY_STREAK;
+      reason = "Community post + 7-day streak bonus!";
+    }
 
-    if (lastPostDate) {
-      const lastDate = new Date(lastPostDate + "T00:00:00");
-      const todayDate = new Date(today + "T00:00:00");
-      const daysDiff = Math.floor(
-        (todayDate - lastDate) / (1000 * 60 * 60 * 24)
+    const extra = {
+      communityPostStreak: newStreak,
+      lastPostDate: today,
+    };
+    if (newStreak >= 7 && !badges.includes("7_day_post_streak")) {
+      extra.badges = admin.firestore.FieldValue.arrayUnion(
+        "7_day_post_streak"
       );
-
-      if (daysDiff === 0) {
-        // Multiple posts same day - still give points but don't increase streak
-        newStreak = communityPostStreak;
-        reason = "Community post!";
-      } else if (daysDiff === 1) {
-        // Consecutive day - increase streak
-        newStreak = communityPostStreak + 1;
-        if (newStreak === 7) {
-          pointsDelta += POINTS_CONFIG.COMMUNITY_POST_7_DAY_STREAK;
-          reason = "Community post + 7-day streak bonus!";
-        }
-      }
-      // If daysDiff > 1, streak resets to 1 (already set above)
     }
 
-    const newEcoPoints = ecoPoints + pointsDelta;
-    const newLevel = Math.floor(newEcoPoints / 100) + 1;
-
-    // Check for streak badges
-    if (newStreak === 7 && !badges.includes("7_day_post_streak")) {
-      badges.push("7_day_post_streak");
-    }
-
-    await gamificationRef.set(
-      {
-        ecoPoints: newEcoPoints,
-        level: newLevel,
-        communityPostStreak: newStreak,
-        lastPostDate: today,
-        badges,
-        updatedAt: new Date(),
-      },
-      { merge: true }
+    const award = await awardPoints(
+      uid,
+      { key: `post_${today}`, points, reason, day: today },
+      extra
     );
 
     return {
-      ecoPoints: newEcoPoints,
-      pointsDelta,
-      reason,
-      streak: {
-        communityPosting: newStreak,
-      },
+      ecoPoints: award.totalPoints,
+      pointsDelta: award.points,
+      reason: award.awarded ? reason : "Community post!",
+      streak: { communityPosting: award.awarded ? newStreak : currentStreak },
     };
   } catch (err) {
     console.error("updateGamificationAfterPost error:", err);
@@ -305,72 +191,94 @@ export const updateGamificationAfterPost = async (uid) => {
   }
 };
 
-// Check for broken daily log streaks and apply penalties (run via cron job)
-export const checkBrokenStreaks = async () => {
+// Sweep for broken daily-log streaks (run hourly via cron).
+//
+// Phase 1 (U8): the silent -5/-10 point deduction is GONE. The sweep only
+// resets the streak counter once the USER'S LOCAL calendar shows a missed
+// day, writes a transparency event the dashboard can surface, and sends a
+// kind nudge for streaks worth mourning (>= 3 days).
+export const sweepBrokenStreaks = async () => {
   try {
-    console.log("🔄 Running broken streak check...");
+    const gamSnap = await db.collectionGroup("gamification").get();
+    let resetCount = 0;
 
-    const twoDaysAgo = new Date();
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-    const twoDaysAgoStr = twoDaysAgo.toISOString().split("T")[0];
+    // Fast pre-check: nobody's streak can be broken unless even the world's
+    // earliest local calendar (UTC+14) is 2+ days past their last log.
+    const earliestToday = todayInTz("UTC+14");
 
-    // Get all users with gamification data
-    const usersSnapshot = await db.collectionGroup("gamification").get();
-
-    let penalizedCount = 0;
-
-    for (const doc of usersSnapshot.docs) {
-      // Only process the "data" documents (user gamification profiles)
+    for (const doc of gamSnap.docs) {
       if (doc.id !== "data") continue;
-
       const data = doc.data();
-      const lastDailyLogDate = data.lastDailyLogDate;
-      const dailyLogStreak = data.dailyLogStreak || 0;
-      const ecoPoints = data.ecoPoints || 0;
+      const streak = data.dailyLogStreak || 0;
+      const lastDay = data.lastDailyLogDate;
+      if (!streak || !lastDay) continue;
+      if (diffDays(lastDay, earliestToday) <= 1) continue;
 
-      // Skip if no streak or already processed
-      if (dailyLogStreak === 0 || !lastDailyLogDate) continue;
+      const uid = doc.ref.path.split("/")[1];
+      const userDoc = await db.collection("users").doc(uid).get();
+      const userData = userDoc.exists ? userDoc.data() : {};
+      const today = todayFor(userData);
+      if (diffDays(lastDay, today) <= 1) continue; // still in grace locally
 
-      // Check if last log was 2+ days ago
-      if (lastDailyLogDate < twoDaysAgoStr) {
-        // Calculate penalty based on streak length
-        const penalty =
-          dailyLogStreak >= 7
-            ? POINTS_CONFIG.MISSED_DAILY_LOG_PENALTY_LONG_STREAK
-            : POINTS_CONFIG.MISSED_DAILY_LOG_PENALTY;
+      await doc.ref.update({
+        dailyLogStreak: 0,
+        streakStartDate: null,
+        previousBestStreak: Math.max(streak, data.previousBestStreak || 0),
+        lastStreakBroken: new Date(),
+        updatedAt: new Date(),
+      });
 
-        const newPoints = Math.max(0, ecoPoints - penalty); // Don't go negative
+      // Transparency event — deterministic ID, so one break = one event.
+      await db
+        .collection("users")
+        .doc(uid)
+        .collection("events")
+        .doc(`streak_lost_${lastDay}`)
+        .set(
+          {
+            type: "streak_lost",
+            previousStreak: streak,
+            lastLogDay: lastDay,
+            day: today,
+            pointsDeducted: 0,
+            seen: false,
+            createdAt: new Date(),
+          },
+          { merge: true }
+        );
 
-        await doc.ref.update({
-          ecoPoints: newPoints,
-          dailyLogStreak: 0,
-          previousBestStreak: Math.max(
-            dailyLogStreak,
-            data.previousBestStreak || 0
-          ),
-          lastStreakBroken: new Date(),
-          streakPenaltyApplied: penalty,
-          updatedAt: new Date(),
-        });
+      resetCount++;
 
-        penalizedCount++;
+      const prefs = userData.notificationPreferences || {};
+      if (streak >= 3 && prefs.enabled !== false && userData.fcmToken) {
+        NotificationService.sendNotification(uid, {
+          title: "Your streak took a breather 🌱",
+          body: `Your ${streak}-day streak ended — no points lost. Log today to start a new one!`,
+          deepLink: "/daily-log",
+          data: { type: "streak_lost", previousStreak: String(streak) },
+        }).catch(() => {});
       }
     }
 
-    console.log(`✅ Broken streak check complete. Penalized ${penalizedCount} users.`);
-    return { success: true, penalizedCount };
+    console.log(
+      `✅ Streak sweep complete. Reset ${resetCount} streaks (no penalties).`
+    );
+    return { success: true, resetCount, penalizedCount: 0 };
   } catch (err) {
-    console.error("checkBrokenStreaks error:", err);
+    countFailure("streak_sweep", err);
     throw err;
   }
 };
 
-// API endpoint to manually trigger streak check (admin only)
+// Backwards-compatible name for existing callers.
+export const checkBrokenStreaks = sweepBrokenStreaks;
+
+// API endpoint to manually trigger streak sweep (admin only)
 export const triggerStreakCheck = async (req, res) => {
   try {
-    const result = await checkBrokenStreaks();
+    const result = await sweepBrokenStreaks();
     return res.status(200).json({
-      message: "Streak check completed",
+      message: "Streak sweep completed",
       ...result,
     });
   } catch (err) {
@@ -379,7 +287,8 @@ export const triggerStreakCheck = async (req, res) => {
   }
 };
 
-// Get leaderboard data with optional time period filtering
+// Get leaderboard data — served from snapshot docs rebuilt by cron (C20).
+// Weekly/monthly are honest sums of that period's ledger points.
 export const getLeaderboard = async (req, res) => {
   try {
     const { uid } = req.user;
@@ -392,129 +301,64 @@ export const getLeaderboard = async (req, res) => {
 
     const limitNum = Math.min(parseInt(limit) || 50, 100);
     const offsetNum = parseInt(offset) || 0;
+    const normalized =
+      period === "weekly" || period === "monthly" ? period : "all-time";
 
-    // Calculate date thresholds for filtering
-    const now = new Date();
+    let snapshot = await getSnapshot(normalized);
+    if (!snapshot) {
+      // First boot or a fresh period bucket — build synchronously once.
+      await rebuildLeaderboards();
+      snapshot = await getSnapshot(normalized);
+    }
+
+    const { weekStart, monthStart } = currentBucketIds();
     let periodStart = null;
-    let periodEnd = now;
-    let periodStartStr = null;
-
-    if (period === "weekly") {
-      periodStart = new Date(now);
-      periodStart.setDate(periodStart.getDate() - 7);
-      periodStartStr = periodStart.toISOString().split("T")[0];
-    } else if (period === "monthly") {
-      periodStart = new Date(now);
-      periodStart.setDate(periodStart.getDate() - 30);
-      periodStartStr = periodStart.toISOString().split("T")[0];
+    if (normalized === "weekly") {
+      periodStart = new Date(`${weekStart}T00:00:00Z`);
+    } else if (normalized === "monthly") {
+      periodStart = new Date(`${monthStart}T00:00:00Z`);
     }
 
-    // OPTIMIZED: Use collectionGroup to get all gamification data in ONE query
-    const gamificationSnapshot = await db.collectionGroup("gamification").get();
+    const entries = snapshot?.entries || [];
+    const totalParticipants = snapshot?.totalParticipants || 0;
+    const paginatedEntries = entries.slice(offsetNum, offsetNum + limitNum);
+    const hasMore = offsetNum + limitNum < entries.length;
 
-    // Build a map of userId -> gamification data (only "data" documents)
-    const gamificationMap = new Map();
-    for (const doc of gamificationSnapshot.docs) {
-      if (doc.id !== "data") continue;
-
-      // Extract userId from the document path: users/{userId}/gamification/data
-      const pathParts = doc.ref.path.split("/");
-      const oderId = pathParts[1];
-      const data = doc.data();
-
-      // Skip users with no points
-      if (!data.ecoPoints || data.ecoPoints <= 0) continue;
-
-      // For weekly/monthly, filter by last activity
-      if (periodStartStr) {
-        const lastDailyLogDate = data.lastDailyLogDate || "";
-        const lastPostDate = data.lastPostDate || "";
-        const lastActivity = lastDailyLogDate > lastPostDate ? lastDailyLogDate : lastPostDate;
-
-        // Skip if no recent activity in the period
-        if (!lastActivity || lastActivity < periodStartStr) continue;
-      }
-
-      gamificationMap.set(oderId, data);
-    }
-
-    // Only fetch user profiles for users that have gamification data
-    const userIds = Array.from(gamificationMap.keys());
-
-    if (userIds.length === 0) {
-      return res.status(200).json({
-        success: true,
-        data: {
-          period,
-          periodStart: periodStart ? periodStart.toISOString() : null,
-          periodEnd: periodEnd.toISOString(),
-          entries: [],
-          totalParticipants: 0,
-          pagination: { limit: limitNum, offset: offsetNum, hasMore: false },
-          currentUserRank: null,
-        },
-      });
-    }
-
-    // Fetch user profiles in batches of 10 (Firestore 'in' query limit)
-    const leaderboardEntries = [];
-    const batchSize = 10;
-
-    for (let i = 0; i < userIds.length; i += batchSize) {
-      const batchIds = userIds.slice(i, i + batchSize);
-      const usersSnapshot = await db
-        .collection("users")
-        .where("__name__", "in", batchIds)
-        .get();
-
-      for (const userDoc of usersSnapshot.docs) {
-        const userData = userDoc.data();
-        const gamificationData = gamificationMap.get(userDoc.id);
-
-        if (!gamificationData) continue;
-
-        leaderboardEntries.push({
-          userId: userDoc.id,
-          displayName: userData.name || "Anonymous",
-          profilePictureUrl: userData.profilePictureUrl || null,
-          ecoPoints: gamificationData.ecoPoints,
-          dailyLogStreak: gamificationData.dailyLogStreak || 0,
-          challengesCompleted: gamificationData.challengesCompleted || 0,
-        });
-      }
-    }
-
-    // Sort by ecoPoints descending
-    leaderboardEntries.sort((a, b) => b.ecoPoints - a.ecoPoints);
-
-    // Assign ranks
-    leaderboardEntries.forEach((entry, index) => {
-      entry.rank = index + 1;
-    });
-
-    // Find current user's rank (before pagination)
     let currentUserRank = null;
     if (includeUser === "true" && uid) {
-      const userEntry = leaderboardEntries.find((e) => e.userId === uid);
-      if (userEntry) {
-        currentUserRank = { ...userEntry };
+      const inTop = entries.find((e) => e.userId === uid);
+      if (inTop) {
+        currentUserRank = { ...inTop };
+      } else if (snapshot?.ranks?.[uid]) {
+        const [userDoc, gamDoc] = await Promise.all([
+          db.collection("users").doc(uid).get(),
+          db
+            .collection("users")
+            .doc(uid)
+            .collection("gamification")
+            .doc("data")
+            .get(),
+        ]);
+        const u = userDoc.exists ? userDoc.data() : {};
+        const g = gamDoc.exists ? gamDoc.data() : {};
+        currentUserRank = {
+          userId: uid,
+          displayName: u.name || "Anonymous",
+          profilePictureUrl: u.profilePictureUrl || null,
+          ecoPoints: snapshot.ranks[uid].points,
+          dailyLogStreak: g.dailyLogStreak || 0,
+          challengesCompleted: g.totalChallengesCompleted || 0,
+          rank: snapshot.ranks[uid].rank,
+        };
       }
     }
-
-    // Apply pagination
-    const totalParticipants = leaderboardEntries.length;
-    const paginatedEntries = leaderboardEntries.slice(
-      offsetNum,
-      offsetNum + limitNum
-    );
-    const hasMore = offsetNum + limitNum < totalParticipants;
 
     return res.status(200).json({
       success: true,
       data: {
         period,
         periodStart: periodStart ? periodStart.toISOString() : null,
-        periodEnd: periodEnd.toISOString(),
+        periodEnd: new Date().toISOString(),
         entries: paginatedEntries,
         totalParticipants,
         pagination: {

@@ -1,6 +1,41 @@
 import { updateUserData } from "../services/user.service.js";
 import { sendSuccessResponse, sendErrorResponse } from "../utils/response.js";
 import { db, admin } from "../config/firebase.js";
+import { isValidTimezone } from "../utils/day.js";
+import { SchedulerService } from "../services/scheduler.service.js";
+
+// PUT /api/user/timezone — the app sends the device's real IANA timezone at
+// login and after daily-log submits (Design A/E). Recomputes the user's 7 PM
+// reminder slot immediately so the change takes effect the same day.
+export const updateTimezone = async (req, res) => {
+  const { uid } = req.user;
+  const { timezone } = req.body;
+
+  if (!isValidTimezone(timezone)) {
+    return sendErrorResponse(
+      res,
+      400,
+      "A valid IANA timezone is required (e.g. Europe/Berlin)."
+    );
+  }
+
+  try {
+    const notificationTimeUTC =
+      SchedulerService.calculateNotificationTimeUTC(timezone);
+    await db
+      .collection("users")
+      .doc(uid)
+      .set({ timezone, notificationTimeUTC }, { merge: true });
+
+    return sendSuccessResponse(res, 200, "Timezone updated.", {
+      timezone,
+      notificationTimeUTC,
+    });
+  } catch (err) {
+    console.error("updateTimezone error:", err);
+    return sendErrorResponse(res, 500, "Failed to update timezone.");
+  }
+};
 
 // Helper function to generate referral code
 const generateReferralCode = (name, email) => {

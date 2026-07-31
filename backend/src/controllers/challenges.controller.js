@@ -2,6 +2,11 @@ import { getFirestore } from "firebase-admin/firestore";
 import GeminiService from "../services/gemini.service.js";
 import challengeCacheService from "../services/challengeCache.service.js";
 import NotificationService from "../services/notification.service.js";
+import {
+  advanceChallengeDay,
+  CHECK_IN_POINTS,
+} from "./challenges.controller.fixed.js";
+import { todayFor, addDays } from "../utils/day.js";
 
 const db = getFirestore();
 
@@ -202,7 +207,12 @@ export const joinChallenge = async (req, res) => {
       .doc(challengeId)
       .get();
 
-    if (userChallengeDoc.exists) {
+    // An expired participation doesn't block rejoining — the old doc is
+    // overwritten with a fresh run (C14: expiry marks, never deletes).
+    if (
+      userChallengeDoc.exists &&
+      userChallengeDoc.data().status !== "expired"
+    ) {
       return res
         .status(400)
         .json({ message: "Already participating in this challenge" });
@@ -218,6 +228,7 @@ export const joinChallenge = async (req, res) => {
       challengeId,
       joinedAt,
       progress: 0,
+      status: "active",
       isCompleted: false,
       completedAt: null,
       pointsEarned: 0,
@@ -321,6 +332,9 @@ export const getMyChallenges = async (req, res) => {
     for (const doc of snapshot.docs) {
       const userChallengeData = doc.data();
 
+      // Already marked expired (C14) — kept for history, not shown as active.
+      if (userChallengeData.status === "expired") continue;
+
       // Check if challenge has expired (on-demand expiration check)
       if (!userChallengeData.isCompleted) {
         const endDate = userChallengeData.endDate?.toDate
@@ -330,7 +344,7 @@ export const getMyChallenges = async (req, res) => {
           : null;
 
         if (endDate && endDate < now) {
-          // Challenge expired - mark for deletion and notify user
+          // Challenge expired - mark it (not delete) and notify user
           expiredChallengeIds.push({
             docId: doc.id,
             challengeName: userChallengeData.challengeName,
@@ -357,17 +371,17 @@ export const getMyChallenges = async (req, res) => {
       });
     }
 
-    // Clean up expired challenges in the background (non-blocking)
+    // Mark expired challenges in the background (non-blocking). Marking
+    // instead of deleting (C14) preserves history and ledger integrity.
     if (expiredChallengeIds.length > 0) {
       Promise.all(
         expiredChallengeIds.map(async ({ docId, challengeName }) => {
-          // Delete the expired challenge
           await db
             .collection("users")
             .doc(uid)
             .collection("challenges")
             .doc(docId)
-            .delete();
+            .update({ status: "expired", expiredAt: new Date() });
 
           // Send notification
           const notificationContent = NotificationService.getNotificationContent(
@@ -403,347 +417,6 @@ export const getMyChallenges = async (req, res) => {
   } catch (err) {
     console.error("Error fetching user challenges:", err);
     res.status(500).json({ message: "Internal server error" });
-  }
-};
-
-export const updateChallengeProgress = async (uid, dailyLogData) => {
-  try {
-    // Get all active challenges for the user
-    const challengesSnapshot = await db
-      .collection("users")
-      .doc(uid)
-      .collection("challenges")
-      .where("isCompleted", "==", false)
-      .get();
-
-    const batch = db.batch();
-    const updates = [];
-
-    for (const challengeDoc of challengesSnapshot.docs) {
-      const challengeData = challengeDoc.data();
-      const { criteria, challengeId, pointsAwarded, badgeAwarded, type } =
-        challengeData;
-
-      let criteriaMetToday = false;
-      let progressIncrement = 0;
-
-      // Enhanced criteria checking based on challenge type and actual criteria structure
-      if (type === "diet") {
-        // Check diet-related criteria
-        if (criteria.dietInput && dailyLogData.overrides?.diet) {
-          const userDietChoice = dailyLogData.overrides.diet.primaryChoice;
-          if (userDietChoice === criteria.dietInput) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check meat percentage reduction (for personalized challenges)
-        if (criteria.meatPercentage && dailyLogData.overrides?.diet) {
-          const meatReduction = dailyLogData.overrides.diet.meatPercentage || 0;
-          const targetReduction =
-            parseInt(criteria.meatPercentage.replace(/\D/g, "")) || 10;
-          if (meatReduction <= 100 - targetReduction) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check plant percentage increase (for personalized challenges)
-        if (criteria.plantPercentage && dailyLogData.overrides?.diet) {
-          const plantIncrease =
-            dailyLogData.overrides.diet.plantPercentage || 0;
-          const targetPlant =
-            parseInt(criteria.plantPercentage.replace(/\D/g, "")) || 60;
-          if (plantIncrease >= targetPlant) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check ordered meals frequency reduction
-        if (criteria.orderedMealsFreq && dailyLogData.overrides?.diet) {
-          const orderedMeals =
-            dailyLogData.overrides.diet.orderedMealsCount || 0;
-          const targetMax =
-            parseInt(criteria.orderedMealsFreq.split("-")[1]) || 12;
-          if (orderedMeals <= targetMax) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-      }
-
-      if (type === "transport") {
-        // Check transport input criteria
-        if (criteria.transportInput && dailyLogData.overrides?.transport) {
-          const transportMode = dailyLogData.overrides.transport.primaryMode;
-          if (
-            transportMode === criteria.transportInput ||
-            (criteria.transportInput === "cycling" &&
-              ["bicycle", "walking"].includes(transportMode)) ||
-            (criteria.transportInput === "public" &&
-              ["bus", "metro_train"].includes(transportMode))
-          ) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check public transport criteria (legacy)
-        if (criteria.publicTransport && dailyLogData.overrides?.transport) {
-          const transportMode = dailyLogData.overrides.transport.primaryMode;
-          if (
-            ["bus", "metro_train", "bicycle", "walking"].includes(transportMode)
-          ) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check carbon reduction
-        if (criteria.carbonReduction && dailyLogData.carbonBreakdown) {
-          const transportCarbon = dailyLogData.carbonBreakdown.transport || 0;
-          const baselineTransport = 8; // Should get from user profile
-          const reduction =
-            ((baselineTransport - transportCarbon) / baselineTransport) * 100;
-          if (reduction >= (criteria.carbonReduction || 10)) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-      }
-
-      if (type === "electricity") {
-        // Check electricity usage criteria
-        if (criteria.electricityUsage && dailyLogData.carbonBreakdown) {
-          const electricityCarbon =
-            dailyLogData.carbonBreakdown.electricity || 0;
-          if (electricityCarbon <= criteria.electricityUsage) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check air conditioner usage reduction (for personalized challenges)
-        if (
-          criteria.airConditionerUsage &&
-          dailyLogData.overrides?.electricity
-        ) {
-          const acUsage =
-            dailyLogData.overrides.electricity.airConditionerHours || 0;
-          const maxAllowed = 6; // Assuming baseline of 8 hours, reduced by 2
-          if (acUsage <= maxAllowed) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check electricity reduction percentage (legacy)
-        if (criteria.electricityReduction && dailyLogData.carbonBreakdown) {
-          const electricityCarbon =
-            dailyLogData.carbonBreakdown.electricity || 0;
-          const baselineElectricity = 4; // Should get from user profile
-          const reduction =
-            ((baselineElectricity - electricityCarbon) / baselineElectricity) *
-            100;
-          if (reduction >= (criteria.electricityReduction || 15)) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check unplugged appliances
-        if (
-          criteria.unpluggedAppliances &&
-          dailyLogData.overrides?.electricity
-        ) {
-          const unpluggedCount =
-            dailyLogData.overrides.electricity.unpluggedDevices || 0;
-          if (unpluggedCount >= 3) {
-            // At least 3 devices unplugged
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-      }
-
-      if (type === "water") {
-        // Check water usage criteria
-        if (criteria.waterUsage && dailyLogData.carbonBreakdown) {
-          const waterCarbon = dailyLogData.carbonBreakdown.water || 0;
-          if (waterCarbon <= criteria.waterUsage) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check shower time reduction
-        if (criteria.showerTime && dailyLogData.overrides?.water) {
-          const showerMinutes = dailyLogData.overrides.water.showerMinutes || 0;
-          if (showerMinutes <= criteria.showerTime) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-      }
-
-      if (type === "digital") {
-        // Check digital usage criteria
-        if (criteria.digitalUsage && dailyLogData.carbonBreakdown) {
-          const digitalCarbon = dailyLogData.carbonBreakdown.digital || 0;
-          if (digitalCarbon <= criteria.digitalUsage) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-      }
-
-      if (type === "lifestyle") {
-        // Check daily logging criteria
-        if (criteria.dailyLogging && dailyLogData.date) {
-          criteriaMetToday = true;
-          progressIncrement = 1;
-        }
-
-        // Check waste reduction (simplified for lifestyle challenges)
-        if (criteria.wasteReduction && dailyLogData.overrides?.lifestyle) {
-          const wasteManagement =
-            dailyLogData.overrides.lifestyle.wasteManagement;
-          if (
-            wasteManagement === "recycle_compost" ||
-            wasteManagement === "basic_segregation"
-          ) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // For lifestyle challenges, if wasteReduction is true and daily logging exists, count as success
-        if (
-          criteria.wasteReduction &&
-          dailyLogData.date &&
-          dailyLogData.overrides?.lifestyle
-        ) {
-          const wasteManagement =
-            dailyLogData.overrides.lifestyle.wasteManagement;
-          if (
-            wasteManagement === "basic_segregation" ||
-            wasteManagement === "recycle_compost"
-          ) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-
-        // Check target reduction (optional for lifestyle challenges)
-        if (
-          criteria.targetReduction &&
-          dailyLogData.calculatedDailyCarbonFootprint &&
-          !criteriaMetToday // Only check if not already met
-        ) {
-          // Get user's baseline from profile instead of hardcoded 20
-          const todayCarbon = dailyLogData.calculatedDailyCarbonFootprint;
-          // For lifestyle challenges, accept if carbon footprint is reasonable (under 50)
-          if (todayCarbon <= 50) {
-            criteriaMetToday = true;
-            progressIncrement = 1;
-          }
-        }
-      }
-
-      // Update challenge progress if criteria met
-      if (criteriaMetToday) {
-        const newProgress = challengeData.progress + progressIncrement;
-        const challengeRef = db
-          .collection("users")
-          .doc(uid)
-          .collection("challenges")
-          .doc(challengeId);
-
-        // Check if challenge is completed
-        // Default to 7 days if duration not set (safer than 1 to prevent premature completion)
-        const targetProgress = challengeData.duration || 7;
-        const isCompleted = newProgress >= targetProgress;
-
-        const updateData = {
-          progress: newProgress,
-          updatedAt: new Date(),
-          lastProgressDate: dailyLogData.date,
-        };
-
-        if (isCompleted) {
-          updateData.isCompleted = true;
-          updateData.completedAt = new Date();
-          updateData.pointsEarned = pointsAwarded;
-          updateData.badgeEarned = badgeAwarded;
-
-          // Queue gamification update
-          const gamificationRef = db
-            .collection("users")
-            .doc(uid)
-            .collection("gamification")
-            .doc("data");
-          updates.push({
-            type: "gamification",
-            ref: gamificationRef,
-            pointsAwarded,
-            badgeAwarded,
-          });
-        }
-
-        batch.update(challengeRef, updateData);
-      }
-    }
-
-    // Commit all challenge updates
-    await batch.commit();
-
-    // Update gamification data
-    for (const update of updates) {
-      if (update.type === "gamification") {
-        const gamificationDoc = await update.ref.get();
-        if (gamificationDoc.exists) {
-          const gamificationData = gamificationDoc.data();
-          const currentPoints = gamificationData.ecoPoints || 0;
-          const currentBadges = gamificationData.badges || [];
-
-          const updatedData = {
-            ecoPoints: currentPoints + update.pointsAwarded,
-            level: Math.floor((currentPoints + update.pointsAwarded) / 100) + 1,
-            totalChallengesCompleted:
-              (gamificationData.totalChallengesCompleted || 0) + 1,
-            updatedAt: new Date(),
-          };
-
-          // Add badge if it's new and doesn't already exist
-          if (
-            update.badgeAwarded &&
-            !currentBadges.includes(update.badgeAwarded)
-          ) {
-            updatedData.badges = [...currentBadges, update.badgeAwarded];
-          }
-
-          await update.ref.update(updatedData);
-        } else {
-          // Create gamification profile if it doesn't exist
-          await update.ref.set({
-            ecoPoints: update.pointsAwarded,
-            level: 1,
-            badges: update.badgeAwarded ? [update.badgeAwarded] : [],
-            totalChallengesCompleted: 1,
-            streakDays: 1,
-            createdAt: new Date(),
-            lastUpdated: new Date(),
-          });
-        }
-      }
-    }
-
-    return { success: true, updatesCount: updates.length };
-  } catch (err) {
-    console.error("Error updating challenge progress:", err);
-    return { success: false, error: err.message };
   }
 };
 
@@ -1475,6 +1148,10 @@ export const checkExpiredChallenges = async () => {
 
       for (const challengeDoc of challengesSnapshot.docs) {
         const challengeData = challengeDoc.data();
+
+        // Already marked — don't re-notify.
+        if (challengeData.status === "expired") continue;
+
         const endDate = challengeData.endDate?.toDate
           ? challengeData.endDate.toDate()
           : challengeData.endDate
@@ -1486,13 +1163,11 @@ export const checkExpiredChallenges = async () => {
           continue;
         }
 
-        // Challenge has expired - delete it from user's challenges
-        await db
-          .collection("users")
-          .doc(uid)
-          .collection("challenges")
-          .doc(challengeDoc.id)
-          .delete();
+        // Challenge has expired — mark it (C14), keep the history.
+        await challengeDoc.ref.update({
+          status: "expired",
+          expiredAt: new Date(),
+        });
 
         expiredCount++;
 
@@ -1537,21 +1212,26 @@ export const checkExpiredChallenges = async () => {
   }
 };
 
-// POST /api/challenges/:challengeId/check-in - Daily check-in for a challenge
+// POST /api/challenges/:challengeId/check-in - Daily check-in for a challenge.
+// The day is the USER'S local calendar day (C4), and progress/points share
+// their idempotency keys with daily-log auto-progress (C1): whichever path
+// runs first counts the day; the other becomes a no-op.
 export const checkInChallenge = async (req, res) => {
   const { uid } = req.user;
   const { challengeId } = req.params;
   const { note } = req.body; // Optional note for the check-in
 
   try {
-    // Get user's challenge participation
     const userChallengeRef = db
       .collection("users")
       .doc(uid)
       .collection("challenges")
       .doc(challengeId);
 
-    const userChallengeDoc = await userChallengeRef.get();
+    const [userChallengeDoc, userDoc] = await Promise.all([
+      userChallengeRef.get(),
+      db.collection("users").doc(uid).get(),
+    ]);
 
     if (!userChallengeDoc.exists) {
       return res.status(404).json({
@@ -1562,7 +1242,6 @@ export const checkInChallenge = async (req, res) => {
 
     const challengeData = userChallengeDoc.data();
 
-    // Check if challenge is already completed
     if (challengeData.isCompleted) {
       return res.status(400).json({
         success: false,
@@ -1570,240 +1249,120 @@ export const checkInChallenge = async (req, res) => {
       });
     }
 
-    // Check if already checked in today
-    const today = new Date().toISOString().split("T")[0];
-    const checkInsRef = userChallengeRef.collection("checkIns");
-    const todayCheckIn = await checkInsRef.doc(today).get();
+    if (challengeData.status === "expired") {
+      return res.status(400).json({
+        success: false,
+        error: "This challenge has expired",
+      });
+    }
 
-    if (todayCheckIn.exists) {
+    // The user's local calendar day (C4) — not UTC.
+    const userData = userDoc.exists ? userDoc.data() : {};
+    const today = todayFor(userData);
+
+    // Day number within the challenge (from join date, for display)
+    const joinedAt = challengeData.joinedAt?.toDate
+      ? challengeData.joinedAt.toDate()
+      : new Date(challengeData.joinedAt);
+    const dayNumber =
+      Math.floor((new Date() - joinedAt) / (1000 * 60 * 60 * 24)) + 1;
+
+    const result = await advanceChallengeDay(
+      uid,
+      userChallengeRef,
+      challengeData,
+      today,
+      "check_in",
+      { note: note || null, dayNumber }
+    );
+
+    if (!result.advanced) {
+      const existing = await userChallengeRef
+        .collection("checkIns")
+        .doc(today)
+        .get();
       return res.status(400).json({
         success: false,
         error: "Already checked in today",
         checkIn: {
           date: today,
-          ...todayCheckIn.data(),
+          ...(existing.exists ? existing.data() : {}),
         },
       });
     }
 
-    // Calculate day number
-    const joinedAt = challengeData.joinedAt?.toDate
-      ? challengeData.joinedAt.toDate()
-      : new Date(challengeData.joinedAt);
-    const daysSinceJoined = Math.floor(
-      (new Date() - joinedAt) / (1000 * 60 * 60 * 24)
-    );
-    const dayNumber = daysSinceJoined + 1;
-
-    // Create check-in record
-    const checkInData = {
-      date: today,
-      dayNumber,
-      checkedInAt: new Date(),
-      note: note || null,
-      isCompleted: true,
-    };
-
-    // Update progress
-    const currentProgress = challengeData.progress || 0;
-    const newProgress = currentProgress + 1;
-    const targetProgress = challengeData.duration || 7;
+    const { progress, target, completed, pointsDelta, totalPoints, level } =
+      result;
     const progressPercentage = Math.min(
       100,
-      Math.round((newProgress / targetProgress) * 100)
+      Math.round((progress / target) * 100)
     );
 
-    // Check if challenge is now complete
-    const isNowCompleted = newProgress >= targetProgress;
-    const pointsForCheckIn = 5; // Points per daily check-in
-    let totalPointsAwarded = pointsForCheckIn;
-    let challengeCompleted = false;
-
-    // Track cumulative points earned during the challenge
-    const currentPointsEarned = challengeData.pointsEarned || 0;
-    const newPointsEarned = currentPointsEarned + pointsForCheckIn;
-
-    // Prepare update data
-    const updateData = {
-      progress: newProgress,
-      lastCheckInDate: today,
-      lastProgressDate: today,
-      pointsEarned: newPointsEarned, // Accumulate points with each check-in
-    };
-
-    if (isNowCompleted) {
-      updateData.isCompleted = true;
-      updateData.completedAt = new Date();
-      // Add completion bonus to points earned
-      const completionBonus = challengeData.pointsAwarded || 0;
-      updateData.pointsEarned = newPointsEarned + completionBonus;
-      updateData.badgeEarned = challengeData.badgeAwarded || null;
-      totalPointsAwarded += completionBonus;
-      challengeCompleted = true;
-    }
-
-    // Use batch for atomic updates
-    const batch = db.batch();
-
-    // Save check-in
-    batch.set(checkInsRef.doc(today), checkInData);
-
-    // Update challenge progress
-    batch.update(userChallengeRef, updateData);
-
-    await batch.commit();
-
-    // Update gamification data
+    // Check-in streak bookkeeping (display only — points went via the ledger)
     const gamificationRef = db
       .collection("users")
       .doc(uid)
       .collection("gamification")
       .doc("data");
-
     const gamificationDoc = await gamificationRef.get();
-
-    if (gamificationDoc.exists) {
-      const gamificationData = gamificationDoc.data();
-      const currentPoints = gamificationData.ecoPoints || 0;
-      const newPoints = currentPoints + totalPointsAwarded;
-
-      const gamificationUpdate = {
-        ecoPoints: newPoints,
-        level: Math.floor(newPoints / 100) + 1,
-        updatedAt: new Date(),
-        lastCheckInDate: today,
-      };
-
-      // Update streak
-      const lastCheckIn = gamificationData.lastCheckInDate;
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayStr = yesterday.toISOString().split("T")[0];
-
-      if (lastCheckIn === yesterdayStr) {
-        gamificationUpdate.streakDays = (gamificationData.streakDays || 0) + 1;
-      } else if (lastCheckIn !== today) {
-        gamificationUpdate.streakDays = 1;
-      }
-
-      // Add badge if challenge completed
-      if (challengeCompleted && challengeData.badgeAwarded) {
-        const currentBadges = gamificationData.badges || [];
-        if (!currentBadges.includes(challengeData.badgeAwarded)) {
-          gamificationUpdate.badges = [
-            ...currentBadges,
-            challengeData.badgeAwarded,
-          ];
-        }
-        gamificationUpdate.totalChallengesCompleted =
-          (gamificationData.totalChallengesCompleted || 0) + 1;
-      }
-
-      await gamificationRef.update(gamificationUpdate);
-
-      // Send challenge completed notification (non-blocking)
-      if (challengeCompleted) {
-        const notificationContent = NotificationService.getNotificationContent("challenge_completed", {
-          challengeTitle: challengeData.challengeName,
-          points: challengeData.pointsAwarded,
-        });
-        NotificationService.sendNotification(uid, {
-          title: notificationContent.title,
-          body: notificationContent.body,
-          deepLink: notificationContent.deepLink,
-          data: { type: "challenge_completed", challengeId, pointsEarned: challengeData.pointsAwarded },
-        }).catch((err) => console.error("Failed to send challenge completed notification:", err.message));
-      }
-
-      // Return response with gamification data
-      res.status(200).json({
-        success: true,
-        message: challengeCompleted
-          ? "Challenge completed! Congratulations!"
-          : "Check-in recorded successfully",
-        checkIn: {
-          id: today,
-          ...checkInData,
-        },
-        progress: {
-          current: newProgress,
-          target: targetProgress,
-          percentage: progressPercentage,
-          daysCompleted: newProgress,
-          pointsEarned: updateData.pointsEarned, // Current points earned in this challenge
-          pointsAwarded: challengeData.pointsAwarded || 0, // Total points possible (completion bonus)
-        },
-        challengeCompleted,
-        gamification: {
-          ecoPoints: newPoints,
-          pointsDelta: totalPointsAwarded,
-          reason: challengeCompleted
-            ? `Challenge completed: ${challengeData.challengeName}`
-            : "Daily challenge check-in",
-          level: gamificationUpdate.level,
-          streakDays: gamificationUpdate.streakDays,
-          badgeEarned: challengeCompleted ? (challengeData.badgeAwarded || null) : null,
-        },
-      });
-    } else {
-      // Create gamification profile if it doesn't exist
-      await gamificationRef.set({
-        ecoPoints: totalPointsAwarded,
-        level: 1,
-        badges: challengeCompleted && challengeData.badgeAwarded
-          ? [challengeData.badgeAwarded]
-          : [],
-        totalChallengesCompleted: challengeCompleted ? 1 : 0,
-        streakDays: 1,
-        lastCheckInDate: today,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-
-      // Send challenge completed notification (non-blocking)
-      if (challengeCompleted) {
-        const notificationContent = NotificationService.getNotificationContent("challenge_completed", {
-          challengeTitle: challengeData.challengeName,
-          points: challengeData.pointsAwarded,
-        });
-        NotificationService.sendNotification(uid, {
-          title: notificationContent.title,
-          body: notificationContent.body,
-          deepLink: notificationContent.deepLink,
-          data: { type: "challenge_completed", challengeId, pointsEarned: challengeData.pointsAwarded },
-        }).catch((err) => console.error("Failed to send challenge completed notification:", err.message));
-      }
-
-      res.status(200).json({
-        success: true,
-        message: challengeCompleted
-          ? "Challenge completed! Congratulations!"
-          : "Check-in recorded successfully",
-        checkIn: {
-          id: today,
-          ...checkInData,
-        },
-        progress: {
-          current: newProgress,
-          target: targetProgress,
-          percentage: progressPercentage,
-          daysCompleted: newProgress,
-          pointsEarned: updateData.pointsEarned, // Current points earned in this challenge
-          pointsAwarded: challengeData.pointsAwarded || 0, // Total points possible (completion bonus)
-        },
-        challengeCompleted,
-        gamification: {
-          ecoPoints: totalPointsAwarded,
-          pointsDelta: totalPointsAwarded,
-          reason: challengeCompleted
-            ? `Challenge completed: ${challengeData.challengeName}`
-            : "Daily challenge check-in",
-          level: 1,
-          streakDays: 1,
-          badgeEarned: challengeCompleted ? challengeData.badgeAwarded || null : null,
-        },
-      });
+    const gamificationData = gamificationDoc.exists
+      ? gamificationDoc.data()
+      : {};
+    const lastCheckIn = gamificationData.lastCheckInDate;
+    const yesterday = addDays(today, -1);
+    let streakDays = gamificationData.streakDays || 0;
+    if (lastCheckIn === yesterday) {
+      streakDays += 1;
+    } else if (lastCheckIn !== today) {
+      streakDays = 1;
     }
+    await gamificationRef.set(
+      {
+        lastCheckInDate: today,
+        streakDays,
+        updatedAt: new Date(),
+      },
+      { merge: true }
+    );
+
+    const pointsEarnedInChallenge =
+      (challengeData.pointsEarned || 0) +
+      CHECK_IN_POINTS +
+      (completed ? challengeData.pointsAwarded || 0 : 0);
+
+    return res.status(200).json({
+      success: true,
+      message: completed
+        ? "Challenge completed! Congratulations!"
+        : "Check-in recorded successfully",
+      checkIn: {
+        id: today,
+        date: today,
+        dayNumber,
+        checkedInAt: new Date(),
+        note: note || null,
+        isCompleted: true,
+      },
+      progress: {
+        current: progress,
+        target,
+        percentage: progressPercentage,
+        daysCompleted: progress,
+        pointsEarned: pointsEarnedInChallenge, // Points earned in this challenge
+        pointsAwarded: challengeData.pointsAwarded || 0, // Completion bonus available
+      },
+      challengeCompleted: completed,
+      gamification: {
+        ecoPoints: totalPoints,
+        pointsDelta,
+        reason: completed
+          ? `Challenge completed: ${challengeData.challengeName}`
+          : "Daily challenge check-in",
+        level,
+        streakDays,
+        badgeEarned: completed ? challengeData.badgeAwarded || null : null,
+      },
+    });
   } catch (error) {
     console.error("Error checking in to challenge:", error);
     res.status(500).json({

@@ -3,6 +3,7 @@ import {
   calculateCarbonCategory,
   generateRecommendations,
 } from "../utils/carbonLogic.js";
+import { todayFor, diffDays, addDays } from "../utils/day.js";
 
 const FieldValue = admin.firestore.FieldValue;
 
@@ -1268,62 +1269,28 @@ export const getDashboardData = async (req, res) => {
           totalChallengesCompleted: 0,
         };
 
-    // Validate streak continuity but be less aggressive about breaking streaks
+    // Streak display is READ-ONLY here (Design A): submit and the hourly
+    // sweep own all streak writes. If the stored streak is stale on the
+    // user's local calendar, show 0 — the sweep will persist the reset (and
+    // its transparency event) on its own schedule.
     if (
       gamificationData.dailyLogStreak > 0 &&
       gamificationData.lastDailyLogDate
     ) {
-      const lastDate = new Date(gamificationData.lastDailyLogDate);
-      const today = new Date();
-      const daysSinceLastLog = Math.floor(
-        (today - lastDate) / (1000 * 60 * 60 * 24)
+      const userTzToday = todayFor(userDoc.exists ? userDoc.data() : {});
+      const daysSinceLastLog = diffDays(
+        gamificationData.lastDailyLogDate,
+        userTzToday
       );
 
-      // Only break streaks if they're really stale (more than 2 days)
-      // Let the daily logs controller handle 1-day gaps naturally
-      if (daysSinceLastLog > 2) {
-        // Streak is very stale - reset it
-        // Save the previous best streak if it was better
-        let updateFields = {
-          dailyLogStreak: 0,
-          lastDailyLogDate: null,
-          streakStartDate: null,
-        };
-
-        if (
-          gamificationData.dailyLogStreak >
-          (gamificationData.previousBestStreak || 0)
-        ) {
-          updateFields.previousBestStreak = gamificationData.dailyLogStreak;
-        }
-
-        await gamificationRef.update(updateFields);
-
-        // Update our local data
+      if (daysSinceLastLog > 1) {
         gamificationData.dailyLogStreak = 0;
-        gamificationData.lastDailyLogDate = null;
         gamificationData.streakStartDate = null;
-        if (updateFields.previousBestStreak) {
-          gamificationData.previousBestStreak = updateFields.previousBestStreak;
-        }
-      } else if (
-        !gamificationData.streakStartDate &&
-        gamificationData.dailyLogStreak > 0
-      ) {
-        // Backfill start date for existing streaks
-        const startDate = new Date(lastDate);
-        startDate.setDate(
-          startDate.getDate() - (gamificationData.dailyLogStreak - 1)
+      } else if (!gamificationData.streakStartDate) {
+        gamificationData.streakStartDate = addDays(
+          gamificationData.lastDailyLogDate,
+          -(gamificationData.dailyLogStreak - 1)
         );
-        const calculatedStartDate = startDate.toISOString().split("T")[0];
-
-        // Update the database with calculated start date
-        await gamificationRef.update({
-          streakStartDate: calculatedStartDate,
-        });
-
-        // Update our local data
-        gamificationData.streakStartDate = calculatedStartDate;
       }
     }
 
@@ -1409,14 +1376,11 @@ export const getDashboardData = async (req, res) => {
         startDate: gamificationData.streakStartDate || null,
         previousBestStreak: gamificationData.previousBestStreak || 0,
         streakBadges: gamificationData.streakBadges || [],
-        // Streak is valid if: no streak (0) OR last log was within 2 days
+        // Streak is valid if: no streak (0) OR last log was today/yesterday
+        // on the user's local calendar (the display already zeroed stale ones)
         isValid:
           gamificationData.dailyLogStreak === 0 ||
-          (gamificationData.lastDailyLogDate &&
-            Math.floor(
-              (new Date() - new Date(gamificationData.lastDailyLogDate)) /
-                (1000 * 60 * 60 * 24)
-            ) <= 2),
+          Boolean(gamificationData.lastDailyLogDate),
       },
       levelProgress: {
         currentLevel: currentLevel,
