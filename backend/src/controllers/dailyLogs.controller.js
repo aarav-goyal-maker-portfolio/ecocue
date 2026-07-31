@@ -2,7 +2,8 @@
 
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { calculateCarbonFootprintFromDailyLog } from "../utils/carbonLogic.js";
-import { calculateDailyLogCarbonFootprint } from "../utils/dailyLogCarbonCalculation.js";
+import { computeDailyLog } from "../services/carbon/dailyLog.js";
+import { getEf } from "../services/carbon/efLookup.js";
 import { updateChallengeProgressFixed } from "./challenges.controller.fixed.js";
 import NotificationService from "../services/notification.service.js";
 import {
@@ -114,15 +115,20 @@ export const submitDailyLog = async (req, res) => {
         water: body.water || { level: "typical" },
       };
 
-      // Calculate carbon footprint using new calculation function
-      carbonFootprint = await calculateDailyLogCarbonFootprint(newDailyLogData, userProfile);
+      // Methodology v2 engine (services/carbon/dailyLog.js): responsive
+      // electricity, /3 per-meal food, unit-safe fuels, no embodied
+      // amortization — flights/hotels count today, comparableDaily doesn't
+      // include them so dashboards can compare like with like.
+      carbonFootprint = await computeDailyLog(newDailyLogData, userProfile, getEf);
 
       // Build document data for new format
       documentData = {
         date,
         apiVersion: 2,
+        methodologyVersion: 2,
         calculatedDailyCarbonFootprint: carbonFootprint.total,
         carbonBreakdown: carbonFootprint.breakdown,
+        comparableDaily: carbonFootprint.comparableDaily,
         dailyLogData: {
           trips: newDailyLogData.trips,
           electricity: newDailyLogData.electricity,
@@ -286,6 +292,14 @@ export const submitDailyLog = async (req, res) => {
       message: "Daily log submitted",
       carbonFootprint: carbonFootprint.total,
       breakdown: carbonFootprint.breakdown,
+      // Additive v2 fields (absent on the surviving legacy-format path)
+      ...(carbonFootprint.comparableDaily
+        ? {
+            methodologyVersion: 2,
+            comparableDaily: carbonFootprint.comparableDaily,
+            events: carbonFootprint.events,
+          }
+        : {}),
     };
 
     // Add gamification block to response (new format for frontend animations)

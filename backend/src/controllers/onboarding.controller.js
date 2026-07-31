@@ -1,9 +1,18 @@
 import { admin } from "../config/firebase.js";
-import {
-  calculateCarbonCategory,
-  generateRecommendations,
-} from "../utils/carbonLogic.js";
+import { generateRecommendations } from "../utils/carbonLogic.js";
 import { todayFor, diffDays, addDays } from "../utils/day.js";
+import {
+  computeBaseline,
+  buildCountryComparison,
+  buildVerdict,
+} from "../services/carbon/baseline.js";
+import {
+  buildProfileFromSurvey,
+  sanitizeForFirestore,
+} from "../services/carbon/sanitize.js";
+import { getEf } from "../services/carbon/efLookup.js";
+import { awardPoints } from "../services/points.service.js";
+import { countFailure } from "../utils/metrics.js";
 
 const FieldValue = admin.firestore.FieldValue;
 
@@ -464,16 +473,65 @@ const validateOnboardingData = (onboardingData) => {
   return { isValid: true };
 };
 
-// Helper function to convert distance range to km
-const getKmFromDistanceRange = (distanceRange, exactKmPerDay) => {
-  const rangeToKm = {
-    "0_5": 2.5,
-    "6_15": 10.5,
-    "16_30": 23,
-    "31_50": 40.5,
-    "51_plus": parseFloat(exactKmPerDay) || 60,
+// ---------------------------------------------------------------------------
+// Methodology v2 (Phase 3): one carbon engine — services/carbon/ — replaces
+// the three duplicated ~350-line calculation bodies that used to live in
+// submitOnboarding / calculateCarbonOnly / migrateGuestData.
+// ---------------------------------------------------------------------------
+
+/**
+ * Shared core for authenticated onboarding submission and guest migration:
+ * resolve country, build the canonical profile, compute the v2 baseline,
+ * persist profile + baseline, and award the one-time onboarding bonus
+ * through the points ledger.
+ */
+const saveOnboardingAndBaseline = async (uid, rawData, extraProfileFields = {}) => {
+  const db = admin.firestore();
+
+  let userCountry = rawData.country;
+  if (!userCountry) {
+    const userDoc = await db.doc(`users/${uid}`).get();
+    if (userDoc.exists) userCountry = userDoc.data().country;
+  }
+  userCountry = userCountry || "United Kingdom";
+
+  const profileData = buildProfileFromSurvey(rawData, userCountry);
+
+  await db.doc(`users/${uid}/onboardingProfile/data`).set({
+    ...sanitizeForFirestore(profileData),
+    completedAt: FieldValue.serverTimestamp(),
+    version: "4.0",
+    ...extraProfileFields,
+  });
+
+  const baseline = await computeBaseline(profileData, getEf);
+  const countryComparison = await buildCountryComparison(userCountry, getEf);
+
+  const carbonData = {
+    ...baseline,
+    ...(countryComparison ? { countryComparison } : {}),
+    verdict: buildVerdict(baseline.annualEstimate.totalTonnes),
+    calculatedAt: FieldValue.serverTimestamp(),
   };
-  return rangeToKm[distanceRange] || 10;
+  await db.doc(`users/${uid}/carbonProfile/baseline`).set(carbonData);
+
+  // One-time +50, now through the points ledger (idempotent by key). Users
+  // from before the ledger carry an onboardingBonus flag instead of a ledger
+  // entry — the guard keeps a resubmission from minting a second bonus.
+  try {
+    const gamDoc = await db.doc(`users/${uid}/gamification/data`).get();
+    if (!gamDoc.exists || !gamDoc.data().onboardingBonus) {
+      await awardPoints(
+        uid,
+        { key: "onboarding_bonus", points: 50, reason: "Onboarding complete" },
+        { onboardingBonus: 50 }
+      );
+    }
+  } catch (bonusErr) {
+    countFailure("onboarding_bonus_award", bonusErr);
+  }
+
+  return { profileData, carbonData };
 };
 
 export const submitOnboarding = async (req, res) => {
@@ -494,494 +552,19 @@ export const submitOnboarding = async (req, res) => {
       );
     }
 
-    const db = admin.firestore();
-    const DAYS_PER_MONTH = 30.4;
-
-    // Fetch user's country from their profile if not provided in submission
-    let userCountry = onboardingData.country;
-    if (!userCountry) {
-      const userDoc = await db.doc(`users/${uid}`).get();
-      if (userDoc.exists) {
-        userCountry = userDoc.data().country;
-      }
-    }
-    userCountry = userCountry || "United Kingdom"; // Final fallback
-
-    // Prepare structured onboarding profile based on new spec
-    const profileData = {
-      profile: {
-        householdSize: parseInt(onboardingData.householdSize) || 1,
-        country: userCountry,
-      },
-      electricity: {
-        kwhMonth: parseFloat(onboardingData.electricityKwhMonth) || 0,
-      },
-      homeFuels: {
-        enabled: onboardingData.homeFuelsEnabled === "yes_fuels",
-        selectedFuels: onboardingData.selectedFuels || [],
-        // Natural Gas - now with value/unit format
-        gas: {
-          value: parseFloat(onboardingData.gasUsage?.value) || 0,
-          unit: onboardingData.gasUsage?.unit || "kwh",
-        },
-        // LPG - now with value/unit format
-        lpg: {
-          value: parseFloat(onboardingData.lpgUsage?.value) || 0,
-          unit: onboardingData.lpgUsage?.unit || "litres",
-        },
-        // Heating Oil - now with value/unit format
-        heatingOil: {
-          value: parseFloat(onboardingData.heatingOilUsage?.value) || 0,
-          unit: onboardingData.heatingOilUsage?.unit || "litres",
-        },
-        // Coal - still kWh only
-        coalKwhMonth: parseFloat(onboardingData.coalKwhMonth) || 0,
-        // Wood/Biomass - now with value/unit format
-        wood: {
-          value: parseFloat(onboardingData.woodUsage?.value) || 0,
-          unit: onboardingData.woodUsage?.unit || "kg",
-          type: onboardingData.woodType || "logs",
-        },
-        // District Heating - still kWh only
-        districtHeatKwhMonth: parseFloat(onboardingData.districtHeatKwhMonth) || 0,
-      },
-      transport: {
-        primaryMode: onboardingData.primaryMode,
-        carFuelType: onboardingData.carFuelType,
-        distanceRange: onboardingData.distanceRange,
-        // Use directly provided kmPerDay if available, otherwise calculate from distanceRange
-        kmPerDay: onboardingData.kmPerDay
-          ? parseFloat(onboardingData.kmPerDay)
-          : getKmFromDistanceRange(onboardingData.distanceRange, onboardingData.exactKmPerDay),
-        occupancy: parseInt(onboardingData.occupancy) || 1,
-        mileageBracket: onboardingData.mileageBracket,
-      },
-      flights: {
-        flightsPerYear: onboardingData.flightsPerYear || {},
-      },
-      diet: {
-        category: onboardingData.dietCategory,
-        mealsPerDay: parseInt(onboardingData.mealsPerDay) || 3,
-      },
-      lifestyle: {
-        devices: {
-          smartphone: {
-            count: parseInt(onboardingData.devices?.smartphone?.count) || 1,
-            replaceYears: parseInt(onboardingData.devices?.smartphone?.replaceYears) || 3,
-          },
-          laptop: {
-            count: parseInt(onboardingData.devices?.laptop?.count) || 1,
-            replaceYears: parseInt(onboardingData.devices?.laptop?.replaceYears) || 4,
-          },
-          tv: {
-            count: parseInt(onboardingData.devices?.tv?.count) || 0,
-            replaceYears: parseInt(onboardingData.devices?.tv?.replaceYears) || 8,
-          },
-        },
-        hotel: {
-          nightsPerYear: parseInt(onboardingData.hotelNightsPerYear) || 0,
-          roomOccupancy: parseInt(onboardingData.hotelRoomOccupancy) || 1,
-        },
-        water: (() => {
-          const value = parseFloat(onboardingData.waterUsage?.value) || 0;
-          const unit = onboardingData.waterUsage?.unit || "m3";
-          // Convert to m³ for storage and calculation
-          let m3PerMonth = value;
-          if (unit === "litres") {
-            m3PerMonth = value / 1000;
-          } else if (unit === "gallons") {
-            m3PerMonth = value * 0.00454609;
-          }
-          return {
-            usageValue: value,
-            usageUnit: unit,
-            usageM3Month: m3PerMonth,
-          };
-        })(),
-        clothing: {
-          tshirts: {
-            count: parseFloat(onboardingData.clothing?.tshirts?.count ?? onboardingData.clothing?.tshirts) || 0,
-            period: onboardingData.clothing?.tshirts?.period || 'yearly',
-          },
-          jeans: {
-            count: parseFloat(onboardingData.clothing?.jeans?.count ?? onboardingData.clothing?.jeans) || 0,
-            period: onboardingData.clothing?.jeans?.period || 'yearly',
-          },
-          shoes: {
-            count: parseFloat(onboardingData.clothing?.shoes?.count ?? onboardingData.clothing?.shoes) || 0,
-            period: onboardingData.clothing?.shoes?.period || 'yearly',
-          },
-        },
-      },
-    };
-
-    // Sanitize for Firestore
-    const sanitizeForFirestore = (obj) => {
-      const clean = {};
-      for (const [k, v] of Object.entries(obj)) {
-        if (v !== undefined && v !== null) {
-          if (Array.isArray(v)) {
-            clean[k] = v;
-          } else if (typeof v === "object") {
-            clean[k] = sanitizeForFirestore(v);
-          } else {
-            clean[k] = v;
-          }
-        }
-      }
-      return clean;
-    };
-
-    const sanitizedProfile = sanitizeForFirestore(profileData);
-
-    // Save onboarding profile
-    const onboardingRef = db.doc(`users/${uid}/onboardingProfile/data`);
-    await onboardingRef.set({
-      ...sanitizedProfile,
-      completedAt: FieldValue.serverTimestamp(),
-      version: "4.0", // new spec version
-    });
-
-    // ========================================
-    // CALCULATE CARBON FOOTPRINT
-    // Using formulas from spec document
-    // ========================================
-    const breakdown = {};
-    const householdSize = profileData.profile.householdSize;
-    const country = profileData.profile.country;
-
-    // 1. ELECTRICITY (kg CO2e/day)
-    // Formula: (kwhMonth / DAYS_PER_MONTH / householdSize) * grid_EF
-    const countryDocId = country.toLowerCase().replace(/\s+/g, "_");
-    const electricityEfDoc = await db
-      .collection("electricity_efs")
-      .doc(countryDocId)
-      .get();
-    const gridEF = electricityEfDoc.exists
-      ? electricityEfDoc.data().SUM
-      : 0.4; // fallback
-
-    const electricityDaily =
-      (profileData.electricity.kwhMonth / DAYS_PER_MONTH / householdSize) *
-      gridEF;
-
-    breakdown.electricity = parseFloat(electricityDaily.toFixed(3));
-
-    // 2. HOME FUELS (kg CO2e/day)
-    let homeFuelsDaily = 0;
-    if (profileData.homeFuels.enabled) {
-      const selectedFuels = profileData.homeFuels.selectedFuels;
-
-      // Natural gas - with unit conversion
-      if (selectedFuels.includes("natural_gas") && profileData.homeFuels.gas.value > 0) {
-        const gasValue = profileData.homeFuels.gas.value;
-        const gasUnit = profileData.homeFuels.gas.unit;
-
-        // Convert to kWh for calculation (EF is per kWh)
-        let gasKwh = gasValue;
-        let gasDocId = "natural_gas_kwh_net_cv";
-
-        if (gasUnit === "m3") {
-          // Use m³-specific EF instead of converting
-          gasDocId = "natural_gas_cubic_metres";
-        } else if (gasUnit === "therms") {
-          // 1 therm = 29.3071 kWh
-          gasKwh = gasValue * 29.3071;
-        }
-        // kWh stays as-is
-
-        const gasEfDoc = await db.collection("fuel_efs").doc(gasDocId).get();
-        const gasEF = gasEfDoc.exists ? gasEfDoc.data().WTW_kgCO2e : 0.184;
-        const gasDaily = (gasUnit === "m3" ? gasValue : gasKwh) / DAYS_PER_MONTH / householdSize * gasEF;
-        homeFuelsDaily += gasDaily;
-      }
-
-      // LPG - with unit conversion
-      if (selectedFuels.includes("lpg") && profileData.homeFuels.lpg.value > 0) {
-        const lpgValue = profileData.homeFuels.lpg.value;
-        const lpgUnit = profileData.homeFuels.lpg.unit;
-
-        // Convert to litres for calculation (EF is per litre)
-        let lpgLitres = lpgValue;
-        if (lpgUnit === "kg") {
-          // 1 kg LPG ≈ 1.96 litres
-          lpgLitres = lpgValue * 1.96;
-        } else if (lpgUnit === "kwh") {
-          // 1 litre LPG ≈ 7.08 kWh
-          lpgLitres = lpgValue / 7.08;
-        }
-        // litres stays as-is
-
-        const lpgEfDoc = await db.collection("fuel_efs").doc("lpg_litres").get();
-        const lpgEF = lpgEfDoc.exists ? lpgEfDoc.data().WTW_kgCO2e : 1.55;
-        const lpgDaily = lpgLitres / DAYS_PER_MONTH / householdSize * lpgEF;
-        homeFuelsDaily += lpgDaily;
-      }
-
-      // Heating oil - with unit conversion
-      if (selectedFuels.includes("heating_oil") && profileData.homeFuels.heatingOil.value > 0) {
-        const oilValue = profileData.homeFuels.heatingOil.value;
-        const oilUnit = profileData.homeFuels.heatingOil.unit;
-
-        // Convert to litres for calculation (EF is per litre)
-        let oilLitres = oilValue;
-        if (oilUnit === "gallons") {
-          // 1 UK gallon = 4.54609 litres
-          oilLitres = oilValue * 4.54609;
-        } else if (oilUnit === "kwh") {
-          // 1 litre burning oil ≈ 10.35 kWh
-          oilLitres = oilValue / 10.35;
-        }
-        // litres stays as-is
-
-        const oilEfDoc = await db.collection("fuel_efs").doc("burning_oil_litres").get();
-        const oilEF = oilEfDoc.exists ? oilEfDoc.data().WTW_kgCO2e : 2.96;
-        const oilDaily = oilLitres / DAYS_PER_MONTH / householdSize * oilEF;
-        homeFuelsDaily += oilDaily;
-      }
-
-      // Coal - kWh only (no conversion needed)
-      if (selectedFuels.includes("coal") && profileData.homeFuels.coalKwhMonth > 0) {
-        const coalKwh = profileData.homeFuels.coalKwhMonth;
-        const coalEfDoc = await db.collection("fuel_efs").doc("coal_domestic_kwh_net_cv").get();
-        const coalEF = coalEfDoc.exists ? coalEfDoc.data().WTW_kgCO2e : 0.39;
-        const coalDaily = coalKwh / DAYS_PER_MONTH / householdSize * coalEF;
-        homeFuelsDaily += coalDaily;
-      }
-
-      // Wood/biomass - with unit conversion
-      if (selectedFuels.includes("wood") && profileData.homeFuels.wood.value > 0) {
-        const woodValue = profileData.homeFuels.wood.value;
-        const woodUnit = profileData.homeFuels.wood.unit;
-        const woodType = profileData.homeFuels.wood.type || "logs";
-
-        // Energy content per kg (kWh/kg) varies by wood type
-        const woodEnergyContent = {
-          logs: 4.1,    // kWh per kg
-          chips: 3.5,   // kWh per kg
-          pellets: 4.8, // kWh per kg
-        };
-
-        // Convert to kWh for calculation
-        let woodKwh = woodValue;
-        if (woodUnit === "kg") {
-          woodKwh = woodValue * (woodEnergyContent[woodType] || 4.1);
-        } else if (woodUnit === "tonnes") {
-          woodKwh = woodValue * 1000 * (woodEnergyContent[woodType] || 4.1);
-        }
-        // kWh stays as-is
-
-        const woodDocId = `wood_${woodType}_kwh`;
-        const woodEfDoc = await db.collection("fuel_efs").doc(woodDocId).get();
-        const woodEF = woodEfDoc.exists ? woodEfDoc.data().WTW_kgCO2e : 0.015;
-        const woodDaily = woodKwh / DAYS_PER_MONTH / householdSize * woodEF;
-        homeFuelsDaily += woodDaily;
-      }
-
-      // District heating - kWh only (no conversion needed)
-      if (selectedFuels.includes("district_heating") && profileData.homeFuels.districtHeatKwhMonth > 0) {
-        const districtKwh = profileData.homeFuels.districtHeatKwhMonth;
-        const districtEfDoc = await db.collection("fuel_efs").doc("district_heat_and_steam_kwh").get();
-        const districtEF = districtEfDoc.exists ? districtEfDoc.data().WTW_kgCO2e : 0.08;
-        const districtDaily = districtKwh / DAYS_PER_MONTH / householdSize * districtEF;
-        homeFuelsDaily += districtDaily;
-      }
-    }
-    breakdown.homeFuels = parseFloat(homeFuelsDaily.toFixed(3));
-
-    // 3. TRANSPORT (kg CO2e/day)
-    // Formula: kmPerDay * EF_eff (where EF_eff = EF_vehicle_km / occupancy for cars)
-    let transportDaily = 0;
-    const primaryMode = profileData.transport.primaryMode;
-    const carFuelType = profileData.transport.carFuelType;
-    const kmPerDay = profileData.transport.kmPerDay;
-    const occupancy = profileData.transport.occupancy || 1;
-
-    if (primaryMode === "car") {
-      if (carFuelType === "ev") {
-        // EV: lookup country-specific EV factor
-        const evDocId = `${countryDocId}_car_battery_ev`;
-        const evEfDoc = await db.collection("transport_car_efs").doc(evDocId).get();
-        const evEF = evEfDoc.exists ? evEfDoc.data().EF_kgCO2e_per_unit : 0.05;
-        transportDaily = (kmPerDay * evEF) / occupancy;
-      } else if (carFuelType === "hybrid") {
-        // Hybrid: use reduced petrol factor
-        const mileage = profileData.transport.mileageBracket || "16_25";
-        const mileageDocId = `petrol_${mileage}`;
-        const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
-        const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.15;
-        transportDaily = (kmPerDay * carEF * 0.7) / occupancy; // 30% reduction for hybrid
-      } else if (["petrol", "diesel", "lpg"].includes(carFuelType)) {
-        // ICE car: lookup mileage-based factor
-        const mileage = profileData.transport.mileageBracket || "10_15";
-        const mileageDocId = `${carFuelType}_${mileage}`;
-        const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
-        const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.2;
-        transportDaily = (kmPerDay * carEF) / occupancy;
-      }
-    } else if (primaryMode === "bus") {
-      // Bus: per passenger-km
-      transportDaily = kmPerDay * 0.089;
-    } else if (primaryMode === "metro_train") {
-      // Metro/Train: per passenger-km
-      transportDaily = kmPerDay * 0.041;
-    } else if (primaryMode === "two_wheeler") {
-      // Two-wheeler: approximate factor
-      transportDaily = kmPerDay * 0.08;
-    }
-    // bicycle, walking, work_from_home = 0
-
-    breakdown.transport = parseFloat(transportDaily.toFixed(3));
-
-    // 4. FLIGHTS (kg CO2e/day)
-    // Formula: SUM(flights_per_year * EF_avg_flight) / 365
-    let flightsAnnual = 0;
-    const flightsPerYear = profileData.flights.flightsPerYear || {};
-
-    // Handle both flat format (short_haul_Economy: 2) and nested format ({short_haul: {Economy: 2}})
-    for (const [key, value] of Object.entries(flightsPerYear)) {
-      if (typeof value === "object" && value !== null) {
-        // Nested format: {short_haul: {Economy: 2, Business: 1}}
-        const haul = key;
-        for (const [cabinClass, count] of Object.entries(value)) {
-          if (count > 0) {
-            const flightDocId = `${haul}_${cabinClass.toLowerCase().replace(/\s+/g, "_")}`;
-            const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
-            const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
-            flightsAnnual += count * flightEF;
-          }
-        }
-      } else if (typeof value === "number" && value > 0) {
-        // Flat format: short_haul_Economy: 2
-        // Key format: {haul}_{class} e.g., "short_haul_Economy" or "long_haul_Premium_Economy"
-        const flightDocId = key.toLowerCase();
-        const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
-        const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
-        flightsAnnual += value * flightEF;
-      }
-    }
-    breakdown.flights = parseFloat((flightsAnnual / 365).toFixed(3));
-
-    // 5. FOOD (kg CO2e/day)
-    // Formula: EF_diet_kg_per_day (directly from Food_EFs)
-    const dietCategory = profileData.diet.category || "vegetarian";
-    const foodEfDoc = await db.collection("food_efs").doc(dietCategory).get();
-    const foodDaily = foodEfDoc.exists
-      ? foodEfDoc.data().EF_kgCO2e_per_day
-      : 3.5;
-    breakdown.food = parseFloat(foodDaily.toFixed(3));
-
-    // Store food per meal for daily logging
-    const foodPerMeal = foodDaily / profileData.diet.mealsPerDay;
-
-    // 6. LIFESTYLE (kg CO2e/day)
-    // Devices, Hotels, Water, Clothing
-    let lifestyleDaily = 0;
-
-    // 6a. Devices - amortized embodied emissions
-    const deviceEFs = {
-      smartphone: 55,   // kgCO2e embodied (iPhone 17)
-      laptop: 198,      // kgCO2e embodied (MacBook Pro 14")
-      tv: 1502,         // kgCO2e embodied (Samsung 75" QLED)
-    };
-
-    const devices = profileData.lifestyle.devices;
-    const smartphoneDaily = (devices.smartphone.count * deviceEFs.smartphone) / (devices.smartphone.replaceYears * 365);
-    const laptopDaily = (devices.laptop.count * deviceEFs.laptop) / (devices.laptop.replaceYears * 365);
-    const tvDaily = (devices.tv.count * deviceEFs.tv) / (devices.tv.replaceYears * 365);
-
-    lifestyleDaily += smartphoneDaily + laptopDaily + tvDaily;
-
-    // 6b. Hotels - country-specific EF
-    let hotelDaily = 0;
-    if (profileData.lifestyle.hotel.nightsPerYear > 0) {
-      const hotelEfDoc = await db.collection("hotel_efs").doc(countryDocId).get();
-      const hotelEF = hotelEfDoc.exists ? hotelEfDoc.data().kgCO2e_per_room_night : 25; // fallback median
-      hotelDaily = (profileData.lifestyle.hotel.nightsPerYear * hotelEF) /
-                       (365 * profileData.lifestyle.hotel.roomOccupancy);
-      lifestyleDaily += hotelDaily;
-    }
-
-    // 6c. Water - UK2025 factors (supply + treatment)
-    const waterEF = 0.1913 + 0.17088; // 0.36218 kgCO2e per m³
-    const waterM3PerMonth = profileData.lifestyle.water.usageM3Month;
-    const waterDaily = (waterM3PerMonth / DAYS_PER_MONTH / householdSize) * waterEF;
-    lifestyleDaily += waterDaily;
-
-    // 6d. Clothing - separate item EFs with monthly/yearly conversion
-    // Each item has: { count, period } where period is 'monthly' or 'yearly'
-    // If monthly, multiply by 12 to get yearly count, then divide by 365 for daily
-    const clothingEFs = {
-      tshirts: 7.5,    // kgCO2e per T-shirt/top
-      jeans: 21.042,   // kgCO2e per jeans/trousers
-      shoes: 14.0,     // kgCO2e per pair of shoes
-    };
-    const clothing = profileData.lifestyle.clothing;
-
-    // Helper function to get yearly count from count and period
-    const getYearlyCount = (item) => {
-      const count = item?.count ?? item ?? 0; // Support both new and legacy format
-      const period = item?.period || 'yearly';
-      return period === 'monthly' ? count * 12 : count;
-    };
-
-    const tshirtsYearly = getYearlyCount(clothing.tshirts);
-    const jeansYearly = getYearlyCount(clothing.jeans);
-    const shoesYearly = getYearlyCount(clothing.shoes);
-
-    const tshirtsDaily = (tshirtsYearly * clothingEFs.tshirts) / 365;
-    const jeansDaily = (jeansYearly * clothingEFs.jeans) / 365;
-    const shoesDaily = (shoesYearly * clothingEFs.shoes) / 365;
-    const clothingDaily = tshirtsDaily + jeansDaily + shoesDaily;
-    lifestyleDaily += clothingDaily;
-
-    breakdown.lifestyle = parseFloat(lifestyleDaily.toFixed(3));
-
-    // TOTAL
-    const total = Object.values(breakdown).reduce((sum, val) => sum + val, 0);
-
-    const carbonData = {
-      totalCarbonFootprint: parseFloat(total.toFixed(2)),
-      breakdown,
-      foodPerMeal: parseFloat(foodPerMeal.toFixed(3)),
-      unit: "kg CO2e per day",
-      category: calculateCarbonCategory(total),
-      calculatedAt: FieldValue.serverTimestamp(),
-    };
-
-    // Save carbon profile
-    const carbonRef = db.doc(`users/${uid}/carbonProfile/baseline`);
-    await carbonRef.set(carbonData);
-
-    // Gamification (award onboarding bonus)
-    const gamificationRef = db.doc(`users/${uid}/gamification/data`);
-    const gamificationDoc = await gamificationRef.get();
-
-    if (!gamificationDoc.exists) {
-      await gamificationRef.set({
-        ecoPoints: 50,
-        onboardingBonus: 50,
-        level: 1,
-        totalChallengesCompleted: 0,
-        createdAt: FieldValue.serverTimestamp(),
-        lastUpdated: FieldValue.serverTimestamp(),
-      });
-    } else {
-      const existing = gamificationDoc.data();
-      if (!existing.onboardingBonus) {
-        await gamificationRef.update({
-          ecoPoints: FieldValue.increment(50),
-          onboardingBonus: 50,
-          lastUpdated: FieldValue.serverTimestamp(),
-        });
-      }
-    }
+    const { profileData, carbonData } = await saveOnboardingAndBaseline(
+      uid,
+      onboardingData
+    );
 
     return res.status(200).json({
       message: "EcoCue onboarding completed successfully!",
       carbonData,
       gamificationBonus: 50,
-      recommendations: generateRecommendations(profileData, total),
+      recommendations: generateRecommendations(
+        profileData,
+        carbonData.totalCarbonFootprint
+      ),
     });
   } catch (error) {
     console.error("submitOnboarding error:", error);
@@ -991,61 +574,6 @@ export const submitOnboarding = async (req, res) => {
     });
   }
 };
-
-// Helper function to categorize carbon footprint
-const getCarbonCategory = (carbonFootprint) => {
-  if (carbonFootprint < 10) return "Low Impact";
-  if (carbonFootprint < 20) return "Moderate Impact";
-  if (carbonFootprint < 30) return "High Impact";
-  return "Very High Impact";
-};
-
-// Helper function to generate personalized recommendations
-// const generateRecommendations = (profileData, carbonFootprint) => {
-//   const recommendations = [];
-
-//   // Transport recommendations
-//   if (profileData.transport.primaryMode === "personal_car") {
-//     recommendations.push({
-//       category: "Transportation",
-//       suggestion:
-//         "Consider using public transport or carpooling 2-3 days per week",
-//       potentialSaving: "3-5 kg CO2e per day",
-//     });
-//   }
-
-//   // Diet recommendations
-//   if ((profileData.diet.meatPercentage || 0) > 50) {
-//     recommendations.push({
-//       category: "Diet",
-//       suggestion:
-//         "Try reducing meat consumption by 20-30% and increase plant-based meals",
-//       potentialSaving: "1-3 kg CO2e per day",
-//     });
-//   }
-
-//   // Electricity recommendations
-//   if (profileData.electricity.appliances?.includes("air_conditioner")) {
-//     recommendations.push({
-//       category: "Energy",
-//       suggestion:
-//         "Set AC temperature to 24°C and use fans to supplement cooling",
-//       potentialSaving: "1-2 kg CO2e per day",
-//     });
-//   }
-
-//   // Lifestyle recommendations
-//   if (profileData.lifestyle.wasteManagement === "throw_everything") {
-//     recommendations.push({
-//       category: "Waste",
-//       suggestion:
-//         "Start with basic waste segregation - separate dry and wet waste",
-//       potentialSaving: "0.5-1 kg CO2e per day",
-//     });
-//   }
-
-//   return recommendations.slice(0, 3); // Return top 3 recommendations
-// };
 
 // Get onboarding progress
 export const getOnboardingProgress = async (req, res) => {
@@ -1210,14 +738,49 @@ export const allCarbonData = async (req, res) => {
   }
 };
 
+// Lazily upgrade a stored baseline to methodology v2 on first read after
+// deploy: recompute from the saved onboarding profile, write once (the
+// stored methodologyVersion: 2 stops repeats), serve the fresh numbers.
+// Any failure serves the stored doc unchanged.
+const ensureBaselineV2 = async (uid, carbonDoc) => {
+  const stored = carbonDoc.data();
+  if (stored.methodologyVersion === 2) return stored;
+  try {
+    const db = admin.firestore();
+    const onboardingDoc = await db
+      .doc(`users/${uid}/onboardingProfile/data`)
+      .get();
+    if (!onboardingDoc.exists) return stored;
+    const profile = onboardingDoc.data();
+    if (!profile?.profile) return stored; // pre-4.0 shape — leave untouched
+
+    const baseline = await computeBaseline(profile, getEf);
+    const countryComparison = await buildCountryComparison(
+      profile.profile.country,
+      getEf
+    );
+    const updated = {
+      ...baseline,
+      ...(countryComparison ? { countryComparison } : {}),
+      verdict: buildVerdict(baseline.annualEstimate.totalTonnes),
+      calculatedAt: stored.calculatedAt || new Date(),
+      recomputedAt: new Date(),
+    };
+    await db.doc(`users/${uid}/carbonProfile/baseline`).set(updated);
+    return updated;
+  } catch (err) {
+    countFailure("baseline_v2_recompute", err);
+    return stored;
+  }
+};
+
 // Get current user's baseline carbon profile
 export const getCarbonProfile = async (req, res) => {
   try {
     const { uid } = req.user;
     const db = admin.firestore();
 
-    const carbonRef = db.doc(`users/${uid}/carbonProfile/baseline`);
-    const carbonDoc = await carbonRef.get();
+    const carbonDoc = await db.doc(`users/${uid}/carbonProfile/baseline`).get();
 
     if (!carbonDoc.exists) {
       return res.status(404).json({
@@ -1226,7 +789,7 @@ export const getCarbonProfile = async (req, res) => {
       });
     }
 
-    const carbonData = carbonDoc.data();
+    const carbonData = await ensureBaselineV2(uid, carbonDoc);
 
     return res.status(200).json({
       totalCarbonFootprint: carbonData.totalCarbonFootprint || 0,
@@ -1234,6 +797,17 @@ export const getCarbonProfile = async (req, res) => {
       unit: carbonData.unit || "kg CO2e per day",
       category: carbonData.category || "Unknown",
       calculatedAt: carbonData.calculatedAt || null,
+      ...(carbonData.methodologyVersion === 2
+        ? {
+            methodologyVersion: 2,
+            comparableDaily: carbonData.comparableDaily,
+            annualEstimate: carbonData.annualEstimate,
+            verdict: carbonData.verdict,
+            ...(carbonData.countryComparison
+              ? { countryComparison: carbonData.countryComparison }
+              : {}),
+          }
+        : {}),
     });
   } catch (error) {
     console.error("Error fetching carbon profile:", error);
@@ -1258,6 +832,11 @@ export const getDashboardData = async (req, res) => {
       gamificationRef.get(),
       carbonRef.get(),
     ]);
+
+    // Methodology v2: recompute-on-read (write-once) for pre-v2 baselines.
+    const baselineData = carbonDoc.exists
+      ? await ensureBaselineV2(uid, carbonDoc)
+      : null;
 
     // Get current gamification data
     let gamificationData = gamificationDoc.exists
@@ -1346,7 +925,7 @@ export const getDashboardData = async (req, res) => {
       ecoPoints: updatedEcoPoints,
       level: currentLevel,
       badges: gamificationData.badges || [],
-      baselineCarbonFootprint: carbonDoc.exists ? carbonDoc.data() : null,
+      baselineCarbonFootprint: baselineData,
 
       // Enhanced dashboard data
       challengeStats: {
@@ -1424,7 +1003,9 @@ export const getDashboardData = async (req, res) => {
 
 /**
  * Calculate carbon footprint without saving to user account.
- * For guest users who haven't signed up yet.
+ * For guest users who haven't signed up yet. Same engine as the
+ * authenticated path, so the number a guest sees is the number they keep
+ * after signing up.
  */
 export const calculateCarbonOnly = async (req, res) => {
   try {
@@ -1434,344 +1015,26 @@ export const calculateCarbonOnly = async (req, res) => {
       return res.status(400).json({ error: "Invalid onboarding data format" });
     }
 
-    const db = admin.firestore();
-    const DAYS_PER_MONTH = 30.4;
-
-    // Use provided country or default to UK
     const userCountry = onboardingData.country || "United Kingdom";
+    const profileData = buildProfileFromSurvey(onboardingData, userCountry);
 
-    // Build profile data (same logic as submitOnboarding)
-    const profileData = {
-      profile: {
-        householdSize: parseInt(onboardingData.householdSize) || 1,
-        country: userCountry,
-      },
-      electricity: {
-        kwhMonth: parseFloat(onboardingData.electricityKwhMonth) || 0,
-      },
-      homeFuels: {
-        enabled: onboardingData.homeFuelsEnabled === "yes_fuels",
-        selectedFuels: onboardingData.selectedFuels || [],
-        gas: {
-          value: parseFloat(onboardingData.gasUsage?.value) || 0,
-          unit: onboardingData.gasUsage?.unit || "kwh",
-        },
-        lpg: {
-          value: parseFloat(onboardingData.lpgUsage?.value) || 0,
-          unit: onboardingData.lpgUsage?.unit || "litres",
-        },
-        heatingOil: {
-          value: parseFloat(onboardingData.heatingOilUsage?.value) || 0,
-          unit: onboardingData.heatingOilUsage?.unit || "litres",
-        },
-        coalKwhMonth: parseFloat(onboardingData.coalKwhMonth) || 0,
-        wood: {
-          value: parseFloat(onboardingData.woodUsage?.value) || 0,
-          unit: onboardingData.woodUsage?.unit || "kg",
-          type: onboardingData.woodType || "logs",
-        },
-        districtHeatKwhMonth: parseFloat(onboardingData.districtHeatKwhMonth) || 0,
-      },
-      transport: {
-        primaryMode: onboardingData.primaryMode,
-        carFuelType: onboardingData.carFuelType,
-        distanceRange: onboardingData.distanceRange,
-        kmPerDay: onboardingData.kmPerDay
-          ? parseFloat(onboardingData.kmPerDay)
-          : getKmFromDistanceRange(onboardingData.distanceRange, onboardingData.exactKmPerDay),
-        occupancy: parseInt(onboardingData.occupancy) || 1,
-        mileageBracket: onboardingData.mileageBracket,
-      },
-      flights: {
-        flightsPerYear: onboardingData.flightsPerYear || {},
-      },
-      diet: {
-        category: onboardingData.dietCategory,
-        mealsPerDay: parseInt(onboardingData.mealsPerDay) || 3,
-      },
-      lifestyle: {
-        devices: {
-          smartphone: {
-            count: parseInt(onboardingData.devices?.smartphone?.count) || 1,
-            replaceYears: parseInt(onboardingData.devices?.smartphone?.replaceYears) || 3,
-          },
-          laptop: {
-            count: parseInt(onboardingData.devices?.laptop?.count) || 1,
-            replaceYears: parseInt(onboardingData.devices?.laptop?.replaceYears) || 4,
-          },
-          tv: {
-            count: parseInt(onboardingData.devices?.tv?.count) || 0,
-            replaceYears: parseInt(onboardingData.devices?.tv?.replaceYears) || 8,
-          },
-        },
-        hotel: {
-          nightsPerYear: parseInt(onboardingData.hotelNightsPerYear) || 0,
-          roomOccupancy: parseInt(onboardingData.hotelRoomOccupancy) || 1,
-        },
-        water: (() => {
-          const value = parseFloat(onboardingData.waterUsage?.value) || 0;
-          const unit = onboardingData.waterUsage?.unit || "m3";
-          let m3PerMonth = value;
-          if (unit === "litres") {
-            m3PerMonth = value / 1000;
-          } else if (unit === "gallons") {
-            m3PerMonth = value * 0.00454609;
-          }
-          return {
-            usageValue: value,
-            usageUnit: unit,
-            usageM3Month: m3PerMonth,
-          };
-        })(),
-        clothing: {
-          tshirts: {
-            count: parseFloat(onboardingData.clothing?.tshirts?.count ?? onboardingData.clothing?.tshirts) || 0,
-            period: onboardingData.clothing?.tshirts?.period || 'yearly',
-          },
-          jeans: {
-            count: parseFloat(onboardingData.clothing?.jeans?.count ?? onboardingData.clothing?.jeans) || 0,
-            period: onboardingData.clothing?.jeans?.period || 'yearly',
-          },
-          shoes: {
-            count: parseFloat(onboardingData.clothing?.shoes?.count ?? onboardingData.clothing?.shoes) || 0,
-            period: onboardingData.clothing?.shoes?.period || 'yearly',
-          },
-        },
-      },
-    };
-
-    // ========================================
-    // CALCULATE CARBON FOOTPRINT (same as submitOnboarding)
-    // ========================================
-    const breakdown = {};
-    const householdSize = profileData.profile.householdSize;
-    const country = profileData.profile.country;
-
-    // 1. ELECTRICITY
-    const countryDocId = country.toLowerCase().replace(/\s+/g, "_");
-    const electricityEfDoc = await db
-      .collection("electricity_efs")
-      .doc(countryDocId)
-      .get();
-    const gridEF = electricityEfDoc.exists
-      ? electricityEfDoc.data().SUM
-      : 0.4;
-
-    const electricityDaily =
-      (profileData.electricity.kwhMonth / DAYS_PER_MONTH / householdSize) *
-      gridEF;
-    breakdown.electricity = parseFloat(electricityDaily.toFixed(3));
-
-    // 2. HOME FUELS
-    let homeFuelsDaily = 0;
-    if (profileData.homeFuels.enabled) {
-      const selectedFuels = profileData.homeFuels.selectedFuels;
-
-      if (selectedFuels.includes("natural_gas") && profileData.homeFuels.gas.value > 0) {
-        const gasValue = profileData.homeFuels.gas.value;
-        const gasUnit = profileData.homeFuels.gas.unit;
-        let gasKwh = gasValue;
-        let gasDocId = "natural_gas_kwh_net_cv";
-        if (gasUnit === "m3") {
-          gasDocId = "natural_gas_cubic_metres";
-        } else if (gasUnit === "therms") {
-          gasKwh = gasValue * 29.3071;
-        }
-        const gasEfDoc = await db.collection("fuel_efs").doc(gasDocId).get();
-        const gasEF = gasEfDoc.exists ? gasEfDoc.data().WTW_kgCO2e : 0.184;
-        const gasDaily = (gasUnit === "m3" ? gasValue : gasKwh) / DAYS_PER_MONTH / householdSize * gasEF;
-        homeFuelsDaily += gasDaily;
-      }
-
-      if (selectedFuels.includes("lpg") && profileData.homeFuels.lpg.value > 0) {
-        const lpgValue = profileData.homeFuels.lpg.value;
-        const lpgUnit = profileData.homeFuels.lpg.unit;
-        let lpgLitres = lpgValue;
-        if (lpgUnit === "kg") {
-          lpgLitres = lpgValue * 1.96;
-        } else if (lpgUnit === "kwh") {
-          lpgLitres = lpgValue / 7.08;
-        }
-        const lpgEfDoc = await db.collection("fuel_efs").doc("lpg_litres").get();
-        const lpgEF = lpgEfDoc.exists ? lpgEfDoc.data().WTW_kgCO2e : 1.55;
-        const lpgDaily = lpgLitres / DAYS_PER_MONTH / householdSize * lpgEF;
-        homeFuelsDaily += lpgDaily;
-      }
-
-      if (selectedFuels.includes("heating_oil") && profileData.homeFuels.heatingOil.value > 0) {
-        const oilValue = profileData.homeFuels.heatingOil.value;
-        const oilUnit = profileData.homeFuels.heatingOil.unit;
-        let oilLitres = oilValue;
-        if (oilUnit === "gallons") {
-          oilLitres = oilValue * 4.54609;
-        } else if (oilUnit === "kwh") {
-          oilLitres = oilValue / 10.35;
-        }
-        const oilEfDoc = await db.collection("fuel_efs").doc("burning_oil_litres").get();
-        const oilEF = oilEfDoc.exists ? oilEfDoc.data().WTW_kgCO2e : 2.96;
-        const oilDaily = oilLitres / DAYS_PER_MONTH / householdSize * oilEF;
-        homeFuelsDaily += oilDaily;
-      }
-
-      if (selectedFuels.includes("coal") && profileData.homeFuels.coalKwhMonth > 0) {
-        const coalKwh = profileData.homeFuels.coalKwhMonth;
-        const coalEfDoc = await db.collection("fuel_efs").doc("coal_domestic_kwh_net_cv").get();
-        const coalEF = coalEfDoc.exists ? coalEfDoc.data().WTW_kgCO2e : 0.39;
-        const coalDaily = coalKwh / DAYS_PER_MONTH / householdSize * coalEF;
-        homeFuelsDaily += coalDaily;
-      }
-
-      if (selectedFuels.includes("wood") && profileData.homeFuels.wood.value > 0) {
-        const woodValue = profileData.homeFuels.wood.value;
-        const woodUnit = profileData.homeFuels.wood.unit;
-        const woodType = profileData.homeFuels.wood.type || "logs";
-        const woodEnergyContent = { logs: 4.1, chips: 3.5, pellets: 4.8 };
-        let woodKwh = woodValue;
-        if (woodUnit === "kg") {
-          woodKwh = woodValue * (woodEnergyContent[woodType] || 4.1);
-        } else if (woodUnit === "tonnes") {
-          woodKwh = woodValue * 1000 * (woodEnergyContent[woodType] || 4.1);
-        }
-        const woodDocId = `wood_${woodType}_kwh`;
-        const woodEfDoc = await db.collection("fuel_efs").doc(woodDocId).get();
-        const woodEF = woodEfDoc.exists ? woodEfDoc.data().WTW_kgCO2e : 0.015;
-        const woodDaily = woodKwh / DAYS_PER_MONTH / householdSize * woodEF;
-        homeFuelsDaily += woodDaily;
-      }
-
-      if (selectedFuels.includes("district_heating") && profileData.homeFuels.districtHeatKwhMonth > 0) {
-        const districtKwh = profileData.homeFuels.districtHeatKwhMonth;
-        const districtEfDoc = await db.collection("fuel_efs").doc("district_heat_and_steam_kwh").get();
-        const districtEF = districtEfDoc.exists ? districtEfDoc.data().WTW_kgCO2e : 0.08;
-        const districtDaily = districtKwh / DAYS_PER_MONTH / householdSize * districtEF;
-        homeFuelsDaily += districtDaily;
-      }
-    }
-    breakdown.homeFuels = parseFloat(homeFuelsDaily.toFixed(3));
-
-    // 3. TRANSPORT
-    let transportDaily = 0;
-    const primaryMode = profileData.transport.primaryMode;
-    const carFuelType = profileData.transport.carFuelType;
-    const kmPerDay = profileData.transport.kmPerDay;
-    const occupancy = profileData.transport.occupancy || 1;
-
-    if (primaryMode === "car") {
-      if (carFuelType === "ev") {
-        const evDocId = `${countryDocId}_car_battery_ev`;
-        const evEfDoc = await db.collection("transport_car_efs").doc(evDocId).get();
-        const evEF = evEfDoc.exists ? evEfDoc.data().EF_kgCO2e_per_unit : 0.05;
-        transportDaily = (kmPerDay * evEF) / occupancy;
-      } else if (carFuelType === "hybrid") {
-        const mileage = profileData.transport.mileageBracket || "16_25";
-        const mileageDocId = `petrol_${mileage}`;
-        const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
-        const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.15;
-        transportDaily = (kmPerDay * carEF * 0.7) / occupancy;
-      } else if (["petrol", "diesel", "lpg"].includes(carFuelType)) {
-        const mileage = profileData.transport.mileageBracket || "10_15";
-        const mileageDocId = `${carFuelType}_${mileage}`;
-        const carEfDoc = await db.collection("car_mileage_efs").doc(mileageDocId).get();
-        const carEF = carEfDoc.exists ? carEfDoc.data().WTW_kgCO2e_per_vehicle_km : 0.2;
-        transportDaily = (kmPerDay * carEF) / occupancy;
-      }
-    } else if (primaryMode === "bus") {
-      transportDaily = kmPerDay * 0.089;
-    } else if (primaryMode === "metro_train") {
-      transportDaily = kmPerDay * 0.041;
-    } else if (primaryMode === "two_wheeler") {
-      transportDaily = kmPerDay * 0.08;
-    }
-    breakdown.transport = parseFloat(transportDaily.toFixed(3));
-
-    // 4. FLIGHTS
-    let flightsAnnual = 0;
-    const flightsPerYear = profileData.flights.flightsPerYear || {};
-    for (const [key, value] of Object.entries(flightsPerYear)) {
-      if (typeof value === "object" && value !== null) {
-        const haul = key;
-        for (const [cabinClass, count] of Object.entries(value)) {
-          if (count > 0) {
-            const flightDocId = `${haul}_${cabinClass.toLowerCase().replace(/\s+/g, "_")}`;
-            const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
-            const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
-            flightsAnnual += count * flightEF;
-          }
-        }
-      } else if (typeof value === "number" && value > 0) {
-        const flightDocId = key.toLowerCase();
-        const flightEfDoc = await db.collection("flight_efs").doc(flightDocId).get();
-        const flightEF = flightEfDoc.exists ? flightEfDoc.data().EF_kgCO2e_per_avg_flight : 500;
-        flightsAnnual += value * flightEF;
-      }
-    }
-    breakdown.flights = parseFloat((flightsAnnual / 365).toFixed(3));
-
-    // 5. FOOD
-    const dietCategory = profileData.diet.category || "vegetarian";
-    const foodEfDoc = await db.collection("food_efs").doc(dietCategory).get();
-    const foodDaily = foodEfDoc.exists ? foodEfDoc.data().EF_kgCO2e_per_day : 3.5;
-    breakdown.food = parseFloat(foodDaily.toFixed(3));
-    const foodPerMeal = foodDaily / profileData.diet.mealsPerDay;
-
-    // 6. LIFESTYLE
-    let lifestyleDaily = 0;
-
-    // Devices
-    const deviceEFs = { smartphone: 55, laptop: 198, tv: 1502 };
-    const devices = profileData.lifestyle.devices;
-    const smartphoneDaily = (devices.smartphone.count * deviceEFs.smartphone) / (devices.smartphone.replaceYears * 365);
-    const laptopDaily = (devices.laptop.count * deviceEFs.laptop) / (devices.laptop.replaceYears * 365);
-    const tvDaily = (devices.tv.count * deviceEFs.tv) / (devices.tv.replaceYears * 365);
-    lifestyleDaily += smartphoneDaily + laptopDaily + tvDaily;
-
-    // Hotels
-    if (profileData.lifestyle.hotel.nightsPerYear > 0) {
-      const hotelEfDoc = await db.collection("hotel_efs").doc(countryDocId).get();
-      const hotelEF = hotelEfDoc.exists ? hotelEfDoc.data().kgCO2e_per_room_night : 25;
-      const hotelDaily = (profileData.lifestyle.hotel.nightsPerYear * hotelEF) /
-                         (365 * profileData.lifestyle.hotel.roomOccupancy);
-      lifestyleDaily += hotelDaily;
-    }
-
-    // Water
-    const waterEF = 0.1913 + 0.17088;
-    const waterM3PerMonth = profileData.lifestyle.water.usageM3Month;
-    const waterDaily = (waterM3PerMonth / DAYS_PER_MONTH / householdSize) * waterEF;
-    lifestyleDaily += waterDaily;
-
-    // Clothing
-    const clothingEFs = { tshirts: 7.5, jeans: 21.042, shoes: 14.0 };
-    const clothing = profileData.lifestyle.clothing;
-    const getYearlyCount = (item) => {
-      const count = item?.count ?? item ?? 0;
-      const period = item?.period || 'yearly';
-      return period === 'monthly' ? count * 12 : count;
-    };
-    const tshirtsYearly = getYearlyCount(clothing.tshirts);
-    const jeansYearly = getYearlyCount(clothing.jeans);
-    const shoesYearly = getYearlyCount(clothing.shoes);
-    const clothingDaily = (tshirtsYearly * clothingEFs.tshirts + jeansYearly * clothingEFs.jeans + shoesYearly * clothingEFs.shoes) / 365;
-    lifestyleDaily += clothingDaily;
-
-    breakdown.lifestyle = parseFloat(lifestyleDaily.toFixed(3));
-
-    // TOTAL
-    const total = Object.values(breakdown).reduce((sum, val) => sum + val, 0);
+    const baseline = await computeBaseline(profileData, getEf);
+    const countryComparison = await buildCountryComparison(userCountry, getEf);
 
     const carbonData = {
-      totalCarbonFootprint: parseFloat(total.toFixed(2)),
-      breakdown,
-      foodPerMeal: parseFloat(foodPerMeal.toFixed(3)),
-      unit: "kg CO2e per day",
-      category: calculateCarbonCategory(total),
+      ...baseline,
+      ...(countryComparison ? { countryComparison } : {}),
+      verdict: buildVerdict(baseline.annualEstimate.totalTonnes),
       isGuestCalculation: true,
     };
 
     return res.status(200).json({
       message: "Carbon footprint calculated successfully (guest mode)",
       carbonData,
-      recommendations: generateRecommendations(profileData, total),
+      recommendations: generateRecommendations(
+        profileData,
+        carbonData.totalCarbonFootprint
+      ),
     });
   } catch (error) {
     console.error("calculateCarbonOnly error:", error);
@@ -1784,7 +1047,10 @@ export const calculateCarbonOnly = async (req, res) => {
 
 /**
  * Migrate guest survey data to authenticated user account.
- * Called after guest creates an account.
+ * Runs the exact submitOnboarding pipeline (the old inline copy here had
+ * degraded physics — flat 500 kg per flight, one car factor for every fuel
+ * type, most home fuels and all hotels/clothing ignored — so migrated
+ * guests were saved a different baseline than the one they had been shown).
  */
 export const migrateGuestData = async (req, res) => {
   try {
@@ -1795,263 +1061,20 @@ export const migrateGuestData = async (req, res) => {
       return res.status(400).json({ error: "Invalid guest data format" });
     }
 
-    // Use the same submission logic as submitOnboarding
-    // This ensures the data is saved in the exact same format
-    const db = admin.firestore();
-    const DAYS_PER_MONTH = 30.4;
-
-    let userCountry = guestData.country;
-    if (!userCountry) {
-      const userDoc = await db.doc(`users/${uid}`).get();
-      if (userDoc.exists) {
-        userCountry = userDoc.data().country;
-      }
-    }
-    userCountry = userCountry || "United Kingdom";
-
-    // Build profile data
-    const profileData = {
-      profile: {
-        householdSize: parseInt(guestData.householdSize) || 1,
-        country: userCountry,
-      },
-      electricity: {
-        kwhMonth: parseFloat(guestData.electricityKwhMonth) || 0,
-      },
-      homeFuels: {
-        enabled: guestData.homeFuelsEnabled === "yes_fuels",
-        selectedFuels: guestData.selectedFuels || [],
-        gas: {
-          value: parseFloat(guestData.gasUsage?.value) || 0,
-          unit: guestData.gasUsage?.unit || "kwh",
-        },
-        lpg: {
-          value: parseFloat(guestData.lpgUsage?.value) || 0,
-          unit: guestData.lpgUsage?.unit || "litres",
-        },
-        heatingOil: {
-          value: parseFloat(guestData.heatingOilUsage?.value) || 0,
-          unit: guestData.heatingOilUsage?.unit || "litres",
-        },
-        coalKwhMonth: parseFloat(guestData.coalKwhMonth) || 0,
-        wood: {
-          value: parseFloat(guestData.woodUsage?.value) || 0,
-          unit: guestData.woodUsage?.unit || "kg",
-          type: guestData.woodType || "logs",
-        },
-        districtHeatKwhMonth: parseFloat(guestData.districtHeatKwhMonth) || 0,
-      },
-      transport: {
-        primaryMode: guestData.primaryMode,
-        carFuelType: guestData.carFuelType,
-        distanceRange: guestData.distanceRange,
-        kmPerDay: guestData.kmPerDay
-          ? parseFloat(guestData.kmPerDay)
-          : getKmFromDistanceRange(guestData.distanceRange, guestData.exactKmPerDay),
-        occupancy: parseInt(guestData.occupancy) || 1,
-        mileageBracket: guestData.mileageBracket,
-      },
-      flights: {
-        flightsPerYear: guestData.flightsPerYear || {},
-      },
-      diet: {
-        category: guestData.dietCategory,
-        mealsPerDay: parseInt(guestData.mealsPerDay) || 3,
-      },
-      lifestyle: {
-        devices: {
-          smartphone: {
-            count: parseInt(guestData.devices?.smartphone?.count) || 1,
-            replaceYears: parseInt(guestData.devices?.smartphone?.replaceYears) || 3,
-          },
-          laptop: {
-            count: parseInt(guestData.devices?.laptop?.count) || 1,
-            replaceYears: parseInt(guestData.devices?.laptop?.replaceYears) || 4,
-          },
-          tv: {
-            count: parseInt(guestData.devices?.tv?.count) || 0,
-            replaceYears: parseInt(guestData.devices?.tv?.replaceYears) || 8,
-          },
-        },
-        hotel: {
-          nightsPerYear: parseInt(guestData.hotelNightsPerYear) || 0,
-          roomOccupancy: parseInt(guestData.hotelRoomOccupancy) || 1,
-        },
-        water: (() => {
-          const value = parseFloat(guestData.waterUsage?.value) || 0;
-          const unit = guestData.waterUsage?.unit || "m3";
-          let m3PerMonth = value;
-          if (unit === "litres") {
-            m3PerMonth = value / 1000;
-          } else if (unit === "gallons") {
-            m3PerMonth = value * 0.00454609;
-          }
-          return {
-            usageValue: value,
-            usageUnit: unit,
-            usageM3Month: m3PerMonth,
-          };
-        })(),
-        clothing: {
-          tshirts: {
-            count: parseFloat(guestData.clothing?.tshirts?.count ?? guestData.clothing?.tshirts) || 0,
-            period: guestData.clothing?.tshirts?.period || 'yearly',
-          },
-          jeans: {
-            count: parseFloat(guestData.clothing?.jeans?.count ?? guestData.clothing?.jeans) || 0,
-            period: guestData.clothing?.jeans?.period || 'yearly',
-          },
-          shoes: {
-            count: parseFloat(guestData.clothing?.shoes?.count ?? guestData.clothing?.shoes) || 0,
-            period: guestData.clothing?.shoes?.period || 'yearly',
-          },
-        },
-      },
-    };
-
-    // Sanitize for Firestore
-    const sanitizeForFirestore = (obj) => {
-      const clean = {};
-      for (const [k, v] of Object.entries(obj)) {
-        if (v !== undefined && v !== null) {
-          if (Array.isArray(v)) {
-            clean[k] = v;
-          } else if (typeof v === "object") {
-            clean[k] = sanitizeForFirestore(v);
-          } else {
-            clean[k] = v;
-          }
-        }
-      }
-      return clean;
-    };
-
-    const sanitizedProfile = sanitizeForFirestore(profileData);
-
-    // Save onboarding profile
-    const onboardingRef = db.doc(`users/${uid}/onboardingProfile/data`);
-    await onboardingRef.set({
-      ...sanitizedProfile,
-      completedAt: FieldValue.serverTimestamp(),
-      version: "4.0",
-      migratedFromGuest: true,
-    });
-
-    // Calculate carbon footprint (reuse calculation logic)
-    const breakdown = {};
-    const householdSize = profileData.profile.householdSize;
-    const country = profileData.profile.country;
-    const countryDocId = country.toLowerCase().replace(/\s+/g, "_");
-
-    // ELECTRICITY
-    const electricityEfDoc = await db.collection("electricity_efs").doc(countryDocId).get();
-    const gridEF = electricityEfDoc.exists ? electricityEfDoc.data().SUM : 0.4;
-    breakdown.electricity = parseFloat(((profileData.electricity.kwhMonth / DAYS_PER_MONTH / householdSize) * gridEF).toFixed(3));
-
-    // HOME FUELS
-    let homeFuelsDaily = 0;
-    if (profileData.homeFuels.enabled) {
-      const selectedFuels = profileData.homeFuels.selectedFuels;
-      if (selectedFuels.includes("natural_gas") && profileData.homeFuels.gas.value > 0) {
-        const gasEfDoc = await db.collection("fuel_efs").doc("natural_gas_kwh_net_cv").get();
-        const gasEF = gasEfDoc.exists ? gasEfDoc.data().WTW_kgCO2e : 0.184;
-        homeFuelsDaily += (profileData.homeFuels.gas.value / DAYS_PER_MONTH / householdSize) * gasEF;
-      }
-      // Add other fuels as needed (simplified for migration)
-    }
-    breakdown.homeFuels = parseFloat(homeFuelsDaily.toFixed(3));
-
-    // TRANSPORT
-    let transportDaily = 0;
-    const kmPerDay = profileData.transport.kmPerDay;
-    const occupancy = profileData.transport.occupancy || 1;
-    if (profileData.transport.primaryMode === "car") {
-      const carEF = 0.2;
-      transportDaily = (kmPerDay * carEF) / occupancy;
-    } else if (profileData.transport.primaryMode === "bus") {
-      transportDaily = kmPerDay * 0.089;
-    } else if (profileData.transport.primaryMode === "metro_train") {
-      transportDaily = kmPerDay * 0.041;
-    } else if (profileData.transport.primaryMode === "two_wheeler") {
-      transportDaily = kmPerDay * 0.08;
-    }
-    breakdown.transport = parseFloat(transportDaily.toFixed(3));
-
-    // FLIGHTS
-    let flightsAnnual = 0;
-    for (const [key, value] of Object.entries(profileData.flights.flightsPerYear || {})) {
-      if (typeof value === "object") {
-        for (const [, count] of Object.entries(value)) {
-          if (count > 0) flightsAnnual += count * 500;
-        }
-      } else if (typeof value === "number" && value > 0) {
-        flightsAnnual += value * 500;
-      }
-    }
-    breakdown.flights = parseFloat((flightsAnnual / 365).toFixed(3));
-
-    // FOOD
-    const foodEfDoc = await db.collection("food_efs").doc(profileData.diet.category || "vegetarian").get();
-    const foodDaily = foodEfDoc.exists ? foodEfDoc.data().EF_kgCO2e_per_day : 3.5;
-    breakdown.food = parseFloat(foodDaily.toFixed(3));
-    const foodPerMeal = foodDaily / profileData.diet.mealsPerDay;
-
-    // LIFESTYLE
-    let lifestyleDaily = 0;
-    const deviceEFs = { smartphone: 55, laptop: 198, tv: 1502 };
-    const devices = profileData.lifestyle.devices;
-    lifestyleDaily += (devices.smartphone.count * deviceEFs.smartphone) / (devices.smartphone.replaceYears * 365);
-    lifestyleDaily += (devices.laptop.count * deviceEFs.laptop) / (devices.laptop.replaceYears * 365);
-    lifestyleDaily += (devices.tv.count * deviceEFs.tv) / (devices.tv.replaceYears * 365);
-    const waterEF = 0.36218;
-    lifestyleDaily += (profileData.lifestyle.water.usageM3Month / DAYS_PER_MONTH / householdSize) * waterEF;
-    breakdown.lifestyle = parseFloat(lifestyleDaily.toFixed(3));
-
-    // TOTAL
-    const total = Object.values(breakdown).reduce((sum, val) => sum + val, 0);
-
-    const carbonData = {
-      totalCarbonFootprint: parseFloat(total.toFixed(2)),
-      breakdown,
-      foodPerMeal: parseFloat(foodPerMeal.toFixed(3)),
-      unit: "kg CO2e per day",
-      category: calculateCarbonCategory(total),
-      calculatedAt: FieldValue.serverTimestamp(),
-    };
-
-    // Save carbon profile
-    const carbonRef = db.doc(`users/${uid}/carbonProfile/baseline`);
-    await carbonRef.set(carbonData);
-
-    // Gamification (award onboarding bonus)
-    const gamificationRef = db.doc(`users/${uid}/gamification/data`);
-    const gamificationDoc = await gamificationRef.get();
-
-    if (!gamificationDoc.exists) {
-      await gamificationRef.set({
-        ecoPoints: 50,
-        onboardingBonus: 50,
-        level: 1,
-        totalChallengesCompleted: 0,
-        createdAt: FieldValue.serverTimestamp(),
-        lastUpdated: FieldValue.serverTimestamp(),
-      });
-    } else {
-      const existing = gamificationDoc.data();
-      if (!existing.onboardingBonus) {
-        await gamificationRef.update({
-          ecoPoints: FieldValue.increment(50),
-          onboardingBonus: 50,
-          lastUpdated: FieldValue.serverTimestamp(),
-        });
-      }
-    }
+    const { profileData, carbonData } = await saveOnboardingAndBaseline(
+      uid,
+      guestData,
+      { migratedFromGuest: true }
+    );
 
     return res.status(200).json({
       message: "Guest data migrated successfully!",
       carbonData,
       gamificationBonus: 50,
-      recommendations: generateRecommendations(profileData, total),
+      recommendations: generateRecommendations(
+        profileData,
+        carbonData.totalCarbonFootprint
+      ),
     });
   } catch (error) {
     console.error("migrateGuestData error:", error);
