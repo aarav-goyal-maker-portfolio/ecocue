@@ -5,26 +5,25 @@ import 'package:ecohealth/core/provider/challenge_provider.dart';
 import 'package:ecohealth/core/provider/community_provider.dart';
 import 'package:ecohealth/core/provider/eco_points_provider.dart';
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
-import 'package:ecohealth/core/theme/theme_provider.dart';
 import 'package:ecohealth/services/climate_news_service.dart';
 import 'package:ecohealth/services/notification_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/auth_provider_for_screen.dart';
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'package:ecohealth/widgets/settings_page_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
-import 'package:ecohealth/constants/AppColors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../services/api_service.dart';
 import '../../services/token_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:ecohealth/services/onboarding_service.dart';
-// For the extension
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -35,8 +34,6 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   bool notificationsEnabled = true;
-  bool darkTheme = true;
-  // userProfile is now managed by UserProfileProvider
 
   // Notification preferences
   bool _dailyLogReminders = true;
@@ -61,7 +58,8 @@ class _SettingsPageState extends State<SettingsPage> {
         });
       } else {
         // Check if notifications are actually enabled at the system level
-        final systemEnabled = await NotificationService.areNotificationsEnabled();
+        final systemEnabled =
+            await NotificationService.areNotificationsEnabled();
         setState(() {
           notificationsEnabled = systemEnabled;
         });
@@ -81,7 +79,9 @@ class _SettingsPageState extends State<SettingsPage> {
       final cachedChallengeUpdates = prefs.getBool('pref_challengeUpdates');
       final cachedMilestones = prefs.getBool('pref_gamificationMilestones');
 
-      if (cachedDailyLog != null || cachedChallengeUpdates != null || cachedMilestones != null) {
+      if (cachedDailyLog != null ||
+          cachedChallengeUpdates != null ||
+          cachedMilestones != null) {
         // We have cached values - use them immediately, no loading state
         if (mounted) {
           setState(() {
@@ -109,7 +109,8 @@ class _SettingsPageState extends State<SettingsPage> {
         // Cache the fresh values
         await prefs.setBool('pref_dailyLogReminders', _dailyLogReminders);
         await prefs.setBool('pref_challengeUpdates', _challengeUpdates);
-        await prefs.setBool('pref_gamificationMilestones', _gamificationMilestones);
+        await prefs.setBool(
+            'pref_gamificationMilestones', _gamificationMilestones);
       } else {
         if (mounted) setState(() => _prefsLoading = false);
       }
@@ -120,70 +121,40 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// Update a specific notification preference
   Future<void> _updateNotificationPreference(String key, bool value) async {
-    // Optimistically update UI
-    setState(() {
+    void apply(bool v) {
       switch (key) {
         case 'dailyLogReminders':
-          _dailyLogReminders = value;
+          _dailyLogReminders = v;
           break;
         case 'challengeUpdates':
-          _challengeUpdates = value;
+          _challengeUpdates = v;
           break;
         case 'gamificationMilestones':
-          _gamificationMilestones = value;
+          _gamificationMilestones = v;
           break;
       }
-    });
+    }
+
+    // Optimistically update UI
+    setState(() => apply(value));
 
     // Update cache immediately for instant loading next time
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('pref_$key', value);
 
     try {
-      final success = await ApiService.updateNotificationPreferences({key: value});
+      final success =
+          await ApiService.updateNotificationPreferences({key: value});
       if (!success && mounted) {
-        // Revert on failure
-        setState(() {
-          switch (key) {
-            case 'dailyLogReminders':
-              _dailyLogReminders = !value;
-              break;
-            case 'challengeUpdates':
-              _challengeUpdates = !value;
-              break;
-            case 'gamificationMilestones':
-              _gamificationMilestones = !value;
-              break;
-          }
-        });
-        // Revert cache too
+        setState(() => apply(!value));
         await prefs.setBool('pref_$key', !value);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to update preference', style: TextStyle()),
-              backgroundColor: Colors.red,
-            ),
-          );
+          AppSnackBar.error(context, 'Failed to update preference');
         }
       }
     } catch (e) {
-      // Revert on error
       if (mounted) {
-        setState(() {
-          switch (key) {
-            case 'dailyLogReminders':
-              _dailyLogReminders = !value;
-              break;
-            case 'challengeUpdates':
-              _challengeUpdates = !value;
-              break;
-            case 'gamificationMilestones':
-              _gamificationMilestones = !value;
-              break;
-          }
-        });
-        // Revert cache too
+        setState(() => apply(!value));
         await prefs.setBool('pref_$key', !value);
       }
     }
@@ -218,15 +189,9 @@ class _SettingsPageState extends State<SettingsPage> {
           });
           await prefs.setBool('notifications_enabled', false);
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Notifications are blocked in your device settings. Enable them there to get reminders.',
-                  style: TextStyle(),
-                ),
-                backgroundColor: Colors.orange,
-                duration: Duration(seconds: 3),
-              ),
+            AppSnackBar.info(
+              context,
+              'Notifications are blocked in your device settings. Enable them there to get reminders.',
             );
           }
           return;
@@ -236,32 +201,14 @@ class _SettingsPageState extends State<SettingsPage> {
         await NotificationService.registerTokenWithBackend();
         await NotificationService.subscribeToTopic('general');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Notifications enabled',
-                style: TextStyle(),
-              ),
-              backgroundColor: context.eco.accent,
-              duration: Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.success(context, 'Notifications enabled');
         }
       } else {
         // Disable notifications: delete token and unsubscribe from topics
         await NotificationService.unsubscribeFromTopic('general');
         await NotificationService.deleteToken();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Notifications disabled',
-                style: TextStyle(),
-              ),
-              backgroundColor: Colors.grey,
-              duration: Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.info(context, 'Notifications disabled');
         }
       }
     } catch (e) {
@@ -270,129 +217,113 @@ class _SettingsPageState extends State<SettingsPage> {
         notificationsEnabled = !value;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Failed to update notification settings',
-              style: TextStyle(),
-            ),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackBar.error(context, 'Failed to update notification settings');
       }
     }
   }
 
-
-  Future<void> _logout() async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Show modern confirmation bottom sheet
-    bool? shouldLogout = await showModalBottomSheet<bool>(
+  /// One confirmation sheet for every consequential action (U10) — replaces
+  /// the three hand-rolled near-identical bottom sheets.
+  Future<bool> _confirmSheet({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String message,
+    String? warning,
+    required String confirmLabel,
+  }) async {
+    final eco = context.eco;
+    final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (BuildContext modalContext) {
         return Container(
-          padding: EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Handle bar
               Container(
                 width: 40,
                 height: 4,
-                margin: EdgeInsets.only(bottom: 24),
+                margin: const EdgeInsets.only(bottom: 24),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black12,
+                  color: eco.outline,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              // Icon
               Container(
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: Colors.red.withAlpha(30),
+                  color: color.withAlpha(30),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.logout_rounded,
-                  color: Colors.red,
-                  size: 32,
-                ),
+                child: Icon(icon, color: color, size: 32),
               ),
-              SizedBox(height: 20),
-              // Title
+              const SizedBox(height: 20),
               Text(
-                'Log Out',
+                title,
                 style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: eco.textPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 22,
                 ),
               ),
-              SizedBox(height: 12),
-              // Description
+              const SizedBox(height: 12),
               Text(
-                'Are you sure you want to log out of your account?',
+                message,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: isDark ? Colors.white60 : Colors.black54,
+                  color: eco.textBody.withAlpha(170),
                   fontSize: 15,
                 ),
               ),
-              SizedBox(height: 28),
-              // Buttons
+              if (warning != null) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: eco.error.withAlpha(20),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: eco.error.withAlpha(50)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded,
+                          color: eco.error, size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          warning,
+                          style: TextStyle(
+                            color: eco.error,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 28),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(modalContext).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        side: BorderSide(
-                          color: isDark ? Colors.white24 : Colors.black12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black54,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
+                      child: const Text('Cancel'),
                     ),
                   ),
-                  SizedBox(width: 16),
+                  const SizedBox(width: 16),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () => Navigator.of(modalContext).pop(true),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                        backgroundColor: color,
+                        foregroundColor: Colors.white,
                       ),
-                      child: Text(
-                        'Log Out',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
+                      child: Text(confirmLabel),
                     ),
                   ),
                 ],
@@ -403,8 +334,18 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       },
     );
+    return result == true;
+  }
 
-    if (shouldLogout != true) return;
+  Future<void> _logout() async {
+    final confirmed = await _confirmSheet(
+      icon: Icons.logout_rounded,
+      color: context.eco.error,
+      title: 'Log Out',
+      message: 'Are you sure you want to log out of your account?',
+      confirmLabel: 'Log Out',
+    );
+    if (!confirmed) return;
 
     try {
       // Get the stored token
@@ -412,7 +353,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
       // Make API call to logout (but don't let it block the logout process)
       try {
-        final response = await http
+        await http
             .post(
               Uri.parse('${ApiService.baseUrl}/api/auth/logout'),
               headers: {
@@ -420,8 +361,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (token != null) 'Authorization': 'Bearer $token',
               },
             )
-            .timeout(Duration(seconds: 5)); // Add timeout to prevent hanging
-
+            .timeout(const Duration(seconds: 5));
       } catch (apiError) {
         // Continue with local logout even if API call fails
       }
@@ -458,32 +398,18 @@ class _SettingsPageState extends State<SettingsPage> {
 
       // Navigate to welcome screen
       if (mounted) {
-        // Use pushReplacementNamed or pushAndRemoveUntil to prevent back navigation
         context.go('/welcome');
-
-        // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Successfully logged out',
-              style: TextStyle(),
-            ),
-            backgroundColor: context.eco.accent,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackBar.success(context, 'Successfully logged out');
       }
     } catch (e) {
       // Force clear everything even on error
-      // Try to unregister FCM token first (while we might still have valid tokens)
       try {
         await NotificationService.unregisterToken();
       } catch (_) {}
 
       try {
         await TokenManager.signOut();
-      } catch (clearError) {
-      }
+      } catch (clearError) {}
 
       // Clear cached data from providers and services even on error
       if (mounted) {
@@ -502,474 +428,156 @@ class _SettingsPageState extends State<SettingsPage> {
       }
 
       if (mounted) {
-        // Update AuthProvider state even on error
         try {
           await Provider.of<AuthProvider>(context, listen: false).signOut();
-        } catch (providerError) {
-        }
+        } catch (providerError) {}
 
-        // Navigate away
         context.go('/welcome');
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Logged out with errors',
-              style: TextStyle(),
-            ),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        AppSnackBar.info(context, 'Logged out with errors');
       }
     }
   }
 
   Future<void> _deleteAccount() async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext modalContext) {
-        bool isDeleting = false;
-
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Container(
-              padding: EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Handle bar
-                  Container(
-                    width: 40,
-                    height: 4,
-                    margin: EdgeInsets.only(bottom: 24),
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white24 : Colors.black12,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  // Icon
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: Colors.red.withAlpha(30),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.delete_forever_rounded,
-                      color: Colors.red,
-                      size: 32,
-                    ),
-                  ),
-                  SizedBox(height: 20),
-                  // Title
-                  Text(
-                    'Delete Account',
-                    style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 22,
-                    ),
-                  ),
-                  SizedBox(height: 12),
-                  // Description
-                  Text(
-                    'This will permanently delete your account and all associated data from our servers, including your profile, posts, activity history, and personal information.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: isDark ? Colors.white60 : Colors.black54,
-                      fontSize: 15,
-                    ),
-                  ),
-                  SizedBox(height: 16),
-                  // Warning box
-                  Container(
-                    padding: EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withAlpha(20),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.red.withAlpha(50)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.warning_amber_rounded, color: Colors.red, size: 22),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'This action cannot be undone',
-                            style: TextStyle(
-                              color: Colors.red,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 28),
-                  // Buttons
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: isDeleting ? null : () => Navigator.of(modalContext).pop(),
-                          style: OutlinedButton.styleFrom(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            side: BorderSide(
-                              color: isDark ? Colors.white24 : Colors.black12,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            'Cancel',
-                            style: TextStyle(
-                              color: isDark ? Colors.white70 : Colors.black54,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 16),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: isDeleting
-                              ? null
-                              : () async {
-                                  setModalState(() => isDeleting = true);
-
-                                  try {
-                                    final accessToken = await TokenManager.getValidAccessToken();
-                                    if (accessToken == null) {
-                                      if (mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Unable to delete account: not authenticated',
-                                              style: TextStyle(),
-                                            ),
-                                            backgroundColor: Colors.red,
-                                          ),
-                                        );
-                                      }
-                                      setModalState(() => isDeleting = false);
-                                      return;
-                                    }
-
-                                    final uri = Uri.parse('${ApiService.baseUrl}/api/auth/delete-account');
-
-                                    final response = await http.delete(
-                                      uri,
-                                      headers: {
-                                        'Authorization': 'Bearer $accessToken',
-                                        'Content-Type': 'application/json',
-                                      },
-                                    ).timeout(Duration(seconds: 15));
-
-                                    if (response.statusCode == 200 || response.statusCode == 204) {
-                                      // Unregister FCM token BEFORE clearing local tokens
-                                      try {
-                                        await NotificationService.unregisterToken();
-                                      } catch (_) {}
-
-                                      try {
-                                        await TokenManager.clearTokens();
-                                      } catch (_) {}
-
-                                      try {
-                                        if (mounted) {
-                                          await Provider.of<AuthProvider>(context, listen: false).signOut();
-                                        }
-                                      } catch (_) {}
-
-                                      if (mounted) {
-                                        Navigator.of(modalContext).pop();
-                                        context.go('/welcome');
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Account deleted successfully.',
-                                              style: TextStyle(),
-                                            ),
-                                            backgroundColor: Colors.green,
-                                          ),
-                                        );
-                                      }
-                                    } else {
-                                      final msg = tryExtractMessage(response.body) ?? 'Failed to delete account (${response.statusCode}).';
-                                      if (mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text(msg, style: TextStyle()),
-                                            backgroundColor: Colors.red,
-                                          ),
-                                        );
-                                      }
-                                    }
-                                  } catch (e) {
-                                    if (mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('Network error. Please try again.', style: TextStyle()),
-                                          backgroundColor: Colors.red,
-                                        ),
-                                      );
-                                    }
-                                  } finally {
-                                    if (mounted) setModalState(() => isDeleting = false);
-                                  }
-                                },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            disabledBackgroundColor: Colors.red.withAlpha(150),
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: isDeleting
-                              ? SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                )
-                              : Text(
-                                  'Delete Account',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
-                ],
-              ),
-            );
-          },
-        );
-      },
+    final confirmed = await _confirmSheet(
+      icon: Icons.delete_forever_rounded,
+      color: context.eco.error,
+      title: 'Delete Account',
+      message:
+          'This will permanently delete your account and all associated data from our servers, including your profile, posts, activity history, and personal information.',
+      warning: 'This action cannot be undone',
+      confirmLabel: 'Delete',
     );
+    if (!confirmed || !mounted) return;
+
+    // Blocking progress while the server deletes the account.
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    void closeProgress() {
+      if (mounted && Navigator.of(context, rootNavigator: true).canPop()) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        closeProgress();
+        if (mounted) {
+          AppSnackBar.error(
+              context, 'Unable to delete account: not authenticated');
+        }
+        return;
+      }
+
+      final uri = Uri.parse('${ApiService.baseUrl}/api/auth/delete-account');
+      final response = await http.delete(
+        uri,
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        // Unregister FCM token BEFORE clearing local tokens
+        try {
+          await NotificationService.unregisterToken();
+        } catch (_) {}
+
+        try {
+          await TokenManager.clearTokens();
+        } catch (_) {}
+
+        try {
+          if (mounted) {
+            await Provider.of<AuthProvider>(context, listen: false).signOut();
+          }
+        } catch (_) {}
+
+        closeProgress();
+        if (mounted) {
+          context.go('/welcome');
+          AppSnackBar.success(context, 'Account deleted successfully.');
+        }
+      } else {
+        closeProgress();
+        final msg = tryExtractMessage(response.body) ??
+            'Failed to delete account. Please try again.';
+        if (mounted) {
+          AppSnackBar.error(context, msg);
+        }
+      }
+    } catch (e) {
+      closeProgress();
+      if (mounted) {
+        AppSnackBar.error(context, 'Network error. Please try again.');
+      }
+    }
   }
 
   // Helper to try extract a message from response body
   String? tryExtractMessage(String body) {
     try {
       final decoded = json.decode(body);
-      if (decoded is Map && decoded['message'] != null) return decoded['message'].toString();
+      if (decoded is Map && decoded['message'] != null) {
+        return decoded['message'].toString();
+      }
     } catch (_) {}
     return null;
   }
 
   Future<void> _resetProgress() async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    bool? shouldReset = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext modalContext) {
-        return Container(
-          padding: EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              Container(
-                width: 40,
-                height: 4,
-                margin: EdgeInsets.only(bottom: 24),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black12,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              // Icon
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: Colors.amber.withAlpha(30),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.refresh_rounded,
-                  color: Colors.amber.shade700,
-                  size: 32,
-                ),
-              ),
-              SizedBox(height: 20),
-              // Title
-              Text(
-                'Reset Progress',
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
-                ),
-              ),
-              SizedBox(height: 12),
-              // Description
-              Text(
-                'This will clear your daily logs, eco points, badges, and challenge progress. You\'ll need to complete the setup process again.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isDark ? Colors.white60 : Colors.black54,
-                  fontSize: 15,
-                ),
-              ),
-              SizedBox(height: 28),
-              // Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(modalContext).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        side: BorderSide(
-                          color: isDark ? Colors.white24 : Colors.black12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black54,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 16),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(modalContext).pop(true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.amber.shade700,
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        'Reset',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
-            ],
-          ),
-        );
-      },
+    final confirmed = await _confirmSheet(
+      icon: Icons.refresh_rounded,
+      color: context.eco.warning,
+      title: 'Reset Progress',
+      message:
+          'This will clear your daily logs, eco points, badges, and challenge progress. You\'ll need to complete the setup process again.',
+      confirmLabel: 'Reset',
     );
+    if (!confirmed) return;
 
-    if (shouldReset == true) {
-      try {
-        final accessToken = await TokenManager.getValidAccessToken();
-        if (accessToken == null) {
-          throw Exception('No valid access token available');
-        }
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) {
+        throw Exception('No valid access token available');
+      }
 
-        // Make API call to reset progress
-        final response = await http.post(
-          Uri.parse(
-            '${ApiService.baseUrl}/api/user/reset-progress',
-          ),
-          headers: {
-            'Authorization': 'Bearer $accessToken',
-            'Content-Type': 'application/json',
-          },
-        );
+      // Make API call to reset progress
+      final response = await http.post(
+        Uri.parse('${ApiService.baseUrl}/api/user/reset-progress'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
 
-        if (response.statusCode == 200) {
-          final responseData = json.decode(response.body);
+      if (response.statusCode == 200) {
+        // Clear local onboarding completion flag so app restart goes to survey
+        await OnboardingService.clearCompletionFlag();
 
-          // Clear local onboarding completion flag so app restart goes to survey
-          await OnboardingService.clearCompletionFlag();
-
-          if (mounted) {
-            // Show success message with details from API response
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Progress reset successfully!',
-                  style: TextStyle(),
-                ),
-                backgroundColor: context.eco.accent,
-                duration: Duration(seconds: 3),
-              ),
-            );
-
-            // Navigate to survey with force parameter to bypass completion check
-            context.go('/survey?force=true');
-          }
-        } else {
-
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Failed to reset progress (${response.statusCode}). Please try again.',
-                  style: TextStyle(),
-                ),
-                backgroundColor: Colors.red,
-                duration: Duration(seconds: 2),
-              ),
-            );
-          }
-        }
-      } catch (e) {
-        // Handle network error
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Network error. Please check your connection and try again.',
-                style: TextStyle(),
-              ),
-              backgroundColor: Colors.red,
-              duration: Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.success(context, 'Progress reset successfully!');
+          // Navigate to survey with force parameter to bypass completion check
+          context.go('/survey?force=true');
+        }
+      } else {
+        if (mounted) {
+          AppSnackBar.error(
+              context, 'Failed to reset progress. Please try again.');
         }
       }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.error(context,
+            'Network error. Please check your connection and try again.');
+      }
     }
-
-    // 🔥 Previous logout functionality removed
-    // await TokenManager.clearTokens();
-    // context.go('/welcome');
   }
 
   @override
@@ -977,14 +585,15 @@ class _SettingsPageState extends State<SettingsPage> {
     final profileProvider = context.watch<UserProfileProvider>();
     final userProfile = profileProvider.profile;
     final isLoading = profileProvider.isLoading;
+    final eco = context.eco;
 
     return Scaffold(
-      backgroundColor: context.eco.background,
+      backgroundColor: eco.background,
       appBar: AppBar(
-        backgroundColor: context.eco.background,
-        elevation: 0,
+        title: const Text('Settings'),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: context.eco.textBody),
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back to dashboard',
           onPressed: () => context.go('/dashboard'),
         ),
       ),
@@ -997,147 +606,206 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Profile Section
+              // Profile
               UserInfoStuff(userProfile: userProfile, isLoading: isLoading),
+              const SizedBox(height: 16),
+              EditButton(
+                  onProfileUpdated: () => profileProvider.refreshProfile()),
+              const SizedBox(height: 28),
 
-              SizedBox(height: MediaQuery.of(context).size.height * 0.0225),
-
-              EditButton(onProfileUpdated: () => profileProvider.refreshProfile()),
-
-              SizedBox(height: MediaQuery.of(context).size.height * 0.04),
-
-              // Account Settings
-              CustomSettingsPageSubtitleHeader(text: 'Account Settings'),
-
-              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-
-              // Notifications Toggle
-              Container(
-                margin: EdgeInsets.only(bottom: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    NotificationsPanel(),
-                    FlutterSwitch(
-                      value: notificationsEnabled,
-                      onToggle: _toggleNotifications,
-                      width: 50,
-                      height: 30,
-                      toggleSize: 26,
-                      activeColor: context.eco.accent,
-                      inactiveColor: context.eco.outline,
-                      activeToggleColor: Colors.white,
-                      inactiveToggleColor: Colors.white,
-                      borderRadius: 15,
-                      padding: 2,
-                      duration: Duration(milliseconds: 200),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Notification Preferences (shown when notifications are enabled)
-              if (notificationsEnabled) ...[
-                Container(
-                  margin: EdgeInsets.only(bottom: 20),
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white.withOpacity(0.05)
-                        : Colors.black.withOpacity(0.03),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: _prefsLoading
-                      ? Center(
-                          child: SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Notification Types',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: context.eco.textBody.withOpacity(0.7),
-                              ),
-                            ),
-                            SizedBox(height: 16),
-                            _buildNotificationPrefRow(
-                              'Daily Log Reminders',
-                              'Remind me if I forget to log',
-                              _dailyLogReminders,
-                              (value) => _updateNotificationPreference('dailyLogReminders', value),
-                            ),
-                            SizedBox(height: 12),
-                            _buildNotificationPrefRow(
-                              'Challenge Updates',
-                              'New challenges and completions',
-                              _challengeUpdates,
-                              (value) => _updateNotificationPreference('challengeUpdates', value),
-                            ),
-                            SizedBox(height: 12),
-                            _buildNotificationPrefRow(
-                              'Achievements',
-                              'Level ups and badges earned',
-                              _gamificationMilestones,
-                              (value) => _updateNotificationPreference('gamificationMilestones', value),
-                            ),
-                          ],
+              // ——— Preferences ———
+              const _SectionHeader('Preferences'),
+              _SettingsCard(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        NotificationsPanel(),
+                        FlutterSwitch(
+                          value: notificationsEnabled,
+                          onToggle: _toggleNotifications,
+                          width: 50,
+                          height: 30,
+                          toggleSize: 26,
+                          activeColor: eco.accent,
+                          inactiveColor: eco.outline,
+                          activeToggleColor: Colors.white,
+                          inactiveToggleColor: Colors.white,
+                          borderRadius: 15,
+                          padding: 2,
+                          duration: const Duration(milliseconds: 200),
                         ),
-                ),
-              ] else ...[
-                SizedBox(height: 8),
-              ],
-
-              // Theme Toggle
-              ThemToggleSection(),
-
-              // App Settings
-              CustomSettingsPageSubtitleHeader(text: 'App Settings'),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-
-              // Menu Items
-              _buildMenuItem('Manage Communities', () {
-                context.push('/manage-communities');
-              }),
-              _buildMenuItem('Reset Progress', () {
-                _resetProgress();
-              }),
-              _buildMenuItem('Privacy Policy', () {
-                context.push('/privacy-policy');
-              }),
-              _buildMenuItem('Help & Feedback', () {
-                context.push('/help-feedback');
-              }),
-              _buildMenuItem('About Us', () {
-                context.push('/about-us');
-              }),
-              _buildMenuItem('Delete Account', () {
-                _deleteAccount();
-              }),
-
-              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-              CustomSettingsPageSubtitleHeader(text: 'Your Referral Code'),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
-              ReferralCodeBox(
-                referralCode: userProfile?['referralCode'] ?? 'Unknown',
+                      ],
+                    ),
+                  ),
+                  if (notificationsEnabled)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: eco.surfaceAlt.withAlpha(120),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: _prefsLoading
+                          ? const Center(
+                              child: SizedBox(
+                                height: 24,
+                                width: 24,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Notification Types',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                    color: eco.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                _buildNotificationPrefRow(
+                                  'Daily Log Reminders',
+                                  'Remind me if I forget to log',
+                                  _dailyLogReminders,
+                                  (value) => _updateNotificationPreference(
+                                      'dailyLogReminders', value),
+                                ),
+                                const SizedBox(height: 12),
+                                _buildNotificationPrefRow(
+                                  'Challenge Updates',
+                                  'New challenges and completions',
+                                  _challengeUpdates,
+                                  (value) => _updateNotificationPreference(
+                                      'challengeUpdates', value),
+                                ),
+                                const SizedBox(height: 12),
+                                _buildNotificationPrefRow(
+                                  'Achievements',
+                                  'Level ups and badges earned',
+                                  _gamificationMilestones,
+                                  (value) => _updateNotificationPreference(
+                                      'gamificationMilestones', value),
+                                ),
+                              ],
+                            ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 4),
+                    child: ThemToggleSection(),
+                  ),
+                ],
               ),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.014),
 
-              SizedBox(height: MediaQuery.of(context).size.height * 0.018),
+              // ——— Community ———
+              const _SectionHeader('Community'),
+              _SettingsCard(
+                children: [
+                  _MenuRow(
+                    icon: Icons.groups_rounded,
+                    title: 'Manage Communities',
+                    onTap: () => context.push('/manage-communities'),
+                  ),
+                  _MenuRow(
+                    icon: Icons.card_giftcard_rounded,
+                    title: 'Invite Friends',
+                    subtitle: userProfile?['referralCode'] != null
+                        ? 'Your code: ${userProfile?['referralCode']}'
+                        : null,
+                    onTap: () => _shareReferral(
+                        userProfile?['referralCode']?.toString()),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.copy_rounded, size: 20),
+                      tooltip: 'Copy referral code',
+                      onPressed: () {
+                        final code =
+                            userProfile?['referralCode']?.toString() ?? '';
+                        if (code.isEmpty) return;
+                        Clipboard.setData(ClipboardData(text: code));
+                        AppSnackBar.success(context, 'Referral code copied');
+                      },
+                    ),
+                  ),
+                ],
+              ),
 
-              // Log Out Button with actual functionality
-              Center(child: LogOutButton(onLogout: _logout)),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.018),
+              // ——— Support & legal ———
+              const _SectionHeader('Support & Legal'),
+              _SettingsCard(
+                children: [
+                  _MenuRow(
+                    icon: Icons.help_outline_rounded,
+                    title: 'Help & Feedback',
+                    onTap: () => context.push('/help-feedback'),
+                  ),
+                  _MenuRow(
+                    icon: Icons.eco_rounded,
+                    title: 'About Us',
+                    onTap: () => context.push('/about-us'),
+                  ),
+                  _MenuRow(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Privacy Policy',
+                    onTap: () => context.push('/privacy-policy'),
+                  ),
+                  _MenuRow(
+                    icon: Icons.description_outlined,
+                    title: 'Terms of Service',
+                    onTap: () => context.push('/terms-of-service'),
+                  ),
+                ],
+              ),
+
+              // ——— Account (danger zone) ———
+              const _SectionHeader('Account'),
+              _SettingsCard(
+                children: [
+                  _MenuRow(
+                    icon: Icons.logout_rounded,
+                    title: 'Log Out',
+                    onTap: _logout,
+                  ),
+                  _MenuRow(
+                    icon: Icons.refresh_rounded,
+                    title: 'Reset Progress',
+                    subtitle: 'Clears logs, points, and challenges',
+                    color: eco.warning,
+                    onTap: _resetProgress,
+                  ),
+                  _MenuRow(
+                    icon: Icons.delete_forever_rounded,
+                    title: 'Delete Account',
+                    subtitle: 'Permanent — removes all your data',
+                    color: eco.error,
+                    onTap: _deleteAccount,
+                  ),
+                ],
+              ),
+
+              SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.03),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  void _shareReferral(String? code) {
+    if (code == null || code.isEmpty) {
+      AppSnackBar.info(context, 'Your referral code isn\'t available yet.');
+      return;
+    }
+    Share.share(
+      'I\'m tracking my carbon footprint with EcoCue 🌱 Join me with my code $code and we both earn eco points!\n\nGet the app: https://linktr.ee/EcoCue',
+      subject: 'Join me on EcoCue',
     );
   }
 
@@ -1147,6 +815,7 @@ class _SettingsPageState extends State<SettingsPage> {
     bool value,
     Function(bool) onChanged,
   ) {
+    final eco = context.eco;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -1159,15 +828,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 style: TextStyle(
                   fontWeight: FontWeight.w500,
                   fontSize: 15,
-                  color: context.eco.textBody,
+                  color: eco.textBody,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: TextStyle(
                   fontSize: 12,
-                  color: context.eco.textBody.withAlpha(153),
+                  color: eco.textSecondary,
                 ),
               ),
             ],
@@ -1179,35 +848,125 @@ class _SettingsPageState extends State<SettingsPage> {
           width: 44,
           height: 26,
           toggleSize: 22,
-          activeColor: context.eco.accent,
-          inactiveColor: context.eco.outline,
+          activeColor: eco.accent,
+          inactiveColor: eco.outline,
           activeToggleColor: Colors.white,
           inactiveToggleColor: Colors.white,
           borderRadius: 13,
           padding: 2,
-          duration: Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 200),
         ),
       ],
     );
   }
+}
 
-  Widget _buildMenuItem(String title, VoidCallback onTap) {
+/// Small uppercase section label — replaces the 28px bold pseudo-titles.
+class _SectionHeader extends StatelessWidget {
+  final String text;
+  const _SectionHeader(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8, left: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(
+          color: context.eco.textSecondary,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+}
+
+/// Card container holding a group of settings rows.
+class _SettingsCard extends StatelessWidget {
+  final List<Widget> children;
+  const _SettingsCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final eco = context.eco;
     return Container(
-      margin: EdgeInsets.only(bottom: 16, top: 16),
-      child: InkWell(
-        onTap: onTap,
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        color: eco.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: eco.outline),
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+/// One settings row: leading icon, title, optional subtitle/trailing, and a
+/// destructive [color] treatment for danger-zone actions (U10).
+class _MenuRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color? color;
+  final Widget? trailing;
+  final VoidCallback onTap;
+
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.color,
+    this.trailing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final eco = context.eco;
+    final effectiveColor = color ?? eco.textBody;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: context.eco.textBody,
-                fontSize: 18,
-                fontWeight: FontWeight.w500,
+            Icon(icon,
+                size: 22, color: color ?? eco.textSecondary),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: effectiveColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: (color ?? eco.textSecondary)
+                            .withAlpha(color != null ? 180 : 255),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            Icon(Icons.chevron_right, color: context.eco.textBody),
+            trailing ??
+                Icon(Icons.chevron_right,
+                    color: (color ?? eco.textSecondary).withAlpha(150)),
           ],
         ),
       ),
@@ -1216,11 +975,11 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 class EditButton extends StatefulWidget {
-  final VoidCallback? onProfileUpdated; // Add callback parameter
+  final VoidCallback? onProfileUpdated;
 
   const EditButton({
     super.key,
-    required this.onProfileUpdated, // Optional callback
+    required this.onProfileUpdated,
   });
 
   @override
@@ -1230,110 +989,27 @@ class EditButton extends StatefulWidget {
 class _EditButtonState extends State<EditButton> {
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final eco = context.eco;
+    return SizedBox(
       width: double.infinity,
-      margin: EdgeInsets.all(0),
-      child: ElevatedButton(
+      child: OutlinedButton.icon(
         onPressed: () async {
           // Navigate to edit page and wait for result
           final result = await context.push('/edit-profile');
 
           // If data was updated, trigger the callback
           if (result == true && widget.onProfileUpdated != null) {
-            widget.onProfileUpdated!(); // Call the parent's refresh function
+            widget.onProfileUpdated!();
           }
         },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Color(0xFFCCE1C4),
-          foregroundColor: const Color(0xFF2D5A27), // Dark green for readability
-          padding: EdgeInsets.symmetric(vertical: 16),
+        icon: const Icon(Icons.edit_rounded, size: 18),
+        label: const Text('Edit Profile'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: eco.accent,
+          side: BorderSide(color: eco.accent.withAlpha(120)),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(25),
-          ),
-        ),
-        child: Text(
-          'Edit',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class CustomSettingsPageSubtitleHeader extends StatelessWidget {
-  final String text;
-  const CustomSettingsPageSubtitleHeader({super.key, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        color: context.eco.textBody,
-        fontSize: 28,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-  }
-}
-
-class ReferralCodeBox extends StatelessWidget {
-  final String referralCode;
-
-  const ReferralCodeBox({super.key, required this.referralCode});
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), // glass blur
-        child: Container(
-          margin: const EdgeInsets.all(8),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white.withAlpha(200), // translucent beige-white
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.4), width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Text(
-                  referralCode.isNotEmpty ? referralCode : 'Unknown',
-                  style: const TextStyle(
-                    color: Colors.black87,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              GestureDetector(
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: referralCode));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Referral code copied')),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.copy,
-                    size: 18,
-                    color: Colors.black54,
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),
