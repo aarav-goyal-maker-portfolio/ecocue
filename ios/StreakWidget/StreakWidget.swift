@@ -191,6 +191,24 @@ struct WeekBarsChart: View {
     }
 }
 
+struct WeekDotsRow: View {
+    let chart: ChartData
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(chart.values.indices, id: \.self) { i in
+                let v = chart.values[i]
+                let over = chart.goal.map { v > $0 } ?? false
+                Circle()
+                    .fill(v < 0
+                        ? Color.white.opacity(0.25)
+                        : (over ? overGoalAmber : Color.white.opacity(0.9)))
+                    .frame(width: 6, height: 6)
+            }
+        }
+    }
+}
+
 struct StreakWidgetView: View {
     @Environment(\.widgetFamily) var family
     let entry: StreakEntry
@@ -198,8 +216,13 @@ struct StreakWidgetView: View {
     var body: some View {
         Group {
             if family == .systemSmall || entry.chart == nil {
-                StreakInfoColumn(entry: entry, compact: true)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    StreakInfoColumn(entry: entry, compact: true)
+                    if let chart = entry.chart {
+                        WeekDotsRow(chart: chart)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             } else {
                 HStack(spacing: 14) {
                     StreakInfoColumn(entry: entry)

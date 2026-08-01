@@ -99,28 +99,60 @@ class _CarbonEquivalenceChipState extends State<CarbonEquivalenceChip> {
     if (options.isEmpty) return const SizedBox.shrink();
     final option = options[_index % options.length];
 
+    // Pill + trailing swap icon signal "tap me"; the cross-fade rewards
+    // the tap so the cycling behavior teaches itself.
     return Semantics(
       button: true,
       label: '${option.text}. Tap for another comparison.',
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         onTap: () => setState(() => _index++),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: widget.color.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(option.icon, size: 15, color: widget.color),
-              const SizedBox(width: 6),
               Flexible(
-                child: Text(
-                  option.text,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: widget.color,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SizeTransition(
+                      sizeFactor: animation,
+                      axis: Axis.horizontal,
+                      axisAlignment: -1,
+                      child: child,
+                    ),
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    key: ValueKey(_index % options.length),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(option.icon, size: 15, color: widget.color),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          option.text,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: widget.color,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.sync_rounded,
+                size: 13,
+                color: widget.color.withValues(alpha: 0.55),
               ),
             ],
           ),
