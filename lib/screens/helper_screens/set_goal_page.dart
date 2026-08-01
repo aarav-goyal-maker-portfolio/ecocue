@@ -138,7 +138,16 @@ class _SetGoalPageState extends State<SetGoalPage> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) {
-      await context.read<UserProfileProvider>().refreshProfile();
+      // Push the goal into the provider immediately — a plain refresh
+      // returns early while the 5-minute profile cache is fresh (which it
+      // always is right after onboarding), so the dashboard would show no
+      // goal until the cache expired.
+      final provider = context.read<UserProfileProvider>();
+      provider.updateProfile({
+        ...?provider.profile,
+        'dailyTargetKg': double.parse(kg.toStringAsFixed(1)),
+      });
+      await provider.refreshProfile(forceRefresh: true);
       if (!mounted) return;
       AppSnackBar.success(
           context, 'Goal set: ${kg.toStringAsFixed(1)} kg CO₂e a day.');

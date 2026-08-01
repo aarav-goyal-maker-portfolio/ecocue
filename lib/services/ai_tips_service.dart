@@ -44,4 +44,26 @@ class AiTipsService {
   static Future<AiTipResponse?> getOrGenerateTip() async {
     return await getTodaysTip();
   }
+
+  /// Mark today's tip set as read/done. Fire-and-forget engagement signal;
+  /// returns false on any failure so callers can revert optimistic UI.
+  static Future<bool> markTipRead(String tipId) async {
+    if (tipId.isEmpty) return false;
+    try {
+      final accessToken = await TokenManager.getValidAccessToken();
+      if (accessToken == null) return false;
+
+      final response = await http.patch(
+        Uri.parse('$_baseUrl/api/ai-tips/$tipId/read'),
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error marking tip read: $e');
+      return false;
+    }
+  }
 }

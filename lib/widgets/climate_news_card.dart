@@ -1,9 +1,12 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:ecohealth/constants/eco_tokens.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/models/climate_news_models.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Horizontal scroll card for climate news
+/// Horizontal scroll card for climate news: image with a gradient-scrim
+/// caption (source + age) up top, title and description below.
 class ClimateNewsCard extends StatelessWidget {
   final ClimateNewsArticle article;
   final VoidCallback? onTap;
@@ -20,102 +23,65 @@ class ClimateNewsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cardWidth = width ?? 280.0;
 
-    return GestureDetector(
-      onTap: onTap ?? () => _launchArticle(article.url),
-      child: Container(
-        width: cardWidth,
-        margin: const EdgeInsets.only(right: 16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: context.eco.surface,
-          border: Border.all(color: context.eco.outline),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image section
-              _buildImageSection(context),
-
-              // Content section
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Source and time row
-                    Row(
+    return Semantics(
+      button: true,
+      label:
+          '${article.source} article, ${article.timeAgo}: ${article.title}. Asks before opening in browser.',
+      child: GestureDetector(
+        onTap: onTap ?? () => _confirmAndLaunch(context),
+        child: Container(
+          width: cardWidth,
+          margin: const EdgeInsets.only(right: EcoTokens.s16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(EcoTokens.rCard),
+            color: context.eco.surface,
+            border: Border.all(color: context.eco.outline),
+            boxShadow: EcoShadows.card(context),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(EcoTokens.rCard),
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildImageSection(context),
+                  Padding(
+                    padding: const EdgeInsets.all(EcoTokens.s12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                        Text(
+                          article.title,
+                          style: TextStyle(
+                            fontFamily: 'Lexend',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: context.eco.textPrimary,
+                            height: 1.3,
                           ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF4CAF50).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            article.source,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF4CAF50),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (article.description.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            article.description,
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 12,
+                              color: context.eco.textSecondary,
+                              height: 1.4,
                             ),
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          article.timeAgo,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: context.eco.textSecondary,
-                          ),
-                        ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 8),
-
-                    // Title
-                    Text(
-                      article.title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: context.eco.textPrimary,
-                        height: 1.3,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-
-                    // Description
-                    if (article.description.isNotEmpty)
-                      Text(
-                        article.description,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.eco.textSecondary,
-                          height: 1.4,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -123,38 +89,88 @@ class ClimateNewsCard extends StatelessWidget {
   }
 
   Widget _buildImageSection(BuildContext context) {
-    if (article.imageUrl != null && article.imageUrl!.isNotEmpty) {
-      return SizedBox(
-        height: 120,
-        width: double.infinity,
-        child: Image.network(
-          article.imageUrl!,
-          fit: BoxFit.cover,
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            return Container(
-              color: context.eco.accent.withValues(alpha: 0.85),
-              child: const Center(
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+    final hasImage =
+        article.imageUrl != null && article.imageUrl!.isNotEmpty;
+
+    return SizedBox(
+      height: 132,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasImage)
+            CachedNetworkImage(
+              imageUrl: article.imageUrl!,
+              fit: BoxFit.cover,
+              // 280dp card at ~2x — keeps decode cost off the scroll.
+              memCacheWidth: 560,
+              fadeInDuration: const Duration(milliseconds: 200),
+              placeholder: (context, url) =>
+                  Container(color: context.eco.surfaceAlt),
+              errorWidget: (context, url, error) =>
+                  _placeholderImage(context),
+            )
+          else
+            _placeholderImage(context),
+          // Scrim caption: source + age over the image.
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(
+                  EcoTokens.s12, EcoTokens.s20, EcoTokens.s12, EcoTokens.s8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0),
+                    Colors.black.withValues(alpha: 0.55),
+                  ],
                 ),
               ),
-            );
-          },
-          errorBuilder: (context, error, stackTrace) {
-            return _buildPlaceholderImage(context);
-          },
-        ),
-      );
-    }
-    return _buildPlaceholderImage(context);
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        article.source,
+                        style: const TextStyle(
+                          fontFamily: 'Lexend',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    article.timeAgo,
+                    style: TextStyle(
+                      fontFamily: 'Lexend',
+                      fontSize: 11,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  Widget _buildPlaceholderImage(BuildContext context) {
+  Widget _placeholderImage(BuildContext context) {
     return Container(
-      height: 120,
-      width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -174,6 +190,45 @@ class ClimateNewsCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Horizontal rails invite accidental taps mid-scroll, so confirm before
+  /// yanking the user out to the browser.
+  Future<void> _confirmAndLaunch(BuildContext context) async {
+    if (article.url.isEmpty) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'Open on ${article.source}?',
+          style: const TextStyle(fontFamily: 'Lexend'),
+        ),
+        content: Text(
+          '“${article.title}”\n\nThis opens the article in your browser.',
+          style: TextStyle(
+            fontFamily: 'Lexend',
+            fontSize: 14,
+            height: 1.5,
+            color: context.eco.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.eco.accent,
+              foregroundColor: context.eco.onAccent,
+            ),
+            child: const Text('Open'),
+          ),
+        ],
+      ),
+    );
+    if (open == true) await _launchArticle(article.url);
   }
 
   Future<void> _launchArticle(String url) async {
@@ -281,12 +336,12 @@ class CompactClimateNewsItem extends StatelessWidget {
 
   Widget _buildThumbnail(BuildContext context) {
     if (article.imageUrl != null && article.imageUrl!.isNotEmpty) {
-      return Image.network(
-        article.imageUrl!,
+      return CachedNetworkImage(
+        imageUrl: article.imageUrl!,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return _buildPlaceholderThumbnail(context);
-        },
+        memCacheWidth: 140,
+        errorWidget: (context, url, error) =>
+            _buildPlaceholderThumbnail(context),
       );
     }
     return _buildPlaceholderThumbnail(context);

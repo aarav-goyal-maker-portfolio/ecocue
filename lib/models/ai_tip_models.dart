@@ -35,6 +35,10 @@ class AiTipResponse {
   final bool isRead;
   final String source;
 
+  /// Optional server hint: the category that matters most for this user
+  /// (their biggest emitter). Older backends omit it.
+  final String? priorityCategory;
+
   AiTipResponse({
     required this.success,
     required this.message,
@@ -45,7 +49,23 @@ class AiTipResponse {
     required this.generatedAt,
     required this.isRead,
     required this.source,
+    this.priorityCategory,
   });
+
+  /// Tips with [priorityCategory] first, otherwise in received order.
+  /// (Firestore alphabetizes map keys, so without the hint the order is
+  /// arbitrary but stable.)
+  List<MapEntry<String, String>> get orderedTips {
+    final entries = tips.entries.toList();
+    final priority = priorityCategory;
+    if (priority == null || !tips.containsKey(priority)) return entries;
+    entries.sort((a, b) {
+      if (a.key == priority) return -1;
+      if (b.key == priority) return 1;
+      return 0;
+    });
+    return entries;
+  }
 
   factory AiTipResponse.fromJson(Map<String, dynamic> json) {
     final data = json['data'] as Map<String, dynamic>;
@@ -69,6 +89,7 @@ class AiTipResponse {
       generatedAt: parseDate(data['generatedAt'])!,
       isRead: data['isRead'] ?? false,
       source: data['source'] ?? '',
+      priorityCategory: data['priorityCategory'] as String?,
     );
   }
 }
