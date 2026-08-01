@@ -6,12 +6,13 @@ import 'package:ecohealth/services/guest_session_service.dart';
 import 'package:ecohealth/widgets/bill_upload_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ecohealth/constants/AppColors.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ecohealth/utils/motion.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -85,12 +86,23 @@ class _NatureBackgroundState extends State<_NatureBackground>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 20),
-    )..repeat();
+    );
 
     // Initialize leaves after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeLeaves();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Static scene under reduced motion; animated otherwise.
+    if (reducedMotion(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   void _initializeLeaves() {
@@ -166,9 +178,9 @@ class _NatureBackgroundPainter extends CustomPainter {
                 const Color(0xFF000000),
               ]
               : [
-                const Color(0xFF2E7D32).withOpacity(0.3),
-                const Color(0xFF1B5E20).withOpacity(0.2),
-                const Color(0xFF0D3D12).withOpacity(0.4),
+                const Color(0xFF2E7D32).withValues(alpha: 0.3),
+                const Color(0xFF1B5E20).withValues(alpha: 0.2),
+                const Color(0xFF0D3D12).withValues(alpha: 0.4),
               ],
     );
 
@@ -189,7 +201,7 @@ class _NatureBackgroundPainter extends CustomPainter {
     final treePaint =
         Paint()
           ..color = (isDarkMode ? Colors.black : const Color(0xFF0D3D12))
-              .withOpacity(0.3);
+              .withValues(alpha: 0.3);
 
     // Draw several tree silhouettes at the bottom
     final treePositions = [0.1, 0.25, 0.45, 0.7, 0.85];
@@ -234,7 +246,7 @@ class _NatureBackgroundPainter extends CustomPainter {
     // Draw leaf shape
     final leafPaint =
         Paint()
-          ..color = Color(0xFF4CAF50).withOpacity(leaf.opacity * 0.7)
+          ..color = Color(0xFF4CAF50).withValues(alpha: leaf.opacity * 0.7)
           ..style = PaintingStyle.fill;
 
     final leafPath =
@@ -255,7 +267,7 @@ class _NatureBackgroundPainter extends CustomPainter {
     // Draw leaf vein
     final veinPaint =
         Paint()
-          ..color = Color(0xFF2E7D32).withOpacity(leaf.opacity * 0.5)
+          ..color = Color(0xFF2E7D32).withValues(alpha: leaf.opacity * 0.5)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1;
 
@@ -269,7 +281,12 @@ class _NatureBackgroundPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _NatureBackgroundPainter oldDelegate) => true;
+  // Repaint only when the animation actually advanced (or theme flipped) —
+  // `=> true` used to repaint 18 leaves + a gradient on every setState for
+  // the entire survey.
+  bool shouldRepaint(covariant _NatureBackgroundPainter oldDelegate) =>
+      oldDelegate.animationValue != animationValue ||
+      oldDelegate.isDarkMode != isDarkMode;
 }
 
 // ============================================================================
@@ -350,23 +367,23 @@ class _ModernStepperState extends State<_ModernStepper>
       decoration: BoxDecoration(
         color:
             isDark
-                ? Colors.white.withOpacity(0.05)
-                : Colors.white.withOpacity(0.9),
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color:
               hasValue
-                  ? widget.accentColor.withOpacity(0.6)
+                  ? widget.accentColor.withValues(alpha: 0.6)
                   : (isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.3)),
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.grey.withValues(alpha: 0.3)),
           width: hasValue ? 2 : 1,
         ),
         boxShadow:
             hasValue
                 ? [
                   BoxShadow(
-                    color: widget.accentColor.withOpacity(0.2),
+                    color: widget.accentColor.withValues(alpha: 0.2),
                     blurRadius: 8,
                     spreadRadius: 0,
                   ),
@@ -418,10 +435,10 @@ class _ModernStepperState extends State<_ModernStepper>
                   decoration: BoxDecoration(
                     color:
                         widget.value > widget.min
-                            ? widget.accentColor.withOpacity(0.15)
+                            ? widget.accentColor.withValues(alpha: 0.15)
                             : (isDark
-                                ? Colors.white.withOpacity(0.05)
-                                : Colors.grey.withOpacity(0.1)),
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.grey.withValues(alpha: 0.1)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
@@ -477,10 +494,10 @@ class _ModernStepperState extends State<_ModernStepper>
                   decoration: BoxDecoration(
                     color:
                         widget.value < widget.max
-                            ? widget.accentColor.withOpacity(0.15)
+                            ? widget.accentColor.withValues(alpha: 0.15)
                             : (isDark
-                                ? Colors.white.withOpacity(0.05)
-                                : Colors.grey.withOpacity(0.1)),
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.grey.withValues(alpha: 0.1)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
@@ -528,246 +545,6 @@ class _ModernStepperState extends State<_ModernStepper>
 }
 
 // ============================================================================
-// CIRCULAR GAUGE FOR SLIDERS
-// ============================================================================
-class _CircularGauge extends StatelessWidget {
-  final double value;
-  final double min;
-  final double max;
-  final String unit;
-  final Color accentColor;
-  final Function(double) onChanged;
-
-  const _CircularGauge({
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.unit,
-    required this.accentColor,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final percentage = (value - min) / (max - min);
-
-    return Column(
-      children: [
-        // Arc gauge display
-        SizedBox(
-          height: 180,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Background arc
-              CustomPaint(
-                size: const Size(200, 120),
-                painter: _ArcGaugePainter(
-                  percentage: percentage,
-                  accentColor: accentColor,
-                  isDark: isDark,
-                ),
-              ),
-              // Value display
-              Positioned(
-                top: 50,
-                child: Column(
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: value, end: value),
-                      duration: const Duration(milliseconds: 200),
-                      builder: (context, animatedValue, child) {
-                        return Text(
-                          '${animatedValue.toInt()}',
-                          style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 48,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        );
-                      },
-                    ),
-                    Text(
-                      unit,
-                      style: TextStyle(
-                        color: accentColor,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        // Slider control
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            children: [
-              SliderTheme(
-                data: SliderThemeData(
-                  activeTrackColor: accentColor,
-                  inactiveTrackColor:
-                      isDark
-                          ? Colors.white.withOpacity(0.1)
-                          : Colors.grey.withOpacity(0.3),
-                  thumbColor: accentColor,
-                  overlayColor: accentColor.withOpacity(0.2),
-                  trackHeight: 8,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 14,
-                    elevation: 4,
-                  ),
-                ),
-                child: Slider(
-                  value: value,
-                  min: min,
-                  max: max,
-                  onChanged: (newValue) {
-                    HapticFeedback.selectionClick();
-                    onChanged(newValue);
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${min.toInt()}$unit',
-                      style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.grey[600],
-                        fontSize: 13,
-                      ),
-                    ),
-                    Text(
-                      '${max.toInt()}$unit',
-                      style: TextStyle(
-                        color: isDark ? Colors.white54 : Colors.grey[600],
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ArcGaugePainter extends CustomPainter {
-  final double percentage;
-  final Color accentColor;
-  final bool isDark;
-
-  _ArcGaugePainter({
-    required this.percentage,
-    required this.accentColor,
-    required this.isDark,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height);
-    final radius = size.width / 2 - 20;
-
-    // Background arc
-    final bgPaint =
-        Paint()
-          ..color =
-              isDark
-                  ? Colors.white.withOpacity(0.1)
-                  : Colors.grey.withOpacity(0.2)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 16
-          ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      math.pi,
-      math.pi,
-      false,
-      bgPaint,
-    );
-
-    // Active arc with gradient
-    final gradientPaint =
-        Paint()
-          ..shader = SweepGradient(
-            center: Alignment.center,
-            startAngle: math.pi,
-            endAngle: math.pi * 2,
-            colors: [accentColor.withOpacity(0.5), accentColor],
-          ).createShader(Rect.fromCircle(center: center, radius: radius))
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 16
-          ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      math.pi,
-      math.pi * percentage,
-      false,
-      gradientPaint,
-    );
-
-    // Glow effect
-    final glowPaint =
-        Paint()
-          ..color = accentColor.withOpacity(0.3)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 24
-          ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      math.pi,
-      math.pi * percentage,
-      false,
-      glowPaint,
-    );
-
-    // Draw tick marks
-    final tickPaint =
-        Paint()
-          ..color = isDark ? Colors.white38 : Colors.grey
-          ..strokeWidth = 2;
-
-    for (int i = 0; i <= 10; i++) {
-      final angle = math.pi + (math.pi * i / 10);
-      final innerRadius = radius - 24;
-      final outerRadius = radius + 24;
-
-      final start = Offset(
-        center.dx + innerRadius * math.cos(angle),
-        center.dy + innerRadius * math.sin(angle),
-      );
-      final end = Offset(
-        center.dx + outerRadius * math.cos(angle),
-        center.dy + outerRadius * math.sin(angle),
-      );
-
-      canvas.drawLine(start, end, tickPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ArcGaugePainter oldDelegate) =>
-      percentage != oldDelegate.percentage;
-}
-
-// ============================================================================
 // MODERN SELECTION CARD
 // ============================================================================
 class _SelectionCard extends StatefulWidget {
@@ -776,11 +553,16 @@ class _SelectionCard extends StatefulWidget {
   final VoidCallback onTap;
   final Color accentColor;
 
+  /// Optional emoji from the backend option (e.g. "⚡"); rendered as a
+  /// leading glyph when present.
+  final String? icon;
+
   const _SelectionCard({
     required this.isSelected,
     required this.label,
     required this.onTap,
     required this.accentColor,
+    this.icon,
   });
 
   @override
@@ -835,25 +617,25 @@ class _SelectionCardState extends State<_SelectionCard>
               decoration: BoxDecoration(
                 color:
                     widget.isSelected
-                        ? widget.accentColor.withOpacity(0.1)
+                        ? widget.accentColor.withValues(alpha: 0.1)
                         : (isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.white.withOpacity(0.9)),
+                            ? Colors.white.withValues(alpha: 0.05)
+                            : Colors.white.withValues(alpha: 0.9)),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color:
                       widget.isSelected
                           ? widget.accentColor
                           : (isDark
-                              ? Colors.white.withOpacity(0.15)
-                              : Colors.grey.withOpacity(0.3)),
+                              ? Colors.white.withValues(alpha: 0.15)
+                              : Colors.grey.withValues(alpha: 0.3)),
                   width: widget.isSelected ? 2 : 1,
                 ),
                 boxShadow:
                     widget.isSelected
                         ? [
                           BoxShadow(
-                            color: widget.accentColor.withOpacity(0.25),
+                            color: widget.accentColor.withValues(alpha: 0.25),
                             blurRadius: 12,
                             spreadRadius: 0,
                           ),
@@ -892,6 +674,10 @@ class _SelectionCardState extends State<_SelectionCard>
                             : null,
                   ),
                   const SizedBox(width: 16),
+                  if (widget.icon != null && widget.icon!.isNotEmpty) ...[
+                    Text(widget.icon!, style: const TextStyle(fontSize: 22)),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: Text(
                       widget.label,
@@ -1002,25 +788,25 @@ class _OtherOptionCardState extends State<_OtherOptionCard> {
         decoration: BoxDecoration(
           color:
               widget.isSelected
-                  ? widget.accentColor.withOpacity(0.1)
+                  ? widget.accentColor.withValues(alpha: 0.1)
                   : (isDark
-                      ? Colors.white.withOpacity(0.05)
-                      : Colors.white.withOpacity(0.9)),
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.white.withValues(alpha: 0.9)),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color:
                 widget.isSelected
                     ? widget.accentColor
                     : (isDark
-                        ? Colors.white.withOpacity(0.15)
-                        : Colors.grey.withOpacity(0.3)),
+                        ? Colors.white.withValues(alpha: 0.15)
+                        : Colors.grey.withValues(alpha: 0.3)),
             width: widget.isSelected ? 2 : 1,
           ),
           boxShadow:
               widget.isSelected
                   ? [
                     BoxShadow(
-                      color: widget.accentColor.withOpacity(0.25),
+                      color: widget.accentColor.withValues(alpha: 0.25),
                       blurRadius: 12,
                       spreadRadius: 0,
                     ),
@@ -1177,25 +963,25 @@ class _SelectionChip extends StatelessWidget {
         decoration: BoxDecoration(
           color:
               isSelected
-                  ? accentColor.withOpacity(0.15)
+                  ? accentColor.withValues(alpha: 0.15)
                   : (isDark
-                      ? Colors.white.withOpacity(0.05)
-                      : Colors.white.withOpacity(0.9)),
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.white.withValues(alpha: 0.9)),
           borderRadius: BorderRadius.circular(25),
           border: Border.all(
             color:
                 isSelected
                     ? accentColor
                     : (isDark
-                        ? Colors.white.withOpacity(0.15)
-                        : Colors.grey.withOpacity(0.3)),
+                        ? Colors.white.withValues(alpha: 0.15)
+                        : Colors.grey.withValues(alpha: 0.3)),
             width: isSelected ? 2 : 1,
           ),
           boxShadow:
               isSelected
                   ? [
                     BoxShadow(
-                      color: accentColor.withOpacity(0.2),
+                      color: accentColor.withValues(alpha: 0.2),
                       blurRadius: 8,
                       spreadRadius: 0,
                     ),
@@ -1292,23 +1078,23 @@ class _KwhCounterState extends State<_KwhCounter> {
       decoration: BoxDecoration(
         color:
             isDark
-                ? Colors.white.withOpacity(0.05)
-                : Colors.white.withOpacity(0.9),
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color:
               widget.value > 0
-                  ? widget.accentColor.withOpacity(0.5)
+                  ? widget.accentColor.withValues(alpha: 0.5)
                   : (isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.3)),
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.grey.withValues(alpha: 0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
         boxShadow:
             widget.value > 0
                 ? [
                   BoxShadow(
-                    color: widget.accentColor.withOpacity(0.15),
+                    color: widget.accentColor.withValues(alpha: 0.15),
                     blurRadius: 16,
                     spreadRadius: 0,
                   ),
@@ -1460,10 +1246,10 @@ class _KwhCounterState extends State<_KwhCounter> {
                       decoration: BoxDecoration(
                         color:
                             isSelected
-                                ? widget.accentColor.withOpacity(0.2)
+                                ? widget.accentColor.withValues(alpha: 0.2)
                                 : (isDark
-                                    ? Colors.white.withOpacity(0.05)
-                                    : Colors.grey.withOpacity(0.1)),
+                                    ? Colors.white.withValues(alpha: 0.05)
+                                    : Colors.grey.withValues(alpha: 0.1)),
                         borderRadius: BorderRadius.circular(25),
                         border: Border.all(
                           color:
@@ -1557,23 +1343,23 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
       decoration: BoxDecoration(
         color:
             isDark
-                ? Colors.white.withOpacity(0.05)
-                : Colors.white.withOpacity(0.9),
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color:
               widget.value > 0
-                  ? widget.accentColor.withOpacity(0.5)
+                  ? widget.accentColor.withValues(alpha: 0.5)
                   : (isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.3)),
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.grey.withValues(alpha: 0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
         boxShadow:
             widget.value > 0
                 ? [
                   BoxShadow(
-                    color: widget.accentColor.withOpacity(0.15),
+                    color: widget.accentColor.withValues(alpha: 0.15),
                     blurRadius: 16,
                     spreadRadius: 0,
                   ),
@@ -1719,10 +1505,10 @@ class _FuelKwhCounterState extends State<_FuelKwhCounter> {
                       decoration: BoxDecoration(
                         color:
                             isSelected
-                                ? widget.accentColor.withOpacity(0.2)
+                                ? widget.accentColor.withValues(alpha: 0.2)
                                 : (isDark
-                                    ? Colors.white.withOpacity(0.05)
-                                    : Colors.grey.withOpacity(0.1)),
+                                    ? Colors.white.withValues(alpha: 0.05)
+                                    : Colors.grey.withValues(alpha: 0.1)),
                         borderRadius: BorderRadius.circular(25),
                         border: Border.all(
                           color:
@@ -1827,23 +1613,23 @@ class _UnitInputCounterState extends State<_UnitInputCounter> {
       decoration: BoxDecoration(
         color:
             isDark
-                ? Colors.white.withOpacity(0.05)
-                : Colors.white.withOpacity(0.9),
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color:
               widget.value > 0
-                  ? widget.accentColor.withOpacity(0.5)
+                  ? widget.accentColor.withValues(alpha: 0.5)
                   : (isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.3)),
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.grey.withValues(alpha: 0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
         boxShadow:
             widget.value > 0
                 ? [
                   BoxShadow(
-                    color: widget.accentColor.withOpacity(0.15),
+                    color: widget.accentColor.withValues(alpha: 0.15),
                     blurRadius: 16,
                     spreadRadius: 0,
                   ),
@@ -1997,16 +1783,16 @@ class _UnitInputCounterState extends State<_UnitInputCounter> {
                             isSelected
                                 ? widget.accentColor
                                 : (isDark
-                                    ? Colors.white.withOpacity(0.1)
-                                    : Colors.grey.withOpacity(0.1)),
+                                    ? Colors.white.withValues(alpha: 0.1)
+                                    : Colors.grey.withValues(alpha: 0.1)),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color:
                               isSelected
                                   ? widget.accentColor
                                   : (isDark
-                                      ? Colors.white.withOpacity(0.2)
-                                      : Colors.grey.withOpacity(0.3)),
+                                      ? Colors.white.withValues(alpha: 0.2)
+                                      : Colors.grey.withValues(alpha: 0.3)),
                         ),
                       ),
                       child: Text(
@@ -2105,23 +1891,23 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
       decoration: BoxDecoration(
         color:
             isDark
-                ? Colors.white.withOpacity(0.05)
-                : Colors.white.withOpacity(0.9),
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color:
               widget.value > 0
-                  ? widget.accentColor.withOpacity(0.5)
+                  ? widget.accentColor.withValues(alpha: 0.5)
                   : (isDark
-                      ? Colors.white.withOpacity(0.1)
-                      : Colors.grey.withOpacity(0.3)),
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.grey.withValues(alpha: 0.3)),
           width: widget.value > 0 ? 2 : 1,
         ),
         boxShadow:
             widget.value > 0
                 ? [
                   BoxShadow(
-                    color: widget.accentColor.withOpacity(0.15),
+                    color: widget.accentColor.withValues(alpha: 0.15),
                     blurRadius: 12,
                     spreadRadius: 0,
                   ),
@@ -2157,10 +1943,10 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
                   decoration: BoxDecoration(
                     color:
                         widget.value > widget.min
-                            ? widget.accentColor.withOpacity(0.15)
+                            ? widget.accentColor.withValues(alpha: 0.15)
                             : (isDark
-                                ? Colors.white.withOpacity(0.05)
-                                : Colors.grey.withOpacity(0.1)),
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.grey.withValues(alpha: 0.1)),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
@@ -2272,10 +2058,10 @@ class _SimpleNumberStepperState extends State<_SimpleNumberStepper> {
                   decoration: BoxDecoration(
                     color:
                         widget.value < widget.max
-                            ? widget.accentColor.withOpacity(0.15)
+                            ? widget.accentColor.withValues(alpha: 0.15)
                             : (isDark
-                                ? Colors.white.withOpacity(0.05)
-                                : Colors.grey.withOpacity(0.1)),
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.grey.withValues(alpha: 0.1)),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
@@ -2345,19 +2131,34 @@ class SurveyPage extends StatefulWidget {
 class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   PageController _pageController = PageController();
 
-  // The high-impact core questions, asked first so the survey front-loads
-  // what matters most for the footprint.
-  static const Set<String> _coreQuestionIds = {
-    'profile_1', // household size
-    'electricity_1', // monthly kWh
-    'transport_1', // primary mode
-    'transport_2', // car fuel (conditional)
-    'transport_3', // daily distance
-    'transport_5', // occupancy (conditional)
-    'transport_6', // mileage bracket (conditional)
-    'diet_1', // diet
-    'diet_2', // meals/day
+  // Chapter order: sections run sequentially so the survey reads as seven
+  // short chapters instead of one 24-question wall. Within-section order
+  // comes from the backend, which lists parents before their conditional
+  // children (verified: every condition references a same-section field).
+  static const List<String> _sectionOrder = [
+    'profile',
+    'electricity',
+    'homeFuels',
+    'transport',
+    'flights',
+    'diet',
+    'lifestyle',
+  ];
+
+  static const Map<String, (String, IconData)> _sectionMeta = {
+    'profile': ('About you', Icons.person_outline),
+    'electricity': ('Home energy', Icons.bolt_outlined),
+    'homeFuels': ('Home fuels', Icons.local_fire_department_outlined),
+    'transport': ('Getting around', Icons.directions_car_outlined),
+    'flights': ('Flights', Icons.flight_outlined),
+    'diet': ('Food', Icons.restaurant_outlined),
+    'lifestyle': ('Lifestyle', Icons.shopping_bag_outlined),
   };
+
+  /// Bumped whenever the question ordering changes. Drafts store answers as
+  /// an index-parallel list, so a draft written under a different order
+  /// would silently misalign — it must be discarded instead.
+  static const int _draftOrderVersion = 2;
 
   int currentQuestionIndex = 0;
   List<dynamic> selectedAnswers = [];
@@ -2376,11 +2177,38 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   // Intro screen state
   bool _showIntro = true;
 
-  // Theme colors
-  Color get accentColor {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? const Color(0xFF3BB814) : const Color(0xFF4CAF50);
+  // "Calculating your footprint" state (repurposes the arc gauge).
+  late final AnimationController _calcController = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1400));
+  Timer? _calcStatusTimer;
+  int _calcStatusIndex = 0;
+  static const List<String> _calcStatusLines = [
+    'Adding up your travel…',
+    'Weighing your home energy…',
+    'Comparing with your country…',
+  ];
+
+  void _startCalculating() {
+    _calcStatusIndex = 0;
+    if (reducedMotion(context)) return;
+    _calcController.repeat();
+    _calcStatusTimer = Timer.periodic(const Duration(milliseconds: 900), (_) {
+      if (mounted) {
+        setState(() =>
+            _calcStatusIndex = (_calcStatusIndex + 1) % _calcStatusLines.length);
+      }
+    });
   }
+
+  void _stopCalculating() {
+    _calcController.stop();
+    _calcStatusTimer?.cancel();
+    _calcStatusTimer = null;
+  }
+
+  // Brand accent from the role tokens (same values the old hardcoded pair
+  // produced, but now theme-driven everywhere at once).
+  Color get accentColor => context.eco.glow;
 
   @override
   void initState() {
@@ -2436,6 +2264,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       await prefs.setString(
         await _draftKey(),
         json.encode({
+          'orderVersion': _draftOrderVersion,
           'index': currentQuestionIndex,
           'answers': selectedAnswers,
           'savedAt': DateTime.now().toIso8601String(),
@@ -2465,8 +2294,12 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       if (raw == null) return;
       final draft = json.decode(raw) as Map<String, dynamic>;
       final answers = draft['answers'] as List<dynamic>?;
-      // A draft from a different survey shape can't be trusted — discard it.
-      if (answers == null || answers.length != questions.length) {
+      // A draft from a different survey shape OR question ordering can't be
+      // trusted — the answers list is index-parallel, so it would silently
+      // misalign. Discard it.
+      if (answers == null ||
+          answers.length != questions.length ||
+          draft['orderVersion'] != _draftOrderVersion) {
         await _clearDraft();
         return;
       }
@@ -2705,12 +2538,13 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           }
         });
 
-        // Core questions first: the survey front-loads the answers that
-        // matter most for the footprint. Stable partition, so conditional
-        // questions keep their dependency order within each group.
+        // Chapters: group by section in the fixed display order. Sections
+        // the client doesn't know about yet append at the end unchanged.
         final orderedQuestions = [
-          ...allQuestions.where((q) => _coreQuestionIds.contains(q['id'])),
-          ...allQuestions.where((q) => !_coreQuestionIds.contains(q['id'])),
+          for (final s in _sectionOrder)
+            ...allQuestions.where((q) => q['category'] == s),
+          ...allQuestions
+              .where((q) => !_sectionOrder.contains(q['category'])),
         ];
 
         setState(() {
@@ -2778,6 +2612,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     setState(() {
       isSubmitting = true;
     });
+    _startCalculating();
 
     try {
       String? accessToken;
@@ -2973,9 +2808,12 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       _showError(
           'Something went wrong while submitting. Your answers are saved — please try again.');
     } finally {
-      setState(() {
-        isSubmitting = false;
-      });
+      _stopCalculating();
+      if (mounted) {
+        setState(() {
+          isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -3025,11 +2863,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         }
       });
 
-      _pageController.animateToPage(
-        currentQuestionIndex,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
+      _goToCurrentPage();
       _saveDraft();
     }
   }
@@ -3044,13 +2878,81 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
           currentQuestionIndex--;
         }
       });
+      _goToCurrentPage();
+      _saveDraft();
+    }
+  }
+
+  void _goToCurrentPage() {
+    if (!_pageController.hasClients) return;
+    if (reducedMotion(context)) {
+      _pageController.jumpToPage(currentQuestionIndex);
+    } else {
       _pageController.animateToPage(
         currentQuestionIndex,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
-      _saveDraft();
     }
+  }
+
+  /// The current question's section key ('' before questions load).
+  String get _currentSection => questions.isEmpty
+      ? ''
+      : (questions[currentQuestionIndex]['category'] as String? ?? '');
+
+  /// Per-section progress for the segmented bar. Segment widths use the
+  /// base (unconditional) question count so they never resize; fills use
+  /// answered-visible over visible, so a conditional reveal only ever moves
+  /// the active segment — the bar can't jump backwards globally.
+  List<({String key, int baseCount, double fill, bool active, bool done})>
+      get _sectionProgress {
+    final list =
+        <({String key, int baseCount, double fill, bool active, bool done})>[];
+    final currentSection = _currentSection;
+    bool beforeCurrent = true;
+    for (final s in _sectionOrder) {
+      int base = 0;
+      int visible = 0;
+      int answeredVisible = 0;
+      for (int i = 0; i < questions.length; i++) {
+        if (questions[i]['category'] != s) continue;
+        base++;
+        if (_shouldShowQuestion(i)) {
+          visible++;
+          if (selectedAnswers[i] != null || i < currentQuestionIndex) {
+            answeredVisible++;
+          }
+        }
+      }
+      if (base == 0) continue;
+      final active = s == currentSection;
+      if (active) beforeCurrent = false;
+      list.add((
+        key: s,
+        baseCount: base,
+        fill: visible == 0
+            ? 0.0
+            : (answeredVisible / visible).clamp(0.0, 1.0),
+        active: active,
+        done: !active && beforeCurrent,
+      ));
+    }
+    return list;
+  }
+
+  /// (position, total) of visible questions within the current section.
+  (int, int) get _sectionCounter {
+    final s = _currentSection;
+    int pos = 0, total = 0;
+    for (int i = 0; i < questions.length; i++) {
+      if (questions[i]['category'] != s) continue;
+      if (_shouldShowQuestion(i)) {
+        total++;
+        if (i <= currentQuestionIndex) pos++;
+      }
+    }
+    return (pos, total);
   }
 
   Future<String?> _getAccessToken() async {
@@ -3061,25 +2963,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     AppSnackBar.error(context, message);
   }
 
-  /// Calculate visible question position and total for progress display
-  /// Returns (currentPosition, totalVisible) - 1-indexed for display
-  (int, int) _getVisibleQuestionsProgress() {
-    int visibleBefore = 0; // visible questions before current
-    int totalVisible = 0; // total visible questions
-
-    for (int i = 0; i < questions.length; i++) {
-      if (_shouldShowQuestion(i)) {
-        totalVisible++;
-        if (i < currentQuestionIndex) {
-          visibleBefore++;
-        }
-      }
-    }
-
-    // Current position is visible questions before + 1 (for current question)
-    final currentPosition = visibleBefore + 1;
-    return (currentPosition, totalVisible);
-  }
 
   /// Check if current question is the last visible question
   bool _isLastVisibleQuestion() {
@@ -3238,8 +3121,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         return _buildModernSingleChoice(question, questionIndex);
       case 'single_choice_with_other':
         return _buildSingleChoiceWithOther(question, questionIndex);
-      case 'slider':
-        return _buildModernSlider(question, questionIndex);
       case 'number_input':
         return _buildModernNumberInput(question, questionIndex);
       case 'multi_select':
@@ -3296,6 +3177,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     child: _SelectionCard(
                       isSelected: isSelected,
                       label: option['label'],
+                      icon: option['icon'] as String?,
                       onTap: () => _selectAnswer(optionIndex),
                       accentColor: accentColor,
                     ),
@@ -3444,6 +3326,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     child: _SelectionCard(
                       isSelected: isSelected,
                       label: option['label'],
+                      icon: option['icon'] as String?,
                       onTap: () {
                         setState(() {
                           selectedAnswers[questionIndex] = {
@@ -3473,64 +3356,6 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildModernSlider(Map<String, dynamic> question, int questionIndex) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    double currentValue =
-        (selectedAnswers[questionIndex] ?? question['min']).toDouble();
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 24),
-          // Question text
-          Text(
-                question['question'],
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  height: 1.3,
-                ),
-              )
-              .animate()
-              .fadeIn(duration: 300.ms)
-              .slideY(begin: 0.3, end: 0, duration: 300.ms),
-          if (question['description'] != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              question['description'],
-              style: TextStyle(
-                color: isDark ? Colors.white60 : Colors.grey[600],
-                fontSize: 15,
-              ),
-            ),
-          ],
-          const SizedBox(height: 40),
-          // Circular gauge
-          _CircularGauge(
-                value: currentValue,
-                min: question['min'].toDouble(),
-                max: question['max'].toDouble(),
-                unit: question['unit'] ?? '',
-                accentColor: accentColor,
-                onChanged: (value) {
-                  setState(() {
-                    selectedAnswers[questionIndex] = value.round();
-                  });
-                },
-              )
-              .animate()
-              .fadeIn(duration: 400.ms, delay: 150.ms)
-              .scale(
-                begin: const Offset(0.9, 0.9),
-                duration: 400.ms,
-                delay: 150.ms,
-              ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildModernNumberInput(
     Map<String, dynamic> question,
@@ -3784,7 +3609,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                           horizontal: 16,
                         ),
                         decoration: BoxDecoration(
-                          color: accentColor.withOpacity(0.15),
+                          color: accentColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -3939,14 +3764,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   decoration: BoxDecoration(
                     color:
                         isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.white.withOpacity(0.9),
+                            ? Colors.white.withValues(alpha: 0.05)
+                            : Colors.white.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color:
                           isDark
-                              ? Colors.white.withOpacity(0.1)
-                              : Colors.grey.withOpacity(0.2),
+                              ? Colors.white.withValues(alpha: 0.1)
+                              : Colors.grey.withValues(alpha: 0.2),
                       width: 1,
                     ),
                   ),
@@ -4113,14 +3938,14 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   decoration: BoxDecoration(
                     color:
                         isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.white.withOpacity(0.9),
+                            ? Colors.white.withValues(alpha: 0.05)
+                            : Colors.white.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color:
                           isDark
-                              ? Colors.white.withOpacity(0.1)
-                              : Colors.grey.withOpacity(0.2),
+                              ? Colors.white.withValues(alpha: 0.1)
+                              : Colors.grey.withValues(alpha: 0.2),
                       width: 1,
                     ),
                   ),
@@ -4180,7 +4005,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                               decoration: BoxDecoration(
                                 color:
                                     isMonthly
-                                        ? accentColor.withOpacity(0.2)
+                                        ? accentColor.withValues(alpha: 0.2)
                                         : Colors.transparent,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
@@ -4233,7 +4058,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                               decoration: BoxDecoration(
                                 color:
                                     !isMonthly
-                                        ? accentColor.withOpacity(0.2)
+                                        ? accentColor.withValues(alpha: 0.2)
                                         : Colors.transparent,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
@@ -4513,11 +4338,11 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
           color: isDark
-              ? Colors.white.withOpacity(0.05)
-              : Colors.black.withOpacity(0.03),
+              ? Colors.white.withValues(alpha: 0.05)
+              : Colors.black.withValues(alpha: 0.03),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: accentColor.withOpacity(0.3),
+            color: accentColor.withValues(alpha: 0.3),
             width: 1.5,
           ),
         ),
@@ -4553,6 +4378,157 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   // LOADING & ERROR STATES
   // ============================================================================
 
+  /// Shown only while the server is actually computing the footprint — a
+  /// pulsing leaf orb in the signature gradient with an orbiting arc, over
+  /// the nature background, with rotating status lines. Static under
+  /// reduced motion.
+  Widget _buildCalculatingState() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reduced = reducedMotion(context);
+
+    return Scaffold(
+      backgroundColor: context.eco.background,
+      body: Stack(
+        children: [
+          _NatureBackground(isDarkMode: isDark),
+          Container(
+            color:
+                (isDark ? Colors.black : Colors.white).withValues(alpha: 0.6),
+          ),
+          SafeArea(
+            child: Center(
+              child: Semantics(
+                liveRegion: true,
+                label: 'Calculating your footprint',
+                child: ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 128,
+                          height: 128,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              // Orbiting arc; a static ring when animations
+                              // are off.
+                              if (reduced)
+                                Container(
+                                  width: 128,
+                                  height: 128,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: accentColor
+                                          .withValues(alpha: 0.35),
+                                      width: 3,
+                                    ),
+                                  ),
+                                )
+                              else
+                                SizedBox(
+                                  width: 128,
+                                  height: 128,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 3,
+                                    strokeCap: StrokeCap.round,
+                                    color: accentColor,
+                                    backgroundColor:
+                                        accentColor.withValues(alpha: 0.15),
+                                  ),
+                                ),
+                              // Pulsing leaf orb in the signature gradient.
+                              AnimatedBuilder(
+                                animation: _calcController,
+                                builder: (context, child) {
+                                  final scale = reduced
+                                      ? 1.0
+                                      : 1.0 +
+                                          0.04 *
+                                              math.sin(2 *
+                                                  math.pi *
+                                                  _calcController.value);
+                                  return Transform.scale(
+                                      scale: scale, child: child);
+                                },
+                                child: Container(
+                                  width: 92,
+                                  height: 92,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: isDark
+                                          ? const [
+                                              Color(0xFF1E4620),
+                                              Color(0xFF0E2410)
+                                            ]
+                                          : const [
+                                              Color(0xFF2E7D32),
+                                              Color(0xFF1B4D1F)
+                                            ],
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: accentColor
+                                            .withValues(alpha: 0.35),
+                                        blurRadius: 28,
+                                        spreadRadius: -4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.eco_rounded,
+                                    size: 42,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 36),
+                        Text(
+                          'Calculating your footprint',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            color: context.eco.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        AnimatedSwitcher(
+                          duration: reduced
+                              ? Duration.zero
+                              : const Duration(milliseconds: 250),
+                          child: Text(
+                            reduced
+                                ? 'Crunching your answers…'
+                                : _calcStatusLines[_calcStatusIndex],
+                            key: ValueKey(_calcStatusIndex),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: context.eco.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLoadingState() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -4562,7 +4538,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         children: [
           _NatureBackground(isDarkMode: isDark),
           Container(
-            color: (isDark ? Colors.black : Colors.white).withOpacity(0.7),
+            color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.7),
           ),
           SafeArea(
             child: Center(
@@ -4609,7 +4585,7 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
         children: [
           _NatureBackground(isDarkMode: isDark),
           Container(
-            color: (isDark ? Colors.black : Colors.white).withOpacity(0.7),
+            color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.7),
           ),
           SafeArea(
             child: Center(
@@ -5008,14 +4984,21 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
       return _buildIntroScreen();
     }
 
+    // Full-screen "calculating" payoff while the server crunches the survey.
+    if (isSubmitting) {
+      return _buildCalculatingState();
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Calculate visible questions for accurate progress
-    final (currentPosition, totalVisible) = _getVisibleQuestionsProgress();
-    final progress = currentPosition / totalVisible;
+    final sections = _sectionProgress;
+    final meta = _sectionMeta[_currentSection];
+    final (sectionPos, sectionTotal) = _sectionCounter;
+    final sectionNumber =
+        sections.indexWhere((s) => s.active) + 1;
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+      backgroundColor: context.eco.background,
       body: Stack(
         children: [
           // Animated nature background
@@ -5023,14 +5006,15 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
 
           // Overlay for readability
           Container(
-            color: (isDark ? Colors.black : Colors.white).withOpacity(0.6),
+            color: (isDark ? Colors.black : Colors.white)
+                .withValues(alpha: 0.6),
           ),
 
           // Content
           SafeArea(
             child: Column(
               children: [
-                // Header
+                // Header: back button + section kicker
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20.0,
@@ -5041,65 +5025,93 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                     children: [
                       // Back button
                       currentQuestionIndex > 0
-                          ? GestureDetector(
-                            onTap: _previousQuestion,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color:
-                                    isDark
-                                        ? Colors.white.withOpacity(0.1)
-                                        : Colors.black.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.arrow_back_ios,
-                                    color:
-                                        isDark
-                                            ? Colors.white70
-                                            : Colors.black54,
-                                    size: 16,
+                          ? Semantics(
+                              button: true,
+                              label: 'Back to the previous question',
+                              child: GestureDetector(
+                                onTap: _previousQuestion,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Back',
-                                    style: TextStyle(
-                                      color:
-                                          isDark
+                                  decoration: BoxDecoration(
+                                    color: (isDark
+                                            ? Colors.white
+                                            : Colors.black)
+                                        .withValues(
+                                            alpha: isDark ? 0.1 : 0.05),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: ExcludeSemantics(
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.arrow_back_ios,
+                                          color: isDark
                                               ? Colors.white70
                                               : Colors.black54,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
+                                          size: 16,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Back',
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? Colors.white70
+                                                : Colors.black54,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : const SizedBox(width: 80),
+
+                      // Section kicker: chapter name + position within it.
+                      Expanded(
+                        child: Semantics(
+                          label: meta == null
+                              ? 'Question $sectionPos of $sectionTotal'
+                              : 'Section $sectionNumber of ${sections.length}: '
+                                  '${meta.$1}. Question $sectionPos of $sectionTotal.',
+                          child: ExcludeSemantics(
+                            child: AnimatedSwitcher(
+                              duration: reducedMotion(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 250),
+                              child: Row(
+                                key: ValueKey(_currentSection),
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (meta != null) ...[
+                                    Icon(meta.$2,
+                                        size: 16, color: accentColor),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Flexible(
+                                    child: Text(
+                                      meta == null
+                                          ? '$sectionPos of $sectionTotal'
+                                          : '${meta.$1} · $sectionPos of $sectionTotal',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: accentColor,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                          : const SizedBox(width: 80),
-
-                      // Question counter (shows visible questions only)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accentColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '$currentPosition/$totalVisible',
-                          style: TextStyle(
-                            color: accentColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -5109,44 +5121,60 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                   ),
                 ),
 
-                // Progress bar
+                // Segmented chapter progress: one segment per section,
+                // widths fixed by base question count so the bar never
+                // resizes or jumps backwards.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Container(
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color:
-                          isDark
-                              ? Colors.white.withOpacity(0.1)
-                              : Colors.black.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: AnimatedFractionallySizedBox(
-                        duration: const Duration(milliseconds: 300),
-                        widthFactor: progress,
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                accentColor.withOpacity(0.7),
-                                accentColor,
-                              ],
+                  child: Row(
+                    children: [
+                      for (int i = 0; i < sections.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        Expanded(
+                          flex: sections[i].baseCount,
+                          child: Container(
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: (isDark ? Colors.white : Colors.black)
+                                  .withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(3),
                             ),
-                            borderRadius: BorderRadius.circular(3),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accentColor.withOpacity(0.4),
-                                blurRadius: 6,
-                                spreadRadius: 0,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: AnimatedFractionallySizedBox(
+                                duration: reducedMotion(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 300),
+                                widthFactor: sections[i].done
+                                    ? 1.0
+                                    : sections[i].fill,
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        accentColor.withValues(alpha: 0.7),
+                                        accentColor,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(3),
+                                    boxShadow: sections[i].active
+                                        ? [
+                                            BoxShadow(
+                                              color: accentColor
+                                                  .withValues(alpha: 0.4),
+                                              blurRadius: 6,
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
+                      ],
+                    ],
                   ),
                 ),
 
@@ -5187,8 +5215,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                         backgroundColor: accentColor,
                         disabledBackgroundColor:
                             isDark
-                                ? Colors.white.withOpacity(0.1)
-                                : Colors.grey.withOpacity(0.3),
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : Colors.grey.withValues(alpha: 0.3),
                         foregroundColor: Colors.white,
                         disabledForegroundColor:
                             isDark ? Colors.white38 : Colors.grey,
@@ -5196,36 +5224,24 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
                           borderRadius: BorderRadius.circular(28),
                         ),
                         elevation: _isCurrentQuestionAnswered() ? 4 : 0,
-                        shadowColor: accentColor.withOpacity(0.4),
+                        shadowColor: accentColor.withValues(alpha: 0.4),
                       ),
-                      child:
-                          isSubmitting
-                              ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2.5,
-                                ),
-                              )
-                              : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    _isLastVisibleQuestion()
-                                        ? 'Finish'
-                                        : 'Next',
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (_isCurrentQuestionAnswered()) ...[
-                                    const SizedBox(width: 8),
-                                    const Icon(Icons.arrow_forward, size: 20),
-                                  ],
-                                ],
-                              ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _isLastVisibleQuestion() ? 'Finish' : 'Next',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (_isCurrentQuestionAnswered()) ...[
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward, size: 20),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -5240,6 +5256,8 @@ class _SurveyPageState extends State<SurveyPage> with TickerProviderStateMixin {
   @override
   void dispose() {
     _saveDraft();
+    _calcStatusTimer?.cancel();
+    _calcController.dispose();
     _pageController.dispose();
     _animationController.dispose();
     super.dispose();

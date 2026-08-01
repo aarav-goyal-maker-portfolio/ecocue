@@ -4,9 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:ecohealth/constants/eco_tokens.dart';
 import 'package:ecohealth/constants/semantic_colors.dart';
+import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/guest_session_service.dart';
+import 'package:ecohealth/utils/motion.dart';
 import 'package:ecohealth/widgets/carbon_result/footprint_verdict.dart';
+import 'package:ecohealth/widgets/common/eco_card.dart';
+import 'package:ecohealth/widgets/common/gradient_sheen.dart';
+import 'package:ecohealth/widgets/common/icon_tile.dart';
+import 'package:ecohealth/widgets/common/stripe_texture.dart';
 
 /// Guest dashboard preview (U3): a read-only look at what the app becomes
 /// after signing up — the guest's REAL baseline, a clearly-labeled sample
@@ -84,7 +91,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: eco.glow.withOpacity(0.12),
+                                  color: eco.glow.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
@@ -115,88 +122,119 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                               color: eco.textSecondary),
                         ),
                       ],
-                    ).animate().fadeIn(duration: 300.ms),
+                    ).staggerIn(context, 0),
 
                     const SizedBox(height: 20),
 
-                    // Real baseline card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: eco.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: eco.outline),
+                    // Real baseline card — the guest's own number gets the
+                    // signature hero treatment (same language as the real
+                    // dashboard they're being pitched).
+                    EcoCard.hero(
+                      padding: EdgeInsets.zero,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? const [Color(0xFF1E4620), Color(0xFF0E2410)]
+                            : const [Color(0xFF2E7D32), Color(0xFF1B4D1F)],
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      shadowTint:
+                          isDark ? null : const Color(0xFF1B4D1F),
+                      child: Stack(
                         children: [
-                          Text(
-                            'YOUR BASELINE',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.4,
-                              color: eco.textSecondary,
-                            ),
+                          const Positioned.fill(
+                            child:
+                                StripeTexture(color: Color(0x08FFFFFF)),
                           ),
-                          const SizedBox(height: 10),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                _baseline.toStringAsFixed(1),
-                                style: TextStyle(
-                                  fontSize: 40,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1,
-                                  color: eco.textPrimary,
-                                ),
-                              ),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.only(left: 6, bottom: 4),
-                                child: Text(
-                                  'kg CO₂e/day',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: eco.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: verdict.color.withOpacity(0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                      color: verdict.color.withOpacity(0.4)),
-                                ),
-                                child: Text(
-                                  verdict.shortLabel,
+                          Padding(
+                            padding: const EdgeInsets.all(EcoTokens.s20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'YOUR BASELINE',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.8,
-                                    color: verdict.color,
+                                    letterSpacing: 1.4,
+                                    color:
+                                        Colors.white.withValues(alpha: 0.75),
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 10),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      _baseline.toStringAsFixed(1),
+                                      style: const TextStyle(
+                                        fontSize: 40,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                          left: 6, bottom: 4),
+                                      child: Text(
+                                        'kg CO₂e/day',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.8),
+                                        ),
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.25),
+                                        borderRadius:
+                                            BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: verdict.color,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            verdict.shortLabel,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.8,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
+                          const Positioned.fill(child: SheenOverlay()),
                         ],
                       ),
-                    ).animate().fadeIn(delay: 100.ms).slideY(begin: 0.06),
+                    ).staggerIn(context, 1),
 
                     const SizedBox(height: 16),
 
                     // Sample trend
                     _buildSampleTrendCard(eco, isDark)
-                        .animate()
-                        .fadeIn(delay: 200.ms)
-                        .slideY(begin: 0.06),
+                        .staggerIn(context, 2),
 
                     const SizedBox(height: 16),
 
@@ -287,14 +325,9 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
     ];
     final maxY = base * 1.35;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: eco.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: eco.outline),
-      ),
+    return EcoCard(
+      radius: EcoTokens.rCardLarge,
+      padding: const EdgeInsets.all(EcoTokens.s20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -314,7 +347,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: eco.warning.withOpacity(0.12),
+                  color: eco.warning.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -353,7 +386,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                       spots: spots,
                       isCurved: true,
                       curveSmoothness: 0.35,
-                      color: eco.glow.withOpacity(0.7),
+                      color: eco.glow.withValues(alpha: 0.7),
                       barWidth: 3,
                       isStrokeCapRound: true,
                       dotData: const FlDotData(show: false),
@@ -363,8 +396,8 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            eco.glow.withOpacity(0.25),
-                            eco.glow.withOpacity(0.0),
+                            eco.glow.withValues(alpha: 0.25),
+                            eco.glow.withValues(alpha: 0.0),
                           ],
                         ),
                       ),
@@ -387,23 +420,13 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
     required String subtitle,
     required int delay,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: eco.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: eco.outline),
-      ),
+    return EcoCard(
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: eco.textSecondary.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: eco.textSecondary.withOpacity(0.7), size: 22),
+          IconTile(
+            icon: icon,
+            color: eco.textSecondary.withValues(alpha: 0.7),
+            size: 46,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -415,7 +438,7 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: eco.textPrimary.withOpacity(0.8),
+                    color: eco.textPrimary.withValues(alpha: 0.8),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -430,9 +453,9 @@ class _GuestDashboardPageState extends State<GuestDashboardPage> {
             ),
           ),
           Icon(Icons.lock_rounded,
-              size: 18, color: eco.textSecondary.withOpacity(0.5)),
+              size: 18, color: eco.textSecondary.withValues(alpha: 0.5)),
         ],
       ),
-    ).animate().fadeIn(delay: delay.ms).slideY(begin: 0.05);
+    ).staggerIn(context, 3 + delay ~/ 80);
   }
 }
