@@ -39,7 +39,7 @@ android {
     defaultConfig {
         applicationId = "com.ecocue.health"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

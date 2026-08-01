@@ -5,7 +5,7 @@ import 'package:ecohealth/services/content_moderation_service.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 
 // Comment model for the comments page
 class CommentDetail {

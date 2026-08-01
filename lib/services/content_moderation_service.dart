@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/services/api_service.dart';
 

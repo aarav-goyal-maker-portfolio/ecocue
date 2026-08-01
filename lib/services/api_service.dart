@@ -2,7 +2,7 @@
 
 import 'dart:convert';
 import 'package:ecohealth/services/token_manager.dart';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 
 class ApiService {
   static const String baseUrl = 'https://ecocue-api.aaravgoyal.me';

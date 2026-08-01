@@ -10,7 +10,7 @@ import 'package:ecohealth/constants/AppColors.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:math' as math;

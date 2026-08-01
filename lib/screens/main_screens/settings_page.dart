@@ -22,7 +22,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../services/api_service.dart';
 import '../../services/token_manager.dart';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:ecohealth/services/onboarding_service.dart';
 
 class SettingsPage extends StatefulWidget {

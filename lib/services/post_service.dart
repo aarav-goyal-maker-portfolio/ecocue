@@ -2,7 +2,7 @@
 // services/post_service.dart
 import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:http_parser/http_parser.dart' as http_parser;
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:path/path.dart' as path;
@@ -118,7 +118,7 @@ class PostService {
       }
       
       // Send request
-      final streamedResponse = await request.send();
+      final streamedResponse = await request.send().timeout(const Duration(seconds: 120));
       final response = await http.Response.fromStream(streamedResponse);
       
       // Updated to handle 201 status code

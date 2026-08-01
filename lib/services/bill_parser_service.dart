@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:http_parser/http_parser.dart' as http_parser;
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:path/path.dart' as path;

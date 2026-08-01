@@ -11,7 +11,7 @@ import '../constants/countries.dart';
 import '../core/provider/user_profile_provider.dart';
 import '../services/api_service.dart';
 import '../services/token_manager.dart';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 import 'dart:convert';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:http_parser/http_parser.dart';
@@ -173,7 +173,7 @@ Future<void> _uploadProfilePicture() async {
     }
 
     print('Sending request...');
-    final response = await request.send();
+    final response = await request.send().timeout(const Duration(seconds: 60));
     final responseBody = await response.stream.bytesToString();
 
     print('Response status code: ${response.statusCode}');

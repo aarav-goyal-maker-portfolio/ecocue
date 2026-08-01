@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:ecohealth/services/token_manager.dart';
 import 'package:ecohealth/models/challenge_models.dart';
@@ -335,7 +335,7 @@ class ChallengeService {
       }
 
       // Send request
-      final streamedResponse = await request.send();
+      final streamedResponse = await request.send().timeout(const Duration(seconds: 60));
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
