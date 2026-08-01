@@ -2,6 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:ecohealth/core/theme/app_theme.dart';
+import 'package:ecohealth/utils/motion.dart';
+
 /// Types of celebrations
 enum CelebrationType {
   dayComplete,
@@ -10,7 +13,8 @@ enum CelebrationType {
   streakAchieved,
 }
 
-/// Full-screen celebration overlay with confetti and animations
+/// Full-screen celebration overlay with confetti and animations.
+/// Theme-aware, respects reduced motion (card only, no confetti).
 class CelebrationOverlay extends StatefulWidget {
   /// Type of celebration to show
   final CelebrationType type;
@@ -24,6 +28,9 @@ class CelebrationOverlay extends StatefulWidget {
   /// Points earned (optional)
   final int? pointsEarned;
 
+  /// Optional headline value line (e.g. "4.2 kg CO₂e today").
+  final String? valueLabel;
+
   /// Callback when overlay is dismissed
   final VoidCallback? onDismiss;
 
@@ -36,6 +43,7 @@ class CelebrationOverlay extends StatefulWidget {
     this.value,
     this.challengeName,
     this.pointsEarned,
+    this.valueLabel,
     this.onDismiss,
     this.autoDismissDuration = const Duration(seconds: 3),
   });
@@ -50,6 +58,7 @@ class CelebrationOverlay extends StatefulWidget {
     int? value,
     String? challengeName,
     int? pointsEarned,
+    String? valueLabel,
     Duration? autoDismissDuration = const Duration(seconds: 3),
   }) {
     return showGeneralDialog(
@@ -64,6 +73,7 @@ class CelebrationOverlay extends StatefulWidget {
           value: value,
           challengeName: challengeName,
           pointsEarned: pointsEarned,
+          valueLabel: valueLabel,
           autoDismissDuration: autoDismissDuration,
           onDismiss: () => Navigator.of(context).pop(),
         );
@@ -86,6 +96,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
   late Animation<double> _fadeAnimation;
   late List<_ConfettiParticle> _particles;
   final math.Random _random = math.Random();
+  bool _started = false;
 
   @override
   void initState() {
@@ -128,10 +139,6 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
       ),
     );
 
-    // Start animations
-    _confettiController.forward();
-    _contentController.forward();
-
     // Auto-dismiss
     if (widget.autoDismissDuration != null) {
       Future.delayed(widget.autoDismissDuration!, () {
@@ -139,6 +146,21 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
           widget.onDismiss?.call();
         }
       });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Animation kickoff needs MediaQuery (reduced motion), so it lives here.
+    if (_started) return;
+    _started = true;
+    if (reducedMotion(context)) {
+      // Card appears in its final state; no confetti.
+      _contentController.value = 1.0;
+    } else {
+      _confettiController.forward();
+      _contentController.forward();
     }
   }
 
@@ -176,59 +198,76 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
 
   @override
   Widget build(BuildContext context) {
+    final config = _getCelebrationConfig();
+    final semanticsLabel = [
+      config.title,
+      if (widget.valueLabel != null) widget.valueLabel!,
+      config.subtitle,
+      if (widget.pointsEarned != null && widget.pointsEarned! > 0)
+        '${widget.pointsEarned} points earned',
+    ].join('. ');
+
     return GestureDetector(
       onTap: widget.onDismiss,
       child: Material(
         color: Colors.transparent,
-        child: Stack(
-          children: [
-            // Confetti layer
-            AnimatedBuilder(
-              animation: _confettiController,
-              builder: (context, child) {
-                return CustomPaint(
-                  size: MediaQuery.of(context).size,
-                  painter: _ConfettiPainter(
-                    particles: _particles,
-                    progress: _confettiController.value,
-                  ),
-                );
-              },
-            ),
+        child: Semantics(
+          liveRegion: true,
+          label: semanticsLabel,
+          child: Stack(
+            children: [
+              // Confetti layer (skipped entirely under reduced motion)
+              if (!reducedMotion(context))
+                AnimatedBuilder(
+                  animation: _confettiController,
+                  builder: (context, child) {
+                    return CustomPaint(
+                      size: MediaQuery.of(context).size,
+                      painter: _ConfettiPainter(
+                        particles: _particles,
+                        progress: _confettiController.value,
+                      ),
+                    );
+                  },
+                ),
 
-            // Content layer
-            Center(
-              child: AnimatedBuilder(
-                animation: _contentController,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _fadeAnimation.value,
-                    child: Transform.scale(
-                      scale: _scaleAnimation.value,
-                      child: _buildContent(context),
-                    ),
-                  );
-                },
+              // Content layer
+              Center(
+                child: AnimatedBuilder(
+                  animation: _contentController,
+                  builder: (context, child) {
+                    return Opacity(
+                      opacity: _fadeAnimation.value,
+                      child: Transform.scale(
+                        scale: _scaleAnimation.value,
+                        child: _buildContent(context, config),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context) {
-    final config = _getCelebrationConfig();
+  Widget _buildContent(BuildContext context, _CelebrationConfig config) {
+    final eco = context.eco;
 
     return Container(
       margin: const EdgeInsets.all(32),
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: eco.surface,
         borderRadius: BorderRadius.circular(24),
+        border: context.isDarkMode
+            ? Border.all(color: Colors.white.withValues(alpha: 0.08))
+            : null,
         boxShadow: [
           BoxShadow(
-            color: config.color.withOpacity(0.3),
+            color: config.color.withValues(alpha: 0.3),
             blurRadius: 30,
             spreadRadius: 5,
           ),
@@ -237,10 +276,15 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Emoji
-          Text(
-            config.emoji,
-            style: const TextStyle(fontSize: 64),
+          // Icon in a tinted circle (replaces the old blank emoji slot)
+          Container(
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(
+              color: config.color.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(config.icon, size: 44, color: config.color),
           ),
           const SizedBox(height: 16),
 
@@ -254,14 +298,28 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
             ),
             textAlign: TextAlign.center,
           ),
+
+          // Headline value (e.g. "4.2 kg CO₂e today")
+          if (widget.valueLabel != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              widget.valueLabel!,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: eco.textPrimary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
           const SizedBox(height: 8),
 
           // Subtitle
           Text(
             config.subtitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              color: Colors.black54,
+              color: eco.textSecondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -272,7 +330,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFD700).withOpacity(0.2),
+                color: const Color(0xFFFFD700).withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
@@ -286,10 +344,12 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
                   const SizedBox(width: 6),
                   Text(
                     '+${widget.pointsEarned} pts',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFB8860B),
+                      color: context.isDarkMode
+                          ? const Color(0xFFFFD700)
+                          : const Color(0xFFB8860B),
                     ),
                   ),
                 ],
@@ -304,7 +364,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
             'Tap anywhere to continue',
             style: TextStyle(
               fontSize: 12,
-              color: Colors.black.withOpacity(0.4),
+              color: eco.textSecondary.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -316,22 +376,22 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
     switch (widget.type) {
       case CelebrationType.dayComplete:
         return _CelebrationConfig(
-          emoji: '',
-          title: 'Day Complete!',
+          icon: Icons.eco_rounded,
+          title: 'Day logged!',
           subtitle: 'Great job staying on track!',
           color: const Color(0xFF4CAF50),
         );
       case CelebrationType.milestone:
         final percent = widget.value ?? 50;
         return _CelebrationConfig(
-          emoji: '',
+          icon: Icons.flag_rounded,
           title: '$percent% Milestone!',
           subtitle: 'You\'re making amazing progress!',
           color: const Color(0xFF2196F3),
         );
       case CelebrationType.challengeComplete:
         return _CelebrationConfig(
-          emoji: '',
+          icon: Icons.emoji_events_rounded,
           title: 'Challenge Complete!',
           subtitle: widget.challengeName ?? 'Congratulations on finishing!',
           color: const Color(0xFFFF9800),
@@ -339,7 +399,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
       case CelebrationType.streakAchieved:
         final days = widget.value ?? 7;
         return _CelebrationConfig(
-          emoji: '',
+          icon: Icons.local_fire_department_rounded,
           title: '$days Day Streak!',
           subtitle: 'You\'re on fire! Keep it up!',
           color: const Color(0xFFFF5722),
@@ -349,13 +409,13 @@ class _CelebrationOverlayState extends State<CelebrationOverlay>
 }
 
 class _CelebrationConfig {
-  final String emoji;
+  final IconData icon;
   final String title;
   final String subtitle;
   final Color color;
 
   _CelebrationConfig({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.color,
@@ -401,12 +461,13 @@ class _ConfettiPainter extends CustomPainter {
       final y = particle.startY + progress * particle.speed * 1.5;
       if (y > 1.2) continue;
 
-      final wobbleOffset = math.sin(progress * particle.wobbleSpeed + particle.wobble) * 0.05;
+      final wobbleOffset =
+          math.sin(progress * particle.wobbleSpeed + particle.wobble) * 0.05;
       final x = particle.x + wobbleOffset;
       final rotation = particle.rotation + progress * particle.rotationSpeed;
 
       final paint = Paint()
-        ..color = particle.color.withOpacity(1.0 - progress * 0.5)
+        ..color = particle.color.withValues(alpha: 1.0 - progress * 0.5)
         ..style = PaintingStyle.fill;
 
       canvas.save();

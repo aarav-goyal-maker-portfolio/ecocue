@@ -117,7 +117,7 @@ class TripsSection extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.1),
+                color: accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -177,7 +177,7 @@ class TripsSection extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: Icon(Icons.close, size: 20, color: Colors.red.withOpacity(0.7)),
+                icon: Icon(Icons.close, size: 20, color: Colors.red.withValues(alpha: 0.7)),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   state.trips.removeAt(index);
@@ -204,12 +204,12 @@ class TripsSection extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: isSelected ? accent.withOpacity(0.15) : Colors.transparent,
+                    color: isSelected ? accent.withValues(alpha: 0.15) : Colors.transparent,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
                           ? accent
-                          : context.eco.textBody.withOpacity(0.2),
+                          : context.eco.textBody.withValues(alpha: 0.2),
                       width: isSelected ? 2 : 1,
                     ),
                   ),
@@ -221,7 +221,7 @@ class TripsSection extends StatelessWidget {
                         size: 16,
                         color: isSelected
                             ? accent
-                            : context.eco.textBody.withOpacity(0.7),
+                            : context.eco.textBody.withValues(alpha: 0.7),
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -230,7 +230,7 @@ class TripsSection extends StatelessWidget {
                           fontSize: 13,
                           color: isSelected
                               ? accent
-                              : context.eco.textBody.withOpacity(0.8),
+                              : context.eco.textBody.withValues(alpha: 0.8),
                           fontWeight:
                               isSelected ? FontWeight.w600 : FontWeight.normal,
                         ),
@@ -342,8 +342,8 @@ class ElectricitySection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: isDark
-                  ? Colors.white.withOpacity(0.05)
-                  : Colors.grey.withOpacity(0.08),
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : Colors.grey.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -353,12 +353,12 @@ class ElectricitySection extends StatelessWidget {
                   'Add details (AC, appliances)',
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.eco.textBody.withOpacity(0.7),
+                    color: context.eco.textBody.withValues(alpha: 0.7),
                   ),
                 ),
                 Icon(
                   showDetails ? Icons.expand_less : Icons.expand_more,
-                  color: context.eco.textBody.withOpacity(0.5),
+                  color: context.eco.textBody.withValues(alpha: 0.5),
                 ),
               ],
             ),
@@ -375,9 +375,9 @@ class ElectricitySection extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: context.eco.glow.withOpacity(0.06),
+                color: context.eco.glow.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: context.eco.glow.withOpacity(0.3)),
+                border: Border.all(color: context.eco.glow.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
@@ -395,7 +395,7 @@ class ElectricitySection extends StatelessWidget {
                     ),
                   ),
                   Icon(Icons.chevron_right_rounded,
-                      size: 18, color: context.eco.glow.withOpacity(0.7)),
+                      size: 18, color: context.eco.glow.withValues(alpha: 0.7)),
                 ],
               ),
             ),
@@ -409,12 +409,12 @@ class ElectricitySection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.03) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
             color: isDark
-                ? Colors.white.withOpacity(0.1)
-                : Colors.grey.withOpacity(0.2)),
+                ? Colors.white.withValues(alpha: 0.1)
+                : Colors.grey.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,7 +588,7 @@ class _ResetChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.red.withOpacity(0.1),
+          color: Colors.red.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -658,12 +658,12 @@ class HomeFuelsSection extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+            color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
                 color: isDark
-                    ? Colors.white.withOpacity(0.1)
-                    : Colors.grey.withOpacity(0.2)),
+                    ? Colors.white.withValues(alpha: 0.1)
+                    : Colors.grey.withValues(alpha: 0.2)),
           ),
           child: Row(
             children: [
@@ -750,13 +750,13 @@ class MealsSection extends StatelessWidget {
                   border: Border.all(
                     color: state.dietDifferentToday
                         ? accent
-                        : context.eco.textBody.withOpacity(0.3),
+                        : context.eco.textBody.withValues(alpha: 0.3),
                     width: state.dietDifferentToday ? 2 : 1,
                   ),
                   boxShadow: state.dietDifferentToday
                       ? [
                           BoxShadow(
-                            color: accent.withOpacity(0.3),
+                            color: accent.withValues(alpha: 0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -806,20 +806,20 @@ class MealsSection extends StatelessWidget {
                               horizontal: 14, vertical: 8),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? accent.withOpacity(0.15)
+                                ? accent.withValues(alpha: 0.15)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isSelected
                                   ? accent
                                   : context.eco.textBody
-                                      .withOpacity(0.2),
+                                      .withValues(alpha: 0.2),
                               width: isSelected ? 2 : 1,
                             ),
                             boxShadow: isSelected
                                 ? [
                                     BoxShadow(
-                                      color: accent.withOpacity(0.2),
+                                      color: accent.withValues(alpha: 0.2),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),
@@ -833,7 +833,7 @@ class MealsSection extends StatelessWidget {
                               color: isSelected
                                   ? accent
                                   : context.eco.textBody
-                                      .withOpacity(0.8),
+                                      .withValues(alpha: 0.8),
                               fontWeight: isSelected
                                   ? FontWeight.w600
                                   : FontWeight.normal,
@@ -897,12 +897,12 @@ class FlightsSection extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
             color: isDark
-                ? Colors.white.withOpacity(0.1)
-                : Colors.grey.withOpacity(0.2)),
+                ? Colors.white.withValues(alpha: 0.1)
+                : Colors.grey.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -923,7 +923,7 @@ class FlightsSection extends StatelessWidget {
               ),
               IconButton(
                 icon: Icon(Icons.close,
-                    size: 18, color: Colors.red.withOpacity(0.7)),
+                    size: 18, color: Colors.red.withValues(alpha: 0.7)),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   state.flights.removeAt(index);
@@ -965,6 +965,19 @@ class FlightsSection extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          // The model always supported a count; it just had no control.
+          EcoStepper(
+            label: 'Flights of this type',
+            value: (flight['count'] as num?)?.toInt() ?? 1,
+            min: 1,
+            max: 10,
+            onChanged: (v) {
+              state.flights[index]['count'] = v;
+              onChanged();
+            },
+            isDark: isDark,
+          ),
         ],
       ),
     ).animate().fadeIn(duration: 200.ms).slideY(begin: 0.1);
@@ -983,7 +996,7 @@ class FlightsSection extends StatelessWidget {
         Text(label,
             style: TextStyle(
                 fontSize: 11,
-                color: context.eco.textBody.withOpacity(0.5))),
+                color: context.eco.textBody.withValues(alpha: 0.5))),
         const SizedBox(height: 4),
         DropdownButtonFormField<String>(
           value: value,
@@ -1000,8 +1013,8 @@ class FlightsSection extends StatelessWidget {
           decoration: InputDecoration(
             filled: true,
             fillColor: isDark
-                ? Colors.white.withOpacity(0.05)
-                : Colors.grey.withOpacity(0.1),
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.grey.withValues(alpha: 0.1),
             border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none),
@@ -1072,12 +1085,12 @@ class HotelsSection extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
             color: isDark
-                ? Colors.white.withOpacity(0.1)
-                : Colors.grey.withOpacity(0.2)),
+                ? Colors.white.withValues(alpha: 0.1)
+                : Colors.grey.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1098,7 +1111,7 @@ class HotelsSection extends StatelessWidget {
               ),
               IconButton(
                 icon: Icon(Icons.close,
-                    size: 18, color: Colors.red.withOpacity(0.7)),
+                    size: 18, color: Colors.red.withValues(alpha: 0.7)),
                 onPressed: () {
                   HapticFeedback.lightImpact();
                   state.hotels.removeAt(index);
@@ -1122,7 +1135,7 @@ class HotelsSection extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 12,
                             color:
-                                context.eco.textBody.withOpacity(0.6))),
+                                context.eco.textBody.withValues(alpha: 0.6))),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       value: validCountry,
@@ -1144,8 +1157,8 @@ class HotelsSection extends StatelessWidget {
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: isDark
-                            ? Colors.white.withOpacity(0.05)
-                            : Colors.grey.withOpacity(0.1),
+                            ? Colors.white.withValues(alpha: 0.05)
+                            : Colors.grey.withValues(alpha: 0.1),
                         border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                             borderSide: BorderSide.none),
@@ -1172,6 +1185,20 @@ class HotelsSection extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          // Nights was hardcoded to 1 with no control; the model and the
+          // server already multiply by it.
+          EcoStepper(
+            label: 'Nights',
+            value: (hotel['nights'] as num?)?.toInt() ?? 1,
+            min: 1,
+            max: 30,
+            onChanged: (v) {
+              state.hotels[index]['nights'] = v;
+              onChanged();
+            },
+            isDark: isDark,
           ),
         ],
       ),

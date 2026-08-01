@@ -14,14 +14,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ecohealth/widgets/common/app_back_button.dart';
 import 'package:ecohealth/services/timed_http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:ecohealth/constants/eco_tokens.dart';
+import 'package:ecohealth/services/daily_log_service.dart';
+import 'package:ecohealth/widgets/challenges/celebration_overlay.dart';
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
+import 'package:ecohealth/widgets/common/eco_card.dart';
+import 'package:ecohealth/widgets/common/skeleton.dart';
 
 import 'carbon_footprint_data.dart';
 import 'daily_log_form_state.dart';
 import 'daily_log_sections.dart';
 import 'daily_log_widgets.dart';
+import 'live_total_bar.dart';
+import 'same_as_yesterday_card.dart';
+import 'submitted_view.dart';
 
 export 'carbon_footprint_data.dart';
 
@@ -35,9 +46,7 @@ export 'carbon_footprint_data.dart';
 ///  - Draft autosave: kill the app mid-form and the entries survive.
 ///  - Half-filled trips prompt instead of being silently dropped.
 class DailyLogPage extends StatefulWidget {
-  final int? steps;
-
-  const DailyLogPage({super.key, required this.steps});
+  const DailyLogPage({super.key});
 
   @override
   State<DailyLogPage> createState() => _DailyLogPageState();
@@ -70,10 +79,16 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
   bool get hasHomeFuels => _userProfile?['homeFuels']?['enabled'] == true;
 
+  // Live footprint preview (server-computed; never client math).
+  ({double total, Map<String, double> breakdown})? _preview;
+  bool _previewPending = true;
+  String _tz = 'UTC';
+
   @override
   void initState() {
     super.initState();
     _targetDate = _dateString(DateTime.now());
+    TokenManager.getDeviceTimezone().then((tz) => _tz = tz);
     _initializeData();
   }
 
@@ -166,12 +181,15 @@ class _DailyLogPageState extends State<DailyLogPage> {
       setState(() {
         _showForm = true;
         _formEpoch++;
+        _preview = null;
+        _previewPending = true;
         showElectricityDetails = _form.acHours > 0 ||
             _form.washCycles > 0 ||
             _form.dishwasherCycles > 0 ||
             _form.dryerHeatPumpCycles > 0 ||
             _form.dryerVentedCycles > 0;
       });
+      _refreshPreview();
     }
   }
 
@@ -187,12 +205,43 @@ class _DailyLogPageState extends State<DailyLogPage> {
     setState(() {
       _showForm = true;
       _formEpoch++;
+      _preview = null;
+      _previewPending = true;
       showElectricityDetails = _form.acHours > 0 ||
           _form.washCycles > 0 ||
           _form.dishwasherCycles > 0 ||
           _form.dryerHeatPumpCycles > 0 ||
           _form.dryerVentedCycles > 0;
     });
+    _refreshPreview();
+  }
+
+  /// One-tap prefill, guarded: a dirty form asks before being replaced.
+  Future<void> _onSameAsYesterdayTap() async {
+    if (_yesterdayLog?.dailyLogDataV2 == null) return;
+    if (!_form.isPristine) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Replace what you\'ve entered?'),
+          content: const Text(
+              'Copying yesterday\'s routine will overwrite the entries in '
+              'this form.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Keep my entries'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+    _applySameAsYesterday();
   }
 
   void _applySameAsYesterday() {
@@ -209,11 +258,25 @@ class _DailyLogPageState extends State<DailyLogPage> {
     _scheduleDraftSave();
   }
 
+  /// One debounce, two jobs: the draft (skipped in edit mode — server state
+  /// is the source of truth there) and the live preview (always).
   void _scheduleDraftSave() {
-    if (_editingExisting) return; // server state is the source of truth
     _draftSaveTimer?.cancel();
     _draftSaveTimer = Timer(const Duration(milliseconds: 600), () {
-      DailyLogDraftStore.save(_targetDate, _form);
+      if (!_editingExisting) DailyLogDraftStore.save(_targetDate, _form);
+      _refreshPreview();
+    });
+  }
+
+  Future<void> _refreshPreview() async {
+    final result =
+        await DailyLogService.preview(_form.toRequestBody(_targetDate, _tz));
+    if (!mounted) return;
+    setState(() {
+      _previewPending = false;
+      // On failure keep the last good value; the bar hides only if no
+      // preview ever arrived.
+      if (result != null) _preview = result;
     });
   }
 
@@ -258,27 +321,15 @@ class _DailyLogPageState extends State<DailyLogPage> {
         setState(() {
           _userProfile?['electricity'] = {'kwhMonth': kwhMonth};
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Monthly usage updated to ${kwhMonth.round()} kWh. Baseline recalculated.',
-              style: const TextStyle(),
-            ),
-            backgroundColor: context.eco.success,
-          ),
+        AppSnackBar.success(
+          context,
+          'Monthly usage updated to ${kwhMonth.round()} kWh. Baseline recalculated.',
         );
+        _refreshPreview();
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Couldn't update your usage. Please try again.",
-              style: TextStyle(),
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackBar.error(context, "Couldn't update your usage. Please try again.");
       }
     }
   }
@@ -308,7 +359,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
             style: TextStyle(
                 fontSize: 14,
                 color:
-                    dialogContext.eco.textBody.withOpacity(0.8)),
+                    dialogContext.eco.textBody.withValues(alpha: 0.8)),
           ),
           actions: [
             TextButton(
@@ -334,25 +385,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
       final tz = await TokenManager.getDeviceTimezone();
       final requestBody = _form.toRequestBody(_targetDate, tz);
 
-      final accessToken = await TokenManager.getValidAccessToken();
-      if (accessToken == null) {
-        throw Exception('No valid access token available');
-      }
-
-      final response = await http.post(
-        Uri.parse('${ApiService.baseUrl}/api/daily-logs/submit'),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-        body: json.encode(requestBody),
-      );
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to submit log: ${response.statusCode}');
-      }
-
-      final responseData = json.decode(response.body);
+      final responseData = await DailyLogService.submit(requestBody);
 
       // Today's local cache only holds *today's* numbers.
       if (_targetDate == _today) {
@@ -401,16 +434,23 @@ class _DailyLogPageState extends State<DailyLogPage> {
         });
 
         if (wasBackfill || wasEdit) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                wasEdit
-                    ? "Today's log updated."
-                    : "Yesterday's log saved!",
-                style: const TextStyle(),
-              ),
-              backgroundColor: context.eco.success,
-            ),
+          AppSnackBar.success(
+            context,
+            wasEdit ? "Today's log updated." : "Yesterday's log saved!",
+          );
+        } else {
+          // Plain first submit for today: make it a moment.
+          final totalKg =
+              (responseData['carbonFootprint'] as num?)?.toDouble();
+          final pointsDelta =
+              (responseData['gamification']?['pointsDelta'] as num?)?.toInt();
+          await CelebrationOverlay.show(
+            context,
+            type: CelebrationType.dayComplete,
+            valueLabel: totalKg == null
+                ? null
+                : '${totalKg.toStringAsFixed(1)} kg CO₂e today',
+            pointsEarned: pointsDelta,
           );
         }
 
@@ -430,13 +470,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
               : completedCount > 0
                   ? 'Your log advanced ${advanced.length} challenges, $completedCount completed 🎉'
                   : 'Your log advanced ${advanced.length} challenges 🎯';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content:
-                  Text(message, style: const TextStyle()),
-              backgroundColor: context.eco.success,
-            ),
-          );
+          if (mounted) AppSnackBar.success(context, message);
         }
 
         // Backfilled yesterday but today is still empty: offer today next.
@@ -446,14 +480,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Couldn't submit your log. Please check your connection and try again.",
-              style: TextStyle(),
-            ),
-            backgroundColor: Colors.red,
-          ),
+        AppSnackBar.error(
+          context,
+          "Couldn't submit your log. Please check your connection and try again.",
         );
       }
     } finally {
@@ -489,6 +518,14 @@ class _DailyLogPageState extends State<DailyLogPage> {
           surfaceTintColor: Colors.transparent,
           centerTitle: true,
           automaticallyImplyLeading: false,
+          // Pushed from the dashboard this page can pop back; as the tab
+          // (/daily-log-nav) there is nowhere to go back to, so no button.
+          leading: context.canPop()
+              ? const Padding(
+                  padding: EdgeInsets.only(left: 12),
+                  child: Center(child: AppBackButton()),
+                )
+              : null,
           title: Text(
             'Daily Log - ${_formatDateForTitle(titleDate)}',
             style: TextStyle(
@@ -499,325 +536,75 @@ class _DailyLogPageState extends State<DailyLogPage> {
           ),
         ),
         body: _isCheckingSubmission
-            ? const Center(child: CircularProgressIndicator())
-            : (_showForm ? _buildLogForm(isDark) : _buildSubmittedState()),
-      ),
-    );
-  }
-
-  // --------------------------- Submitted view -----------------------------
-
-  Widget _buildSubmittedState() {
-    final accent = context.eco.glow;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [accent, accent.withOpacity(0.7)],
-                    ),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: accent.withOpacity(0.3),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
+            ? const Padding(
+                padding: EdgeInsets.all(EcoTokens.page),
+                child: EcoSkeleton(
+                  child: Column(
+                    children: [
+                      SkeletonCard(height: 120),
+                      SizedBox(height: EcoTokens.s16),
+                      SkeletonCard(height: 220),
+                      SizedBox(height: EcoTokens.s16),
+                      SkeletonCard(height: 180),
                     ],
                   ),
-                  child: const Icon(Icons.check_rounded,
-                      color: Colors.white, size: 36),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  "Today's log submitted!",
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: context.eco.textBody,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'You can edit it any time before midnight',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: context.eco.textBody.withOpacity(0.7),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (_todayLog != null) _buildTodayFootprintCard(),
-                const SizedBox(height: 20),
-                if (_todayLog?.dailyLogDataV2 != null)
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _enterEditMode(_todayLog!, _today),
-                      icon: const Icon(Icons.edit_rounded, size: 18),
-                      label: const Text(
-                        "Edit today's log",
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+              )
+            : (_showForm
+                ? Column(
+                    children: [
+                      LiveTotalBar(
+                        totalKg: _preview?.total,
+                        breakdown: _preview?.breakdown ?? const {},
+                        pending: _previewPending,
                       ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: accent,
-                        side: BorderSide(color: accent.withOpacity(0.6)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (_yesterdayLog == null) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _enterForm(_yesterday),
-                      icon: const Icon(Icons.history_toggle_off_rounded,
-                          size: 18),
-                      label: const Text(
-                        'Backfill yesterday',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor:
-                            context.eco.textBody.withOpacity(0.8),
-                        side: BorderSide(
-                            color:
-                                context.eco.textBody.withOpacity(0.25)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton.icon(
-                    onPressed: () => context.push('/daily-log-history'),
-                    icon: const Icon(Icons.history_rounded, size: 20),
-                    label: const Text(
-                      'View Previous Logs',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: context.eco.textBody,
-                      foregroundColor: context.eco.background,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      elevation: 0,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildTodayFootprintCard() {
-    final log = _todayLog!;
-    final total = log.calculatedDailyCarbonFootprint;
-    final breakdown = log.carbonBreakdown;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark ? Colors.white : Colors.black;
-    final accent = context.eco.glow;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: baseColor.withOpacity(isDark ? 0.04 : 0.03),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: baseColor.withOpacity(isDark ? 0.08 : 0.06),
-        ),
+                      Expanded(child: _buildLogForm(isDark)),
+                    ],
+                  )
+                : (_todayLog == null
+                    ? const SizedBox.shrink()
+                    : SubmittedView(
+                        log: _todayLog!,
+                        yesterdayMissing: _yesterdayLog == null,
+                        onEditToday: () =>
+                            _enterEditMode(_todayLog!, _today),
+                        onBackfillYesterday: () => _enterForm(_yesterday),
+                      ))),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: accent.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.eco_rounded, color: accent, size: 18),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  "Today's Footprint",
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: context.eco.textBody,
-                  ),
-                ),
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    total.toStringAsFixed(1),
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: context.eco.textBody,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(
-                      ' kg',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: accent,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildBreakdownRow('Transport', breakdown.transport, total,
-              Icons.directions_car_rounded, EcoCategoryColors.transport),
-          const SizedBox(height: 8),
-          _buildBreakdownRow(
-              'Food',
-              breakdown.food > 0 ? breakdown.food : breakdown.diet,
-              total,
-              Icons.restaurant_rounded,
-              EcoCategoryColors.food),
-          const SizedBox(height: 8),
-          _buildBreakdownRow('Electricity', breakdown.electricity, total,
-              Icons.bolt_rounded, EcoCategoryColors.electricity),
-          if (breakdown.homeFuels > 0) ...[
-            const SizedBox(height: 8),
-            _buildBreakdownRow('Home Fuels', breakdown.homeFuels, total,
-                Icons.local_fire_department_rounded, EcoCategoryColors.homeFuels),
-          ],
-          if (breakdown.lifestyle > 0) ...[
-            const SizedBox(height: 8),
-            _buildBreakdownRow('Lifestyle', breakdown.lifestyle, total,
-                Icons.devices_rounded, EcoCategoryColors.lifestyle),
-          ],
-          if (breakdown.flights > 0) ...[
-            const SizedBox(height: 8),
-            _buildBreakdownRow('Flights', breakdown.flights, total,
-                Icons.flight_rounded, EcoCategoryColors.flights),
-          ],
-          if (breakdown.hotels > 0) ...[
-            const SizedBox(height: 8),
-            _buildBreakdownRow('Hotels', breakdown.hotels, total,
-                Icons.hotel_rounded, EcoCategoryColors.hotels),
-          ],
-          if (breakdown.water > 0) ...[
-            const SizedBox(height: 8),
-            _buildBreakdownRow('Water', breakdown.water, total,
-                Icons.water_drop_rounded, EcoCategoryColors.water),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBreakdownRow(
-      String label, double value, double total, IconData icon, Color color) {
-    final percentage = total > 0 ? (value / total * 100).round() : 0;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 16, color: color),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: context.eco.textBody.withOpacity(0.85),
-                    ),
-                  ),
-                  // kg first, percent alongside — not %-only
-                  Text(
-                    '${value.toStringAsFixed(1)} kg · $percentage%',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: percentage / 100,
-                  backgroundColor:
-                      (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-                  valueColor: AlwaysStoppedAnimation(color),
-                  minHeight: 5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
   // ------------------------------ Form view --------------------------------
+
+  /// One section = one EcoCard, headed by its category-colored icon.
+  Widget _sectionCard({
+    required String title,
+    required IconData icon,
+    required Color color,
+    required int index,
+    bool optional = false,
+    Widget? trailing,
+    required Widget child,
+  }) {
+    return EcoCard(
+      radius: EcoTokens.rCardLarge,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DailyLogSectionHeader(
+            title: title,
+            icon: icon,
+            color: color,
+            optional: optional,
+            index: index,
+            trailing: trailing,
+          ),
+          const SizedBox(height: EcoTokens.s12),
+          child,
+        ],
+      ),
+    );
+  }
 
   Widget _buildLogForm(bool isDark) {
     int sectionIndex = 0;
@@ -826,71 +613,79 @@ class _DailyLogPageState extends State<DailyLogPage> {
         _userProfile?['profile']?['country'] as String? ?? 'United Kingdom';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(EcoTokens.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_backfilling || _editingExisting || _draftRestored) ...[
             _buildContextBanner(accent),
-            const SizedBox(height: 16),
+            const SizedBox(height: EcoTokens.s16),
           ],
           if (!_editingExisting && _yesterdayLog?.dailyLogDataV2 != null) ...[
-            _buildSameAsYesterdayChip(accent),
-            const SizedBox(height: 20),
+            SameAsYesterdayCard(
+              yesterdayKg: _yesterdayLog!.calculatedDailyCarbonFootprint,
+              onApply: _onSameAsYesterdayTap,
+            ),
+            const SizedBox(height: EcoTokens.s20),
           ],
 
-          DailyLogSectionHeader(
-              title: 'Trips Today',
-              icon: Icons.directions_rounded,
-              index: sectionIndex++),
-          const SizedBox(height: 12),
-          TripsSection(
-            state: _form,
-            onChanged: _onFormChanged,
-            isDark: isDark,
-            epoch: _formEpoch,
-            commuteTemplate: _commuteTemplate(),
-          ),
-
-          const SizedBox(height: 28),
-
-          DailyLogSectionHeader(
-              title: 'Home Electricity',
-              icon: Icons.bolt_rounded,
-              index: sectionIndex++),
-          const SizedBox(height: 12),
-          ElectricitySection(
-            state: _form,
-            onChanged: _onFormChanged,
-            isDark: isDark,
-            showDetails: showElectricityDetails,
-            onToggleDetails: () => setState(
-                () => showElectricityDetails = !showElectricityDetails),
-            onScanBill: _openBillScan,
-          ),
-
-          if (hasHomeFuels) ...[
-            const SizedBox(height: 28),
-            DailyLogSectionHeader(
-                title: 'Home Fuels',
-                icon: Icons.local_fire_department_rounded,
-                index: sectionIndex++),
-            const SizedBox(height: 12),
-            HomeFuelsSection(
+          _sectionCard(
+            title: 'Trips Today',
+            icon: Icons.directions_rounded,
+            color: EcoCategoryColors.transport,
+            index: sectionIndex++,
+            child: TripsSection(
               state: _form,
               onChanged: _onFormChanged,
               isDark: isDark,
               epoch: _formEpoch,
-              selectedFuels:
-                  _userProfile?['homeFuels']?['selectedFuels'] as List? ?? [],
+              commuteTemplate: _commuteTemplate(),
+            ),
+          ),
+
+          const SizedBox(height: EcoTokens.s16),
+
+          _sectionCard(
+            title: 'Home Electricity',
+            icon: Icons.bolt_rounded,
+            color: EcoCategoryColors.electricity,
+            index: sectionIndex++,
+            child: ElectricitySection(
+              state: _form,
+              onChanged: _onFormChanged,
+              isDark: isDark,
+              showDetails: showElectricityDetails,
+              onToggleDetails: () => setState(
+                  () => showElectricityDetails = !showElectricityDetails),
+              onScanBill: _openBillScan,
+            ),
+          ),
+
+          if (hasHomeFuels) ...[
+            const SizedBox(height: EcoTokens.s16),
+            _sectionCard(
+              title: 'Home Fuels',
+              icon: Icons.local_fire_department_rounded,
+              color: EcoCategoryColors.homeFuels,
+              index: sectionIndex++,
+              child: HomeFuelsSection(
+                state: _form,
+                onChanged: _onFormChanged,
+                isDark: isDark,
+                epoch: _formEpoch,
+                selectedFuels:
+                    _userProfile?['homeFuels']?['selectedFuels'] as List? ??
+                        [],
+              ),
             ),
           ],
 
-          const SizedBox(height: 28),
+          const SizedBox(height: EcoTokens.s16),
 
-          DailyLogSectionHeader(
+          _sectionCard(
             title: 'Meals',
             icon: Icons.restaurant_rounded,
+            color: EcoCategoryColors.food,
             index: sectionIndex++,
             trailing: EcoStepper(
               label: '',
@@ -904,59 +699,62 @@ class _DailyLogPageState extends State<DailyLogPage> {
               isDark: isDark,
               inline: true,
             ),
-          ),
-          const SizedBox(height: 12),
-          MealsSection(state: _form, onChanged: _onFormChanged, isDark: isDark),
-
-          const SizedBox(height: 28),
-
-          DailyLogSectionHeader(
-              title: 'Flights',
-              icon: Icons.flight_rounded,
-              optional: true,
-              index: sectionIndex++),
-          const SizedBox(height: 12),
-          FlightsSection(
-              state: _form, onChanged: _onFormChanged, isDark: isDark),
-
-          const SizedBox(height: 28),
-
-          DailyLogSectionHeader(
-              title: 'Hotel Stays',
-              icon: Icons.hotel_rounded,
-              optional: true,
-              index: sectionIndex++),
-          const SizedBox(height: 12),
-          HotelsSection(
-            state: _form,
-            onChanged: _onFormChanged,
-            isDark: isDark,
-            defaultCountry: country,
+            child: MealsSection(
+                state: _form, onChanged: _onFormChanged, isDark: isDark),
           ),
 
-          const SizedBox(height: 28),
+          const SizedBox(height: EcoTokens.s16),
 
-          DailyLogSectionHeader(
-              title: 'Water Usage',
-              icon: Icons.water_drop_rounded,
-              index: sectionIndex++),
-          const SizedBox(height: 12),
-          LevelSelector(
-            label: 'Water usage today',
-            value: _form.waterLevel,
-            onChanged: (value) {
-              _form.waterLevel = value;
-              _onFormChanged();
-            },
-            isDark: isDark,
+          _sectionCard(
+            title: 'Flights',
+            icon: Icons.flight_rounded,
+            color: EcoCategoryColors.flights,
+            optional: true,
+            index: sectionIndex++,
+            child: FlightsSection(
+                state: _form, onChanged: _onFormChanged, isDark: isDark),
           ),
 
-          const SizedBox(height: 40),
+          const SizedBox(height: EcoTokens.s16),
+
+          _sectionCard(
+            title: 'Hotel Stays',
+            icon: Icons.hotel_rounded,
+            color: EcoCategoryColors.hotels,
+            optional: true,
+            index: sectionIndex++,
+            child: HotelsSection(
+              state: _form,
+              onChanged: _onFormChanged,
+              isDark: isDark,
+              defaultCountry: country,
+            ),
+          ),
+
+          const SizedBox(height: EcoTokens.s16),
+
+          _sectionCard(
+            title: 'Water Usage',
+            icon: Icons.water_drop_rounded,
+            color: EcoCategoryColors.water,
+            index: sectionIndex++,
+            child: LevelSelector(
+              label: 'Water usage today',
+              value: _form.waterLevel,
+              onChanged: (value) {
+                _form.waterLevel = value;
+                _onFormChanged();
+              },
+              isDark: isDark,
+            ),
+          ),
+
+          const SizedBox(height: EcoTokens.s32),
 
           _buildSubmitButton(isDark),
 
           if (_editingExisting) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: EcoTokens.s12),
             Center(
               child: TextButton(
                 onPressed: () => setState(() {
@@ -967,14 +765,14 @@ class _DailyLogPageState extends State<DailyLogPage> {
                   'Cancel',
                   style: TextStyle(
                     fontSize: 14,
-                    color: context.eco.textBody.withOpacity(0.6),
+                    color: context.eco.textBody.withValues(alpha: 0.6),
                   ),
                 ),
               ),
             ),
           ],
 
-          const SizedBox(height: 24),
+          const SizedBox(height: EcoTokens.s24),
         ],
       ),
     ).animate().fadeIn(duration: 300.ms);
@@ -1018,9 +816,9 @@ class _DailyLogPageState extends State<DailyLogPage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: accent.withOpacity(0.1),
+        color: accent.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accent.withOpacity(0.3)),
+        border: Border.all(color: accent.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -1031,44 +829,11 @@ class _DailyLogPageState extends State<DailyLogPage> {
               text,
               style: TextStyle(
                 fontSize: 13,
-                color: context.eco.textBody.withOpacity(0.85),
+                color: context.eco.textBody.withValues(alpha: 0.85),
               ),
             ),
           ),
         ],
-      ),
-    ).animate().fadeIn(duration: 250.ms);
-  }
-
-  Widget _buildSameAsYesterdayChip(Color accent) {
-    return GestureDetector(
-      onTap: _applySameAsYesterday,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: accent.withOpacity(0.06),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: accent.withOpacity(0.35)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.replay_rounded, size: 18, color: accent),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Same as yesterday',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: accent,
-                ),
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded,
-                size: 18, color: accent.withOpacity(0.7)),
-          ],
-        ),
       ),
     ).animate().fadeIn(duration: 250.ms);
   }
@@ -1085,7 +850,7 @@ class _DailyLogPageState extends State<DailyLogPage> {
           foregroundColor: isDark ? Colors.black : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           elevation: 4,
-          shadowColor: accent.withOpacity(0.4),
+          shadowColor: accent.withValues(alpha: 0.4),
         ),
         child: isLoading
             ? const SizedBox(

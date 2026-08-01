@@ -19,12 +19,12 @@ InputDecoration dailyLogFieldDecoration(
     hintText: hint,
     labelStyle: TextStyle(
       fontSize: 14,
-      color: context.eco.textBody.withOpacity(0.6),
+      color: context.eco.textBody.withValues(alpha: 0.6),
     ),
-    hintStyle: TextStyle(color: context.eco.textBody.withOpacity(0.4)),
+    hintStyle: TextStyle(color: context.eco.textBody.withValues(alpha: 0.4)),
     filled: true,
     fillColor:
-        isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+        isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.1),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide.none,
@@ -35,15 +35,15 @@ InputDecoration dailyLogFieldDecoration(
 
 BoxDecoration dailyLogCardDecoration(BuildContext context, bool isDark) {
   return BoxDecoration(
-    color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+    color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
     borderRadius: BorderRadius.circular(14),
     border: Border.all(
       color:
-          isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.2),
+          isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.withValues(alpha: 0.2),
     ),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withOpacity(0.03),
+        color: Colors.black.withValues(alpha: 0.03),
         blurRadius: 10,
         offset: const Offset(0, 2),
       ),
@@ -54,6 +54,10 @@ BoxDecoration dailyLogCardDecoration(BuildContext context, bool isDark) {
 class DailyLogSectionHeader extends StatelessWidget {
   final String title;
   final IconData icon;
+
+  /// Category color for the icon tile (EcoCategoryColors); defaults to the
+  /// brand glow.
+  final Color? color;
   final bool optional;
   final int index;
   final Widget? trailing;
@@ -62,6 +66,7 @@ class DailyLogSectionHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.icon,
+    this.color,
     this.optional = false,
     this.index = 0,
     this.trailing,
@@ -69,14 +74,14 @@ class DailyLogSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.eco.glow;
+    final accent = color ?? context.eco.glow;
     return Row(
       children: [
         Container(
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: accent.withOpacity(0.15),
+            color: accent.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, size: 20, color: accent),
@@ -97,14 +102,14 @@ class DailyLogSectionHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: context.eco.textBody.withOpacity(0.1),
+              color: context.eco.textBody.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               'Optional',
               style: TextStyle(
                 fontSize: 11,
-                color: context.eco.textBody.withOpacity(0.6),
+                color: context.eco.textBody.withValues(alpha: 0.6),
               ),
             ),
           ).animate().fadeIn(delay: (100 * index).ms),
@@ -146,7 +151,7 @@ class LevelSelector extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 14,
-            color: context.eco.textBody.withOpacity(0.7),
+            color: context.eco.textBody.withValues(alpha: 0.7),
           ),
         ),
         const SizedBox(height: 10),
@@ -166,23 +171,23 @@ class LevelSelector extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? accent.withOpacity(0.15)
+                        ? accent.withValues(alpha: 0.15)
                         : isDark
-                            ? Colors.white.withOpacity(0.05)
+                            ? Colors.white.withValues(alpha: 0.05)
                             : Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected
                           ? accent
                           : isDark
-                              ? Colors.white.withOpacity(0.1)
-                              : Colors.grey.withOpacity(0.2),
+                              ? Colors.white.withValues(alpha: 0.1)
+                              : Colors.grey.withValues(alpha: 0.2),
                       width: isSelected ? 2 : 1,
                     ),
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: accent.withOpacity(0.2),
+                              color: accent.withValues(alpha: 0.2),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -200,7 +205,7 @@ class LevelSelector extends StatelessWidget {
                           size: 16,
                           color: isSelected
                               ? accent
-                              : context.eco.textBody.withOpacity(0.4),
+                              : context.eco.textBody.withValues(alpha: 0.4),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -210,7 +215,7 @@ class LevelSelector extends StatelessWidget {
                           fontSize: 14,
                           color: isSelected
                               ? accent
-                              : context.eco.textBody.withOpacity(0.8),
+                              : context.eco.textBody.withValues(alpha: 0.8),
                           fontWeight:
                               isSelected ? FontWeight.w600 : FontWeight.normal,
                         ),
@@ -257,7 +262,7 @@ class EcoStepper extends StatelessWidget {
           horizontal: compact ? 4 : 8, vertical: compact ? 4 : 6),
       decoration: BoxDecoration(
         color:
-            isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+            isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -269,7 +274,7 @@ class EcoStepper extends StatelessWidget {
             enabled: value > min,
             compact: compact,
             accentColor: accent,
-            disabledColor: context.eco.textBody.withOpacity(0.3),
+            disabledColor: context.eco.textBody.withValues(alpha: 0.3),
             onTap: () {
               HapticFeedback.selectionClick();
               onChanged(value - 1);
@@ -297,7 +302,7 @@ class EcoStepper extends StatelessWidget {
             enabled: value < max,
             compact: compact,
             accentColor: accent,
-            disabledColor: context.eco.textBody.withOpacity(0.3),
+            disabledColor: context.eco.textBody.withValues(alpha: 0.3),
             onTap: () {
               HapticFeedback.selectionClick();
               onChanged(value + 1);
@@ -317,7 +322,7 @@ class EcoStepper extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              color: context.eco.textBody.withOpacity(0.6),
+              color: context.eco.textBody.withValues(alpha: 0.6),
             ),
           ),
           const SizedBox(height: 6),
@@ -342,9 +347,9 @@ class AddTileButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: accent.withOpacity(0.05),
+          color: accent.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: accent.withOpacity(0.4)),
+          border: Border.all(color: accent.withValues(alpha: 0.4)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -353,7 +358,7 @@ class AddTileButton extends StatelessWidget {
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.15),
+                color: accent.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Icon(Icons.add_rounded, size: 16, color: accent),
@@ -461,7 +466,7 @@ class _StepperButtonState extends State<StepperButton>
                 height: size,
                 decoration: BoxDecoration(
                   color: widget.enabled
-                      ? widget.accentColor.withOpacity(0.15)
+                      ? widget.accentColor.withValues(alpha: 0.15)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
