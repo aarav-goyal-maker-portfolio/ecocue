@@ -1,3 +1,4 @@
+import 'package:ecohealth/utils/carbon_equivalents.dart';
 import 'dart:async';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'dart:convert';
@@ -1243,7 +1244,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ],
         ),
-        const SizedBox(height: 24),
+        // Make the number mean something ("≈ driving 42 km"); tap cycles
+        // through comparisons.
+        if (hasValidData && averageDailyFootprint > 0)
+          CarbonEquivalenceChip(
+            kg: averageDailyFootprint,
+            color: context.eco.textSecondary,
+          ),
+        const SizedBox(height: 16),
 
         // Line Chart (or an honest empty/error state — never fake zeros)
         Expanded(

@@ -1,3 +1,4 @@
+import 'package:ecohealth/utils/carbon_equivalents.dart';
 import 'package:flutter/material.dart';
 
 import 'package:ecohealth/constants/country_co2e_averages.dart';
@@ -234,8 +235,11 @@ class ResultHeroCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  // Give the number scale; tap cycles comparisons.
+                  CarbonEquivalenceChip(kg: heroValue, color: muted),
 
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 22),
 
                   // The one visual: comparison bars
                   Text(
