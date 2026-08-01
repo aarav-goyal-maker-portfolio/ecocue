@@ -1124,53 +1124,52 @@ class HotelsSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          // Country gets its own line; steppers share the next one. Cramming
+          // a stepper beside the dropdown overflowed on narrow screens (the
+          // stepper buttons have fixed 44pt touch targets).
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Country',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: context.eco.textBody.withValues(alpha: 0.6))),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                value: validCountry,
+                isExpanded: true,
+                items: dailyLogHotelCountries
+                    .map((c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(c,
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  color: context.eco.textBody)),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  state.hotels[index]['country'] = v;
+                  onChanged();
+                },
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.grey.withValues(alpha: 0.1),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none),
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 10),
+                ),
+                dropdownColor: context.eco.background,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Country',
-                        style: TextStyle(
-                            fontSize: 12,
-                            color:
-                                context.eco.textBody.withValues(alpha: 0.6))),
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<String>(
-                      value: validCountry,
-                      isExpanded: true,
-                      items: dailyLogHotelCountries
-                          .map((c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(c,
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        color: context.eco.textBody)),
-                              ))
-                          .toList(),
-                      onChanged: (v) {
-                        HapticFeedback.selectionClick();
-                        state.hotels[index]['country'] = v;
-                        onChanged();
-                      },
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: isDark
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : Colors.grey.withValues(alpha: 0.1),
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: BorderSide.none),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                      ),
-                      dropdownColor: context.eco.background,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: EcoStepper(
                   label: 'People',
@@ -1184,21 +1183,23 @@ class HotelsSection extends StatelessWidget {
                   isDark: isDark,
                 ),
               ),
+              const SizedBox(width: 12),
+              // Nights was hardcoded to 1 with no control; the model and
+              // the server already multiply by it.
+              Expanded(
+                child: EcoStepper(
+                  label: 'Nights',
+                  value: (hotel['nights'] as num?)?.toInt() ?? 1,
+                  min: 1,
+                  max: 30,
+                  onChanged: (v) {
+                    state.hotels[index]['nights'] = v;
+                    onChanged();
+                  },
+                  isDark: isDark,
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: 12),
-          // Nights was hardcoded to 1 with no control; the model and the
-          // server already multiply by it.
-          EcoStepper(
-            label: 'Nights',
-            value: (hotel['nights'] as num?)?.toInt() ?? 1,
-            min: 1,
-            max: 30,
-            onChanged: (v) {
-              state.hotels[index]['nights'] = v;
-              onChanged();
-            },
-            isDark: isDark,
           ),
         ],
       ),

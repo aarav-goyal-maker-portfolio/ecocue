@@ -70,9 +70,13 @@ class EcoNavBar extends StatelessWidget {
                     width: pillWidth,
                     height: _pillHeight,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: context.eco.glow.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(999),
+                        // Continuous (squircle-style) corners — reads as a
+                        // soft rectangle, not a stadium pill.
+                        shape: ContinuousRectangleBorder(
+                          borderRadius: BorderRadius.circular(32),
+                        ),
                       ),
                     ),
                   ),
