@@ -170,6 +170,33 @@ class _SetGoalPageState extends State<SetGoalPage> {
     if (mounted) context.go('/dashboard');
   }
 
+  void _showBaselineInfo() {
+    final eco = context.eco;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Why is this lower than my survey total?'),
+        content: Text(
+          'This number covers your day-to-day footprint — electricity, '
+          'transport, food.\n\nFlights and purchases aren\'t spread across '
+          'days: they count in full on the day they happen. Your survey '
+          'total includes them averaged over the year, so it\'s higher.',
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.5,
+            color: eco.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _addWidgetTapped() async {
     HapticFeedback.lightImpact();
     final pinned = await StreakWidgetService.requestPin();
@@ -222,34 +249,61 @@ class _SetGoalPageState extends State<SetGoalPage> {
                   color: eco.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                _baseline != null
-                    ? 'Your typical day is about ${_baseline!.toStringAsFixed(1)} kg CO₂e. Pick a daily target — it\'ll show on your dashboard and chart.'
-                    : 'Pick a daily CO₂e target — it\'ll show on your dashboard and chart.',
+                'Pick a daily target — you\'ll see it on your dashboard.',
                 style: TextStyle(
                   fontSize: 14,
-                  height: 1.5,
+                  height: 1.4,
                   color: eco.textSecondary,
                 ),
               ),
-              const SizedBox(height: 8),
-              // Preempts "why isn't this my survey number?": the survey
-              // headline amortizes flights/purchases across the year; the
-              // daily target only covers what a daily log measures.
-              Text(
-                'This covers your day-to-day footprint — electricity, '
-                'transport, food. Flights and purchases count in full on '
-                'the day they happen, so they\'re not spread across your '
-                'daily target (which is why it\'s lower than your survey '
-                'total).',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.45,
-                  color: eco.textSecondary.withValues(alpha: 0.75),
+              if (_baseline != null) ...[
+                const SizedBox(height: 14),
+                // Baseline as a compact stat chip; the "why is this lower
+                // than my survey total?" explanation lives behind the ⓘ.
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: eco.surfaceAlt.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.today_rounded,
+                              size: 15, color: eco.accent),
+                          const SizedBox(width: 7),
+                          Text(
+                            'Your typical day  ≈  '
+                            '${_baseline!.toStringAsFixed(1)} kg CO₂e',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: eco.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _showBaselineInfo,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: eco.textSecondary.withValues(alpha: 0.7),
+                      ),
+                      tooltip: 'Why is this lower than my survey total?',
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 20),
+              ],
+              const SizedBox(height: 18),
 
               for (final preset in _presets) ...[
                 _PresetCard(
@@ -395,95 +449,133 @@ class _SetGoalPageState extends State<SetGoalPage> {
   }
 }
 
-/// Onboarding-only card pitching the home-screen widget. Android gets a
-/// one-tap system pin prompt; iOS can only be instructed (no pin API).
+/// Onboarding-only pitch for the home-screen widget, styled as a mini
+/// preview of the widget itself (show, don't tell). On Android tapping it
+/// fires the system pin prompt; iOS shows the add-it-yourself steps.
 class _WidgetPitchCard extends StatelessWidget {
   final VoidCallback onAddWidget;
 
   const _WidgetPitchCard({required this.onAddWidget});
 
+  static const _widgetGreenTop = Color(0xFF2E7D32);
+  static const _widgetGreenBottom = Color(0xFF1B4D1F);
+
   @override
   Widget build(BuildContext context) {
-    final eco = context.eco;
-    return Container(
+    final card = Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: eco.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: eco.outline),
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_widgetGreenTop, _widgetGreenBottom],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _widgetGreenBottom.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
+          // Mini widget mock: streak + week dots, like the real thing.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: eco.surfaceAlt,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: const Text('🔥', style: TextStyle(fontSize: 22)),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('🔥', style: TextStyle(fontSize: 20)),
+                  SizedBox(width: 4),
+                  Text(
+                    '7',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.0,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Keep your streak in sight',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: eco.textPrimary,
-                      ),
+              const SizedBox(height: 3),
+              Text(
+                'day streak',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.white.withValues(alpha: 0.85),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: List.generate(
+                  7,
+                  (i) => Container(
+                    width: 6,
+                    height: 6,
+                    margin: const EdgeInsets.only(right: 4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white
+                          .withValues(alpha: i == 3 ? 0.3 : 0.9),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'The EcoCue widget puts your streak and last 7 days '
-                      'right on your home screen.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.4,
-                        color: eco.textSecondary,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (Platform.isAndroid)
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: onAddWidget,
-                icon: const Icon(Icons.add_to_home_screen_rounded, size: 18),
-                label: const Text('Add widget to home screen'),
-              ),
-            )
-          else
-            Container(
-              width: double.infinity,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: eco.surfaceAlt.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                'Long-press your home screen  →  tap +  →  search "EcoCue"',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: eco.textSecondary,
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Your streak, on your home screen',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    height: 1.3,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 4),
+                Text(
+                  Platform.isAndroid
+                      ? 'Tap to add the EcoCue widget'
+                      : 'Long-press your home screen → tap + → EcoCue',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+              ],
             ),
+          ),
+          if (Platform.isAndroid) ...[
+            const SizedBox(width: 8),
+            Icon(
+              Icons.add_circle_rounded,
+              size: 26,
+              color: Colors.white.withValues(alpha: 0.9),
+            ),
+          ],
         ],
+      ),
+    );
+
+    if (!Platform.isAndroid) return card;
+    return Semantics(
+      button: true,
+      label: 'Add the EcoCue widget to your home screen',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onAddWidget,
+        child: card,
       ),
     );
   }

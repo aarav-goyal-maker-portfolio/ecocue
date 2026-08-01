@@ -1,4 +1,3 @@
-import 'package:ecohealth/utils/carbon_equivalents.dart';
 import 'package:ecohealth/services/streak_widget_service.dart';
 import 'dart:async';
 import 'package:ecohealth/constants/AppColors.dart';
@@ -1281,21 +1280,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ],
         ),
-        // Make the number mean something ("≈ driving 42 km"); tap cycles
-        // through comparisons. The goal chip sits alongside.
-        Row(
-          children: [
-            if (hasValidData && averageDailyFootprint > 0)
-              Flexible(
-                child: CarbonEquivalenceChip(
-                  kg: averageDailyFootprint,
-                  color: context.eco.textSecondary,
-                ),
-              ),
-            const Spacer(),
-            _buildGoalChip(context, goalKg,
-                hasValidData ? averageDailyFootprint : null),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _buildGoalChip(context, goalKg,
+              hasValidData ? averageDailyFootprint : null),
         ),
         const SizedBox(height: 16),
 
