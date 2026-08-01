@@ -27,6 +27,7 @@ import 'package:ecohealth/screens/main_screens/community_content_page.dart';
 import 'package:ecohealth/screens/main_screens/daily_challenge.dart';
 import 'package:ecohealth/screens/main_screens/dashboard_page.dart';
 import 'package:ecohealth/screens/helper_screens/main_navigation.dart';
+import 'package:ecohealth/widgets/common/animated_branch_container.dart';
 import 'package:ecohealth/screens/register_page_via_google.dart';
 import 'package:ecohealth/screens/reset_password_page.dart';
 import 'package:ecohealth/screens/forgot_password_email.dart';
@@ -46,12 +47,26 @@ import '../screens/helper_screens/welcome_page.dart';
 import '../screens/sign_up_page.dart';
 import '../screens/register_page.dart';
 
+// Branch navigator keys are module-level on purpose: if the router is ever
+// recreated, hoisted keys let each tab's Navigator state migrate to the new
+// router instead of being silently dropped (which would defeat tab state
+// retention).
+final GlobalKey<NavigatorState> _dashboardBranchKey =
+    GlobalKey<NavigatorState>(debugLabel: 'branch-dashboard');
+final GlobalKey<NavigatorState> _dailyLogBranchKey =
+    GlobalKey<NavigatorState>(debugLabel: 'branch-dailyLog');
+final GlobalKey<NavigatorState> _challengesBranchKey =
+    GlobalKey<NavigatorState>(debugLabel: 'branch-challenges');
+final GlobalKey<NavigatorState> _communityBranchKey =
+    GlobalKey<NavigatorState>(debugLabel: 'branch-community');
+
 class AppRouter {
   static GoRouter createRouter(
     AuthProvider authProvider,
     ConnectivityProvider connectivityProvider,
   ) {
     return GoRouter(
+      navigatorKey: navigatorKey,
       refreshListenable: Listenable.merge([authProvider, connectivityProvider]),
       // Always start with welcome page to avoid token validation issues
       initialLocation: '/welcome',
@@ -137,34 +152,60 @@ class AppRouter {
                 ),
               ),
         ),
-        ShellRoute(
-          builder: (context, state, child) {
-            return MainNavigation(child: child);
+        // Tab shell: branches keep their Navigator state across tab
+        // switches (lazy-mounted on first visit), with a cross-fade between
+        // them. Branch paths must survive verbatim — notification deep
+        // links call globalRouter.go() with them.
+        StatefulShellRoute(
+          builder: (context, state, navigationShell) {
+            return MainNavigation(shell: navigationShell);
           },
-          routes: [
-            GoRoute(
-              path: '/dashboard',
-              pageBuilder:
-                  (context, state) =>
-                      NoTransitionPage(child: const DashboardScreen()),
+          navigatorContainerBuilder: (context, navigationShell, children) {
+            return AnimatedBranchContainer(
+              currentIndex: navigationShell.currentIndex,
+              children: children,
+            );
+          },
+          branches: [
+            StatefulShellBranch(
+              navigatorKey: _dashboardBranchKey,
+              routes: [
+                GoRoute(
+                  path: '/dashboard',
+                  pageBuilder: (context, state) => NoTransitionPage(
+                      key: state.pageKey, child: const DashboardScreen()),
+                ),
+              ],
             ),
-            GoRoute(
-              path: '/daily-log-nav',
-              pageBuilder:
-                  (context, state) =>
-                      NoTransitionPage(child: DailyLogPage(steps: 0)),
+            StatefulShellBranch(
+              navigatorKey: _dailyLogBranchKey,
+              routes: [
+                GoRoute(
+                  path: '/daily-log-nav',
+                  pageBuilder: (context, state) => NoTransitionPage(
+                      key: state.pageKey, child: const DailyLogPage()),
+                ),
+              ],
             ),
-            GoRoute(
-              path: '/challenges',
-              pageBuilder:
-                  (context, state) =>
-                      NoTransitionPage(child: const ChallengesScreen()),
+            StatefulShellBranch(
+              navigatorKey: _challengesBranchKey,
+              routes: [
+                GoRoute(
+                  path: '/challenges',
+                  pageBuilder: (context, state) => NoTransitionPage(
+                      key: state.pageKey, child: const ChallengesScreen()),
+                ),
+              ],
             ),
-            GoRoute(
-              path: '/community',
-              pageBuilder:
-                  (context, state) =>
-                      NoTransitionPage(child: CommunityScreen()),
+            StatefulShellBranch(
+              navigatorKey: _communityBranchKey,
+              routes: [
+                GoRoute(
+                  path: '/community',
+                  pageBuilder: (context, state) => NoTransitionPage(
+                      key: state.pageKey, child: CommunityScreen()),
+                ),
+              ],
             ),
           ],
         ),
@@ -321,10 +362,7 @@ class AppRouter {
         ),
         GoRoute(
           path: '/daily-log',
-          builder: (context, state) {
-            final steps = state.extra as int? ?? 0; // fallback just in case
-            return DailyLogPage(steps: steps);
-          },
+          builder: (context, state) => const DailyLogPage(),
         ),
         GoRoute(
           path: '/daily-log-history',

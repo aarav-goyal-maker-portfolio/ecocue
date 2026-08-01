@@ -593,8 +593,16 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('Settings'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back to dashboard',
-          onPressed: () => context.go('/dashboard'),
+          tooltip: 'Back',
+          // Settings is pushed over the shell; pop back to whichever tab
+          // the user came from instead of always landing on Dashboard.
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/dashboard');
+            }
+          },
         ),
       ),
       body: SingleChildScrollView(

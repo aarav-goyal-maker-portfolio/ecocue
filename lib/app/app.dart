@@ -44,18 +44,31 @@ class MyApp extends StatelessWidget {
   }
 }
 
-// Separate widget for the main app to avoid router recreation
-class _AppWithRouter extends StatelessWidget {
+// Stateful so the router is created exactly once: a rebuild of this widget
+// must never recreate the GoRouter, or the tab shell's branch Navigator
+// state would be dropped.
+class _AppWithRouter extends StatefulWidget {
   @override
-  Widget build(BuildContext context) {
+  State<_AppWithRouter> createState() => _AppWithRouterState();
+}
+
+class _AppWithRouterState extends State<_AppWithRouter> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final connectivityProvider = Provider.of<ConnectivityProvider>(
       context,
       listen: false,
     );
-    final router = AppRouter.createRouter(authProvider, connectivityProvider);
-    globalRouter = router;
+    _router = AppRouter.createRouter(authProvider, connectivityProvider);
+    globalRouter = _router;
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, child) {
         return MaterialApp.router(
@@ -76,7 +89,7 @@ class _AppWithRouter extends StatelessWidget {
               child: child!,
             );
           },
-          routerConfig: router,
+          routerConfig: _router,
         );
       },
     );
