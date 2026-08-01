@@ -18,6 +18,7 @@ export const getTodaysTip = async (req, res) => {
       generatedAt: tipData.generatedAt,
       isRead: tipData.isRead,
       source: tipData.source,
+      priorityCategory: tipData.priorityCategory ?? null,
     });
   } catch (error) {
     console.error("Get today's tip error:", error);

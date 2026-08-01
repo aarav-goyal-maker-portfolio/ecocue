@@ -49,6 +49,50 @@ function isWithinSubmitWindow(date, tz) {
   return diff >= -2 && diff <= 1;
 }
 
+/**
+ * Preview the footprint for a daily-log body WITHOUT persisting anything.
+ * Runs the identical methodology-v2 engine and profile as submit, so the
+ * client's live counter always matches the eventual submit result. No date
+ * validation (nothing is stored), no gamification, no writes.
+ */
+export const previewDailyLog = async (req, res) => {
+  const { uid } = req.user;
+  try {
+    let userProfile = null;
+    try {
+      const onboardingDoc = await db
+        .collection("users")
+        .doc(uid)
+        .collection("onboardingProfile")
+        .doc("data")
+        .get();
+      if (onboardingDoc.exists) userProfile = onboardingDoc.data();
+    } catch (profileError) {
+      // Preview works without a profile, same as submit.
+    }
+
+    const body = req.body || {};
+    const dailyLogData = {
+      trips: body.trips || [],
+      electricity: body.electricity || { overallLevel: "typical" },
+      homeFuels: body.homeFuels || null,
+      meals: body.meals || { count: 3 },
+      flights: body.flights || [],
+      hotels: body.hotels || [],
+      water: body.water || { level: "typical" },
+    };
+
+    const carbonFootprint = await computeDailyLog(dailyLogData, userProfile, getEf);
+    return res.status(200).json({
+      total: carbonFootprint.total,
+      breakdown: carbonFootprint.breakdown,
+    });
+  } catch (error) {
+    countFailure("daily_log_preview", error);
+    return res.status(500).json({ message: "Preview unavailable" });
+  }
+};
+
 export const submitDailyLog = async (req, res) => {
   const { uid } = req.user;
   const body = req.body;

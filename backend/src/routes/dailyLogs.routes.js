@@ -4,6 +4,7 @@ import express from "express";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 import {
   submitDailyLog,
+  previewDailyLog,
   getDailyLog,
   getWeeklySummary,
   getLogHistory,
@@ -223,6 +224,20 @@ const router = express.Router();
  */
 
 router.post("/submit", verifyToken, submitDailyLog);
+
+/**
+ * @swagger
+ * /api/daily-logs/preview:
+ *   post:
+ *     summary: Preview the footprint for a daily-log body without saving it
+ *     tags: [DailyLogs]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "{ total, breakdown } from the same engine as submit"
+ */
+router.post("/preview", verifyToken, previewDailyLog);
 
 /**
  * @swagger

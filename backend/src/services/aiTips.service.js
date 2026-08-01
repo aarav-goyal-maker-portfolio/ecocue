@@ -436,6 +436,66 @@ IMPORTANT:
   }
 
   /**
+   * The tip category that matters most for this user: their biggest
+   * emitter over the last 7 logged days, falling back to the onboarding
+   * baseline breakdown. Footprint categories map onto tip categories
+   * (flights→transport, food→diet, homeFuels→electricity, …). Returns
+   * null when there's no signal — clients then keep their default order.
+   */
+  async getPriorityCategoryForUser(userId) {
+    const toTipCategory = {
+      transport: "transport",
+      flights: "transport",
+      food: "diet",
+      electricity: "electricity",
+      homeFuels: "electricity",
+      hotels: "lifestyle",
+      water: "lifestyle",
+      lifestyle: "lifestyle",
+    };
+    try {
+      const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split("T")[0];
+      const logsSnap = await db
+        .collection("users")
+        .doc(userId)
+        .collection("dailyLogs")
+        .where("date", ">=", weekAgo)
+        .get();
+
+      const sums = {};
+      logsSnap.forEach((doc) => {
+        const breakdown = doc.data().carbonBreakdown || {};
+        for (const [key, v] of Object.entries(breakdown)) {
+          if (typeof v === "number" && v > 0) sums[key] = (sums[key] || 0) + v;
+        }
+      });
+
+      if (Object.keys(sums).length === 0) {
+        const baselineDoc = await db
+          .doc(`users/${userId}/carbonProfile/baseline`)
+          .get();
+        const breakdown = baselineDoc.exists
+          ? baselineDoc.data().breakdown || {}
+          : {};
+        for (const [key, v] of Object.entries(breakdown)) {
+          if (typeof v === "number" && v > 0) sums[key] = v;
+        }
+      }
+
+      let top = null;
+      for (const [key, kg] of Object.entries(sums)) {
+        if (!top || kg > top.kg) top = { key, kg };
+      }
+      return top ? toTipCategory[top.key] || "lifestyle" : null;
+    } catch (e) {
+      console.warn("Could not compute priority category:", e.message);
+      return null;
+    }
+  }
+
+  /**
    * Get a random tip for a specific user from today's pool
    * Filters tips based on user's country/region
    */
@@ -484,6 +544,10 @@ IMPORTANT:
       );
       const selectedTip = filteredTips[randomIndex];
 
+      // Rank hint for clients: which category is this user's biggest
+      // emitter. Old clients ignore the extra field.
+      const priorityCategory = await this.getPriorityCategoryForUser(userId);
+
       // Store the tip for the user
       const userTipData = {
         tipId: `daily_tip_${userId}_${today}`,
@@ -495,6 +559,7 @@ IMPORTANT:
         generatedAt: new Date(),
         isRead: false,
         source: "Gemini Generated Daily Tips",
+        priorityCategory: priorityCategory || null,
       };
 
       await db
