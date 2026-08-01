@@ -1,4 +1,5 @@
 import 'package:ecohealth/utils/carbon_equivalents.dart';
+import 'package:ecohealth/services/streak_widget_service.dart';
 import 'dart:async';
 import 'package:ecohealth/constants/AppColors.dart';
 import 'dart:convert';
@@ -100,6 +101,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _weeklySummary = cached;
           _isLoadingWeeklySummary = false;
         });
+        _pushWidgetChart(cached);
         return;
       }
     }
@@ -115,6 +117,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _weeklySummary = summary;
           _isLoadingWeeklySummary = false;
         });
+        if (summary != null) _pushWidgetChart(summary);
       }
     } catch (e) {
       if (mounted) {
@@ -124,6 +127,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
     }
+  }
+
+  /// Feed the home-screen widget's mini chart: last 7 calendar days
+  /// (oldest→today, null = unlogged) plus the goal line.
+  void _pushWidgetChart(WeeklySummary summary) {
+    if (!mounted) return;
+    final byDate = <String, double>{
+      for (final log in summary.dailyLogs)
+        log.date: log.calculatedDailyCarbonFootprint,
+    };
+    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final now = DateTime.now();
+    final values = <double?>[];
+    final labels = <String>[];
+    for (int i = 6; i >= 0; i--) {
+      final d = now.subtract(Duration(days: i));
+      final key = '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+          '${d.day.toString().padLeft(2, '0')}';
+      values.add(byDate[key]);
+      labels.add(letters[d.weekday - 1]);
+    }
+    final goal = (context.read<UserProfileProvider>().profile?['dailyTargetKg']
+            as num?)
+        ?.toDouble();
+    StreakWidgetService.updateChart(
+        last7: values, labels: labels, goalKg: goal);
   }
 
   Future<void> _loadTips() async {

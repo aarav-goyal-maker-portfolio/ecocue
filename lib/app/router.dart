@@ -391,7 +391,9 @@ class AppRouter {
         ),
         GoRoute(
           path: '/set-goal',
-          builder: (context, state) => const SetGoalPage(),
+          builder: (context, state) => SetGoalPage(
+            onboarding: state.uri.queryParameters['onboarding'] == 'true',
+          ),
         ),
         GoRoute(
           path: '/create-community-request',

@@ -126,21 +126,9 @@ class _CarbonFootprintResultPageState extends State<CarbonFootprintResultPage>
     Provider.of<EcoPointsProvider>(context, listen: false)
         .refreshProfile(forceRefresh: true);
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final shown = prefs.getBool('notif_prompt_shown') ?? false;
-      final granted = await NotificationService.isPermissionGranted();
-      if (!shown && !granted) {
-        await prefs.setBool('notif_prompt_shown', true);
-        if (mounted) {
-          context.go('/notification-permission?from=onboarding');
-        }
-        return;
-      }
-    } catch (_) {
-      // The pitch must never block reaching the dashboard.
-    }
-    if (mounted) context.go('/dashboard');
+    // Goal setup comes next (it also pitches the home-screen widget and
+    // then runs the once-ever notification pitch before the dashboard).
+    if (mounted) context.go('/set-goal?onboarding=true');
   }
 
   void _close() {

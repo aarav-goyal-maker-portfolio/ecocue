@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:ecohealth/core/provider/user_profile_provider.dart';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/api_service.dart';
 import 'package:ecohealth/services/footprint_service.dart';
+import 'package:ecohealth/services/notification_service.dart';
+import 'package:ecohealth/services/streak_widget_service.dart';
 import 'package:ecohealth/utils/carbon_equivalents.dart';
 import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'package:ecohealth/widgets/common/primary_button.dart';
@@ -9,12 +13,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Set a daily CO₂e goal. The survey measures where you are; this asks
 /// where you want to be — a self-set target is one of the strongest
 /// retention levers a tracker has.
+///
+/// Two entry points: the onboarding flow (survey result → here → the
+/// notification pitch → dashboard), where it also pitches the home-screen
+/// widget; and the dashboard goal chip, where it's a plain editor.
 class SetGoalPage extends StatefulWidget {
-  const SetGoalPage({super.key});
+  final bool onboarding;
+
+  const SetGoalPage({super.key, this.onboarding = false});
 
   @override
   State<SetGoalPage> createState() => _SetGoalPageState();
@@ -48,9 +59,12 @@ class _SetGoalPageState extends State<SetGoalPage> {
 
   Future<void> _loadBaseline() async {
     // Same source the dashboard compares against (methodology v2
-    // comparableDaily, falling back to the legacy total).
-    if (!BaselineFootprintCache.isCacheFresh) {
-      await BaselineFootprintCache.fetchAndCache();
+    // comparableDaily, falling back to the legacy total). During
+    // onboarding the survey just changed the baseline, so bypass the
+    // cache.
+    if (widget.onboarding || !BaselineFootprintCache.isCacheFresh) {
+      await BaselineFootprintCache.fetchAndCache(
+          forceRefresh: widget.onboarding);
     }
     if (!mounted) return;
     final comparable =
@@ -128,9 +142,43 @@ class _SetGoalPageState extends State<SetGoalPage> {
       if (!mounted) return;
       AppSnackBar.success(
           context, 'Goal set: ${kg.toStringAsFixed(1)} kg CO₂e a day.');
-      context.pop();
+      if (widget.onboarding) {
+        await _finishOnboarding();
+      } else {
+        context.pop();
+      }
     } else {
       AppSnackBar.error(context, 'Couldn\'t save your goal. Please try again.');
+    }
+  }
+
+  /// End-of-onboarding handoff, mirroring the survey result page's old
+  /// behavior: pitch notifications at most once ever, then the dashboard.
+  Future<void> _finishOnboarding() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final shown = prefs.getBool('notif_prompt_shown') ?? false;
+      final granted = await NotificationService.isPermissionGranted();
+      if (!shown && !granted) {
+        await prefs.setBool('notif_prompt_shown', true);
+        if (mounted) context.go('/notification-permission?from=onboarding');
+        return;
+      }
+    } catch (_) {
+      // The pitch must never block reaching the dashboard.
+    }
+    if (mounted) context.go('/dashboard');
+  }
+
+  Future<void> _addWidgetTapped() async {
+    HapticFeedback.lightImpact();
+    final pinned = await StreakWidgetService.requestPin();
+    if (!mounted) return;
+    if (pinned) {
+      AppSnackBar.success(context, 'Check your home screen!');
+    } else {
+      AppSnackBar.info(context,
+          'Long-press your home screen → Widgets → EcoCue to add it.');
     }
   }
 
@@ -157,7 +205,8 @@ class _SetGoalPageState extends State<SetGoalPage> {
     return Scaffold(
       backgroundColor: eco.background,
       appBar: AppBar(
-        title: const Text('Your Goal'),
+        title: Text(widget.onboarding ? 'One Last Thing' : 'Your Goal'),
+        automaticallyImplyLeading: !widget.onboarding,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -184,7 +233,23 @@ class _SetGoalPageState extends State<SetGoalPage> {
                   color: eco.textSecondary,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 8),
+              // Preempts "why isn't this my survey number?": the survey
+              // headline amortizes flights/purchases across the year; the
+              // daily target only covers what a daily log measures.
+              Text(
+                'This covers your day-to-day footprint — electricity, '
+                'transport, food. Flights and purchases count in full on '
+                'the day they happen, so they\'re not spread across your '
+                'daily target (which is why it\'s lower than your survey '
+                'total).',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: eco.textSecondary.withValues(alpha: 0.75),
+                ),
+              ),
+              const SizedBox(height: 20),
 
               for (final preset in _presets) ...[
                 _PresetCard(
@@ -286,13 +351,33 @@ class _SetGoalPageState extends State<SetGoalPage> {
                 const SizedBox(height: 20),
               ],
 
+              // Onboarding: pitch the home-screen widget while we have
+              // the user's attention.
+              if (widget.onboarding) ...[
+                _WidgetPitchCard(onAddWidget: _addWidgetTapped),
+                const SizedBox(height: 20),
+              ],
+
               PrimaryButton(
-                label: _hadGoal ? 'Update Goal' : 'Set Goal',
+                label: widget.onboarding
+                    ? 'Save & Continue'
+                    : (_hadGoal ? 'Update Goal' : 'Set Goal'),
                 onPressed: kg == null ? null : _save,
                 loading: _saving,
                 icon: Icons.flag_rounded,
               ),
-              if (_hadGoal) ...[
+              if (widget.onboarding) ...[
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton(
+                    onPressed: _saving ? null : _finishOnboarding,
+                    child: Text(
+                      'Skip for now',
+                      style: TextStyle(color: eco.textSecondary),
+                    ),
+                  ),
+                ),
+              ] else if (_hadGoal) ...[
                 const SizedBox(height: 8),
                 Center(
                   child: TextButton(
@@ -305,6 +390,100 @@ class _SetGoalPageState extends State<SetGoalPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Onboarding-only card pitching the home-screen widget. Android gets a
+/// one-tap system pin prompt; iOS can only be instructed (no pin API).
+class _WidgetPitchCard extends StatelessWidget {
+  final VoidCallback onAddWidget;
+
+  const _WidgetPitchCard({required this.onAddWidget});
+
+  @override
+  Widget build(BuildContext context) {
+    final eco = context.eco;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: eco.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: eco.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: eco.surfaceAlt,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: const Text('🔥', style: TextStyle(fontSize: 22)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Keep your streak in sight',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: eco.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'The EcoCue widget puts your streak and last 7 days '
+                      'right on your home screen.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: eco.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (Platform.isAndroid)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onAddWidget,
+                icon: const Icon(Icons.add_to_home_screen_rounded, size: 18),
+                label: const Text('Add widget to home screen'),
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: eco.surfaceAlt.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'Long-press your home screen  →  tap +  →  search "EcoCue"',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: eco.textSecondary,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
