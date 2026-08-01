@@ -734,6 +734,20 @@ export const addComment = async (req, res) => {
 };
 
 // Get all posts with pagination - OPTIMIZED
+/**
+ * Uids the requester has blocked (App Store 1.2). Returns an empty set on
+ * any error — a failed lookup must never take the feed down.
+ */
+const getBlockedSet = async (uid) => {
+  try {
+    const doc = await db.collection("users").doc(uid).get();
+    return new Set(doc.data()?.blockedUsers || []);
+  } catch (error) {
+    console.error("getBlockedSet error:", error);
+    return new Set();
+  }
+};
+
 export const getAllPosts = async (req, res) => {
   try {
     const { limit = 10, lastPostId, communityId, sort = "newest", search } = req.query;
@@ -801,6 +815,18 @@ export const getAllPosts = async (req, res) => {
       snapshot = {
         docs: globalDocs.slice(0, sliceLimit),
         empty: globalDocs.length === 0,
+      };
+    }
+
+    // Hide posts from users the requester has blocked, keeping the
+    // pagination cursor anchored to the raw query results so a page of
+    // blocked posts doesn't terminate the feed.
+    const cursorDocs = snapshot.docs;
+    const blocked = await getBlockedSet(uid);
+    if (blocked.size > 0) {
+      snapshot = {
+        docs: cursorDocs.filter((doc) => !blocked.has(doc.data().userId)),
+        empty: cursorDocs.length === 0,
       };
     }
 
@@ -880,8 +906,10 @@ export const getAllPosts = async (req, res) => {
       // Check if current user liked this post
       const isLikedByUser = postData.likedBy && postData.likedBy.includes(uid);
 
-      // Process comments with cached user data
-      const comments = commentsSnapshot.docs.map((commentDoc) => {
+      // Process comments with cached user data (minus blocked commenters)
+      const comments = commentsSnapshot.docs
+          .filter((commentDoc) => !blocked.has(commentDoc.data().userId))
+          .map((commentDoc) => {
         const commentData = commentDoc.data();
         let commenterName = commentData.userName || "Unknown User";
         if (!commentData.userName && commentData.userId && userDataMap.has(commentData.userId)) {
@@ -919,10 +947,12 @@ export const getAllPosts = async (req, res) => {
 
     return res.status(200).json({
       posts: filteredPosts,
-      hasMore: searchTerm ? false : snapshot.docs.length === pageLimit, // Disable pagination for search results
+      // hasMore/lastPostId come from the raw cursor docs, not the
+      // block-filtered ones (see above).
+      hasMore: searchTerm ? false : cursorDocs.length === pageLimit, // Disable pagination for search results
       lastPostId:
-        snapshot.docs.length > 0
-          ? snapshot.docs[snapshot.docs.length - 1].id
+        cursorDocs.length > 0
+          ? cursorDocs[cursorDocs.length - 1].id
           : null,
     });
   } catch (error) {
@@ -936,6 +966,7 @@ export const getPostComments = async (req, res) => {
   try {
     const { postId } = req.params;
     const { limit = 10, lastCommentId } = req.query;
+    const blocked = await getBlockedSet(req.user.uid);
 
     let query = db
       .collection("posts")
@@ -956,7 +987,15 @@ export const getPostComments = async (req, res) => {
       }
     }
 
-    const snapshot = await query.get();
+    const rawSnapshot = await query.get();
+    // Hide comments from users the requester has blocked; the pagination
+    // cursor (client passes the last comment it received) still walks the
+    // raw ordering, so filtered pages don't stall.
+    const snapshot = {
+      docs: rawSnapshot.docs.filter(
+        (doc) => !blocked.has(doc.data().userId)
+      ),
+    };
 
     // Collect all unique userIds that need fetching (only if userName not stored)
     const userIdsToFetch = new Set();
@@ -1012,10 +1051,11 @@ export const getPostComments = async (req, res) => {
 
     return res.status(200).json({
       comments,
-      hasMore: snapshot.docs.length === parseInt(limit),
+      // Cursor from the raw page so a blocked-heavy page doesn't end the list.
+      hasMore: rawSnapshot.docs.length === parseInt(limit),
       lastCommentId:
-        snapshot.docs.length > 0
-          ? snapshot.docs[snapshot.docs.length - 1].id
+        rawSnapshot.docs.length > 0
+          ? rawSnapshot.docs[rawSnapshot.docs.length - 1].id
           : null,
     });
   } catch (error) {

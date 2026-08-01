@@ -1790,6 +1790,33 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   },
                 ),
 
+              // Block option (for other users' posts — App Store 1.2)
+              if (!isOwnPost)
+                ListTile(
+                  leading: Icon(
+                    Icons.block_rounded,
+                    color: context.eco.error,
+                  ),
+                  title: Text(
+                    'Block ${post.userName}',
+                    style: TextStyle(
+                      color: context.eco.textPrimary,
+                      fontSize: 16,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Hide all their posts and comments',
+                    style: TextStyle(
+                      color: context.eco.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(bottomSheetContext).pop();
+                    _confirmBlockUser(post);
+                  },
+                ),
+
               // Delete option (for own posts)
               if (isOwnPost)
                 ListTile(
@@ -1819,6 +1846,46 @@ class _CommunityScreenState extends State<CommunityScreen> {
         );
       },
     );
+  }
+
+  /// Confirm and block a post's author; their content disappears
+  /// immediately from the local list and server-side on future fetches.
+  Future<void> _confirmBlockUser(Post post) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Block ${post.userName}?'),
+        content: const Text(
+          'You won\'t see their posts or comments anymore. You can unblock them anytime from Settings → Blocked Users.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.eco.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final success = await ApiService.blockUser(post.userId);
+    if (!mounted) return;
+    if (success) {
+      setState(() {
+        posts.removeWhere((p) => p.userId == post.userId);
+      });
+      AppSnackBar.success(context, '${post.userName} has been blocked.');
+    } else {
+      AppSnackBar.error(context, 'Couldn\'t block right now. Please try again.');
+    }
   }
 
   // Add this method to show delete confirmation dialog

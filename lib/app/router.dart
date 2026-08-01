@@ -1,5 +1,6 @@
 import 'package:ecohealth/constants/globals.dart';
 import 'package:ecohealth/core/provider/connectivity_provider.dart';
+import 'package:ecohealth/screens/helper_screens/blocked_users_page.dart';
 import 'package:ecohealth/screens/carbon_footprint_result_page.dart';
 import 'package:ecohealth/screens/create_post.dart';
 import 'package:ecohealth/screens/edit_profile_page.dart';
@@ -382,6 +383,10 @@ class AppRouter {
         GoRoute(
           path: '/manage-communities',
           builder: (context, state) => const ManageCommunitiesScreen(),
+        ),
+        GoRoute(
+          path: '/blocked-users',
+          builder: (context, state) => const BlockedUsersPage(),
         ),
         GoRoute(
           path: '/create-community-request',

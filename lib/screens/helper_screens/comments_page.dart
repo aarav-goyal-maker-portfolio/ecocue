@@ -1,3 +1,4 @@
+import 'package:ecohealth/widgets/common/app_snack_bar.dart';
 import 'dart:convert';
 import 'package:ecohealth/core/theme/app_theme.dart';
 import 'package:ecohealth/services/api_service.dart';
@@ -503,18 +504,16 @@ Widget _buildCommentItem(CommentDetail comment, {bool showHeader = true}) {
                   color: context.eco.textBody.withAlpha(153),
                 ),
               ),
-              // Only show 3 dots if it's the user's own comment
-              if (comment.userId == currentUserId) ...[
-                const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: () => _showCommentOptions(context, comment),
-                  child: Icon(
-                    Icons.more_horiz,
-                    color: context.eco.textBody.withAlpha(153),
-                    size: 16,
-                  ),
+              // Own comments: delete. Others' comments: block (App Store 1.2).
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => _showCommentOptions(context, comment),
+                child: Icon(
+                  Icons.more_horiz,
+                  color: context.eco.textBody.withAlpha(153),
+                  size: 16,
                 ),
-              ],
+              ),
             ],
           ),
         ),
@@ -548,31 +547,99 @@ void _showCommentOptions(BuildContext context, CommentDetail comment) {
             ),
             const SizedBox(height: 20),
             
-            // Delete option
-            ListTile(
-              leading: Icon(
-                Icons.delete,
-                color: Colors.red,
-              ),
-              title: Text(
-                'Delete Comment',
-                style: TextStyle(
+            // Delete option (own comments only)
+            if (comment.userId == currentUserId)
+              ListTile(
+                leading: Icon(
+                  Icons.delete,
                   color: Colors.red,
-                  fontSize: 16,
                 ),
+                title: Text(
+                  'Delete Comment',
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop(); // Close bottom sheet
+                  _showDeleteCommentConfirmation(context, comment);
+                },
               ),
-              onTap: () {
-                Navigator.of(context).pop(); // Close bottom sheet
-                _showDeleteCommentConfirmation(context, comment);
-              },
-            ),
-            
+
+            // Block option (others' comments — App Store 1.2)
+            if (comment.userId != currentUserId)
+              ListTile(
+                leading: const Icon(
+                  Icons.block_rounded,
+                  color: Colors.red,
+                ),
+                title: Text(
+                  'Block ${comment.userName}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                  ),
+                ),
+                subtitle: Text(
+                  'Hide all their posts and comments',
+                  style: TextStyle(
+                    color: Colors.grey[400],
+                    fontSize: 12,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _confirmBlockCommenter(comment);
+                },
+              ),
+
             const SizedBox(height: 10),
           ],
         ),
       );
     },
   );
+}
+
+/// Confirm and block a commenter; their comments vanish locally now and
+/// server-side on future fetches.
+Future<void> _confirmBlockCommenter(CommentDetail comment) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text('Block ${comment.userName}?'),
+      content: const Text(
+        'You won\'t see their posts or comments anymore. You can unblock them anytime from Settings → Blocked Users.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: context.eco.error,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Block'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !mounted) return;
+
+  final success = await ApiService.blockUser(comment.userId);
+  if (!mounted) return;
+  if (success) {
+    setState(() {
+      comments.removeWhere((c) => c.userId == comment.userId);
+    });
+    AppSnackBar.success(context, '${comment.userName} has been blocked.');
+  } else {
+    AppSnackBar.error(context, 'Couldn\'t block right now. Please try again.');
+  }
 }
 
 // Add this method to show delete confirmation dialog for comments

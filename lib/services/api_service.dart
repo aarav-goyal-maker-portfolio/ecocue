@@ -331,4 +331,51 @@ class ApiService {
       return false;
     }
   }
+
+  // ——— Block / unblock users (App Store 1.2) ———
+
+  /// Block [targetUid]; their posts and comments disappear from this
+  /// account's feeds on the next fetch.
+  static Future<bool> blockUser(String targetUid) async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/user/block/$targetUid',
+        method: 'POST',
+      );
+      return response != null && response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  static Future<bool> unblockUser(String targetUid) async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/user/block/$targetUid',
+        method: 'DELETE',
+      );
+      return response != null && response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Blocked users for the settings management screen:
+  /// [{uid, name, profilePictureUrl}].
+  static Future<List<Map<String, dynamic>>?> getBlockedUsers() async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/user/blocked',
+        method: 'GET',
+      );
+      if (response != null && response.statusCode == 200) {
+        final body = json.decode(response.body);
+        final users = body['data']?['users'] as List?;
+        return users?.cast<Map<String, dynamic>>() ?? <Map<String, dynamic>>[];
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
 }

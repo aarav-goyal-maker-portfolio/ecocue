@@ -10,6 +10,9 @@ import {
   resetProgress,
   updateTimezone,
   getLatestDigestHandler,
+  blockUser,
+  unblockUser,
+  getBlockedUsers,
 } from "../controllers/user.controller.js";
 import {
   uploadProfilePicture,
@@ -407,6 +410,11 @@ router.put("/timezone", generalLimiter, verifyToken, updateTimezone);
 // Referral routes
 router.get("/referral/info", generalLimiter, verifyToken, getReferralInfo);
 router.get("/referral/validate/:referralCode", validateReferralCode);
+
+// Block / unblock abusive users (App Store 1.2)
+router.post("/block/:targetUid", generalLimiter, verifyToken, blockUser);
+router.delete("/block/:targetUid", generalLimiter, verifyToken, unblockUser);
+router.get("/blocked", generalLimiter, verifyToken, getBlockedUsers);
 
 // Reset progress route
 router.post("/reset-progress", generalLimiter, verifyToken, resetProgress);

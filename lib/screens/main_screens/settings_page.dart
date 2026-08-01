@@ -714,6 +714,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     onTap: () => context.push('/manage-communities'),
                   ),
                   _MenuRow(
+                    icon: Icons.block_rounded,
+                    title: 'Blocked Users',
+                    onTap: () => context.push('/blocked-users'),
+                  ),
+                  _MenuRow(
                     icon: Icons.card_giftcard_rounded,
                     title: 'Invite Friends',
                     subtitle: userProfile?['referralCode'] != null

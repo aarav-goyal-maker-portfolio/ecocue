@@ -585,3 +585,102 @@ export const resetProgress = async (req, res) => {
     );
   }
 };
+
+// ————— Block / unblock (App Store 1.2: UGC apps must let users block
+// abusive users). blockedUsers is an array of uids on the user doc; the
+// feed and comment reads filter against it server-side. —————
+
+const MAX_BLOCKED_USERS = 500;
+
+// POST /api/user/block/:targetUid
+export const blockUser = async (req, res) => {
+  const { uid } = req.user;
+  const { targetUid } = req.params;
+
+  if (!targetUid || typeof targetUid !== "string" || targetUid.length > 128) {
+    return sendErrorResponse(res, 400, "Invalid user id.");
+  }
+  if (targetUid === uid) {
+    return sendErrorResponse(res, 400, "You can't block yourself.");
+  }
+
+  try {
+    const targetSnap = await db.collection("users").doc(targetUid).get();
+    if (!targetSnap.exists) {
+      return sendErrorResponse(res, 404, "User not found.");
+    }
+
+    const meRef = db.collection("users").doc(uid);
+    const meSnap = await meRef.get();
+    const current = meSnap.data()?.blockedUsers || [];
+    if (current.length >= MAX_BLOCKED_USERS && !current.includes(targetUid)) {
+      return sendErrorResponse(res, 400, "Your blocked list is full.");
+    }
+
+    await meRef.update({
+      blockedUsers: admin.firestore.FieldValue.arrayUnion(targetUid),
+    });
+    return sendSuccessResponse(res, 200, "User blocked.", {
+      blockedUid: targetUid,
+    });
+  } catch (error) {
+    console.error("blockUser error:", error);
+    return sendErrorResponse(res, 500, "Failed to block user.");
+  }
+};
+
+// DELETE /api/user/block/:targetUid
+export const unblockUser = async (req, res) => {
+  const { uid } = req.user;
+  const { targetUid } = req.params;
+
+  if (!targetUid || typeof targetUid !== "string" || targetUid.length > 128) {
+    return sendErrorResponse(res, 400, "Invalid user id.");
+  }
+
+  try {
+    await db.collection("users").doc(uid).update({
+      blockedUsers: admin.firestore.FieldValue.arrayRemove(targetUid),
+    });
+    return sendSuccessResponse(res, 200, "User unblocked.", {
+      unblockedUid: targetUid,
+    });
+  } catch (error) {
+    console.error("unblockUser error:", error);
+    return sendErrorResponse(res, 500, "Failed to unblock user.");
+  }
+};
+
+// GET /api/user/blocked — the settings management screen.
+export const getBlockedUsers = async (req, res) => {
+  const { uid } = req.user;
+
+  try {
+    const meSnap = await db.collection("users").doc(uid).get();
+    const blockedIds = meSnap.data()?.blockedUsers || [];
+
+    const users = [];
+    const batchSize = 30;
+    for (let i = 0; i < blockedIds.length; i += batchSize) {
+      const batch = blockedIds.slice(i, i + batchSize);
+      const snap = await db
+        .collection("users")
+        .where("__name__", "in", batch)
+        .get();
+      snap.docs.forEach((doc) => {
+        const data = doc.data();
+        users.push({
+          uid: doc.id,
+          name: data.name || data.displayName || "Anonymous User",
+          profilePictureUrl:
+            data.profilePictureUrl || data.photoURL || null,
+        });
+      });
+    }
+
+    return sendSuccessResponse(res, 200, "Blocked users.", { users });
+  } catch (error) {
+    console.error("getBlockedUsers error:", error);
+    return sendErrorResponse(res, 500, "Failed to fetch blocked users.");
+  }
+};
