@@ -33,6 +33,12 @@ EcoCue launched Jan 2026 (v3.6.1) and has gone stagnant — few updates, falling
 - **Opportunistic fixes rolled in** (from the same-day product audit): survey submit raw-TypeError + hardcoded-'India' comparison fallback; sign-in 'Status: 401' copy; community feed empty state + raw-$e copy + create-post crash with zero communities; dashboard FAB now opens the daily log (was About Us); 98 `print()` calls in token_manager/notification_service (leaking OAuth/FCM tokens) now kDebugMode-guarded; Info.plist duplicate `UIBackgroundModes` collapsed + dead top-level `NSAllowsArbitraryLoads` removed; `MaterialApp.title` 'EcoHealth' → 'EcoCue'.
 - **Verification:** `flutter analyze` 0 errors/warnings (533 infos, down from 598 baseline); WCAG checks scripted for all text-role pairs (≥4.5:1); debug build compiles. Golden screenshots + VoiceOver/TalkBack smoke remain on the owner's device-test checklist.
 
+**Post-plan store-ready work (2026-08-01, commits `acf1e9d` + `ffdef0a`):**
+- **targetSdk 35 → 36** (Play requires 36 for updates from Aug 31 2026).
+- **Timeouts on every HTTP call:** new `lib/services/timed_http.dart` (drop-in for package:http, 20s default on top-level calls) adopted by all 26 http-importing files; token_manager keeps raw http (its explicit 30s refresh timeouts must not be undercut — any future site needing >20s must do the same); the four multipart uploads got explicit 60s/120s timeouts.
+- **Block-user end to end (App Store 1.2):** `users/{uid}.blockedUsers` + POST/DELETE `/api/user/block/:targetUid` + GET `/api/user/blocked`; `getAllPosts`/`getPostComments` filter blocked authors server-side with pagination cursors anchored to the raw page; app has Block on post/comment option sheets and a Settings → Blocked Users management screen (`/blocked-users`). **Backend must be deployed to the VM before this app build ships** (endpoints 404 until then).
+- Sign-in social buttons (audit P0 #1) intentionally not built: owner confirmed the signup page's Google/Apple buttons serve returning users too (same flow both ways).
+
 Environment change since the plan was written: the old ByteSphere host died. Backend now runs on a **GCP e2-micro VM** (us-central1, project `ecocue-eb2d3`) behind Caddy at **`ecocue-api.aaravgoyal.me`**, managed by pm2 (`ecocue-backend`). Deploy = push to GitHub, then on the VM: `git pull && pm2 restart ecocue-backend`. Runbook: `DEPLOY_BACKEND.md`.
 
 Deltas vs. the original plan text:
