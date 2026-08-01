@@ -17,9 +17,17 @@ EcoCue launched Jan 2026 (v3.6.1) and has gone stagnant — few updates, falling
 
 ---
 
-## Status — updated 2026-07-31 (evening)
+## Status — PLAN FINISHED (2026-08-01) ✅
 
-**ALL SEVEN PHASES ARE CODE-COMPLETE (2026-07-31). Phase 6 (design system + accessibility) landed as commits `fdffe46`…`54cdb8b`; the app now ships as one 3.8.0 release (`3.8.0+2026073103`).** Post-release actions still owed: device test light+dark on iOS/Android, store submission, minVersion raise after stability, then the legacy-path deletions (v1 daily-log format, legacy calc, unauth parse-bill).
+**ALL SEVEN PHASES COMPLETE + store-ready pass + retention pass, shipped to main and verified on the owner's iPhone (2026-08-01).** Phase 6 (design system + accessibility) landed as commits `fdffe46`…`54cdb8b`; the app ships as one 3.8.0 release (`3.8.0+2026073103`).
+
+**Retention pass (2026-08-01, `8a92fd7`…`3ced14b`) — the plan's closing work:**
+- **Relatable equivalents** (`utils/carbon_equivalents.dart`): tappable cycling pill ("≈ driving 39 km…") on the result hero + goal preview (deliberately NOT on the dashboard).
+- **Goal setting:** `PUT /api/user/goal` (Joi, 0.5–200, null clears) → `dailyTargetKg`; `/set-goal` screen (baseline presets / 2030 target / custom, ⓘ dialog explaining comparableDaily vs survey total); dashboard on-track chip + dashed chart goal line.
+- **Home-screen streak widget:** `home_widget` + `StreakWidgetService` (streak/today/logged-day + last-7-days chart JSON pushed from points refresh, daily-log submit, dashboard summary load). Android: bitmap bar chart in `StreakWidgetProvider`, one-tap system pin via MethodChannel `com.ecocue.health/widget`. iOS: SwiftUI chart (medium) + week-dots (small), `ios/StreakWidget/` synchronized folder, App Group `group.com.ecocue.health`; the Runner build-phase order fix (Embed Foundation Extensions above Thin Binary) is committed in the pbxproj. **Verified working on the owner's iPhone.**
+- **Onboarding now ends:** survey result → `/set-goal?onboarding=true` (goal + widget pitch styled as a widget preview) → notification pitch (its only remaining trigger — the Phase-3 after-first-log fallback is deleted) → dashboard.
+
+**Still owed before store submission:** Android device pass (widget render/pin, light+dark smoke — all Android widget code is compile-verified only), confirm VM backend is deployed (goal + block endpoints), store listing/screenshots, then post-stability: minVersion raise and the legacy-path deletions (v1 daily-log format, legacy calc, unauth parse-bill). Top open product P0: image/video upload moderation.
 
 **Phase 6 deltas vs. plan text:**
 - **Tokens are now the only system.** The 45-getter `AppThemeExtension` layer and the ~180-line `AppColors` light/dark catalog are deleted; `AppColors` retains 2 theme-invariant decor consts (`ecoPointsGold`, `postLikedColor`). Both ThemeData are built by one `_buildTheme(EcoColors, Brightness)` (explicit ColorScheme + component themes for buttons/inputs/nav/dialogs/sheets/snackbars/switches/FAB), so light/dark parity is structural. `app_theme.dart` re-exports `semantic_colors.dart`.
