@@ -13,6 +13,7 @@ import {
   blockUser,
   unblockUser,
   getBlockedUsers,
+  updateGoal,
 } from "../controllers/user.controller.js";
 import {
   uploadProfilePicture,
@@ -26,6 +27,7 @@ import {
 import {
   validateRequest,
   profileSchema,
+  goalSchema,
 } from "../middlewares/validation.middleware.js";
 import { generalLimiter } from "../middlewares/rateLimiter.middleware.js";
 /**
@@ -410,6 +412,9 @@ router.put("/timezone", generalLimiter, verifyToken, updateTimezone);
 // Referral routes
 router.get("/referral/info", generalLimiter, verifyToken, getReferralInfo);
 router.get("/referral/validate/:referralCode", validateReferralCode);
+
+// Self-set daily CO2e goal
+router.put("/goal", generalLimiter, verifyToken, validateRequest(goalSchema), updateGoal);
 
 // Block / unblock abusive users (App Store 1.2)
 router.post("/block/:targetUid", generalLimiter, verifyToken, blockUser);

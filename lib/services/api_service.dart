@@ -332,6 +332,20 @@ class ApiService {
     }
   }
 
+  /// Set (or clear, with null) the user's self-chosen daily CO2e goal.
+  static Future<bool> updateGoal(double? dailyTargetKg) async {
+    try {
+      final response = await makeAuthenticatedRequest(
+        endpoint: '/api/user/goal',
+        method: 'PUT',
+        body: {'dailyTargetKg': dailyTargetKg},
+      );
+      return response != null && response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // ——— Block / unblock users (App Store 1.2) ———
 
   /// Block [targetUid]; their posts and comments disappear from this

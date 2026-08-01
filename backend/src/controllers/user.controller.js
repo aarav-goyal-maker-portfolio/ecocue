@@ -684,3 +684,28 @@ export const getBlockedUsers = async (req, res) => {
     return sendErrorResponse(res, 500, "Failed to fetch blocked users.");
   }
 };
+
+// PUT /api/user/goal — self-set daily CO2e target (retention: a goal the
+// user chose beats a passive number). Body validated by goalSchema;
+// null clears the goal.
+export const updateGoal = async (req, res) => {
+  const { uid } = req.user;
+  const { dailyTargetKg } = req.body;
+
+  try {
+    await db
+      .collection("users")
+      .doc(uid)
+      .update({
+        dailyTargetKg:
+          dailyTargetKg === null
+            ? admin.firestore.FieldValue.delete()
+            : dailyTargetKg,
+        goalSetAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    return sendSuccessResponse(res, 200, "Goal updated.", { dailyTargetKg });
+  } catch (error) {
+    console.error("updateGoal error:", error);
+    return sendErrorResponse(res, 500, "Failed to update goal.");
+  }
+};

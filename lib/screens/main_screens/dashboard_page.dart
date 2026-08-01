@@ -1092,6 +1092,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         : 10.0;
     if (maxY < 5) maxY = 5;
 
+    // Self-set goal (retention): drawn as a dashed line on the chart and a
+    // status chip under the headline.
+    final goalKg = (context
+            .watch<UserProfileProvider>()
+            .profile?['dailyTargetKg'] as num?)
+        ?.toDouble();
+    if (goalKg != null && goalKg * 1.15 > maxY) maxY = goalKg * 1.15;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1245,12 +1253,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         // Make the number mean something ("≈ driving 42 km"); tap cycles
-        // through comparisons.
-        if (hasValidData && averageDailyFootprint > 0)
-          CarbonEquivalenceChip(
-            kg: averageDailyFootprint,
-            color: context.eco.textSecondary,
-          ),
+        // through comparisons. The goal chip sits alongside.
+        Row(
+          children: [
+            if (hasValidData && averageDailyFootprint > 0)
+              Flexible(
+                child: CarbonEquivalenceChip(
+                  kg: averageDailyFootprint,
+                  color: context.eco.textSecondary,
+                ),
+              ),
+            const Spacer(),
+            _buildGoalChip(context, goalKg,
+                hasValidData ? averageDailyFootprint : null),
+          ],
+        ),
         const SizedBox(height: 16),
 
         // Line Chart (or an honest empty/error state — never fake zeros)
@@ -1323,6 +1340,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
               maxX: (_selectedTimeRange - 1).toDouble(),
               minY: 0,
               maxY: maxY,
+              extraLinesData: goalKg == null
+                  ? null
+                  : ExtraLinesData(
+                      horizontalLines: [
+                        HorizontalLine(
+                          y: goalKg,
+                          color:
+                              context.eco.accent.withValues(alpha: 0.7),
+                          strokeWidth: 1.5,
+                          dashArray: [6, 4],
+                          label: HorizontalLineLabel(
+                            show: true,
+                            alignment: Alignment.topRight,
+                            padding: const EdgeInsets.only(
+                                right: 4, bottom: 2),
+                            style: TextStyle(
+                              fontFamily: 'Lexend',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: context.eco.accent,
+                            ),
+                            labelResolver: (_) =>
+                                'Goal ${goalKg.toStringAsFixed(1)}',
+                          ),
+                        ),
+                      ],
+                    ),
               lineBarsData: [
                 LineChartBarData(
                   spots: spots,
@@ -1426,6 +1470,85 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  /// Goal chip under the headline: shows on-track/over status against the
+  /// self-set target, or a quiet "Set a goal" nudge when none exists.
+  /// Tapping either opens /set-goal.
+  Widget _buildGoalChip(
+      BuildContext context, double? goalKg, double? currentAvg) {
+    final eco = context.eco;
+
+    if (goalKg == null) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => context.push('/set-goal'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.flag_outlined, size: 15, color: eco.accent),
+              const SizedBox(width: 4),
+              Text(
+                'Set a goal',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: eco.accent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final onTrack = currentAvg != null && currentAvg <= goalKg;
+    final chipColor =
+        currentAvg == null ? eco.textSecondary : (onTrack ? eco.success : eco.warning);
+
+    return Semantics(
+      button: true,
+      label:
+          'Goal ${goalKg.toStringAsFixed(1)} kilograms a day. Tap to change.',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => context.push('/set-goal'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: chipColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                currentAvg == null
+                    ? Icons.flag_rounded
+                    : (onTrack
+                        ? Icons.check_circle_rounded
+                        : Icons.flag_rounded),
+                size: 14,
+                color: chipColor,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Goal ${goalKg.toStringAsFixed(1)}',
+                style: TextStyle(
+                  fontFamily: 'Lexend',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: chipColor,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

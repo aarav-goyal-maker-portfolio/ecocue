@@ -177,3 +177,11 @@ export const validateRequest = (schema) => {
     next();
   };
 };
+
+export const goalSchema = Joi.object({
+  dailyTargetKg: Joi.number().min(0.5).max(200).allow(null).required().messages({
+    "number.min": "Goal must be at least 0.5 kg per day",
+    "number.max": "Goal cannot exceed 200 kg per day",
+    "any.required": "dailyTargetKg is required (null clears the goal)",
+  }),
+});
