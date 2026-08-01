@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ecohealth/services/streak_widget_service.dart';
 import 'dart:convert';
 
 import 'package:ecohealth/constants/semantic_colors.dart';
@@ -369,6 +370,20 @@ class _DailyLogPageState extends State<DailyLogPage> {
 
       if (mounted && responseData['gamification'] != null) {
         context.read<EcoPointsProvider>().updateFromApiResponse(responseData);
+      }
+
+      // Refresh the home-screen widget: streak from the response, today's
+      // kg when this submit was for today.
+      final widgetStreak =
+          (responseData['streak']?['currentStreak'] as num?)?.toInt();
+      if (widgetStreak != null) {
+        StreakWidgetService.update(
+          streak: widgetStreak,
+          todayKg: _targetDate == _today
+              ? (responseData['carbonFootprint'] as num?)?.toDouble()
+              : null,
+          loggedToday: _targetDate == _today,
+        );
       }
 
       await DailyLogDraftStore.clear();

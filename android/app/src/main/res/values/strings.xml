@@ -1,3 +1,4 @@
 <resources>
     <string name="default_notification_channel_id">ecohealth_notifications</string>
+    <string name="streak_widget_description">Your logging streak and today\'s CO₂e at a glance.</string>
 </resources>

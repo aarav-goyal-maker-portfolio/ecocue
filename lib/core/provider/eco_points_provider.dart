@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ecohealth/services/streak_widget_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ecohealth/models/eco_points_models.dart';
 import 'package:ecohealth/services/eco_points_service.dart';
@@ -44,6 +45,8 @@ class EcoPointsProvider extends ChangeNotifier {
       final profile = await EcoPointsService.getProfile(forceRefresh: forceRefresh);
       if (!_isDisposed && profile != null) {
         _profile = profile;
+        // Keep the home-screen widget's streak in sync (fire-and-forget).
+        StreakWidgetService.update(streak: profile.dailyLogStreak);
       }
     } finally {
       _isLoading = false;
